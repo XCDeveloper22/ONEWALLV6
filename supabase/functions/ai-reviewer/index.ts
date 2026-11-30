@@ -1,0 +1,1077 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { GoogleGenAI, Type } from "npm:@google/genai@latest";
+
+type StudyMaterialType =
+  | "reviewer"
+  | "quiz"
+  | "flashcards"
+  | "practice-exam"
+  | "summary";
+
+interface SourceInputPayload {
+  fileName: string;
+  fileType: string;
+  mimeType: string;
+  storagePath?: string;
+  extractedText?: string;
+  needsVisionOcr?: boolean;
+  pageOrSlideCount?: number;
+}
+
+interface ConfigInputPayload {
+  materialType?: StudyMaterialType;
+  quizType?: string;
+  questionCount?: number;
+  difficulty?: string;
+  topicScope?: "all" | "selected";
+  selectedTopics?: string[];
+  includeExplanations?: boolean;
+  feedbackMode?: string;
+  summaryStyle?: string;
+  language?: string;
+  timedMode?: boolean;
+  timeLimitMinutes?: number;
+}
+
+interface ReviewerRequestPayload {
+  action?: "analyze" | "generate";
+  sources?: SourceInputPayload[];
+  config?: ConfigInputPayload;
+  existingQuestionPrompts?: string[];
+}
+
+const PRIMARY_MODEL = "gemini-4-hydrogen";
+const MODEL_CANDIDATES = [
+  PRIMARY_MODEL,
+  "gemini-3.1-flash-lite",
+  "gemini-2.5-flash",
+] as const;
+
+const MAX_RETRIES = 3;
+const BASE_RETRY_DELAY_MS = 700;
+const MAX_RETRY_DELAY_MS = 3_500;
+
+const HIGH_DEMAND_MESSAGE =
+  "AI Reviewer is experiencing high demand right now. Please try again in a moment.";
+
+const STORAGE_BUCKET = "ai-reviewer-files";
+const MAX_SOURCES_PER_REQUEST = 6;
+const MAX_EXTRACTED_CHARS_PER_SOURCE = 55_000;
+const MAX_TOTAL_BINARY_BYTES = 16 * 1024 * 1024; // 16 MB inline binary cap for vision/scanned PDFs
+
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX_REQUESTS = 15;
+const rateLimitBuckets = new Map<string, number[]>();
+
+const ALLOWED_STATIC_ORIGINS = new Set<string>([
+  "https://onewall.online",
+  "https://www.onewall.online",
+  "https://supabase.com",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+]);
+
+function resolveAllowedOrigin(origin: string | null): string | null {
+  if (!origin) return null;
+
+  const customOrigin = Deno.env.get("ALLOWED_ORIGIN")?.trim();
+  if (customOrigin && origin === customOrigin) {
+    return origin;
+  }
+
+  if (ALLOWED_STATIC_ORIGINS.has(origin)) {
+    return origin;
+  }
+
+  try {
+    const parsed = new URL(origin);
+    if (
+      parsed.protocol === "https:" &&
+      (parsed.hostname.endsWith(".onewall.online") ||
+        parsed.hostname.endsWith(".run.app") ||
+        parsed.hostname.endsWith(".supabase.com") ||
+        parsed.hostname.endsWith(".supabase.co"))
+    ) {
+      return origin;
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+function buildCorsHeaders(origin: string | null): Record<string, string> {
+  const allowedOrigin = resolveAllowedOrigin(origin);
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Headers":
+      "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Max-Age": "86400",
+    Vary: "Origin",
+  };
+  if (allowedOrigin) {
+    headers["Access-Control-Allow-Origin"] = allowedOrigin;
+  }
+  return headers;
+}
+
+function jsonResponse(
+  body: Record<string, unknown>,
+  status: number,
+  corsHeaders: Record<string, string>,
+  extraHeaders: Record<string, string> = {},
+): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "application/json; charset=utf-8",
+      "X-Content-Type-Options": "nosniff",
+      ...extraHeaders,
+    },
+  });
+}
+
+function checkRateLimit(userId: string): {
+  allowed: boolean;
+  remaining: number;
+  retryAfterSeconds: number;
+} {
+  const now = Date.now();
+  const cutoff = now - RATE_LIMIT_WINDOW_MS;
+
+  if (rateLimitBuckets.size > 1000) {
+    for (const [key, timestamps] of rateLimitBuckets.entries()) {
+      const active = timestamps.filter((ts) => ts > cutoff);
+      if (active.length === 0) {
+        rateLimitBuckets.delete(key);
+      } else {
+        rateLimitBuckets.set(key, active);
+      }
+    }
+  }
+
+  const recent = (rateLimitBuckets.get(userId) ?? []).filter((ts) => ts > cutoff);
+  if (recent.length >= RATE_LIMIT_MAX_REQUESTS) {
+    const oldest = recent[0] ?? now;
+    const retryAfterSeconds = Math.max(
+      1,
+      Math.ceil((oldest + RATE_LIMIT_WINDOW_MS - now) / 1000),
+    );
+    rateLimitBuckets.set(userId, recent);
+    return { allowed: false, remaining: 0, retryAfterSeconds };
+  }
+
+  recent.push(now);
+  rateLimitBuckets.set(userId, recent);
+  return {
+    allowed: true,
+    remaining: Math.max(0, RATE_LIMIT_MAX_REQUESTS - recent.length),
+    retryAfterSeconds: 0,
+  };
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function getExponentialBackoffMs(retryAttempt: number): number {
+  const exponential = Math.min(
+    MAX_RETRY_DELAY_MS,
+    BASE_RETRY_DELAY_MS * Math.pow(2, retryAttempt),
+  );
+  const jitter = Math.floor(Math.random() * 180);
+  return exponential + jitter;
+}
+
+function extractErrorStatus(err: unknown): number | null {
+  if (!err || typeof err !== "object") return null;
+  const candidate = err as {
+    status?: unknown;
+    code?: unknown;
+    error?: { code?: unknown; status?: unknown };
+    response?: { status?: unknown };
+  };
+
+  for (const val of [
+    candidate.status,
+    candidate.code,
+    candidate.error?.code,
+    candidate.response?.status,
+  ]) {
+    if (typeof val === "number" && Number.isFinite(val)) {
+      return val;
+    }
+  }
+
+  const msg = err instanceof Error ? err.message : String(err ?? "");
+  const match = msg.match(/\b(400|401|403|404|429|500|502|503|504)\b/);
+  return match ? Number(match[1]) : null;
+}
+
+function isPermanentAuthOrConfigError(err: unknown): boolean {
+  const status = extractErrorStatus(err);
+  if (status === 401 || status === 403 || status === 400) {
+    return true;
+  }
+  const msg = (err instanceof Error ? err.message : String(err ?? "")).toLowerCase();
+  return (
+    msg.includes("api key") ||
+    msg.includes("api_key") ||
+    msg.includes("api_key_invalid") ||
+    msg.includes("permission_denied") ||
+    msg.includes("unauthenticated") ||
+    msg.includes("unauthorized") ||
+    msg.includes("invalid_argument")
+  );
+}
+
+function isModelNotFoundError(err: unknown): boolean {
+  const status = extractErrorStatus(err);
+  if (status === 404) return true;
+  const msg = (err instanceof Error ? err.message : String(err ?? "")).toLowerCase();
+  return (
+    msg.includes("not_found") ||
+    msg.includes("not found") ||
+    msg.includes("is not supported") ||
+    msg.includes("unknown model")
+  );
+}
+
+function isTransientRetryableError(err: unknown): boolean {
+  if (isPermanentAuthOrConfigError(err) || isModelNotFoundError(err)) {
+    return false;
+  }
+  const status = extractErrorStatus(err);
+  if (status === 503 || status === 429 || status === 500 || status === 502 || status === 504) {
+    return true;
+  }
+  const msg = (err instanceof Error ? err.message : String(err ?? "")).toLowerCase();
+  return (
+    msg.includes("unavailable") ||
+    msg.includes("high demand") ||
+    msg.includes("overloaded") ||
+    msg.includes("resource_exhausted") ||
+    msg.includes("quota") ||
+    msg.includes("rate limit") ||
+    msg.includes("internal") ||
+    msg.includes("try again") ||
+    msg.includes("timeout") ||
+    msg.includes("econnreset") ||
+    msg.includes("network") ||
+    msg.includes("fetch failed")
+  );
+}
+
+function sanitizeServerLogMessage(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err ?? "");
+  return raw
+    .replace(/AIza[0-9A-Za-z_-]{15,}/g, "[REDACTED_KEY]")
+    .replace(/Bearer\s+[^\s]+/gi, "Bearer [REDACTED]")
+    .slice(0, 260);
+}
+
+function uint8ArrayToBase64(bytes: Uint8Array): string {
+  const chunkSize = 0x8000;
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const chunk = bytes.subarray(i, Math.min(i + chunkSize, bytes.length));
+    binary += String.fromCharCode(...chunk);
+  }
+  return btoa(binary);
+}
+
+const ANALYSIS_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    topics: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: { type: Type.STRING },
+          title: { type: Type.STRING },
+          summary: { type: Type.STRING },
+          sourceHint: { type: Type.STRING },
+        },
+        required: ["id", "title", "summary", "sourceHint"],
+      },
+    },
+    combinedSummaryNote: { type: Type.STRING },
+    unreadableWarnings: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+    },
+    detectedLanguage: { type: Type.STRING },
+  },
+  required: ["topics", "combinedSummaryNote", "unreadableWarnings", "detectedLanguage"],
+};
+
+const REVIEWER_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    kind: { type: Type.STRING },
+    title: { type: Type.STRING },
+    introduction: { type: Type.STRING },
+    sourceCoverageNote: { type: Type.STRING },
+    unclearOrMissingNotes: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+    },
+    mainTopics: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          topicTitle: { type: Type.STRING },
+          sourceReference: { type: Type.STRING },
+          keyConcepts: { type: Type.ARRAY, items: { type: Type.STRING } },
+          definitions: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                term: { type: Type.STRING },
+                definition: { type: Type.STRING },
+              },
+              required: ["term", "definition"],
+            },
+          },
+          detailedExplanation: { type: Type.STRING },
+          classificationsOrLists: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                title: { type: Type.STRING },
+                items: { type: Type.ARRAY, items: { type: Type.STRING } },
+              },
+              required: ["title", "items"],
+            },
+          },
+          examplesFromMaterial: { type: Type.ARRAY, items: { type: Type.STRING } },
+          importantFacts: { type: Type.ARRAY, items: { type: Type.STRING } },
+          tables: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                title: { type: Type.STRING },
+                headers: { type: Type.ARRAY, items: { type: Type.STRING } },
+                rows: {
+                  type: Type.ARRAY,
+                  items: { type: Type.ARRAY, items: { type: Type.STRING } },
+                },
+              },
+              required: ["title", "headers", "rows"],
+            },
+          },
+          keyPointsToRemember: { type: Type.ARRAY, items: { type: Type.STRING } },
+          shortSummary: { type: Type.STRING },
+        },
+        required: [
+          "topicTitle",
+          "sourceReference",
+          "keyConcepts",
+          "definitions",
+          "detailedExplanation",
+          "classificationsOrLists",
+          "examplesFromMaterial",
+          "importantFacts",
+          "tables",
+          "keyPointsToRemember",
+          "shortSummary",
+        ],
+      },
+    },
+    overallKeyTakeaways: { type: Type.ARRAY, items: { type: Type.STRING } },
+  },
+  required: [
+    "kind",
+    "title",
+    "introduction",
+    "sourceCoverageNote",
+    "unclearOrMissingNotes",
+    "mainTopics",
+    "overallKeyTakeaways",
+  ],
+};
+
+const QUESTION_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    id: { type: Type.STRING },
+    format: { type: Type.STRING },
+    question: { type: Type.STRING },
+    topic: { type: Type.STRING },
+    sourceReference: { type: Type.STRING },
+    choices: { type: Type.ARRAY, items: { type: Type.STRING } },
+    correctAnswer: { type: Type.STRING },
+    correctAnswers: { type: Type.ARRAY, items: { type: Type.STRING } },
+    acceptedAnswers: { type: Type.ARRAY, items: { type: Type.STRING } },
+    matchingPairs: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          prompt: { type: Type.STRING },
+          match: { type: Type.STRING },
+        },
+        required: ["prompt", "match"],
+      },
+    },
+    explanation: { type: Type.STRING },
+    difficulty: { type: Type.STRING },
+  },
+  required: ["id", "format", "question", "explanation", "difficulty"],
+};
+
+const QUIZ_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    kind: { type: Type.STRING },
+    title: { type: Type.STRING },
+    sourceCoverageNote: { type: Type.STRING },
+    unclearOrMissingNotes: { type: Type.ARRAY, items: { type: Type.STRING } },
+    instructions: { type: Type.STRING },
+    questions: { type: Type.ARRAY, items: QUESTION_SCHEMA },
+  },
+  required: [
+    "kind",
+    "title",
+    "sourceCoverageNote",
+    "unclearOrMissingNotes",
+    "instructions",
+    "questions",
+  ],
+};
+
+const PRACTICE_EXAM_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    kind: { type: Type.STRING },
+    title: { type: Type.STRING },
+    sourceCoverageNote: { type: Type.STRING },
+    unclearOrMissingNotes: { type: Type.ARRAY, items: { type: Type.STRING } },
+    instructions: { type: Type.STRING },
+    recommendedMinutes: { type: Type.INTEGER },
+    passingScorePercent: { type: Type.INTEGER },
+    questions: { type: Type.ARRAY, items: QUESTION_SCHEMA },
+  },
+  required: [
+    "kind",
+    "title",
+    "sourceCoverageNote",
+    "unclearOrMissingNotes",
+    "instructions",
+    "recommendedMinutes",
+    "passingScorePercent",
+    "questions",
+  ],
+};
+
+const FLASHCARDS_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    kind: { type: Type.STRING },
+    title: { type: Type.STRING },
+    sourceCoverageNote: { type: Type.STRING },
+    unclearOrMissingNotes: { type: Type.ARRAY, items: { type: Type.STRING } },
+    cards: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: { type: Type.STRING },
+          topic: { type: Type.STRING },
+          sourceReference: { type: Type.STRING },
+          front: { type: Type.STRING },
+          back: { type: Type.STRING },
+          hint: { type: Type.STRING },
+          difficulty: { type: Type.STRING },
+        },
+        required: ["id", "front", "back", "difficulty"],
+      },
+    },
+  },
+  required: ["kind", "title", "sourceCoverageNote", "unclearOrMissingNotes", "cards"],
+};
+
+const SUMMARY_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    kind: { type: Type.STRING },
+    style: { type: Type.STRING },
+    title: { type: Type.STRING },
+    sourceCoverageNote: { type: Type.STRING },
+    unclearOrMissingNotes: { type: Type.ARRAY, items: { type: Type.STRING } },
+    overview: { type: Type.STRING },
+    sections: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          heading: { type: Type.STRING },
+          sourceReference: { type: Type.STRING },
+          summary: { type: Type.STRING },
+          bullets: { type: Type.ARRAY, items: { type: Type.STRING } },
+          keyTerms: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                term: { type: Type.STRING },
+                definition: { type: Type.STRING },
+              },
+              required: ["term", "definition"],
+            },
+          },
+        },
+        required: ["heading", "summary", "bullets"],
+      },
+    },
+    keyTermsGlossary: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          term: { type: Type.STRING },
+          definition: { type: Type.STRING },
+        },
+        required: ["term", "definition"],
+      },
+    },
+    importantFacts: { type: Type.ARRAY, items: { type: Type.STRING } },
+  },
+  required: [
+    "kind",
+    "style",
+    "title",
+    "sourceCoverageNote",
+    "unclearOrMissingNotes",
+    "overview",
+    "sections",
+    "keyTermsGlossary",
+    "importantFacts",
+  ],
+};
+
+function resolveSchemaForMaterialType(type: StudyMaterialType) {
+  switch (type) {
+    case "reviewer":
+      return REVIEWER_SCHEMA;
+    case "quiz":
+      return QUIZ_SCHEMA;
+    case "practice-exam":
+      return PRACTICE_EXAM_SCHEMA;
+    case "flashcards":
+      return FLASHCARDS_SCHEMA;
+    case "summary":
+      return SUMMARY_SCHEMA;
+  }
+}
+
+function buildInstructionForAction(
+  action: "analyze" | "generate",
+  config: ConfigInputPayload,
+  existingQuestionPrompts: string[],
+): string {
+  const groundingRules = [
+    "STRICT GROUNDING RULES:",
+    "1. Use ONLY facts, definitions, formulas, slides, examples, lists, and tables present in the uploaded source materials.",
+    "2. NEVER invent outside claims, statistics, or missing curriculum content. Do not guess what a file might contain from its filename alone.",
+    "3. When multiple source files are uploaded, synthesize cleanly and attribute each topic/question/card via sourceReference (for example, 'Lecture2.pptx — Slide 4' or 'Chapter3.docx — Section 2').",
+    "4. If any portion of an image or scanned PDF is blurry, cut off, or unreadable, state that clearly in unclearOrMissingNotes (or unreadableWarnings).",
+  ].join("\n");
+
+  if (action === "analyze") {
+    return `${groundingRules}
+
+TASK: Analyze all uploaded study materials carefully and extract the main learning topics actually covered in them.
+- Preserve presentation slide ranges or document section names in sourceHint.
+- Produce between 2 and 12 clean, specific, non-overlapping topics so the student can choose to study all topics or select specific topics.`;
+  }
+
+  const materialType = config.materialType ?? "reviewer";
+  const language = (config.language ?? "English").trim() || "English";
+  const difficulty = config.difficulty ?? "medium";
+  const quizType = config.quizType ?? "multiple-choice";
+  const questionCount = Math.min(40, Math.max(3, Number(config.questionCount) || 10));
+  const includeExplanations = config.includeExplanations !== false;
+  const summaryStyle = config.summaryStyle ?? "topic-by-topic";
+
+  const topicConstraint =
+    config.topicScope === "selected" &&
+    Array.isArray(config.selectedTopics) &&
+    config.selectedTopics.length > 0
+      ? `FOCUS TOPICS ONLY: Generate content strictly focused on these selected topics from the materials: ${config.selectedTopics.join(", ")}.`
+      : "TOPIC COVERAGE: Cover all major topics proportionally across the uploaded materials.";
+
+  const duplicateAvoidance =
+    existingQuestionPrompts.length > 0
+      ? `AVOID DUPLICATES: Do NOT repeat or paraphrase these already-generated questions:\n${existingQuestionPrompts
+          .slice(0, 35)
+          .map((q, idx) => `${idx + 1}. ${q}`)
+          .join("\n")}`
+      : "";
+
+  const languageLine =
+    language === "Auto (Match Material)"
+      ? "LANGUAGE: Write in the same primary language used in the uploaded source materials."
+      : `LANGUAGE: Write all generated study content clearly in ${language}. Keep technical terms faithful to the source material.`;
+
+  if (materialType === "reviewer") {
+    return `${groundingRules}
+
+${topicConstraint}
+${languageLine}
+
+TASK: Build a comprehensive, student-ready Study Reviewer structured after the actual source document(s).
+Set "kind" to "reviewer".
+For EVERY topic in mainTopics:
+- topicTitle: clear topic heading matching the material
+- sourceReference: file name + slide/page/section range
+- keyConcepts: crisp core takeaways
+- definitions: key terms and exact definitions grounded in the material
+- detailedExplanation: thorough, crystal-clear explanation faithful to the material
+- classificationsOrLists: categorized lists, steps, types, or enumerations from the material (can be empty array if none)
+- examplesFromMaterial: concrete examples or cases drawn directly from the material (empty array if none)
+- importantFacts: dates, formulas, laws, rules, numbers, or high-yield facts
+- tables: structured comparison tables when appropriate (empty array if none)
+- keyPointsToRemember: exam-critical reminders
+- shortSummary: 2-3 sentence recap of the topic.`;
+  }
+
+  if (materialType === "flashcards") {
+    return `${groundingRules}
+
+${topicConstraint}
+${languageLine}
+DIFFICULTY TARGET: ${difficulty}.
+COUNT: Generate exactly ${questionCount} distinct high-value flashcards (or fewer only if the material genuinely contains less testable content, noting why in unclearOrMissingNotes).
+${duplicateAvoidance}
+
+TASK: Set "kind" to "flashcards".
+Each card must have unique id (fc-1, fc-2...), front (clear question, prompt, or concept), back (concise accurate answer/definition from source), optional hint, topic, sourceReference, and difficulty ('easy'|'medium'|'hard').`;
+  }
+
+  if (materialType === "summary") {
+    return `${groundingRules}
+
+${topicConstraint}
+${languageLine}
+SUMMARY STYLE: ${summaryStyle}.
+Style guidance:
+- 'short': tight executive overview + high-yield sections + top key terms/facts.
+- 'detailed': thorough section-by-section breakdown preserving nuances and examples.
+- 'bullet-point': crisp scannable bullet lists per heading.
+- 'topic-by-topic': organized clearly by each detected topic with sourceReference.
+- 'key-terms': emphasize comprehensive keyTermsGlossary and term definitions inside sections.
+- 'important-facts': emphasize key data, dates, laws, principles, formulas, and facts.
+
+TASK: Set "kind" to "summary" and "style" to "${summaryStyle}".`;
+  }
+
+  const formatRules = `QUESTION FORMAT RULES (quizType = "${quizType}"):
+- Valid values for each question's "format" field: "multiple-choice" | "true-false" | "identification" | "fill-in-blank" | "matching" | "multiple-select".
+${quizType === "mixed" ? "- Mix multiple formats evenly across the questions." : `- Every question MUST use format "${quizType}".`}
+- For "multiple-choice": provide 4 plausible choices in "choices", and set "correctAnswer" to the EXACT string matching one of "choices". Never leave choices empty.
+- For "true-false": provide "choices": ["True", "False"], and set "correctAnswer" to exactly "True" or "False".
+- For "identification": ask for a specific term/name/concept from the material, set "correctAnswer" to the primary canonical answer, and put acceptable equivalent forms/casing/abbreviations in "acceptedAnswers".
+- For "fill-in-blank": include "_____" inside "question" where the key term belongs, set "correctAnswer" to the missing phrase, and list acceptable minor variations in "acceptedAnswers".
+- For "matching": provide 4 to 5 paired items in "matchingPairs" ({ prompt, match }) with 1-to-1 unique matches from the material.
+- For "multiple-select": provide 4 to 6 options in "choices", and put ALL correct option strings (exact match to elements in "choices", at least 2) in "correctAnswers".
+- Explanation rule: ${includeExplanations ? "Always provide a clear source-backed explanation for every question." : "Provide a very brief 1-sentence source reference in explanation."}
+- Each question needs unique id (q-1, q-2...), topic, sourceReference, and difficulty ('easy' | 'medium' | 'hard').`;
+
+  if (materialType === "practice-exam") {
+    return `${groundingRules}
+
+${topicConstraint}
+${languageLine}
+DIFFICULTY TARGET: ${difficulty}.
+QUESTION COUNT: Generate ${questionCount} rigorous exam questions.
+${duplicateAvoidance}
+
+${formatRules}
+
+TASK: Set "kind" to "practice-exam". Recommend realistic recommendedMinutes (based on difficulty and ${questionCount} items) and passingScorePercent (e.g. 75).`;
+  }
+
+  return `${groundingRules}
+
+${topicConstraint}
+${languageLine}
+DIFFICULTY TARGET: ${difficulty}.
+QUESTION COUNT: Generate ${questionCount} well-crafted quiz questions.
+${duplicateAvoidance}
+
+${formatRules}
+
+TASK: Set "kind" to "quiz".`;
+}
+
+async function generateStructuredWithRetry(params: {
+  ai: GoogleGenAI;
+  parts: Array<Record<string, unknown>>;
+  systemInstruction: string;
+  schema: Record<string, unknown>;
+}) {
+  let lastErr: unknown = null;
+
+  for (const modelName of MODEL_CANDIDATES) {
+    let modelNotFound = false;
+
+    for (let attempt = 0; attempt <= MAX_RETRIES; attempt += 1) {
+      if (attempt > 0) {
+        await sleep(getExponentialBackoffMs(attempt - 1));
+      }
+
+      try {
+        const response = await params.ai.models.generateContent({
+          model: modelName,
+          contents: [
+            {
+              role: "user",
+              parts: params.parts,
+            },
+          ],
+          config: {
+            systemInstruction: params.systemInstruction,
+            responseMimeType: "application/json",
+            responseSchema: params.schema,
+          },
+        });
+
+        const rawText = response.text?.trim() ?? "";
+        if (!rawText) {
+          throw new Error("Empty model response.");
+        }
+
+        const parsed = JSON.parse(rawText);
+        return { parsed, modelUsed: modelName };
+      } catch (err) {
+        lastErr = err;
+
+        if (isPermanentAuthOrConfigError(err)) {
+          throw err;
+        }
+
+        if (isModelNotFoundError(err)) {
+          modelNotFound = true;
+          break;
+        }
+
+        if (isTransientRetryableError(err) && attempt < MAX_RETRIES) {
+          console.warn(
+            `Transient Gemini error (${modelName}, attempt ${attempt + 1}/${MAX_RETRIES + 1}):`,
+            sanitizeServerLogMessage(err),
+          );
+          continue;
+        }
+
+        break;
+      }
+    }
+
+    if (modelNotFound) {
+      continue;
+    }
+  }
+
+  throw lastErr ?? new Error("All AI Reviewer model attempts failed.");
+}
+
+Deno.serve(async (req: Request): Promise<Response> => {
+  const origin = req.headers.get("origin");
+  const corsHeaders = buildCorsHeaders(origin);
+
+  if (origin && !corsHeaders["Access-Control-Allow-Origin"]) {
+    return jsonResponse({ error: "Origin not allowed." }, 403, corsHeaders);
+  }
+
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+
+  if (req.method !== "POST") {
+    return jsonResponse(
+      { error: "Method not allowed. Use POST." },
+      405,
+      corsHeaders,
+      { Allow: "POST, OPTIONS" },
+    );
+  }
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")?.trim() ?? "";
+  const supabaseAnonKey =
+    Deno.env.get("SUPABASE_ANON_KEY")?.trim() ||
+    req.headers.get("apikey")?.trim() ||
+    "";
+  const aiApiKey = Deno.env.get("AI_API_KEY")?.trim() ?? "";
+
+  if (!supabaseUrl || !supabaseAnonKey || !aiApiKey) {
+    return jsonResponse({ error: HIGH_DEMAND_MESSAGE }, 503, corsHeaders);
+  }
+
+  const authHeader = req.headers.get("authorization") ?? "";
+  if (!authHeader.startsWith("Bearer ") || authHeader.length <= 7) {
+    return jsonResponse(
+      { error: "Please sign in to OneWall to use AI Reviewer." },
+      401,
+      corsHeaders,
+    );
+  }
+
+  const accessToken = authHeader.slice(7).trim();
+  const supabaseUserClient = createClient(supabaseUrl, supabaseAnonKey, {
+    global: {
+      headers: {
+        Authorization: authHeader,
+      },
+    },
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabaseUserClient.auth.getUser(accessToken);
+
+  if (authError || !user) {
+    return jsonResponse(
+      { error: "Your OneWall session has expired. Please sign in again." },
+      401,
+      corsHeaders,
+    );
+  }
+
+  const allowedAdmins = new Set<string>(
+    [
+      "xandercamarin@gmail.com",
+      ...(Deno.env.get("ONEWALL_ADMIN_EMAILS") ?? "")
+        .split(",")
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean),
+    ],
+  );
+  const callerEmail = (user.email ?? "").trim().toLowerCase();
+  const emailVerified = Boolean(
+    user.email_confirmed_at ||
+      user.confirmed_at ||
+      user.app_metadata?.provider === "google",
+  );
+  const isAuthorizedAdmin =
+    Boolean(callerEmail) &&
+    emailVerified &&
+    (allowedAdmins.has(callerEmail) || user.app_metadata?.onewall_admin === true);
+
+  if (!isAuthorizedAdmin) {
+    return jsonResponse(
+      {
+        error:
+          "Access denied. OneWall AI is restricted exclusively to verified administrators.",
+        code: "ADMIN_FORBIDDEN",
+      },
+      403,
+      corsHeaders,
+    );
+  }
+
+  const rateStatus = checkRateLimit(user.id);
+  if (!rateStatus.allowed) {
+    return jsonResponse(
+      {
+        error: `Too many AI Reviewer requests. Please wait ${rateStatus.retryAfterSeconds}s and try again.`,
+        retryAfterSeconds: rateStatus.retryAfterSeconds,
+      },
+      429,
+      corsHeaders,
+      { "Retry-After": String(rateStatus.retryAfterSeconds) },
+    );
+  }
+
+  let body: ReviewerRequestPayload;
+  try {
+    body = (await req.json()) as ReviewerRequestPayload;
+  } catch {
+    return jsonResponse({ error: "Invalid JSON request body." }, 400, corsHeaders);
+  }
+
+  const action = body.action === "analyze" ? "analyze" : "generate";
+  const rawSources = Array.isArray(body.sources) ? body.sources : [];
+  if (rawSources.length === 0 || rawSources.length > MAX_SOURCES_PER_REQUEST) {
+    return jsonResponse(
+      {
+        error: `Please include between 1 and ${MAX_SOURCES_PER_REQUEST} study files.`,
+      },
+      400,
+      corsHeaders,
+    );
+  }
+
+  const contentParts: Array<Record<string, unknown>> = [];
+  let totalBinaryBytes = 0;
+
+  for (let i = 0; i < rawSources.length; i += 1) {
+    const src = rawSources[i];
+    if (!src || typeof src.fileName !== "string") continue;
+
+    const cleanName = src.fileName.trim().slice(0, 180) || `Document_${i + 1}`;
+    const extractedText =
+      typeof src.extractedText === "string"
+        ? src.extractedText.trim().slice(0, MAX_EXTRACTED_CHARS_PER_SOURCE)
+        : "";
+
+    const storagePath =
+      typeof src.storagePath === "string" ? src.storagePath.trim() : "";
+
+    // Security check: only allow fetching Storage objects inside the authenticated user's own folder
+    const canFetchFromStorage =
+      storagePath.length > 0 &&
+      storagePath.startsWith(`${user.id}/`) &&
+      !storagePath.includes("..");
+
+    const needsVision = Boolean(src.needsVisionOcr);
+
+    if (extractedText) {
+      contentParts.push({
+        text: `=== SOURCE FILE ${i + 1}: "${cleanName}" (${src.fileType || "document"}) ===\n${extractedText}`,
+      });
+    }
+
+    if (needsVision && canFetchFromStorage) {
+      const { data: blobData, error: dlError } = await supabaseUserClient.storage
+        .from(STORAGE_BUCKET)
+        .download(storagePath);
+
+      if (dlError || !blobData) {
+        console.warn(
+          `Could not download vision source "${cleanName}" for user:`,
+          sanitizeServerLogMessage(dlError),
+        );
+        if (!extractedText) {
+          contentParts.push({
+            text: `=== SOURCE FILE ${i + 1}: "${cleanName}" ===\n[Warning: Visual file could not be read from storage. Note this in unclearOrMissingNotes.]`,
+          });
+        }
+        continue;
+      }
+
+      const buf = new Uint8Array(await blobData.arrayBuffer());
+      if (buf.byteLength > 0 && totalBinaryBytes + buf.byteLength <= MAX_TOTAL_BINARY_BYTES) {
+        totalBinaryBytes += buf.byteLength;
+        const allowedMime =
+          src.mimeType === "application/pdf" ||
+          src.mimeType === "image/png" ||
+          src.mimeType === "image/jpeg" ||
+          src.mimeType === "image/webp"
+            ? src.mimeType
+            : "application/octet-stream";
+
+        contentParts.push({
+          text: `=== VISUAL SOURCE FILE ${i + 1}: "${cleanName}" (${allowedMime}) ===`,
+        });
+        contentParts.push({
+          inlineData: {
+            mimeType: allowedMime,
+            data: uint8ArrayToBase64(buf),
+          },
+        });
+      } else if (!extractedText) {
+        contentParts.push({
+          text: `=== SOURCE FILE ${i + 1}: "${cleanName}" ===\n[Notice: File exceeded combined visual processing limit. Report this limitation cleanly without inventing facts.]`,
+        });
+      }
+    }
+  }
+
+  if (contentParts.length === 0) {
+    return jsonResponse(
+      {
+        error:
+          "No readable document text or visual pages were available to analyze.",
+      },
+      400,
+      corsHeaders,
+    );
+  }
+
+  const config = body.config ?? {};
+  const existingPrompts = Array.isArray(body.existingQuestionPrompts)
+    ? body.existingQuestionPrompts
+        .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+        .slice(0, 40)
+    : [];
+
+  const materialType: StudyMaterialType =
+    config.materialType === "quiz" ||
+    config.materialType === "flashcards" ||
+    config.materialType === "practice-exam" ||
+    config.materialType === "summary"
+      ? config.materialType
+      : "reviewer";
+
+  const systemInstruction =
+    "You are ONEWALL AI Reviewer, a strict academic study assistant. " +
+    "You read actual uploaded lecture slides, PDFs, Word documents, notes, and study photos, " +
+    "and produce accurate, well-organized study materials strictly grounded in those sources. Never fabricate facts outside the uploaded files.";
+
+  const taskInstruction = buildInstructionForAction(action, config, existingPrompts);
+  contentParts.push({ text: taskInstruction });
+
+  const schema =
+    action === "analyze"
+      ? ANALYSIS_SCHEMA
+      : resolveSchemaForMaterialType(materialType);
+
+  try {
+    const ai = new GoogleGenAI({ apiKey: aiApiKey });
+    const { parsed } = await generateStructuredWithRetry({
+      ai,
+      parts: contentParts,
+      systemInstruction,
+      schema,
+    });
+
+    return jsonResponse(
+      {
+        action,
+        data: parsed,
+        remainingRequests: rateStatus.remaining,
+      },
+      200,
+      corsHeaders,
+    );
+  } catch (err) {
+    console.error("AI Reviewer generation failed:", sanitizeServerLogMessage(err));
+
+    if (isPermanentAuthOrConfigError(err)) {
+      return jsonResponse(
+        {
+          error:
+            "AI Reviewer is temporarily unavailable right now. Please try again in a moment.",
+          retryable: false,
+        },
+        503,
+        corsHeaders,
+      );
+    }
+
+    const status = extractErrorStatus(err);
+    return jsonResponse(
+      {
+        error: HIGH_DEMAND_MESSAGE,
+        retryable: true,
+      },
+      status === 429 ? 429 : 503,
+      corsHeaders,
+    );
+  }
+});

@@ -1,0 +1,605 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { GoogleGenAI } from "npm:@google/genai@latest";
+
+type ChatRole = "user" | "model";
+
+interface HistoryTurn {
+  role: ChatRole;
+  text: string;
+}
+
+interface RequestPayload {
+  message?: unknown;
+  history?: unknown;
+  includeProfileContext?: unknown;
+}
+
+const PRIMARY_MODEL = "gemini-4-hydrogen";
+const MODEL_CANDIDATES = [
+  PRIMARY_MODEL,
+  "gemini-3.1-flash-lite",
+] as const;
+
+const MAX_RETRIES = 2;
+const BASE_RETRY_DELAY_MS = 600;
+const MAX_RETRY_DELAY_MS = 2_500;
+
+const HIGH_DEMAND_MESSAGE =
+  "ONEWALL AI is experiencing high demand right now. Please try again in a moment.";
+
+const MAX_BODY_BYTES = 24_576;
+const MAX_MESSAGE_LENGTH = 2_000;
+const MAX_HISTORY_TURNS = 10;
+const MAX_HISTORY_TURN_LENGTH = 1_500;
+
+// Sliding-window rate limit per authenticated user
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX_REQUESTS = 15;
+const rateLimitBuckets = new Map<string, number[]>();
+
+const ALLOWED_STATIC_ORIGINS = new Set<string>([
+  "https://onewall.online",
+  "https://www.onewall.online",
+  "https://supabase.com",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+]);
+
+function resolveAllowedOrigin(origin: string | null): string | null {
+  if (!origin) return null;
+
+  const customOrigin = Deno.env.get("ALLOWED_ORIGIN")?.trim();
+  if (customOrigin && origin === customOrigin) {
+    return origin;
+  }
+
+  if (ALLOWED_STATIC_ORIGINS.has(origin)) {
+    return origin;
+  }
+
+  try {
+    const parsed = new URL(origin);
+    if (
+      parsed.protocol === "https:" &&
+      (parsed.hostname.endsWith(".onewall.online") ||
+        parsed.hostname.endsWith(".run.app") ||
+        parsed.hostname.endsWith(".supabase.com") ||
+        parsed.hostname.endsWith(".supabase.co"))
+    ) {
+      return origin;
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+function buildCorsHeaders(origin: string | null): Record<string, string> {
+  const allowedOrigin = resolveAllowedOrigin(origin);
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Headers":
+      "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Max-Age": "86400",
+    Vary: "Origin",
+  };
+  if (allowedOrigin) {
+    headers["Access-Control-Allow-Origin"] = allowedOrigin;
+  }
+  return headers;
+}
+
+function jsonResponse(
+  body: Record<string, unknown>,
+  status: number,
+  corsHeaders: Record<string, string>,
+  extraHeaders: Record<string, string> = {},
+): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "application/json; charset=utf-8",
+      "X-Content-Type-Options": "nosniff",
+      ...extraHeaders,
+    },
+  });
+}
+
+function checkRateLimit(userId: string): {
+  allowed: boolean;
+  remaining: number;
+  retryAfterSeconds: number;
+} {
+  const now = Date.now();
+  const cutoff = now - RATE_LIMIT_WINDOW_MS;
+
+  if (rateLimitBuckets.size > 1000) {
+    for (const [key, timestamps] of rateLimitBuckets.entries()) {
+      const active = timestamps.filter((ts) => ts > cutoff);
+      if (active.length === 0) {
+        rateLimitBuckets.delete(key);
+      } else {
+        rateLimitBuckets.set(key, active);
+      }
+    }
+  }
+
+  const recent = (rateLimitBuckets.get(userId) ?? []).filter((ts) => ts > cutoff);
+  if (recent.length >= RATE_LIMIT_MAX_REQUESTS) {
+    const oldest = recent[0] ?? now;
+    const retryAfterSeconds = Math.max(
+      1,
+      Math.ceil((oldest + RATE_LIMIT_WINDOW_MS - now) / 1000),
+    );
+    rateLimitBuckets.set(userId, recent);
+    return { allowed: false, remaining: 0, retryAfterSeconds };
+  }
+
+  recent.push(now);
+  rateLimitBuckets.set(userId, recent);
+  return {
+    allowed: true,
+    remaining: Math.max(0, RATE_LIMIT_MAX_REQUESTS - recent.length),
+    retryAfterSeconds: 0,
+  };
+}
+
+function sanitizeHistory(rawHistory: unknown): HistoryTurn[] {
+  if (!Array.isArray(rawHistory)) return [];
+
+  const cleaned: HistoryTurn[] = [];
+  for (const item of rawHistory.slice(-MAX_HISTORY_TURNS)) {
+    if (!item || typeof item !== "object") continue;
+    const record = item as { role?: unknown; text?: unknown };
+    const role: ChatRole | null =
+      record.role === "user" || record.role === "model" ? record.role : null;
+    if (!role || typeof record.text !== "string") continue;
+    const text = record.text.trim().slice(0, MAX_HISTORY_TURN_LENGTH);
+    if (!text) continue;
+    const prev = cleaned[cleaned.length - 1];
+    if (prev && prev.role === role && prev.text === text) {
+      continue;
+    }
+    cleaned.push({ role, text });
+  }
+  return cleaned;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function getExponentialBackoffMs(retryAttempt: number): number {
+  const exponential = Math.min(
+    MAX_RETRY_DELAY_MS,
+    BASE_RETRY_DELAY_MS * Math.pow(2, retryAttempt),
+  );
+  const jitter = Math.floor(Math.random() * 180);
+  return exponential + jitter;
+}
+
+function extractErrorStatus(err: unknown): number | null {
+  if (!err || typeof err !== "object") return null;
+  const candidate = err as {
+    status?: unknown;
+    code?: unknown;
+    error?: { code?: unknown; status?: unknown };
+    response?: { status?: unknown };
+  };
+
+  for (const val of [
+    candidate.status,
+    candidate.code,
+    candidate.error?.code,
+    candidate.response?.status,
+  ]) {
+    if (typeof val === "number" && Number.isFinite(val)) {
+      return val;
+    }
+  }
+
+  const msg = err instanceof Error ? err.message : String(err ?? "");
+  const match = msg.match(/\b(400|401|403|404|429|500|502|503|504)\b/);
+  return match ? Number(match[1]) : null;
+}
+
+function isPermanentAuthOrConfigError(err: unknown): boolean {
+  const status = extractErrorStatus(err);
+  if (status === 401 || status === 403 || status === 400) {
+    return true;
+  }
+  const msg = (err instanceof Error ? err.message : String(err ?? "")).toLowerCase();
+  return (
+    msg.includes("api key") ||
+    msg.includes("api_key") ||
+    msg.includes("api_key_invalid") ||
+    msg.includes("permission_denied") ||
+    msg.includes("unauthenticated") ||
+    msg.includes("unauthorized") ||
+    msg.includes("invalid_argument")
+  );
+}
+
+function isModelNotFoundError(err: unknown): boolean {
+  const status = extractErrorStatus(err);
+  if (status === 404) return true;
+  const msg = (err instanceof Error ? err.message : String(err ?? "")).toLowerCase();
+  return (
+    msg.includes("not_found") ||
+    msg.includes("not found") ||
+    msg.includes("is not supported") ||
+    msg.includes("unknown model")
+  );
+}
+
+function isTransientRetryableError(err: unknown): boolean {
+  if (isPermanentAuthOrConfigError(err) || isModelNotFoundError(err)) {
+    return false;
+  }
+  const status = extractErrorStatus(err);
+  if (status === 503 || status === 429 || status === 500 || status === 502 || status === 504) {
+    return true;
+  }
+  const msg = (err instanceof Error ? err.message : String(err ?? "")).toLowerCase();
+  return (
+    msg.includes("unavailable") ||
+    msg.includes("high demand") ||
+    msg.includes("overloaded") ||
+    msg.includes("resource_exhausted") ||
+    msg.includes("quota") ||
+    msg.includes("rate limit") ||
+    msg.includes("internal") ||
+    msg.includes("try again") ||
+    msg.includes("timeout") ||
+    msg.includes("econnreset") ||
+    msg.includes("network") ||
+    msg.includes("fetch failed")
+  );
+}
+
+function sanitizeServerLogMessage(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err ?? "");
+  return raw
+    .replace(/AIza[0-9A-Za-z_-]{15,}/g, "[REDACTED_KEY]")
+    .replace(/Bearer\s+[^\s]+/gi, "Bearer [REDACTED]")
+    .replace(/([?&](?:key|api_key|apikey)=)[^&\s]+/gi, "$1[REDACTED]")
+    .slice(0, 240);
+}
+
+function createGeminiClient(): GoogleGenAI {
+  const aiApiKey = Deno.env.get("AI_API_KEY")?.trim() ?? "";
+
+  if (!aiApiKey) {
+    throw new Error("AI_API_KEY is not configured.");
+  }
+
+  return new GoogleGenAI({
+    apiKey: aiApiKey,
+    httpOptions: {
+      headers: {
+        "User-Agent": "aistudio-build",
+      },
+    },
+  });
+}
+
+Deno.serve(async (req: Request): Promise<Response> => {
+  const origin = req.headers.get("origin");
+  const corsHeaders = buildCorsHeaders(origin);
+
+  if (origin && !corsHeaders["Access-Control-Allow-Origin"]) {
+    return jsonResponse({ error: "Origin not allowed." }, 403, corsHeaders);
+  }
+
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+
+  if (req.method !== "POST") {
+    return jsonResponse(
+      { error: "Method not allowed. Use POST." },
+      405,
+      corsHeaders,
+      { Allow: "POST, OPTIONS" },
+    );
+  }
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")?.trim() ?? "";
+  const supabaseAnonKey =
+    Deno.env.get("SUPABASE_ANON_KEY")?.trim() ||
+    req.headers.get("apikey")?.trim() ||
+    "";
+
+  if (!supabaseUrl || !supabaseAnonKey) {
+    return jsonResponse(
+      {
+        error:
+          "ONEWALL AI is temporarily unavailable right now. Please try again in a moment.",
+      },
+      503,
+      corsHeaders,
+    );
+  }
+
+  const authHeader = req.headers.get("authorization") ?? "";
+  if (!authHeader.startsWith("Bearer ") || authHeader.length <= 7) {
+    return jsonResponse(
+      { error: "Please sign in to OneWall to use ONEWALL AI." },
+      401,
+      corsHeaders,
+    );
+  }
+
+  const accessToken = authHeader.slice(7).trim();
+  if (!accessToken) {
+    return jsonResponse(
+      { error: "Please sign in again to continue." },
+      401,
+      corsHeaders,
+    );
+  }
+
+  // Create a user-scoped client using the caller's JWT so RLS is strictly enforced.
+  const supabaseUserClient = createClient(supabaseUrl, supabaseAnonKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+    global: {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    },
+  });
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabaseUserClient.auth.getUser(accessToken);
+
+  if (authError || !user) {
+    return jsonResponse(
+      { error: "Your session expired. Please sign in again." },
+      401,
+      corsHeaders,
+    );
+  }
+
+  const allowedAdmins = new Set<string>(
+    [
+      "xandercamarin@gmail.com",
+      ...(Deno.env.get("ONEWALL_ADMIN_EMAILS") ?? "")
+        .split(",")
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean),
+    ],
+  );
+  const callerEmail = (user.email ?? "").trim().toLowerCase();
+  const emailVerified = Boolean(
+    user.email_confirmed_at ||
+      user.confirmed_at ||
+      user.app_metadata?.provider === "google",
+  );
+  const isAuthorizedAdmin =
+    Boolean(callerEmail) &&
+    emailVerified &&
+    (allowedAdmins.has(callerEmail) || user.app_metadata?.onewall_admin === true);
+
+  if (!isAuthorizedAdmin) {
+    return jsonResponse(
+      {
+        error:
+          "Access denied. OneWall AI is restricted exclusively to verified administrators.",
+        code: "ADMIN_FORBIDDEN",
+      },
+      403,
+      corsHeaders,
+    );
+  }
+
+  const rateLimit = checkRateLimit(user.id);
+  if (!rateLimit.allowed) {
+    return jsonResponse(
+      {
+        error: `Too many requests. Please wait ${rateLimit.retryAfterSeconds}s before trying again.`,
+      },
+      429,
+      corsHeaders,
+      { "Retry-After": String(rateLimit.retryAfterSeconds) },
+    );
+  }
+
+  let rawBodyText = "";
+  try {
+    rawBodyText = await req.text();
+  } catch {
+    return jsonResponse(
+      { error: "Unable to read your message. Please try again." },
+      400,
+      corsHeaders,
+    );
+  }
+
+  if (new TextEncoder().encode(rawBodyText).length > MAX_BODY_BYTES) {
+    return jsonResponse(
+      { error: "Your message is too large to send at once." },
+      413,
+      corsHeaders,
+    );
+  }
+
+  let parsedBody: RequestPayload;
+  try {
+    parsedBody = JSON.parse(rawBodyText) as RequestPayload;
+  } catch {
+    return jsonResponse({ error: "Invalid request format." }, 400, corsHeaders);
+  }
+
+  const message =
+    typeof parsedBody.message === "string" ? parsedBody.message.trim() : "";
+  if (!message) {
+    return jsonResponse(
+      { error: "Please enter a message before sending." },
+      400,
+      corsHeaders,
+    );
+  }
+
+  if (message.length > MAX_MESSAGE_LENGTH) {
+    return jsonResponse(
+      {
+        error: `Message is too long (maximum ${MAX_MESSAGE_LENGTH} characters).`,
+      },
+      400,
+      corsHeaders,
+    );
+  }
+
+  const history = sanitizeHistory(parsedBody.history);
+  const includeProfileContext = parsedBody.includeProfileContext === true;
+
+  // Optional RLS-safe profile greeting: only reads the signed-in user's own profile row.
+  let safeMemberName = "";
+  if (includeProfileContext) {
+    try {
+      const { data: ownProfile } = await supabaseUserClient
+        .from("user_profiles")
+        .select("display_name, username")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      const rawName =
+        ownProfile?.display_name?.trim() ||
+        ownProfile?.username?.trim() ||
+        "";
+      if (rawName) {
+        safeMemberName = rawName.replace(/[\r\n<>]/g, "").slice(0, 60);
+      }
+    } catch {
+      // Non-fatal: continue even if profile lookup is unavailable
+    }
+  }
+
+  const systemInstruction = [
+    "You are Openline AI (ONEWALL AI), a natural, helpful assistant inside OneWall.online.",
+    safeMemberName
+      ? `You are chatting with authenticated OneWall member "${safeMemberName}".`
+      : "You are chatting with an authenticated OneWall member.",
+    "Response style rules (follow strictly):",
+    "1. Respond naturally and directly to the user's message, like a thoughtful, helpful person in a real chat.",
+    "2. Never start with generic filler or template intros like 'Here are a few engaging styles...', 'Here are some options...', or 'Sure! Here is...'.",
+    "3. Do not turn replies into numbered lists, labeled templates, multiple variations, or copy-and-paste menus unless the user explicitly asks for a list or multiple options.",
+    "4. For writing requests (such as writing a feed post, announcement, or reply), just write the actual post or message directly—one strong, natural draft—without explaining styles first.",
+    "5. Do not add unnecessary headings, horizontal dividers (---), repetitive summaries, or generic closing questions like 'Want something more specific?' or 'Let me know if you need more options!'.",
+    "6. Keep replies concise when the question is simple; only go into detail when the topic genuinely needs it.",
+    "7. Format cleanly for a plain chat bubble—avoid raw markdown clutter like **bold labels**, ### headings, or > blockquotes unless the user asks for formatted markdown or code.",
+    "8. Safety boundaries: do not claim access to private direct messages, hidden confessions, passwords, or database internals, and never generate raw SQL or claim to execute database queries.",
+  ].join("\n");
+
+  const dedupedHistory = [...history];
+  const trailingTurn = dedupedHistory[dedupedHistory.length - 1];
+  if (trailingTurn?.role === "user" && trailingTurn.text === message) {
+    dedupedHistory.pop();
+  }
+
+  const contents = [
+    ...dedupedHistory.map((turn) => ({
+      role: turn.role,
+      parts: [{ text: turn.text }],
+    })),
+    {
+      role: "user" as const,
+      parts: [{ text: message }],
+    },
+  ];
+
+  let ai: GoogleGenAI;
+  try {
+    ai = createGeminiClient();
+  } catch (err: unknown) {
+    console.error(
+      "[ai-assistant] Gemini client initialization error:",
+      sanitizeServerLogMessage(err),
+    );
+    return jsonResponse(
+      {
+        error:
+          "ONEWALL AI is temporarily unavailable right now. Please try again in a moment.",
+      },
+      503,
+      corsHeaders,
+    );
+  }
+
+  for (const modelName of MODEL_CANDIDATES) {
+    for (let attempt = 0; attempt <= MAX_RETRIES; attempt += 1) {
+      if (attempt > 0) {
+        await sleep(getExponentialBackoffMs(attempt - 1));
+      }
+
+      try {
+        const response = await ai.models.generateContent({
+          model: modelName,
+          contents,
+          config: {
+            systemInstruction,
+          },
+        });
+
+        const reply = (response.text ?? "").trim();
+        if (!reply) {
+          if (attempt < MAX_RETRIES) {
+            continue;
+          }
+          break;
+        }
+
+        return jsonResponse(
+          {
+            reply,
+            model: modelName,
+            remainingRequests: rateLimit.remaining,
+          },
+          200,
+          corsHeaders,
+        );
+      } catch (err: unknown) {
+        console.error(
+          `[ai-assistant] Gemini (${modelName}) attempt ${attempt + 1} error:`,
+          sanitizeServerLogMessage(err),
+        );
+
+        // Permanent errors: do NOT retry
+        if (isPermanentAuthOrConfigError(err)) {
+          return jsonResponse(
+            {
+              error:
+                "ONEWALL AI is temporarily unable to process requests. Please contact support.",
+            },
+            502,
+            corsHeaders,
+          );
+        }
+
+        // Model alias unavailable on this key: move immediately to next candidate
+        if (isModelNotFoundError(err)) {
+          break;
+        }
+
+        // Temporary 503 / 429 / 500 errors: retry this model, then fall through to next model candidate
+        if (isTransientRetryableError(err) && attempt < MAX_RETRIES) {
+          continue;
+        }
+
+        break;
+      }
+    }
+  }
+
+  return jsonResponse({ error: HIGH_DEMAND_MESSAGE }, 503, corsHeaders);
+});

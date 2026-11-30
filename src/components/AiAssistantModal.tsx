@@ -1,0 +1,443 @@
+import {
+  AlertCircle,
+  GraduationCap,
+  Loader2,
+  RotateCcw,
+  Send,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  AiAssistantError,
+  type AiChatTurn,
+  OPENLINE_HIGH_DEMAND_MESSAGE,
+  askOneWallAiAssistantStream,
+} from '../services/aiAssistantService';
+
+interface AiAssistantModalProps {
+  isOpen: boolean;
+  displayName: string;
+  onClose: () => void;
+  onOpenReviewer?: () => void;
+}
+
+interface UiMessage extends AiChatTurn {
+  id: string;
+}
+
+const STARTER_PROMPTS = [
+  'Help me write an engaging OneWall Feed post',
+  'Suggest 5 fun icebreakers for World Chat',
+  'Give me a study tip & summary checklist',
+  'Draft a warm community announcement',
+] as const;
+
+export function AiAssistantModal({
+  isOpen,
+  displayName,
+  onClose,
+  onOpenReviewer,
+}: AiAssistantModalProps) {
+  const [messages, setMessages] = useState<UiMessage[]>([]);
+  const [input, setInput] = useState('');
+  const [isSending, setIsSending] = useState(false);
+  const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [canRetryLastTurn, setCanRetryLastTurn] = useState(false);
+  const [remainingRequests, setRemainingRequests] = useState<number | null>(null);
+  const [isStreamingText, setIsStreamingText] = useState(false);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const inFlightRef = useRef(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      abortControllerRef.current?.abort();
+      abortControllerRef.current = null;
+      return;
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    const focusTimer = window.setTimeout(() => {
+      inputRef.current?.focus();
+    }, 120);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.clearTimeout(focusTimer);
+    };
+  }, [isOpen, onClose]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    container.scrollTo({ top: container.scrollHeight, behavior: isStreamingText ? 'auto' : 'smooth' });
+  }, [messages, isSending, isStreamingText, isOpen]);
+
+  const sendPrompt = async (params: {
+    text: string;
+    historyBeforeTurn: AiChatTurn[];
+    isRetryInPlace: boolean;
+    clearComposer: boolean;
+  }) => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    if (!params.isRetryInPlace) {
+      const userMsg: UiMessage = {
+        id: `user-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        role: 'user',
+        text: params.text,
+      };
+      setMessages((prev) => [...prev, userMsg]);
+    }
+
+    if (params.clearComposer) {
+      setInput('');
+    }
+    setErrorBanner(null);
+    setCanRetryLastTurn(false);
+    setIsSending(true);
+    setIsStreamingText(false);
+
+    const streamingMsgId = `model-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    let hasInsertedBubble = false;
+
+    try {
+      const result = await askOneWallAiAssistantStream({
+        message: params.text,
+        history: params.historyBeforeTurn,
+        includeProfileContext: true,
+        signal: controller.signal,
+        onDelta: (accumulated) => {
+          if (!accumulated) return;
+          if (!hasInsertedBubble) {
+            hasInsertedBubble = true;
+            setIsStreamingText(true);
+            setMessages((prev) => [
+              ...prev,
+              { id: streamingMsgId, role: 'model', text: accumulated },
+            ]);
+          } else {
+            setMessages((prev) =>
+              prev.map((m) => (m.id === streamingMsgId ? { ...m, text: accumulated } : m)),
+            );
+          }
+        },
+      });
+
+      setMessages((prev) => {
+        if (hasInsertedBubble) {
+          return prev.map((m) => (m.id === streamingMsgId ? { ...m, text: result.reply } : m));
+        }
+        return [...prev, { id: streamingMsgId, role: 'model', text: result.reply }];
+      });
+      if (typeof result.remainingRequests === 'number') {
+        setRemainingRequests(result.remainingRequests);
+      }
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return;
+      }
+      if (hasInsertedBubble) {
+        setMessages((prev) => prev.filter((m) => m.id !== streamingMsgId));
+      }
+      const isRetryable =
+        err instanceof AiAssistantError ? err.retryable : true;
+      const msg =
+        err instanceof AiAssistantError
+          ? err.message
+          : OPENLINE_HIGH_DEMAND_MESSAGE;
+      setErrorBanner(msg);
+      setCanRetryLastTurn(isRetryable);
+    } finally {
+      abortControllerRef.current = null;
+      inFlightRef.current = false;
+      setIsSending(false);
+      setIsStreamingText(false);
+    }
+  };
+
+  const handleSend = async (promptOverride?: string) => {
+    const text = (promptOverride ?? input).trim();
+    if (!text || inFlightRef.current) return;
+
+    const lastMessage = messages[messages.length - 1];
+    const isSamePendingUserTurn =
+      Boolean(errorBanner) &&
+      lastMessage?.role === 'user' &&
+      lastMessage.text === text;
+
+    const historySlice = isSamePendingUserTurn ? messages.slice(0, -1) : messages;
+    const historyBeforeTurn: AiChatTurn[] = historySlice.map((m) => ({
+      role: m.role,
+      text: m.text,
+    }));
+
+    await sendPrompt({
+      text,
+      historyBeforeTurn,
+      isRetryInPlace: isSamePendingUserTurn,
+      clearComposer: !promptOverride,
+    });
+  };
+
+  const handleRetryFailedTurn = async () => {
+    if (inFlightRef.current) return;
+    const lastMessage = messages[messages.length - 1];
+    if (!lastMessage || lastMessage.role !== 'user') return;
+
+    const historyBeforeTurn: AiChatTurn[] = messages.slice(0, -1).map((m) => ({
+      role: m.role,
+      text: m.text,
+    }));
+
+    await sendPrompt({
+      text: lastMessage.text,
+      historyBeforeTurn,
+      isRetryInPlace: true,
+      clearComposer: false,
+    });
+  };
+
+  const handleReset = () => {
+    if (inFlightRef.current) return;
+    setMessages([]);
+    setErrorBanner(null);
+    setCanRetryLastTurn(false);
+    setRemainingRequests(null);
+    inputRef.current?.focus();
+  };
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/55 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label="ONEWALL AI Assistant"
+        >
+          <button
+            type="button"
+            aria-label="Close ONEWALL AI"
+            onClick={onClose}
+            className="absolute inset-0 cursor-default"
+          />
+
+          <motion.div
+            initial={{ opacity: 0, y: 24, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.98 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="relative z-10 w-full sm:max-w-lg h-[88dvh] sm:h-[min(640px,86dvh)] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 shadow-2xl overflow-hidden"
+          >
+            {/* Header */}
+            <header className="shrink-0 px-4 py-3.5 border-b border-[#EFE2E6] dark:border-zinc-800 bg-[#FCF9FA] dark:bg-zinc-950/70 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-9 h-9 p-0.5 rounded-full overflow-hidden shrink-0 bg-[#008C51] shadow-xs flex items-center justify-center">
+                  <img
+                    src="/onewallnewlogo.png?v=6"
+                    alt=""
+                    aria-hidden="true"
+                    className="w-full h-full object-contain scale-[1.06]"
+                  />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <h2 className="text-[15px] font-bold text-[#1C1014] dark:text-zinc-100 truncate">
+                      ONEWALL AI
+                    </h2>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60">
+                      <ShieldCheck className="w-3 h-3" aria-hidden="true" />
+                      Auth Protected
+                    </span>
+                  </div>
+                  <p className="text-[12px] text-[#6F545D] dark:text-zinc-400 truncate">
+                    Signed in as {displayName}
+                    {remainingRequests !== null
+                      ? ` · ${remainingRequests} left this min`
+                      : ''}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1 shrink-0">
+                {onOpenReviewer && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenReviewer();
+                    }}
+                    title="Open AI Reviewer study workspace"
+                    className="min-h-[34px] px-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <GraduationCap className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">AI Reviewer</span>
+                  </button>
+                )}
+                {messages.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    disabled={isSending}
+                    title="Clear conversation"
+                    aria-label="Clear conversation"
+                    className="min-h-[36px] px-2.5 rounded-xl text-xs font-semibold text-[#5C434B] dark:text-zinc-300 hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 inline-flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">Clear</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close AI assistant"
+                  className="w-9 h-9 rounded-full bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#EFE2E6] dark:hover:bg-zinc-700 text-[#1C1014] dark:text-zinc-100 flex items-center justify-center cursor-pointer transition-colors"
+                >
+                  <X className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+            </header>
+
+            {/* Conversation Stream */}
+            <div
+              ref={scrollContainerRef}
+              className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain px-4 py-4 space-y-3 bg-[#FCF9FA] dark:bg-zinc-950/40"
+            >
+              {messages.length === 0 ? (
+                <div className="h-full flex flex-col items-center justify-center text-center px-2 py-6">
+                  <span className="w-14 h-14 p-1 rounded-full overflow-hidden mb-3 shadow-sm bg-[#008C51] flex items-center justify-center">
+                    <img
+                      src="/onewallnewlogo.png?v=6"
+                      alt="ONEWALL AI"
+                      className="w-full h-full object-contain scale-[1.06]"
+                    />
+                  </span>
+                  <h3 className="text-[17px] font-bold text-[#1C1014] dark:text-zinc-100">
+                    Ask ONEWALL AI anything
+                  </h3>
+                  <p className="text-[14px] text-[#6F545D] dark:text-zinc-400 max-w-xs mt-1 leading-relaxed">
+                    Ask anything—share your thoughts, brainstorm ideas, get help with school or work, or chat about whatever&apos;s on your mind.
+                  </p>
+
+                  <div className="mt-5 w-full grid grid-cols-1 gap-2">
+                    {STARTER_PROMPTS.map((prompt) => (
+                      <button
+                        key={prompt}
+                        type="button"
+                        onClick={() => void handleSend(prompt)}
+                        className="w-full text-left px-3.5 py-2.5 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 hover:border-emerald-500/40 dark:hover:border-emerald-400/40 hover:bg-emerald-50/40 dark:hover:bg-zinc-800/80 text-[13px] font-medium text-[#1C1014] dark:text-zinc-200 transition-colors cursor-pointer"
+                      >
+                        {prompt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                messages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                  >
+                    <div
+                      className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[15px] leading-[1.42] whitespace-pre-wrap break-words ${
+                        msg.role === 'user'
+                          ? 'bg-emerald-600 text-white rounded-br-md shadow-xs'
+                          : 'bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 text-[#1C1014] dark:text-zinc-100 rounded-bl-md shadow-xs'
+                      }`}
+                    >
+                      {msg.text}
+                    </div>
+                  </div>
+                ))
+              )}
+
+              {isSending && !isStreamingText && (
+                <div className="flex justify-start">
+                  <div className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl rounded-bl-md bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 text-xs font-medium text-[#6F545D] dark:text-zinc-300 shadow-xs">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                    <span>Thinking...</span>
+                  </div>
+                </div>
+              )}
+
+              {errorBanner && (
+                <div
+                  role="alert"
+                  className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-900 dark:text-amber-100 flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-start gap-2 min-w-0">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                    <p className="leading-relaxed">{errorBanner}</p>
+                  </div>
+                  {canRetryLastTurn &&
+                    messages[messages.length - 1]?.role === 'user' && (
+                      <button
+                        type="button"
+                        onClick={() => void handleRetryFailedTurn()}
+                        disabled={isSending}
+                        className="shrink-0 min-h-[32px] px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
+                      >
+                        <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                        <span>Retry</span>
+                      </button>
+                    )}
+                </div>
+              )}
+
+            </div>
+
+            {/* Keyboard-Safe Bottom Composer */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleSend();
+              }}
+              className="shrink-0 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[#EFE2E6] dark:border-zinc-800 bg-white dark:bg-zinc-900 flex items-end gap-2"
+            >
+              <textarea
+                ref={inputRef}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    void handleSend();
+                  }
+                }}
+                rows={1}
+                maxLength={2000}
+                placeholder="Ask ONEWALL AI..."
+                aria-label="Message ONEWALL AI"
+                className="flex-1 min-h-[42px] max-h-28 px-3.5 py-2.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800 border border-transparent focus:border-emerald-600/50 dark:focus:border-emerald-400/50 focus:outline-none text-[15px] text-[#1C1014] dark:text-zinc-100 placeholder-[#8B6F78] dark:placeholder-zinc-400 resize-none"
+              />
+              <button
+                type="submit"
+                disabled={isSending || !input.trim()}
+                aria-label="Send message to ONEWALL AI"
+                className="w-11 h-11 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-45 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:cursor-not-allowed shadow-xs"
+              >
+                {isSending ? (
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Send className="w-4 h-4" aria-hidden="true" />
+                )}
+              </button>
+            </form>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
+  );
+}

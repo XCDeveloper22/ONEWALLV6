@@ -1,0 +1,213 @@
+import { CheckCircle2, Download, Loader2, PlusSquare, Share, Smartphone, X } from 'lucide-react';
+import { useState } from 'react';
+import { usePWAInstall } from '../hooks/usePWAInstall';
+
+interface PWAInstallButtonProps {
+  variant?: 'header' | 'drawer' | 'settings' | 'login';
+  className?: string;
+}
+
+export function PWAInstallButton({ variant = 'header', className = '' }: PWAInstallButtonProps) {
+  const { isInstallable, isInstalled, isIOS, isInstalling, install } = usePWAInstall();
+  const [showGuideModal, setShowGuideModal] = useState(false);
+
+  if (isInstalled && variant !== 'settings') {
+    return null;
+  }
+
+  // In header, drawer, and login only show when browser offers install prompt or on iOS Safari
+  if (variant !== 'settings' && !isInstallable && !isIOS) {
+    return null;
+  }
+
+  async function handleClick() {
+    if (isInstallable) {
+      const outcome = await install();
+      if (outcome === 'unavailable') {
+        setShowGuideModal(true);
+      }
+      return;
+    }
+    setShowGuideModal(true);
+  }
+
+  const guideModal = showGuideModal ? (
+    <div
+      className="fixed inset-0 z-[75] bg-[#1C1014]/65 backdrop-blur-xs flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pwa-install-guide-title"
+      onClick={() => setShowGuideModal(false)}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-sm bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl shadow-2xl overflow-hidden text-[#1C1014] dark:text-zinc-100"
+      >
+        <div className="px-5 py-4 bg-gradient-to-r from-[#4C0519] via-[#7B1113] to-[#9F1239] text-white flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <Smartphone className="w-5 h-5" aria-hidden="true" />
+            <h2 id="pwa-install-guide-title" className="font-serif text-base font-semibold">
+              Install ONEWALL App
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowGuideModal(false)}
+            aria-label="Close install instructions"
+            className="w-8 h-8 rounded-lg hover:bg-white/15 flex items-center justify-center cursor-pointer"
+          >
+            <X className="w-4 h-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="p-5 space-y-4 text-sm">
+          {isIOS ? (
+            <>
+              <p className="text-[#5C434B] dark:text-zinc-300 leading-relaxed">
+                Install ONEWALL directly onto your iPhone or iPad home screen for a full-screen app experience:
+              </p>
+              <ol className="space-y-2.5 text-xs sm:text-sm">
+                <li className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800">
+                  <Share className="w-4 h-4 text-[#881337] dark:text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>
+                    Tap the <strong>Share</strong> icon in Safari&apos;s toolbar.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800">
+                  <PlusSquare className="w-4 h-4 text-[#881337] dark:text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>
+                    Scroll down and select <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.
+                  </span>
+                </li>
+              </ol>
+            </>
+          ) : (
+            <p className="text-[#5C434B] dark:text-zinc-300 leading-relaxed">
+              Use your browser&apos;s address bar install icon or browser menu (&ldquo;Install ONEWALL&rdquo; / &ldquo;Add to Home screen&rdquo;) to run ONEWALL as a standalone app.
+            </p>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setShowGuideModal(false)}
+            className="w-full min-h-[42px] rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-bold cursor-pointer transition-colors"
+          >
+            Got it
+          </button>
+        </div>
+      </div>
+    </div>
+  ) : null;
+
+  if (variant === 'settings') {
+    return (
+      <>
+        <div className={`flex items-center justify-between gap-3 pt-2 border-t border-[#F3E8EB] dark:border-zinc-800 ${className}`}>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-9 h-9 rounded-full bg-[#F7EFF2] dark:bg-zinc-800 text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0">
+              {isInstalled ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              ) : (
+                <Download className="w-4 h-4" aria-hidden="true" />
+              )}
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold">Install ONEWALL App</p>
+              <p className="text-xs text-[#6B5058] dark:text-zinc-400">
+                {isInstalled
+                  ? 'Running in standalone app mode'
+                  : 'Add ONEWALL to your home screen or desktop'}
+              </p>
+            </div>
+          </div>
+          {isInstalled ? (
+            <span className="px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl shrink-0">
+              Installed
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void handleClick()}
+              disabled={isInstalling}
+              className="px-3.5 py-1.5 min-h-[36px] text-xs font-semibold rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 whitespace-nowrap disabled:opacity-60"
+            >
+              {isInstalling ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Download className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
+              <span>{isInstalling ? 'Installing...' : 'Install'}</span>
+            </button>
+          )}
+        </div>
+        {guideModal}
+      </>
+    );
+  }
+
+  if (variant === 'drawer') {
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => void handleClick()}
+          disabled={isInstalling}
+          className={`w-full min-h-[44px] px-3 py-2 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#EFE2E6] dark:hover:bg-zinc-700 text-[#881337] dark:text-rose-300 flex items-center justify-between gap-2 text-sm font-semibold cursor-pointer transition-colors disabled:opacity-60 ${className}`}
+        >
+          <span className="flex items-center gap-2.5 min-w-0">
+            {isInstalling ? (
+              <Loader2 className="w-[18px] h-[18px] animate-spin shrink-0" aria-hidden="true" />
+            ) : (
+              <Download className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
+            )}
+            <span className="truncate">Install ONEWALL App</span>
+          </span>
+        </button>
+        {guideModal}
+      </>
+    );
+  }
+
+  if (variant === 'login') {
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => void handleClick()}
+          disabled={isInstalling}
+          className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#EFE2E6] dark:hover:bg-zinc-700 text-[#4C0519] dark:text-rose-300 border border-[#E7D5DA] dark:border-zinc-700 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60 ${className}`}
+        >
+          {isInstalling ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden="true" />
+          ) : (
+            <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          )}
+          <span>Install ONEWALL App</span>
+        </button>
+        {guideModal}
+      </>
+    );
+  }
+
+  // Header variant
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => void handleClick()}
+        disabled={isInstalling}
+        title="Install ONEWALL App"
+        aria-label="Install ONEWALL App"
+        className={`h-9 px-2.5 rounded-full bg-zinc-50 dark:bg-zinc-800 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 text-zinc-700 dark:text-zinc-200 hover:text-emerald-700 dark:hover:text-emerald-300 border border-zinc-200 dark:border-zinc-700 hover:border-emerald-200 dark:hover:border-emerald-700/60 inline-flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60 ${className}`}
+      >
+        {isInstalling ? (
+          <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+        ) : (
+          <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+        )}
+        <span className="hidden min-[1180px]:inline">Install App</span>
+      </button>
+      {guideModal}
+    </>
+  );
+}

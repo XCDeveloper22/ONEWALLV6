@@ -1,0 +1,507 @@
+import type { User } from '@supabase/supabase-js';
+import {
+  BadgeCheck,
+  BarChart3,
+  Bookmark,
+  ChevronRight,
+  ExternalLink,
+  EyeOff,
+  Gamepad2,
+  Globe,
+  GraduationCap,
+  Info,
+  Loader2,
+  LogOut,
+  MessageCircle,
+  MessageSquarePlus,
+  Moon,
+  PackageSearch,
+  Radio,
+  Settings,
+  ShieldCheck,
+  Store,
+  Sun,
+  Users,
+} from 'lucide-react';
+import { useState } from 'react';
+import { DISCORD_SERVER_URL, sanitizeWebsiteAvatarUrl } from '../lib/identity';
+import { type FeatureFlags, useThemeMode } from '../services/moderationService';
+import { DiscordIcon } from './DiscordIcon';
+import { PWAInstallButton } from './PWAInstallButton';
+import { UserBadges } from './RoleBadge';
+
+export type MobileMenuDestination =
+  | 'feed'
+  | 'confessions'
+  | 'polls'
+  | 'online'
+  | 'marketplace'
+  | 'suggestions'
+  | 'lost-found'
+  | 'saved'
+  | 'live'
+  | 'ai'
+  | 'games'
+  | 'world-chat'
+  | 'messages';
+
+interface MobileMenuViewProps {
+  user: User;
+  displayName: string;
+  avatarUrl: string | null;
+  isOwner: boolean;
+  isDeveloper?: boolean;
+  isVerified: boolean;
+  onlineCount: number;
+  savedCount: number;
+  unreadMessagesCount: number;
+  isSigningOut: boolean;
+  featureFlags?: FeatureFlags;
+  onOpenProfile: (userId: string) => void;
+  onNavigate: (destination: MobileMenuDestination) => void;
+  onOpenSettings: () => void;
+  onOpenVerifyModal: () => void;
+  onOpenAdminModal: () => void;
+  onOpenAiAssistant?: () => void;
+  onOpenAbout?: () => void;
+  onSignOut: () => void;
+}
+
+function getInitials(name: string): string {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('') || 'U'
+  );
+}
+
+export function MobileMenuView({
+  user,
+  displayName,
+  avatarUrl,
+  isOwner,
+  isDeveloper = false,
+  isVerified,
+  onlineCount,
+  savedCount,
+  unreadMessagesCount,
+  isSigningOut,
+  featureFlags,
+  onOpenProfile,
+  onNavigate,
+  onOpenSettings,
+  onOpenVerifyModal,
+  onOpenAdminModal,
+  onOpenAiAssistant,
+  onOpenAbout,
+  onSignOut,
+}: MobileMenuViewProps) {
+  const [avatarFailed, setAvatarFailed] = useState(false);
+  const [theme, , toggleTheme] = useThemeMode();
+
+  const cleanAvatar = sanitizeWebsiteAvatarUrl(avatarUrl, user);
+
+  const isFeatureEnabled = (id: MobileMenuDestination): boolean => {
+    if (!featureFlags) return true;
+    switch (id) {
+      case 'live':
+        return featureFlags.live;
+      case 'confessions':
+        return featureFlags.confessions;
+      case 'polls':
+        return featureFlags.polls;
+      case 'suggestions':
+        return featureFlags.suggestions;
+      case 'lost-found':
+        return featureFlags.lostFound;
+      case 'marketplace':
+        return featureFlags.marketplace;
+      default:
+        return true;
+    }
+  };
+
+  const shortcuts: {
+    id: MobileMenuDestination;
+    title: string;
+    subtitle: string;
+    icon: typeof Radio;
+    iconBg: string;
+    iconColor: string;
+  }[] = [
+    {
+      id: 'ai',
+      title: 'Ai Suite & Reviewer',
+      subtitle: 'Notes, presentations, planner & review',
+      icon: GraduationCap,
+      iconBg: 'bg-emerald-100 dark:bg-emerald-950/60',
+      iconColor: 'text-emerald-700 dark:text-emerald-300',
+    },
+    {
+      id: 'games',
+      title: 'Mini Games',
+      subtitle: 'Multiplayer Tetris & Stickman Run',
+      icon: Gamepad2,
+      iconBg: 'bg-rose-100 dark:bg-rose-950/60',
+      iconColor: 'text-[#881337] dark:text-rose-300',
+    },
+    {
+      id: 'live',
+      title: 'Livestream',
+      subtitle: 'Phone, Desktop & OBS',
+      icon: Radio,
+      iconBg: 'bg-rose-100 dark:bg-rose-950/60',
+      iconColor: 'text-[#881337] dark:text-rose-300',
+    },
+    {
+      id: 'confessions',
+      title: 'Confessions',
+      subtitle: 'Anonymous wall',
+      icon: EyeOff,
+      iconBg: 'bg-purple-100 dark:bg-purple-950/60',
+      iconColor: 'text-purple-700 dark:text-purple-300',
+    },
+    {
+      id: 'polls',
+      title: 'Polls & Votes',
+      subtitle: 'Live surveys',
+      icon: BarChart3,
+      iconBg: 'bg-amber-100 dark:bg-amber-950/60',
+      iconColor: 'text-amber-700 dark:text-amber-300',
+    },
+    {
+      id: 'world-chat',
+      title: 'World Chat',
+      subtitle: 'Public live room',
+      icon: Globe,
+      iconBg: 'bg-sky-100 dark:bg-sky-950/60',
+      iconColor: 'text-sky-700 dark:text-sky-300',
+    },
+    {
+      id: 'suggestions',
+      title: 'Suggestion Box',
+      subtitle: 'Community ideas',
+      icon: MessageSquarePlus,
+      iconBg: 'bg-teal-100 dark:bg-teal-950/60',
+      iconColor: 'text-teal-700 dark:text-teal-300',
+    },
+    {
+      id: 'lost-found',
+      title: 'Lost & Found',
+      subtitle: 'Item board',
+      icon: PackageSearch,
+      iconBg: 'bg-orange-100 dark:bg-orange-950/60',
+      iconColor: 'text-orange-700 dark:text-orange-300',
+    },
+    {
+      id: 'saved',
+      title: 'Saved Posts',
+      subtitle: `${savedCount} saved`,
+      icon: Bookmark,
+      iconBg: 'bg-pink-100 dark:bg-pink-950/60',
+      iconColor: 'text-pink-700 dark:text-pink-300',
+    },
+    {
+      id: 'messages',
+      title: 'Messages',
+      subtitle: unreadMessagesCount > 0 ? `${unreadMessagesCount} unread` : 'Private DMs',
+      icon: MessageCircle,
+      iconBg: 'bg-indigo-100 dark:bg-indigo-950/60',
+      iconColor: 'text-indigo-700 dark:text-indigo-300',
+    },
+    {
+      id: 'marketplace',
+      title: 'Marketplace',
+      subtitle: 'Buy & sell',
+      icon: Store,
+      iconBg: 'bg-emerald-100 dark:bg-emerald-950/60',
+      iconColor: 'text-emerald-700 dark:text-emerald-300',
+    },
+    {
+      id: 'online',
+      title: 'Online',
+      subtitle: `${onlineCount} online now`,
+      icon: Users,
+      iconBg: 'bg-green-100 dark:bg-green-950/60',
+      iconColor: 'text-green-700 dark:text-green-300',
+    },
+  ];
+
+  const visibleShortcuts = shortcuts.filter((item) => isFeatureEnabled(item.id));
+
+  return (
+    <div className="flex-1 min-h-0 overflow-y-auto bg-[#FCF9FA] dark:bg-zinc-950 text-[#1C1014] dark:text-zinc-100">
+      <div className="max-w-2xl mx-auto px-3.5 py-4 space-y-4 pb-8">
+        {/* Top Title Row */}
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold tracking-tight text-[#1C1014] dark:text-zinc-100">
+            Menu
+          </h1>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="min-h-[40px] px-3 rounded-full bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 text-[#1C1014] dark:text-zinc-100 hover:bg-[#FAF3F5] dark:hover:bg-zinc-800 inline-flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer shadow-xs"
+            >
+              {theme === 'dark' ? (
+                <>
+                  <Sun className="w-4 h-4 text-amber-400" aria-hidden="true" />
+                  <span>Light</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="w-4 h-4 text-[#881337]" aria-hidden="true" />
+                  <span>Dark</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              aria-label="Open settings"
+              className="min-h-[40px] min-w-[40px] rounded-full bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 text-[#1C1014] dark:text-zinc-100 hover:bg-[#FAF3F5] dark:hover:bg-zinc-800 flex items-center justify-center transition-colors cursor-pointer shadow-xs"
+            >
+              <Settings className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        {/* Profile Shortcut Card */}
+        <button
+          type="button"
+          onClick={() => onOpenProfile(user.id)}
+          className="w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 shadow-xs hover:bg-[#FAF3F5]/60 dark:hover:bg-zinc-800/70 active:scale-[0.99] transition-all text-left cursor-pointer"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            {cleanAvatar && !avatarFailed ? (
+              <img
+                src={cleanAvatar}
+                alt={displayName}
+                referrerPolicy="no-referrer"
+                onError={() => setAvatarFailed(true)}
+                className="w-12 h-12 rounded-full object-cover border border-[#E7D5DA] dark:border-zinc-700 shrink-0"
+              />
+            ) : (
+              <span className="w-12 h-12 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-sm font-bold flex items-center justify-center shrink-0">
+                {getInitials(displayName)}
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-[15px] font-bold text-[#1C1014] dark:text-zinc-100 break-words leading-snug text-left">
+                  {displayName}
+                </span>
+                <UserBadges isOwner={isOwner} isDeveloper={isDeveloper} isVerified={isVerified} />
+              </div>
+              <p className="text-xs font-medium text-[#6F545D] dark:text-zinc-400 mt-0.5">
+                See your profile
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="w-5 h-5 text-[#8B6F78] dark:text-zinc-500 shrink-0" aria-hidden="true" />
+        </button>
+
+        {/* All Shortcuts Grid */}
+        <section aria-label="All ONEWALL shortcuts" className="space-y-2.5">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[#6F545D] dark:text-zinc-400 px-0.5">
+            All shortcuts
+          </h2>
+          <div className="grid grid-cols-2 gap-2.5">
+            {onOpenAiAssistant && (
+              <button
+                type="button"
+                onClick={onOpenAiAssistant}
+                className="col-span-2 min-h-[68px] p-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-xs hover:brightness-105 active:scale-[0.99] transition-all text-left flex items-center justify-between gap-3 cursor-pointer"
+              >
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <span className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                    <img
+                      src="/onewallnewlogo.png?v=6"
+                      alt=""
+                      aria-hidden="true"
+                      className="w-6 h-6 rounded-md object-contain"
+                    />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[15px] font-bold leading-tight break-words">
+                      ONEWALL AI
+                    </p>
+                    <p className="text-[13px] text-white/85 leading-snug mt-0.5 break-words">
+                      Ask anything, brainstorm, or share thoughts
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-white/80 shrink-0" aria-hidden="true" />
+              </button>
+            )}
+            {visibleShortcuts.map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onNavigate(item.id)}
+                  className="min-h-[82px] p-3.5 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 shadow-xs hover:border-[#C59BA6] dark:hover:border-zinc-700 hover:bg-[#FAF3F5]/50 dark:hover:bg-zinc-800/70 active:scale-[0.98] transition-all text-left flex flex-col justify-between gap-2 cursor-pointer"
+                >
+                  <span
+                    className={`w-8 h-8 rounded-xl ${item.iconBg} ${item.iconColor} flex items-center justify-center shrink-0`}
+                  >
+                    <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 w-full">
+                    <p className="text-[15px] font-bold text-[#1C1014] dark:text-zinc-100 leading-tight break-words">
+                      {item.title}
+                    </p>
+                    <p className="text-[13px] font-medium text-[#6F545D] dark:text-zinc-400 leading-tight mt-0.5 break-words tabular-nums">
+                      {item.subtitle}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Community & Settings Action Rows */}
+        <section
+          aria-label="Community and account settings"
+          className="rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 shadow-xs divide-y divide-[#F3E8EB] dark:divide-zinc-800 overflow-hidden"
+        >
+          {isOwner && (
+            <button
+              type="button"
+              onClick={onOpenAdminModal}
+              className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-[#FAF3F5] dark:hover:bg-zinc-800/70 transition-colors text-left cursor-pointer"
+            >
+              <span className="flex items-center gap-3 min-w-0">
+                <span className="w-9 h-9 rounded-full bg-[#4C0519] text-[#F6DF8D] flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-[#1C1014] dark:text-zinc-100">
+                    Admin Control
+                  </span>
+                  <span className="block text-xs text-[#6F545D] dark:text-zinc-400">
+                    Moderation, reports, users &amp; feature flags
+                  </span>
+                </span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-[#8B6F78] dark:text-zinc-500 shrink-0" aria-hidden="true" />
+            </button>
+          )}
+
+          {!isVerified && !isOwner && (
+            <button
+              type="button"
+              onClick={onOpenVerifyModal}
+              className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-[#FAF3F5] dark:hover:bg-zinc-800/70 transition-colors text-left cursor-pointer"
+            >
+              <span className="flex items-center gap-3 min-w-0">
+                <span className="w-9 h-9 rounded-full bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                  <BadgeCheck className="w-5 h-5 fill-sky-500 text-white" aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-[#1C1014] dark:text-zinc-100">
+                    Verify Account
+                  </span>
+                  <span className="block text-xs text-[#6F545D] dark:text-zinc-400">
+                    Get your verified member checkmark
+                  </span>
+                </span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-[#8B6F78] dark:text-zinc-500 shrink-0" aria-hidden="true" />
+            </button>
+          )}
+
+          {onOpenAbout && (
+            <button
+              type="button"
+              onClick={onOpenAbout}
+              className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-[#FAF3F5] dark:hover:bg-zinc-800/70 transition-colors text-left cursor-pointer"
+            >
+              <span className="flex items-center gap-3 min-w-0">
+                <span className="w-9 h-9 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                  <Info className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-[#1C1014] dark:text-zinc-100">
+                    About OneWall
+                  </span>
+                  <span className="block text-xs text-[#6F545D] dark:text-zinc-400">
+                    Our story, mission, creator &amp; values
+                  </span>
+                </span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-[#8B6F78] dark:text-zinc-500 shrink-0" aria-hidden="true" />
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-[#FAF3F5] dark:hover:bg-zinc-800/70 transition-colors text-left cursor-pointer"
+          >
+            <span className="flex items-center gap-3 min-w-0">
+              <span className="w-9 h-9 rounded-full bg-[#F7EFF2] dark:bg-zinc-800 text-[#881337] dark:text-rose-400 flex items-center justify-center shrink-0">
+                <Settings className="w-4 h-4" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-[#1C1014] dark:text-zinc-100">
+                  Settings &amp; Privacy
+                </span>
+                <span className="block text-xs text-[#6F545D] dark:text-zinc-400">
+                  Theme, blocked accounts &amp; security
+                </span>
+              </span>
+            </span>
+            <ChevronRight className="w-4 h-4 text-[#8B6F78] dark:text-zinc-500 shrink-0" aria-hidden="true" />
+          </button>
+
+          <a
+            href={DISCORD_SERVER_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-[#FAF3F5] dark:hover:bg-zinc-800/70 transition-colors text-left cursor-pointer"
+          >
+            <span className="flex items-center gap-3 min-w-0">
+              <span className="w-9 h-9 rounded-full bg-[#5865F2]/10 dark:bg-[#5865F2]/20 text-[#5865F2] dark:text-indigo-300 flex items-center justify-center shrink-0">
+                <DiscordIcon className="w-4 h-4" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-[#1C1014] dark:text-zinc-100">
+                  Join Discord Server
+                </span>
+                <span className="block text-xs text-[#6F545D] dark:text-zinc-400">
+                  ONEWALL community voice &amp; chat
+                </span>
+              </span>
+            </span>
+            <ExternalLink className="w-4 h-4 text-[#8B6F78] dark:text-zinc-500 shrink-0" aria-hidden="true" />
+          </a>
+        </section>
+
+        <PWAInstallButton variant="drawer" />
+
+        {/* Full-Width Log Out Button */}
+        <button
+          type="button"
+          onClick={onSignOut}
+          disabled={isSigningOut}
+          className="w-full min-h-[48px] px-4 py-3 rounded-2xl bg-[#EFE2E6] dark:bg-zinc-900 hover:bg-[#E7D5DA] dark:hover:bg-zinc-800 border border-transparent dark:border-zinc-800 text-[#1C1014] dark:text-zinc-100 text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+        >
+          {isSigningOut ? (
+            <Loader2 className="w-4 h-4 animate-spin text-[#881337] dark:text-rose-400" aria-hidden="true" />
+          ) : (
+            <LogOut className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
+          )}
+          <span>{isSigningOut ? 'Logging out...' : 'Log Out'}</span>
+        </button>
+      </div>
+    </div>
+  );
+}

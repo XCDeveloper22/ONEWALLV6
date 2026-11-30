@@ -1,0 +1,8 @@
+{
+  "name": "ONEWALL V6",
+  "description": "A simple, distraction-free notebook synced to your Google account across every device.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
