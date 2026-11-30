@@ -319,6 +319,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       {
         error:
           "ONEWALL AI is temporarily unavailable right now. Please try again in a moment.",
+        code: "SUPABASE_ENV_MISSING",
       },
       503,
       corsHeaders,
@@ -530,6 +531,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       {
         error:
           "ONEWALL AI is temporarily unavailable right now. Please try again in a moment.",
+        code: "AI_API_KEY_NOT_CONFIGURED",
       },
       503,
       corsHeaders,
