@@ -1,18 +1,62 @@
 import type { User } from '@supabase/supabase-js';
 import {
   ArrowLeft,
+  Bookmark,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
   Footprints,
   Gamepad2,
   Grid2x2,
+  Layers,
+  LayoutGrid,
+  Plus,
+  RefreshCw,
+  Search,
+  Share2,
+  Sparkles,
   Swords,
   Trophy,
   Users,
+  X,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
-import { StickmanRunnerGame } from './games/StickmanRunnerGame';
-import { TetrisGame } from './games/TetrisGame';
+import type { ComponentType } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 
-export type ActiveMiniGame = 'hub' | 'tetris' | 'stickman';
+const Game2048 = lazy(() =>
+  import('./games/Game2048').then((m) => ({ default: m.Game2048 })),
+);
+const MemoryMatchGame = lazy(() =>
+  import('./games/MemoryMatchGame').then((m) => ({ default: m.MemoryMatchGame })),
+);
+const SnakeGame = lazy(() =>
+  import('./games/SnakeGame').then((m) => ({ default: m.SnakeGame })),
+);
+const StickmanRunnerGame = lazy(() =>
+  import('./games/StickmanRunnerGame').then((m) => ({ default: m.StickmanRunnerGame })),
+);
+const TetrisGame = lazy(() =>
+  import('./games/TetrisGame').then((m) => ({ default: m.TetrisGame })),
+);
+
+const BANNER_TETRIS = '/src/assets/images/game_banner_tetris_arena_1796045816426.jpg';
+const BANNER_STICKMAN = '/src/assets/images/game_banner_stickman_run_1796045817340.jpg';
+const BANNER_2048 = '/src/assets/images/game_banner_2048_tiles_1796045816532.jpg';
+const BANNER_SNAKE = '/src/assets/images/game_banner_retro_snake_1796045817799.jpg';
+const BANNER_MEMORY = '/src/assets/images/game_banner_memory_flip_1796045818431.jpg';
+
+export type ActiveMiniGame = 'hub' | 'tetris' | 'stickman' | '2048' | 'snake' | 'memory';
+type PlayableGameId = Exclude<ActiveMiniGame, 'hub'>;
+type DashboardSection = 'home' | 'your-games' | 'multiplayer' | 'leaderboards';
+type GameCategory = 'all' | 'arcade' | 'runner' | 'puzzle' | 'multiplayer';
+type LeaderboardKey =
+  | 'tetris_solo'
+  | 'tetris_multi'
+  | 'stickman_run'
+  | 'puzzle_2048'
+  | 'retro_snake'
+  | 'memory_flip';
 
 interface LeaderboardEntry {
   userId: string;
@@ -23,37 +67,332 @@ interface LeaderboardEntry {
   meta: string;
 }
 
+interface PublicRoomSummary {
+  code: string;
+  name: string;
+  status: 'waiting' | 'countdown' | 'playing' | 'finished';
+  playerCount: number;
+  maxPlayers: number;
+  hostName: string;
+}
+
+interface GameCatalogItem {
+  id: PlayableGameId;
+  title: string;
+  subtitle: string;
+  categoryLabel: string;
+  modeLabel: string;
+  categories: Exclude<GameCategory, 'all'>[];
+  description: string;
+  bannerSrc: string;
+  fallbackGradient: string;
+  iconBg: string;
+  icon: ComponentType<{ className?: string }>;
+  leaderboardKey: LeaderboardKey;
+  scoreSuffix: string;
+  localBestKey: string;
+}
+
 interface GamesHubViewProps {
   user: User;
   displayName: string;
   avatarUrl: string | null;
 }
 
+const GAME_CATALOG: GameCatalogItem[] = [
+  {
+    id: 'tetris',
+    title: 'Tetris Arena',
+    subtitle: 'Real-time 1v1 & 4-player garbage battles or classic solo stacking',
+    categoryLabel: 'Arcade',
+    modeLabel: 'Solo & Multiplayer',
+    categories: ['arcade', 'multiplayer', 'puzzle'],
+    description:
+      'Stack classic 10×20 tetrominoes solo or open a live room to duel friends on ONEWALL with real-time garbage line attacks.',
+    bannerSrc: BANNER_TETRIS,
+    fallbackGradient: 'from-indigo-950 via-slate-900 to-rose-950',
+    iconBg: 'bg-indigo-600 text-white',
+    icon: Grid2x2,
+    leaderboardKey: 'tetris_solo',
+    scoreSuffix: 'pts',
+    localBestKey: 'onewall_tetris_best_',
+  },
+  {
+    id: 'stickman',
+    title: 'Stickman Running',
+    subtitle: 'Rooftop endless runner with double-jumps, slides & coin combos',
+    categoryLabel: 'Action & Runner',
+    modeLabel: 'Endless Runner',
+    categories: ['runner', 'arcade'],
+    description:
+      'Sprint across the skyline, double-jump over hurdles and spike traps, slide beneath drones, and set a new distance record.',
+    bannerSrc: BANNER_STICKMAN,
+    fallbackGradient: 'from-teal-950 via-slate-900 to-amber-950',
+    iconBg: 'bg-emerald-600 text-white',
+    icon: Footprints,
+    leaderboardKey: 'stickman_run',
+    scoreSuffix: 'pts',
+    localBestKey: 'onewall_stickman_best_',
+  },
+  {
+    id: '2048',
+    title: '2048 Classic',
+    subtitle: 'Slide and merge matching numbered tiles to reach 2048',
+    categoryLabel: 'Puzzle & Logic',
+    modeLabel: 'Single Player',
+    categories: ['puzzle'],
+    description:
+      'Combine matching tiles on a 4×4 board using Arrow keys, WASD, or swipes. Includes move undo and personal high-score tracking.',
+    bannerSrc: BANNER_2048,
+    fallbackGradient: 'from-amber-900 via-orange-950 to-stone-900',
+    iconBg: 'bg-amber-500 text-white',
+    icon: Layers,
+    leaderboardKey: 'puzzle_2048',
+    scoreSuffix: 'pts',
+    localBestKey: 'onewall_2048_best_',
+  },
+  {
+    id: 'snake',
+    title: 'Retro Snake',
+    subtitle: 'Classic grid arcade chase with golden bonus fruit & speed tiers',
+    categoryLabel: 'Arcade',
+    modeLabel: 'Chill · Classic · Turbo',
+    categories: ['arcade'],
+    description:
+      'Guide your snake across the arena, eat apples, snatch timed golden bonus fruit, and push your length record without crashing.',
+    bannerSrc: BANNER_SNAKE,
+    fallbackGradient: 'from-emerald-950 via-slate-900 to-teal-950',
+    iconBg: 'bg-teal-600 text-white',
+    icon: Gamepad2,
+    leaderboardKey: 'retro_snake',
+    scoreSuffix: 'pts',
+    localBestKey: 'onewall_snake_best_',
+  },
+  {
+    id: 'memory',
+    title: 'Memory Flip',
+    subtitle: 'Match hidden symbol pairs with combo streaks and timed clears',
+    categoryLabel: 'Puzzle & Logic',
+    modeLabel: '4×4 & 6×4 Modes',
+    categories: ['puzzle'],
+    description:
+      'Flip cards cleanly on the table, build consecutive match streaks for bonus points, and clear 4×4 or 6×4 decks in record time.',
+    bannerSrc: BANNER_MEMORY,
+    fallbackGradient: 'from-blue-950 via-slate-900 to-indigo-950',
+    iconBg: 'bg-[#1877F2] text-white',
+    icon: Sparkles,
+    leaderboardKey: 'memory_flip',
+    scoreSuffix: 'pts',
+    localBestKey: 'onewall_memory_best_',
+  },
+];
+
+const CATEGORY_OPTIONS: Array<{ id: GameCategory; label: string }> = [
+  { id: 'all', label: 'All Games' },
+  { id: 'arcade', label: 'Arcade' },
+  { id: 'runner', label: 'Action & Runner' },
+  { id: 'puzzle', label: 'Puzzle & Logic' },
+  { id: 'multiplayer', label: 'Multiplayer' },
+];
+
+const LEADERBOARD_TABS: Array<{
+  key: LeaderboardKey;
+  shortLabel: string;
+  title: string;
+  suffix: string;
+}> = [
+  { key: 'tetris_solo', shortLabel: 'Tetris Solo', title: 'Tetris Solo Top Scores', suffix: 'pts' },
+  { key: 'tetris_multi', shortLabel: 'Tetris Arena', title: 'Tetris Arena Champions', suffix: 'wins' },
+  { key: 'stickman_run', shortLabel: 'Runner', title: 'Stickman Top Runners', suffix: 'pts' },
+  { key: 'puzzle_2048', shortLabel: '2048', title: '2048 Classic High Scores', suffix: 'pts' },
+  { key: 'retro_snake', shortLabel: 'Snake', title: 'Retro Snake High Scores', suffix: 'pts' },
+  { key: 'memory_flip', shortLabel: 'Memory', title: 'Memory Flip Best Clears', suffix: 'pts' },
+];
+
+function ResilientGameBanner({
+  src,
+  alt,
+  fallbackGradient,
+  icon: Icon,
+  title,
+  className = '',
+}: {
+  src: string;
+  alt: string;
+  fallbackGradient: string;
+  icon: ComponentType<{ className?: string }>;
+  title: string;
+  className?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return (
+      <div
+        className={`w-full h-full bg-gradient-to-br ${fallbackGradient} flex flex-col items-center justify-center gap-2 text-white/90 p-4 ${className}`}
+      >
+        <Icon className="w-10 h-10 opacity-85" aria-hidden="true" />
+        <span className="text-xs font-semibold tracking-wide opacity-90">{title}</span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className={`w-full h-full object-cover ${className}`}
+    />
+  );
+}
+
+function PlayerAvatar({
+  name,
+  avatarUrl,
+  sizeClass = 'w-8 h-8 text-xs',
+}: {
+  name: string;
+  avatarUrl?: string | null;
+  sizeClass?: string;
+}) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const initial = (name.trim().charAt(0) || 'P').toUpperCase();
+
+  if (avatarUrl && !imgFailed) {
+    return (
+      <img
+        src={avatarUrl}
+        alt={name}
+        referrerPolicy="no-referrer"
+        onError={() => setImgFailed(true)}
+        className={`${sizeClass} rounded-full object-cover shrink-0 bg-[#E4E6EB] dark:bg-[#3A3B3C]`}
+      />
+    );
+  }
+
+  return (
+    <span
+      className={`${sizeClass} rounded-full bg-[#1877F2]/15 text-[#1877F2] dark:bg-[#263951] dark:text-[#66A9FF] font-bold flex items-center justify-center shrink-0`}
+    >
+      {initial}
+    </span>
+  );
+}
+
+function readLocalBest(keyPrefix: string, userId: string): number {
+  if (typeof window === 'undefined') return 0;
+  try {
+    return Math.max(0, Number(window.localStorage.getItem(`${keyPrefix}${userId}`) || 0) || 0);
+  } catch {
+    return 0;
+  }
+}
+
 export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps) {
   const [activeGame, setActiveGame] = useState<ActiveMiniGame>('hub');
+  const [tetrisLaunchConfig, setTetrisLaunchConfig] = useState<{
+    mode: 'solo' | 'multiplayer';
+    roomCode?: string;
+    launchSeq: number;
+  }>({ mode: 'solo', launchSeq: 0 });
+
+  const [section, setSection] = useState<DashboardSection>('home');
+  const [category, setCategory] = useState<GameCategory>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [featuredIndex, setFeaturedIndex] = useState(0);
+  const [railLeaderboardKey, setRailLeaderboardKey] = useState<LeaderboardKey>('tetris_solo');
+  const [fullLeaderboardKey, setFullLeaderboardKey] = useState<LeaderboardKey>('tetris_solo');
+  const [copiedInvite, setCopiedInvite] = useState(false);
+
+  const [bookmarks, setBookmarks] = useState<PlayableGameId[]>(() => {
+    if (typeof window === 'undefined') return ['tetris', 'stickman'];
+    try {
+      const raw = window.localStorage.getItem(`onewall_games_bookmarks_${user.id}`);
+      if (!raw) return ['tetris', 'stickman'];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? (parsed as PlayableGameId[]) : ['tetris', 'stickman'];
+    } catch {
+      return ['tetris', 'stickman'];
+    }
+  });
+
+  const [recentGames, setRecentGames] = useState<PlayableGameId[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const raw = window.localStorage.getItem(`onewall_games_recent_${user.id}`);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? (parsed as PlayableGameId[]) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [localBests, setLocalBests] = useState<Record<PlayableGameId, number>>(() => ({
+    tetris: readLocalBest('onewall_tetris_best_', user.id),
+    stickman: readLocalBest('onewall_stickman_best_', user.id),
+    '2048': readLocalBest('onewall_2048_best_', user.id),
+    snake: readLocalBest('onewall_snake_best_', user.id),
+    memory: readLocalBest('onewall_memory_best_', user.id),
+  }));
+
+  const [publicRooms, setPublicRooms] = useState<PublicRoomSummary[]>([]);
   const [activeRoomsCount, setActiveRoomsCount] = useState(0);
-  const [leaderboards, setLeaderboards] = useState<{
-    tetris_solo: LeaderboardEntry[];
-    tetris_multi: LeaderboardEntry[];
-    stickman_run: LeaderboardEntry[];
-  }>({
+  const [isRefreshingRooms, setIsRefreshingRooms] = useState(false);
+  const [leaderboards, setLeaderboards] = useState<Record<LeaderboardKey, LeaderboardEntry[]>>({
     tetris_solo: [],
     tetris_multi: [],
     stickman_run: [],
+    puzzle_2048: [],
+    retro_snake: [],
+    memory_flip: [],
   });
 
+  const refreshLocalBests = useCallback(() => {
+    setLocalBests({
+      tetris: readLocalBest('onewall_tetris_best_', user.id),
+      stickman: readLocalBest('onewall_stickman_best_', user.id),
+      '2048': readLocalBest('onewall_2048_best_', user.id),
+      snake: readLocalBest('onewall_snake_best_', user.id),
+      memory: readLocalBest('onewall_memory_best_', user.id),
+    });
+  }, [user.id]);
+
   const refreshStats = useCallback(async () => {
+    setIsRefreshingRooms(true);
     try {
-      const res = await fetch('/api/games/leaderboard');
-      if (!res.ok) return;
-      const data = (await res.json()) as {
-        leaderboards?: typeof leaderboards;
-        activeRoomsCount?: number;
-      };
-      if (data.leaderboards) setLeaderboards(data.leaderboards);
-      if (typeof data.activeRoomsCount === 'number') setActiveRoomsCount(data.activeRoomsCount);
+      const [lbRes, roomsRes] = await Promise.all([
+        fetch('/api/games/leaderboard'),
+        fetch('/api/games/tetris/rooms'),
+      ]);
+      if (lbRes.ok) {
+        const data = (await lbRes.json()) as {
+          leaderboards?: Partial<Record<LeaderboardKey, LeaderboardEntry[]>>;
+          activeRoomsCount?: number;
+        };
+        if (data.leaderboards) {
+          setLeaderboards((prev) => ({
+            ...prev,
+            ...data.leaderboards,
+          }));
+        }
+        if (typeof data.activeRoomsCount === 'number') {
+          setActiveRoomsCount(data.activeRoomsCount);
+        }
+      }
+      if (roomsRes.ok) {
+        const roomData = (await roomsRes.json()) as { rooms?: PublicRoomSummary[] };
+        if (Array.isArray(roomData.rooms)) {
+          setPublicRooms(roomData.rooms);
+          setActiveRoomsCount(roomData.rooms.length);
+        }
+      }
     } catch {
-      // Ignore network hiccup
+      // Ignore network hiccup when static hosted
+    } finally {
+      setIsRefreshingRooms(false);
     }
   }, []);
 
@@ -61,12 +400,69 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
     void refreshStats();
   }, [refreshStats]);
 
-  const submitScore = useCallback(
-    async (
-      game: 'tetris_solo' | 'tetris_multi' | 'stickman_run',
-      score: number,
-      meta: string,
+  useEffect(() => {
+    if (activeGame === 'hub') {
+      refreshLocalBests();
+    }
+  }, [activeGame, refreshLocalBests]);
+
+  const toggleBookmark = useCallback(
+    (gameId: PlayableGameId) => {
+      setBookmarks((prev) => {
+        const next = prev.includes(gameId)
+          ? prev.filter((id) => id !== gameId)
+          : [gameId, ...prev];
+        if (typeof window !== 'undefined') {
+          try {
+            window.localStorage.setItem(
+              `onewall_games_bookmarks_${user.id}`,
+              JSON.stringify(next),
+            );
+          } catch {
+            // Ignore storage error
+          }
+        }
+        return next;
+      });
+    },
+    [user.id],
+  );
+
+  const launchGame = useCallback(
+    (
+      gameId: PlayableGameId,
+      options?: { tetrisMode?: 'solo' | 'multiplayer'; roomCode?: string },
     ) => {
+      setRecentGames((prev) => {
+        const next = [gameId, ...prev.filter((id) => id !== gameId)].slice(0, 5);
+        if (typeof window !== 'undefined') {
+          try {
+            window.localStorage.setItem(
+              `onewall_games_recent_${user.id}`,
+              JSON.stringify(next),
+            );
+          } catch {
+            // Ignore storage error
+          }
+        }
+        return next;
+      });
+
+      if (gameId === 'tetris') {
+        setTetrisLaunchConfig((prev) => ({
+          mode: options?.tetrisMode ?? 'solo',
+          roomCode: options?.roomCode,
+          launchSeq: prev.launchSeq + 1,
+        }));
+      }
+      setActiveGame(gameId);
+    },
+    [user.id],
+  );
+
+  const submitScore = useCallback(
+    async (game: LeaderboardKey, score: number, meta: string) => {
+      refreshLocalBests();
       try {
         await fetch('/api/games/leaderboard', {
           method: 'POST',
@@ -85,200 +481,1308 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
         // Ignore leaderboard sync error
       }
     },
-    [avatarUrl, displayName, refreshStats, user.id],
+    [avatarUrl, displayName, refreshLocalBests, refreshStats, user.id],
   );
 
-  return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#FCF9FA] dark:bg-zinc-950 text-[#1C1014] dark:text-zinc-100">
-      <div className="max-w-5xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-5 pb-12">
-        {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            {activeGame !== 'hub' && (
+  const filteredGames = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return GAME_CATALOG.filter((game) => {
+      if (category !== 'all' && !game.categories.includes(category)) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        game.title.toLowerCase().includes(q) ||
+        game.categoryLabel.toLowerCase().includes(q) ||
+        game.description.toLowerCase().includes(q)
+      );
+    });
+  }, [category, searchQuery]);
+
+  const featuredGames = useMemo(() => GAME_CATALOG.slice(0, 3), []);
+  const currentFeatured = featuredGames[featuredIndex % featuredGames.length];
+
+  const bookmarkedGames = useMemo(
+    () =>
+      bookmarks
+        .map((id) => GAME_CATALOG.find((g) => g.id === id))
+        .filter((g): g is GameCatalogItem => Boolean(g)),
+    [bookmarks],
+  );
+
+  const recentCatalogGames = useMemo(
+    () =>
+      recentGames
+        .map((id) => GAME_CATALOG.find((g) => g.id === id))
+        .filter((g): g is GameCatalogItem => Boolean(g)),
+    [recentGames],
+  );
+
+  const activeGameMeta = useMemo(
+    () => GAME_CATALOG.find((g) => g.id === activeGame) || null,
+    [activeGame],
+  );
+
+  const totalPersonalGamesPlayed = useMemo(() => {
+    const withBest = Object.values(localBests).filter((v) => v > 0).length;
+    return Math.max(recentGames.length, withBest);
+  }, [localBests, recentGames.length]);
+
+  const highestPersonalScore = useMemo(
+    () => Math.max(0, ...Object.values(localBests)),
+    [localBests],
+  );
+
+  const handleCopyInvite = async () => {
+    try {
+      const url = typeof window !== 'undefined' ? window.location.href : 'https://onewall.online/games';
+      await navigator.clipboard.writeText(url);
+      setCopiedInvite(true);
+      window.setTimeout(() => setCopiedInvite(false), 2000);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
+
+  // Active Game Canvas View (classic Facebook Games canvas header + game stage)
+  if (activeGame !== 'hub' && activeGameMeta) {
+    const GameIcon = activeGameMeta.icon;
+    const isBookmarked = bookmarks.includes(activeGameMeta.id);
+
+    return (
+      <div className="flex-1 min-h-0 overflow-y-auto bg-[#F0F2F5] dark:bg-[#18191A] text-[#1C1E21] dark:text-[#E4E6EB]">
+        <div className="max-w-5xl mx-auto px-3.5 sm:px-6 py-4 sm:py-5 space-y-4 pb-12">
+          {/* Classic Facebook Canvas Header */}
+          <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+            <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setActiveGame('hub')}
-                className="min-h-[40px] px-3 rounded-xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 hover:bg-[#FAF3F5] dark:hover:bg-zinc-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[40px] px-3.5 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] text-xs font-semibold text-[#1C1E21] dark:text-[#E4E6EB] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               >
-                <ArrowLeft className="w-4 h-4" />
-                <span>Arcade Hub</span>
+                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                <span>All Games</span>
               </button>
-            )}
-            <div className="flex items-center gap-2.5">
-              <span className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#6B0F2B] to-[#9F1239] text-white flex items-center justify-center shadow-xs">
-                <Gamepad2 className="w-5 h-5" aria-hidden="true" />
+
+              <span
+                className={`w-10 h-10 rounded-xl ${activeGameMeta.iconBg} flex items-center justify-center shrink-0 shadow-xs`}
+              >
+                <GameIcon className="w-5 h-5" aria-hidden="true" />
               </span>
-              <div>
-                <h1 className="font-serif text-xl sm:text-2xl font-bold leading-tight">
-                  {activeGame === 'tetris'
-                    ? 'Tetris Arena'
-                    : activeGame === 'stickman'
-                      ? 'Stickman Running'
-                      : 'ONEWALL Mini Games'}
+
+              <div className="min-w-0">
+                <h1 className="text-base sm:text-lg font-bold text-[#1C1E21] dark:text-[#E4E6EB] truncate">
+                  {activeGameMeta.title}
                 </h1>
-                <p className="text-xs text-[#5C434B] dark:text-zinc-400">
-                  {activeGame === 'tetris'
-                    ? 'Classic solo stacking & live multiplayer garbage battles'
-                    : activeGame === 'stickman'
-                      ? 'Dodge hurdles, slide under drones & collect coins'
-                      : 'Play Solo or Multiplayer Tetris and Stickman Running'}
+                <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] truncate">
+                  {activeGameMeta.categoryLabel} · {activeGameMeta.modeLabel}
                 </p>
               </div>
             </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {activeGameMeta.id === 'tetris' && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    launchGame('tetris', {
+                      tetrisMode:
+                        tetrisLaunchConfig.mode === 'multiplayer' ? 'solo' : 'multiplayer',
+                    })
+                  }
+                  className="min-h-[40px] px-3.5 rounded-lg bg-[#E7F3FF] dark:bg-[#263951] hover:bg-[#DBE7F2] dark:hover:bg-[#2F4766] text-[#1877F2] dark:text-[#66A9FF] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+                >
+                  <Swords className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>
+                    {tetrisLaunchConfig.mode === 'multiplayer'
+                      ? 'Switch to Solo'
+                      : 'Multiplayer Rooms'}
+                  </span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => toggleBookmark(activeGameMeta.id)}
+                className={`min-h-[40px] px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
+                  isBookmarked
+                    ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#66A9FF]'
+                    : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#1C1E21] dark:text-[#E4E6EB] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50]'
+                }`}
+              >
+                <Bookmark
+                  className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-current' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>{isBookmarked ? 'Bookmarked' : 'Bookmark'}</span>
+              </button>
+            </div>
           </div>
 
-          {activeGame === 'hub' && (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 text-xs font-semibold">
-              <Users className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span className="tabular-nums">{activeRoomsCount} live Tetris room(s)</span>
+          <Suspense
+            fallback={
+              <div className="rounded-2xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-12 text-center text-sm font-medium text-[#65676B] dark:text-[#B0B3B8]">
+                Loading {activeGameMeta.title}...
+              </div>
+            }
+          >
+            {activeGame === 'tetris' && (
+              <TetrisGame
+                key={`tetris-${tetrisLaunchConfig.launchSeq}`}
+                userId={user.id}
+                displayName={displayName}
+                avatarUrl={avatarUrl}
+                initialMode={tetrisLaunchConfig.mode}
+                initialRoomCode={tetrisLaunchConfig.roomCode}
+                onScoreSubmitted={(game, score, meta) => void submitScore(game, score, meta)}
+              />
+            )}
+            {activeGame === 'stickman' && (
+              <StickmanRunnerGame
+                userId={user.id}
+                onScoreSubmitted={(game, score, meta) => void submitScore(game, score, meta)}
+              />
+            )}
+            {activeGame === '2048' && (
+              <Game2048
+                userId={user.id}
+                onScoreSubmitted={(game, score, meta) => void submitScore(game, score, meta)}
+              />
+            )}
+            {activeGame === 'snake' && (
+              <SnakeGame
+                userId={user.id}
+                onScoreSubmitted={(game, score, meta) => void submitScore(game, score, meta)}
+              />
+            )}
+            {activeGame === 'memory' && (
+              <MemoryMatchGame
+                userId={user.id}
+                onScoreSubmitted={(game, score, meta) => void submitScore(game, score, meta)}
+              />
+            )}
+          </Suspense>
+        </div>
+      </div>
+    );
+  }
+
+  const railLeaderboardConfig =
+    LEADERBOARD_TABS.find((t) => t.key === railLeaderboardKey) || LEADERBOARD_TABS[0];
+  const fullLeaderboardConfig =
+    LEADERBOARD_TABS.find((t) => t.key === fullLeaderboardKey) || LEADERBOARD_TABS[0];
+
+  return (
+    <div className="flex-1 min-h-0 overflow-y-auto bg-[#F0F2F5] dark:bg-[#18191A] text-[#1C1E21] dark:text-[#E4E6EB]">
+      <div className="max-w-[1380px] mx-auto px-3 sm:px-5 py-4 sm:py-5 pb-14">
+        {/* Mobile & Tablet Compact Header + Tabs (< lg) */}
+        <div className="lg:hidden space-y-3 mb-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="w-9 h-9 rounded-xl bg-[#1877F2] text-white flex items-center justify-center shadow-xs">
+                <Gamepad2 className="w-5 h-5" aria-hidden="true" />
+              </span>
+              <div>
+                <h1 className="text-lg font-bold leading-tight text-[#1C1E21] dark:text-[#E4E6EB]">
+                  Games
+                </h1>
+                <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                  ONEWALL Instant Arcade · <span className="tabular-nums">{activeRoomsCount}</span> live rooms
+                </p>
+              </div>
             </div>
-          )}
+            <button
+              type="button"
+              onClick={() => void handleCopyInvite()}
+              className="min-h-[38px] px-3 rounded-lg bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] text-xs font-semibold text-[#1C1E21] dark:text-[#E4E6EB] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+            >
+              {copiedInvite ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
+              <span>{copiedInvite ? 'Copied' : 'Invite'}</span>
+            </button>
+          </div>
+
+          <div className="relative">
+            <Search className="w-4 h-4 text-[#65676B] dark:text-[#B0B3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                if (section !== 'home') setSection('home');
+              }}
+              placeholder="Search games..."
+              aria-label="Search games"
+              className="w-full min-h-[40px] pl-10 pr-9 rounded-full bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] text-sm text-[#1C1E21] dark:text-[#E4E6EB] placeholder-[#65676B] dark:placeholder-[#B0B3B8] focus:outline-none focus:border-[#1877F2]"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+            {(
+              [
+                { id: 'home', label: 'Play Games' },
+                { id: 'your-games', label: 'Your Games' },
+                { id: 'multiplayer', label: `Rooms (${activeRoomsCount})` },
+                { id: 'leaderboards', label: 'Leaderboards' },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setSection(tab.id)}
+                className={`min-h-[38px] px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  section === tab.id
+                    ? 'bg-[#1877F2] text-white'
+                    : 'bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] text-[#1C1E21] dark:text-[#E4E6EB]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {activeGame === 'tetris' ? (
-          <TetrisGame
-            userId={user.id}
-            displayName={displayName}
-            avatarUrl={avatarUrl}
-            onScoreSubmitted={(game, score, meta) => void submitScore(game, score, meta)}
-          />
-        ) : activeGame === 'stickman' ? (
-          <StickmanRunnerGame
-            userId={user.id}
-            onScoreSubmitted={(game, score, meta) => void submitScore(game, score, meta)}
-          />
-        ) : (
-          <div className="space-y-6">
-            {/* Two Arcade Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Tetris Card */}
-              <div className="rounded-3xl p-5 bg-[#0f172a] border border-slate-800 text-white flex flex-col justify-between gap-5 shadow-lg">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="w-11 h-11 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 flex items-center justify-center">
-                      <Grid2x2 className="w-6 h-6" aria-hidden="true" />
-                    </span>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-400/30 text-rose-300 text-[11px] font-bold">
-                      <Swords className="w-3 h-3" />
-                      Solo + Multiplayer
-                    </span>
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-extrabold text-white">Tetris Arena</h2>
-                    <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                      Play classic 10×20 Solo Tetris or create a live Multiplayer room to duel
-                      friends on ONEWALL with real-time garbage line attacks.
-                    </p>
-                  </div>
+        {/* Classic 3-Column Facebook Games Shell */}
+        <div className="flex items-start gap-5">
+          {/* LEFT RAIL: Classic Facebook Games Sidebar (260px sticky) */}
+          <aside className="hidden lg:flex lg:flex-col lg:w-[260px] shrink-0 sticky top-4 rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-3.5 space-y-4 shadow-xs">
+            {/* Sidebar Header + Search */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2 px-1">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-8 h-8 rounded-lg bg-[#1877F2] text-white flex items-center justify-center">
+                    <Gamepad2 className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <h1 className="text-xl font-extrabold tracking-tight text-[#1C1E21] dark:text-[#E4E6EB]">
+                    Games
+                  </h1>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveGame('tetris')}
-                  className="w-full min-h-[46px] rounded-2xl bg-[#881337] hover:bg-[#9F1239] text-white text-sm font-bold cursor-pointer transition-colors"
-                >
-                  Play Tetris
-                </button>
               </div>
 
-              {/* Stickman Running Card */}
-              <div className="rounded-3xl p-5 bg-[#0f172a] border border-slate-800 text-white flex flex-col justify-between gap-5 shadow-lg">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center">
-                      <Footprints className="w-6 h-6" aria-hidden="true" />
-                    </span>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-300 text-[11px] font-bold">
-                      Endless Runner
-                    </span>
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-extrabold text-white">Stickman Running</h2>
-                    <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                      Sprint across the skyline! Double-jump over hurdles and spike traps, slide
-                      under drones, grab coins, and chase a new distance record.
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveGame('stickman')}
-                  className="w-full min-h-[46px] rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold cursor-pointer transition-colors"
-                >
-                  Play Stickman Running
-                </button>
+              <div className="relative">
+                <Search
+                  className="w-4 h-4 text-[#65676B] dark:text-[#B0B3B8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    if (section !== 'home') setSection('home');
+                  }}
+                  placeholder="Search games..."
+                  aria-label="Search games"
+                  className="w-full min-h-[38px] pl-9 pr-8 rounded-full bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[13px] text-[#1C1E21] dark:text-[#E4E6EB] placeholder-[#65676B] dark:placeholder-[#B0B3B8] focus:outline-none focus:ring-2 focus:ring-[#1877F2]/40"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Clear search"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             </div>
 
-            {/* Community Leaderboards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Primary Navigation */}
+            <nav aria-label="Games navigation" className="space-y-1">
               {(
                 [
-                  {
-                    key: 'tetris_solo',
-                    title: 'Tetris Solo Top Scores',
-                    entries: leaderboards.tetris_solo,
-                    suffix: 'pts',
-                  },
-                  {
-                    key: 'tetris_multi',
-                    title: 'Tetris Arena Champions',
-                    entries: leaderboards.tetris_multi,
-                    suffix: 'wins',
-                  },
-                  {
-                    key: 'stickman_run',
-                    title: 'Stickman Top Runners',
-                    entries: leaderboards.stickman_run,
-                    suffix: 'pts',
-                  },
+                  { id: 'home', label: 'Play Games', icon: LayoutGrid, count: GAME_CATALOG.length },
+                  { id: 'your-games', label: 'Your Games', icon: Bookmark, count: bookmarkedGames.length },
+                  { id: 'multiplayer', label: 'Multiplayer Rooms', icon: Swords, count: activeRoomsCount },
+                  { id: 'leaderboards', label: 'Leaderboards', icon: Trophy, count: null },
                 ] as const
-              ).map((board) => (
-                <div
-                  key={board.key}
-                  className="p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 space-y-3"
+              ).map((item) => {
+                const Icon = item.icon;
+                const active = section === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setSection(item.id)}
+                    className={`w-full min-h-[40px] px-2.5 rounded-lg flex items-center justify-between gap-2 text-[14px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                      active
+                        ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#66A9FF]'
+                        : 'text-[#1C1E21] dark:text-[#E4E6EB] hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C]'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+                          active
+                            ? 'bg-[#1877F2] text-white'
+                            : 'bg-[#E4E6EB] dark:bg-[#3A3B3C] text-[#1C1E21] dark:text-[#E4E6EB]'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4" aria-hidden="true" />
+                      </span>
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {item.count !== null && (
+                      <span className="text-xs font-mono tabular-nums opacity-75 shrink-0">
+                        {item.count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <hr className="border-[#E4E6EB] dark:border-[#3A3B3C]" />
+
+            {/* Categories */}
+            <div className="space-y-1">
+              <h2 className="px-2.5 pb-1 text-xs font-bold text-[#65676B] dark:text-[#B0B3B8]">
+                Categories
+              </h2>
+              {CATEGORY_OPTIONS.map((cat) => {
+                const count =
+                  cat.id === 'all'
+                    ? GAME_CATALOG.length
+                    : GAME_CATALOG.filter((g) =>
+                        g.categories.includes(cat.id as Exclude<GameCategory, 'all'>),
+                      ).length;
+                const isSelected = section === 'home' && category === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => {
+                      setCategory(cat.id);
+                      setSection('home');
+                    }}
+                    className={`w-full min-h-[36px] px-2.5 rounded-lg flex items-center justify-between gap-2 text-[13px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
+                      isSelected
+                        ? 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#1877F2] dark:text-[#66A9FF] font-semibold'
+                        : 'text-[#1C1E21] dark:text-[#E4E6EB] hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C]'
+                    }`}
+                  >
+                    <span className="truncate">{cat.label}</span>
+                    <span className="text-xs font-mono tabular-nums text-[#65676B] dark:text-[#B0B3B8]">
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <hr className="border-[#E4E6EB] dark:border-[#3A3B3C]" />
+
+            {/* Classic Facebook Bookmarks Shortcuts */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between px-2.5">
+                <h2 className="text-xs font-bold text-[#65676B] dark:text-[#B0B3B8]">
+                  Your Shortcuts
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setSection('your-games')}
+                  className="text-xs font-semibold text-[#1877F2] dark:text-[#66A9FF] hover:underline cursor-pointer"
                 >
-                  <div className="flex items-center gap-2">
-                    <Trophy className="w-4 h-4 text-amber-500" aria-hidden="true" />
-                    <h3 className="text-sm font-bold text-[#1C1014] dark:text-zinc-100">
-                      {board.title}
-                    </h3>
+                  Edit
+                </button>
+              </div>
+              {bookmarkedGames.length === 0 ? (
+                <p className="px-2.5 text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                  Bookmark a game to pin quick shortcuts here.
+                </p>
+              ) : (
+                bookmarkedGames.map((game) => {
+                  const Icon = game.icon;
+                  return (
+                    <button
+                      key={game.id}
+                      type="button"
+                      onClick={() => launchGame(game.id)}
+                      className="w-full min-h-[38px] px-2 rounded-lg flex items-center gap-2.5 text-left hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] cursor-pointer transition-colors"
+                    >
+                      <span
+                        className={`w-7 h-7 rounded-lg ${game.iconBg} flex items-center justify-center shrink-0`}
+                      >
+                        <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                      </span>
+                      <span className="text-[13px] font-semibold text-[#1C1E21] dark:text-[#E4E6EB] truncate">
+                        {game.title}
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </aside>
+
+          {/* CENTER STAGE: Main Facebook App Center Content */}
+          <main className="flex-1 min-w-0 space-y-5">
+            {section === 'home' && (
+              <>
+                {/* Classic Facebook App Center Featured Spotlight Carousel */}
+                {!searchQuery && category === 'all' && currentFeatured && (
+                  <section
+                    aria-label="Featured Game"
+                    className="relative rounded-xl overflow-hidden bg-slate-900 border border-[#DADDE1] dark:border-[#3A3B3C] shadow-xs"
+                  >
+                    <div className="relative aspect-[16/9] sm:aspect-[21/9] w-full overflow-hidden">
+                      <ResilientGameBanner
+                        src={currentFeatured.bannerSrc}
+                        alt={currentFeatured.title}
+                        fallbackGradient={currentFeatured.fallbackGradient}
+                        icon={currentFeatured.icon}
+                        title={currentFeatured.title}
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/15" />
+
+                      {/* Slide Controls */}
+                      <div className="absolute top-3 right-3 flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFeaturedIndex(
+                              (prev) => (prev - 1 + featuredGames.length) % featuredGames.length,
+                            )
+                          }
+                          aria-label="Previous featured game"
+                          className="w-8 h-8 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center cursor-pointer transition-colors"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFeaturedIndex((prev) => (prev + 1) % featuredGames.length)
+                          }
+                          aria-label="Next featured game"
+                          className="w-8 h-8 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center cursor-pointer transition-colors"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      {/* Featured Lockup */}
+                      <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                        <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+                          <span
+                            className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl ${currentFeatured.iconBg} flex items-center justify-center shrink-0 shadow-md ring-2 ring-white/20`}
+                          >
+                            <currentFeatured.icon className="w-6 h-6 sm:w-7 sm:h-7" aria-hidden="true" />
+                          </span>
+                          <div className="min-w-0 text-white">
+                            <p className="text-xs font-medium text-white/80">
+                              Featured Game · {currentFeatured.categoryLabel} · {currentFeatured.modeLabel}
+                            </p>
+                            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight truncate">
+                              {currentFeatured.title}
+                            </h2>
+                            <p className="text-xs sm:text-sm text-white/85 line-clamp-1 mt-0.5 max-w-xl">
+                              {currentFeatured.subtitle}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              launchGame(currentFeatured.id, {
+                                tetrisMode: currentFeatured.id === 'tetris' ? 'solo' : undefined,
+                              })
+                            }
+                            className="min-h-[42px] px-5 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white text-sm font-bold whitespace-nowrap cursor-pointer transition-colors shadow-xs"
+                          >
+                            Play Now
+                          </button>
+                          {currentFeatured.id === 'tetris' && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                launchGame('tetris', { tetrisMode: 'multiplayer' })
+                              }
+                              className="min-h-[42px] px-4 rounded-lg bg-white/15 hover:bg-white/25 backdrop-blur-xs text-white text-sm font-semibold whitespace-nowrap cursor-pointer transition-colors"
+                            >
+                              Multiplayer
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Minimal Carousel Dots Bar */}
+                    <div className="bg-white dark:bg-[#242526] px-4 py-2 flex items-center justify-between gap-2 border-t border-[#E4E6EB] dark:border-[#3A3B3C]">
+                      <div className="flex items-center gap-2">
+                        {featuredGames.map((item, idx) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => setFeaturedIndex(idx)}
+                            aria-label={`Feature ${item.title}`}
+                            className={`h-2 rounded-full transition-all cursor-pointer ${
+                              featuredIndex % featuredGames.length === idx
+                                ? 'w-6 bg-[#1877F2]'
+                                : 'w-2 bg-[#CED0D4] dark:bg-[#4E4F50] hover:bg-[#8A8D91]'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <span className="text-xs text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+                        {activeRoomsCount} active Tetris {activeRoomsCount === 1 ? 'room' : 'rooms'}
+                      </span>
+                    </div>
+                  </section>
+                )}
+
+                {/* Continue Playing (if user has played any game) */}
+                {recentCatalogGames.length > 0 && !searchQuery && category === 'all' && (
+                  <section aria-label="Recently played games" className="space-y-2.5">
+                    <div className="flex items-center justify-between px-0.5">
+                      <h2 className="text-base font-bold text-[#1C1E21] dark:text-[#E4E6EB] flex items-center gap-2">
+                        <Clock className="w-4 h-4 text-[#1877F2]" aria-hidden="true" />
+                        <span>Continue Playing</span>
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => setSection('your-games')}
+                        className="text-xs font-semibold text-[#1877F2] dark:text-[#66A9FF] hover:underline cursor-pointer"
+                      >
+                        See All
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {recentCatalogGames.slice(0, 3).map((game) => {
+                        const Icon = game.icon;
+                        const best = localBests[game.id];
+                        return (
+                          <div
+                            key={`recent-${game.id}`}
+                            className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-3 flex items-center justify-between gap-3 shadow-xs"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span
+                                className={`w-11 h-11 rounded-xl ${game.iconBg} flex items-center justify-center shrink-0`}
+                              >
+                                <Icon className="w-5 h-5" aria-hidden="true" />
+                              </span>
+                              <div className="min-w-0">
+                                <h3 className="text-sm font-bold text-[#1C1E21] dark:text-[#E4E6EB] truncate">
+                                  {game.title}
+                                </h3>
+                                <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] truncate tabular-nums">
+                                  {best > 0
+                                    ? `Best ${best.toLocaleString()} ${game.scoreSuffix}`
+                                    : game.categoryLabel}
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => launchGame(game.id)}
+                              className="min-h-[36px] px-3.5 rounded-lg bg-[#E7F3FF] dark:bg-[#263951] hover:bg-[#DBE7F2] dark:hover:bg-[#2F4766] text-[#1877F2] dark:text-[#66A9FF] text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                            >
+                              Play
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+                )}
+
+                {/* Classic Facebook App Center Recommended Games Grid */}
+                <section aria-label="Recommended games" className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+                    <div>
+                      <h2 className="text-base sm:text-lg font-bold text-[#1C1E21] dark:text-[#E4E6EB]">
+                        {searchQuery
+                          ? `Results for "${searchQuery}"`
+                          : category === 'all'
+                            ? 'Recommended Games'
+                            : CATEGORY_OPTIONS.find((c) => c.id === category)?.label || 'Games'}
+                      </h2>
+                      <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                        Instant play right inside ONEWALL · High scores saved automatically
+                      </p>
+                    </div>
+
+                    {/* Mobile Category Filter Strip */}
+                    <div className="flex lg:hidden items-center gap-1 overflow-x-auto max-w-full">
+                      {CATEGORY_OPTIONS.map((cat) => (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => setCategory(cat.id)}
+                          className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                            category === cat.id
+                              ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#66A9FF]'
+                              : 'bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] text-[#65676B] dark:text-[#B0B3B8]'
+                          }`}
+                        >
+                          {cat.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
-                  {board.entries.length === 0 ? (
-                    <p className="text-xs text-[#6F545D] dark:text-zinc-400 py-3">
-                      No scores recorded yet. Set the first record!
-                    </p>
+                  {filteredGames.length === 0 ? (
+                    <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-8 text-center space-y-3">
+                      <p className="text-sm font-semibold text-[#1C1E21] dark:text-[#E4E6EB]">
+                        No games matched your filter
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery('');
+                          setCategory('all');
+                        }}
+                        className="min-h-[40px] px-4 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-bold cursor-pointer"
+                      >
+                        Show All Games
+                      </button>
+                    </div>
                   ) : (
-                    <div className="space-y-1.5">
-                      {board.entries.slice(0, 5).map((entry, idx) => (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-4">
+                      {filteredGames.map((game) => {
+                        const Icon = game.icon;
+                        const isBookmarked = bookmarks.includes(game.id);
+                        const personalBest = localBests[game.id];
+                        return (
+                          <article
+                            key={game.id}
+                            className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] overflow-hidden flex flex-col justify-between shadow-xs hover:shadow-md transition-shadow"
+                          >
+                            <div>
+                              <button
+                                type="button"
+                                onClick={() => launchGame(game.id)}
+                                className="block w-full aspect-video overflow-hidden bg-slate-900 cursor-pointer text-left"
+                              >
+                                <ResilientGameBanner
+                                  src={game.bannerSrc}
+                                  alt={game.title}
+                                  fallbackGradient={game.fallbackGradient}
+                                  icon={game.icon}
+                                  title={game.title}
+                                  className="hover:scale-[1.03] transition-transform duration-200"
+                                />
+                              </button>
+
+                              <div className="p-4 space-y-2.5">
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <span
+                                      className={`w-10 h-10 rounded-xl ${game.iconBg} flex items-center justify-center shrink-0 shadow-xs`}
+                                    >
+                                      <Icon className="w-5 h-5" aria-hidden="true" />
+                                    </span>
+                                    <div className="min-w-0">
+                                      <h3 className="text-[15px] font-bold text-[#1C1E21] dark:text-[#E4E6EB] truncate">
+                                        {game.title}
+                                      </h3>
+                                      <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] truncate">
+                                        {game.categoryLabel} · {game.modeLabel}
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleBookmark(game.id)}
+                                    aria-label={
+                                      isBookmarked
+                                        ? `Remove ${game.title} bookmark`
+                                        : `Bookmark ${game.title}`
+                                    }
+                                    className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
+                                      isBookmarked
+                                        ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#66A9FF]'
+                                        : 'text-[#65676B] dark:text-[#B0B3B8] hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C]'
+                                    }`}
+                                  >
+                                    <Bookmark
+                                      className={`w-4 h-4 ${isBookmarked ? 'fill-current' : ''}`}
+                                    />
+                                  </button>
+                                </div>
+
+                                <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] leading-relaxed line-clamp-2">
+                                  {game.description}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="px-4 pb-4 pt-1 space-y-2.5">
+                              <div className="flex items-center justify-between text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                                <span>Personal Best</span>
+                                <span className="font-mono font-bold tabular-nums text-[#1C1E21] dark:text-[#E4E6EB]">
+                                  {personalBest > 0
+                                    ? `${personalBest.toLocaleString()} ${game.scoreSuffix}`
+                                    : 'No score yet'}
+                                </span>
+                              </div>
+
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => launchGame(game.id)}
+                                  className="flex-1 min-h-[40px] px-4 rounded-lg bg-[#E7F3FF] dark:bg-[#263951] hover:bg-[#DBE7F2] dark:hover:bg-[#2F4766] text-[#1877F2] dark:text-[#66A9FF] text-xs font-bold whitespace-nowrap cursor-pointer transition-colors"
+                                >
+                                  Play
+                                </button>
+                                {game.id === 'tetris' && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      launchGame('tetris', { tetrisMode: 'multiplayer' })
+                                    }
+                                    className="min-h-[40px] px-3 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] text-[#1C1E21] dark:text-[#E4E6EB] text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors"
+                                  >
+                                    Rooms
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              </>
+            )}
+
+            {/* YOUR GAMES VIEW */}
+            {section === 'your-games' && (
+              <section className="space-y-5">
+                <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs">
+                  <div className="flex items-center gap-3.5">
+                    <PlayerAvatar
+                      name={displayName}
+                      avatarUrl={avatarUrl}
+                      sizeClass="w-12 h-12 text-base"
+                    />
+                    <div>
+                      <h2 className="text-lg font-bold text-[#1C1E21] dark:text-[#E4E6EB]">
+                        {displayName}&apos;s Games
+                      </h2>
+                      <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+                        {bookmarkedGames.length} bookmarked · {totalPersonalGamesPlayed} played · Top score{' '}
+                        {highestPersonalScore.toLocaleString()} pts
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSection('home')}
+                    className="min-h-[40px] px-4 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-bold whitespace-nowrap cursor-pointer"
+                  >
+                    Browse All Games
+                  </button>
+                </div>
+
+                {/* Bookmarked Games */}
+                <div className="space-y-3">
+                  <h3 className="text-base font-bold text-[#1C1E21] dark:text-[#E4E6EB]">
+                    Bookmarked Games
+                  </h3>
+                  {bookmarkedGames.length === 0 ? (
+                    <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-6 text-center space-y-2">
+                      <p className="text-sm font-semibold text-[#1C1E21] dark:text-[#E4E6EB]">
+                        No bookmarked games yet
+                      </p>
+                      <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                        Click the bookmark icon on any game to pin it to your shortcuts.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      {bookmarkedGames.map((game) => {
+                        const Icon = game.icon;
+                        const best = localBests[game.id];
+                        return (
+                          <div
+                            key={`saved-${game.id}`}
+                            className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-4 flex items-center justify-between gap-3 shadow-xs"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <span
+                                className={`w-12 h-12 rounded-xl ${game.iconBg} flex items-center justify-center shrink-0`}
+                              >
+                                <Icon className="w-6 h-6" aria-hidden="true" />
+                              </span>
+                              <div className="min-w-0">
+                                <h4 className="text-sm font-bold text-[#1C1E21] dark:text-[#E4E6EB] truncate">
+                                  {game.title}
+                                </h4>
+                                <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] truncate tabular-nums">
+                                  {game.categoryLabel} ·{' '}
+                                  {best > 0
+                                    ? `Best ${best.toLocaleString()} ${game.scoreSuffix}`
+                                    : 'No personal record yet'}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => launchGame(game.id)}
+                                className="min-h-[38px] px-3.5 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-bold cursor-pointer"
+                              >
+                                Play
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => toggleBookmark(game.id)}
+                                aria-label={`Remove ${game.title} bookmark`}
+                                className="w-9 h-9 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] text-[#65676B] dark:text-[#B0B3B8] flex items-center justify-center cursor-pointer"
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Personal Best Summary Table */}
+                <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] overflow-hidden shadow-xs">
+                  <div className="px-4 py-3 border-b border-[#E4E6EB] dark:border-[#3A3B3C]">
+                    <h3 className="text-sm font-bold text-[#1C1E21] dark:text-[#E4E6EB]">
+                      Personal High Scores
+                    </h3>
+                  </div>
+                  <div className="divide-y divide-[#E4E6EB] dark:divide-[#3A3B3C]">
+                    {GAME_CATALOG.map((game) => {
+                      const Icon = game.icon;
+                      const best = localBests[game.id];
+                      return (
+                        <div
+                          key={`best-${game.id}`}
+                          className="px-4 py-3 flex items-center justify-between gap-3"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span
+                              className={`w-8 h-8 rounded-lg ${game.iconBg} flex items-center justify-center shrink-0`}
+                            >
+                              <Icon className="w-4 h-4" aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-sm font-semibold text-[#1C1E21] dark:text-[#E4E6EB] truncate">
+                                {game.title}
+                              </div>
+                              <div className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                                {game.categoryLabel}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-3 shrink-0">
+                            <span className="font-mono text-sm font-bold tabular-nums text-[#1C1E21] dark:text-[#E4E6EB]">
+                              {best > 0 ? `${best.toLocaleString()} ${game.scoreSuffix}` : '—'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => launchGame(game.id)}
+                              className="min-h-[34px] px-3 rounded-lg bg-[#E7F3FF] dark:bg-[#263951] hover:bg-[#DBE7F2] text-[#1877F2] dark:text-[#66A9FF] text-xs font-semibold cursor-pointer"
+                            >
+                              Play
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* MULTIPLAYER ROOMS VIEW */}
+            {section === 'multiplayer' && (
+              <section className="space-y-4">
+                <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs">
+                  <div>
+                    <h2 className="text-lg font-bold text-[#1C1E21] dark:text-[#E4E6EB]">
+                      Tetris Arena Multiplayer Lobby
+                    </h2>
+                    <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] mt-0.5">
+                      Create a room or join an active ONEWALL table for live garbage-line duels
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void refreshStats()}
+                      disabled={isRefreshingRooms}
+                      className="min-h-[40px] px-3.5 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] text-xs font-semibold text-[#1C1E21] dark:text-[#E4E6EB] inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <RefreshCw
+                        className={`w-3.5 h-3.5 ${isRefreshingRooms ? 'animate-spin' : ''}`}
+                      />
+                      <span>Refresh</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => launchGame('tetris', { tetrisMode: 'multiplayer' })}
+                      className="min-h-[40px] px-4 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" aria-hidden="true" />
+                      <span>Open Multiplayer Arena</span>
+                    </button>
+                  </div>
+                </div>
+
+                {publicRooms.length === 0 ? (
+                  <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-8 text-center space-y-3 shadow-xs">
+                    <Users className="w-8 h-8 text-[#1877F2] mx-auto" aria-hidden="true" />
+                    <div className="space-y-1">
+                      <h3 className="text-base font-bold text-[#1C1E21] dark:text-[#E4E6EB]">
+                        No public rooms open right now
+                      </h3>
+                      <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] max-w-md mx-auto">
+                        Start a new Tetris Arena room and invite friends on ONEWALL with your 6-letter room code.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => launchGame('tetris', { tetrisMode: 'multiplayer' })}
+                      className="min-h-[40px] px-5 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-bold cursor-pointer"
+                    >
+                      Host a Room
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    {publicRooms.map((room) => (
+                      <div
+                        key={room.code}
+                        className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-4 flex items-center justify-between gap-3 shadow-xs"
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <h3 className="text-sm font-bold text-[#1C1E21] dark:text-[#E4E6EB] truncate">
+                            {room.name}
+                          </h3>
+                          <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] truncate tabular-nums">
+                            Host: {room.hostName} · {room.playerCount}/{room.maxPlayers} players ·{' '}
+                            <span className="capitalize">{room.status}</span>
+                          </p>
+                          <p className="text-[11px] font-mono text-[#1877F2] dark:text-[#66A9FF]">
+                            Code: {room.code}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            launchGame('tetris', {
+                              tetrisMode: 'multiplayer',
+                              roomCode: room.code,
+                            })
+                          }
+                          className="min-h-[38px] px-4 rounded-lg bg-[#E7F3FF] dark:bg-[#263951] hover:bg-[#DBE7F2] text-[#1877F2] dark:text-[#66A9FF] text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          {room.status === 'playing' ? 'Spectate' : 'Join Room'}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {/* LEADERBOARDS VIEW */}
+            {section === 'leaderboards' && (
+              <section className="space-y-4">
+                <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-4 space-y-3 shadow-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-lg font-bold text-[#1C1E21] dark:text-[#E4E6EB]">
+                        ONEWALL Community Leaderboards
+                      </h2>
+                      <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                        Top scores across every instant game on ONEWALL
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void refreshStats()}
+                      className="min-h-[36px] px-3 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>Refresh</span>
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {LEADERBOARD_TABS.map((tab) => (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        onClick={() => setFullLeaderboardKey(tab.key)}
+                        className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                          fullLeaderboardKey === tab.key
+                            ? 'bg-[#1877F2] text-white'
+                            : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#65676B] dark:text-[#B0B3B8] hover:text-[#1C1E21] dark:hover:text-white'
+                        }`}
+                      >
+                        {tab.shortLabel}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] overflow-hidden shadow-xs">
+                  <div className="px-4 py-3 border-b border-[#E4E6EB] dark:border-[#3A3B3C] flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-[#1C1E21] dark:text-[#E4E6EB] flex items-center gap-2">
+                      <Trophy className="w-4 h-4 text-amber-500" aria-hidden="true" />
+                      <span>{fullLeaderboardConfig.title}</span>
+                    </h3>
+                    <span className="text-xs text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+                      {leaderboards[fullLeaderboardKey].length} ranked
+                    </span>
+                  </div>
+
+                  {leaderboards[fullLeaderboardKey].length === 0 ? (
+                    <div className="p-8 text-center space-y-3">
+                      <p className="text-sm font-semibold text-[#1C1E21] dark:text-[#E4E6EB]">
+                        No scores recorded yet for {fullLeaderboardConfig.shortLabel}
+                      </p>
+                      <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                        Play a round now to claim the #1 spot on ONEWALL!
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-[#E4E6EB] dark:divide-[#3A3B3C]">
+                      {leaderboards[fullLeaderboardKey].map((entry, idx) => (
                         <div
                           key={entry.userId}
-                          className="flex items-center justify-between gap-2 text-xs py-1 px-2 rounded-lg bg-[#FCF9FA] dark:bg-zinc-950"
+                          className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-[#F7F8FA] dark:hover:bg-[#3A3B3C]/40 transition-colors"
                         >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="font-mono font-bold text-[#881337] dark:text-rose-400 w-4">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span
+                              className={`w-6 text-center font-mono text-xs font-bold tabular-nums ${
+                                idx === 0
+                                  ? 'text-amber-500'
+                                  : idx === 1
+                                    ? 'text-slate-500 dark:text-slate-300'
+                                    : idx === 2
+                                      ? 'text-amber-700 dark:text-amber-400'
+                                      : 'text-[#65676B] dark:text-[#B0B3B8]'
+                              }`}
+                            >
                               #{idx + 1}
                             </span>
-                            <span className="font-semibold truncate text-[#1C1014] dark:text-zinc-100">
-                              {entry.name}
-                            </span>
+                            <PlayerAvatar
+                              name={entry.name}
+                              avatarUrl={entry.avatarUrl}
+                              sizeClass="w-8 h-8 text-xs"
+                            />
+                            <div className="min-w-0">
+                              <div className="text-sm font-semibold text-[#1C1E21] dark:text-[#E4E6EB] truncate">
+                                {entry.name}
+                              </div>
+                              {entry.meta && (
+                                <div className="text-xs text-[#65676B] dark:text-[#B0B3B8] truncate">
+                                  {entry.meta}
+                                </div>
+                              )}
+                            </div>
                           </div>
-                          <span className="font-mono font-bold tabular-nums text-[#5C434B] dark:text-zinc-300 shrink-0">
-                            {board.key === 'tetris_multi'
+                          <span className="font-mono text-sm font-bold tabular-nums text-[#1877F2] dark:text-[#66A9FF] shrink-0">
+                            {fullLeaderboardKey === 'tetris_multi'
                               ? `${entry.wins}W`
-                              : `${entry.score.toLocaleString()} ${board.suffix}`}
+                              : `${entry.score.toLocaleString()} ${fullLeaderboardConfig.suffix}`}
                           </span>
                         </div>
                       ))}
                     </div>
                   )}
                 </div>
-              ))}
+              </section>
+            )}
+          </main>
+
+          {/* RIGHT RAIL: Classic Facebook Games Activity Ticker & Top Players (300px sticky on xl) */}
+          <aside className="hidden xl:flex xl:flex-col xl:w-[300px] shrink-0 sticky top-4 space-y-4">
+            {/* Your Player Card */}
+            <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-4 space-y-3 shadow-xs">
+              <div className="flex items-center gap-3">
+                <PlayerAvatar
+                  name={displayName}
+                  avatarUrl={avatarUrl}
+                  sizeClass="w-10 h-10 text-sm"
+                />
+                <div className="min-w-0">
+                  <h2 className="text-sm font-bold text-[#1C1E21] dark:text-[#E4E6EB] truncate">
+                    {displayName}
+                  </h2>
+                  <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+                    {totalPersonalGamesPlayed} games played · {bookmarkedGames.length} saved
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleCopyInvite()}
+                className="w-full min-h-[36px] px-3 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] text-xs font-semibold text-[#1C1E21] dark:text-[#E4E6EB] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              >
+                {copiedInvite ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Invite Link Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="w-3.5 h-3.5" />
+                    <span>Challenge Friends on ONEWALL</span>
+                  </>
+                )}
+              </button>
             </div>
-          </div>
-        )}
+
+            {/* Live Multiplayer Tables */}
+            <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-4 space-y-3 shadow-xs">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-[#1C1E21] dark:text-[#E4E6EB] flex items-center gap-1.5">
+                  <Swords className="w-4 h-4 text-[#1877F2]" aria-hidden="true" />
+                  <span>Live Arena Rooms</span>
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setSection('multiplayer')}
+                  className="text-xs font-semibold text-[#1877F2] dark:text-[#66A9FF] hover:underline cursor-pointer"
+                >
+                  See All
+                </button>
+              </div>
+
+              {publicRooms.length === 0 ? (
+                <div className="space-y-2.5">
+                  <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] leading-relaxed">
+                    No active Tetris tables yet. Open a room to duel friends live.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => launchGame('tetris', { tetrisMode: 'multiplayer' })}
+                    className="w-full min-h-[36px] rounded-lg bg-[#E7F3FF] dark:bg-[#263951] hover:bg-[#DBE7F2] dark:hover:bg-[#2F4766] text-[#1877F2] dark:text-[#66A9FF] text-xs font-bold cursor-pointer transition-colors"
+                  >
+                    Create Multiplayer Room
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {publicRooms.slice(0, 4).map((room) => (
+                    <div
+                      key={room.code}
+                      className="flex items-center justify-between gap-2 py-1.5"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-[#1C1E21] dark:text-[#E4E6EB] truncate">
+                          {room.name}
+                        </div>
+                        <div className="text-[11px] text-[#65676B] dark:text-[#B0B3B8] truncate tabular-nums">
+                          {room.hostName} · {room.playerCount}/{room.maxPlayers}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          launchGame('tetris', {
+                            tetrisMode: 'multiplayer',
+                            roomCode: room.code,
+                          })
+                        }
+                        className="min-h-[30px] px-2.5 rounded-md bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#66A9FF] text-[11px] font-bold shrink-0 cursor-pointer"
+                      >
+                        Join
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Community Top Players Widget */}
+            <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-4 space-y-3 shadow-xs">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-[#1C1E21] dark:text-[#E4E6EB] flex items-center gap-1.5">
+                  <Trophy className="w-4 h-4 text-amber-500" aria-hidden="true" />
+                  <span>Top Players</span>
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setSection('leaderboards')}
+                  className="text-xs font-semibold text-[#1877F2] dark:text-[#66A9FF] hover:underline cursor-pointer"
+                >
+                  Full Table
+                </button>
+              </div>
+
+              <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C]">
+                {(
+                  [
+                    { key: 'tetris_solo', label: 'Tetris' },
+                    { key: 'stickman_run', label: 'Runner' },
+                    { key: 'puzzle_2048', label: '2048' },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setRailLeaderboardKey(tab.key)}
+                    className={`py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors ${
+                      railLeaderboardKey === tab.key
+                        ? 'bg-white dark:bg-[#242526] text-[#1877F2] dark:text-[#66A9FF] shadow-xs'
+                        : 'text-[#65676B] dark:text-[#B0B3B8]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              {leaderboards[railLeaderboardKey].length === 0 ? (
+                <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] py-2">
+                  No scores recorded yet. Play a round to claim #1!
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {leaderboards[railLeaderboardKey].slice(0, 5).map((entry, idx) => (
+                    <div
+                      key={entry.userId}
+                      className="flex items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-mono font-bold w-4 text-[#65676B] dark:text-[#B0B3B8] tabular-nums">
+                          #{idx + 1}
+                        </span>
+                        <PlayerAvatar
+                          name={entry.name}
+                          avatarUrl={entry.avatarUrl}
+                          sizeClass="w-6 h-6 text-[10px]"
+                        />
+                        <span className="font-semibold text-[#1C1E21] dark:text-[#E4E6EB] truncate">
+                          {entry.name}
+                        </span>
+                      </div>
+                      <span className="font-mono font-bold tabular-nums text-[#1877F2] dark:text-[#66A9FF] shrink-0">
+                        {entry.score.toLocaleString()} {railLeaderboardConfig.suffix}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </aside>
+        </div>
       </div>
     </div>
   );

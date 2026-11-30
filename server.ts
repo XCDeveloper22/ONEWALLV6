@@ -2254,7 +2254,13 @@ async function startServer() {
   // ---------------------------------------------------------------------------
   // ONEWALL Mini Games: Server-Authoritative Multiplayer Tetris + Leaderboards
   // ---------------------------------------------------------------------------
-  type GameLeaderboardKey = 'tetris_solo' | 'tetris_multi' | 'stickman_run';
+  type GameLeaderboardKey =
+    | 'tetris_solo'
+    | 'tetris_multi'
+    | 'stickman_run'
+    | 'puzzle_2048'
+    | 'retro_snake'
+    | 'memory_flip';
 
   interface GameLeaderboardEntry {
     userId: string;
@@ -2311,6 +2317,9 @@ async function startServer() {
     tetris_solo: new Map(),
     tetris_multi: new Map(),
     stickman_run: new Map(),
+    puzzle_2048: new Map(),
+    retro_snake: new Map(),
+    memory_flip: new Map(),
   };
   const tetrisRooms = new Map<string, TetrisRoom>();
   const gameClients = new Map<string, ConnectedGameClient>();
@@ -2511,6 +2520,9 @@ async function startServer() {
         tetris_solo: serializeLeaderboard('tetris_solo'),
         tetris_multi: serializeLeaderboard('tetris_multi'),
         stickman_run: serializeLeaderboard('stickman_run'),
+        puzzle_2048: serializeLeaderboard('puzzle_2048'),
+        retro_snake: serializeLeaderboard('retro_snake'),
+        memory_flip: serializeLeaderboard('memory_flip'),
       },
       activeRoomsCount: serializePublicRooms().length,
     });
@@ -2525,7 +2537,15 @@ async function startServer() {
       score?: number;
       meta?: string;
     };
-    if (game !== 'tetris_solo' && game !== 'tetris_multi' && game !== 'stickman_run') {
+    const validGames: GameLeaderboardKey[] = [
+      'tetris_solo',
+      'tetris_multi',
+      'stickman_run',
+      'puzzle_2048',
+      'retro_snake',
+      'memory_flip',
+    ];
+    if (!game || !validGames.includes(game)) {
       return res.status(400).json({ error: 'Invalid game key.' });
     }
     if (!userId || typeof userId !== 'string') {

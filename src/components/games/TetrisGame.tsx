@@ -141,6 +141,8 @@ interface TetrisGameProps {
   displayName: string;
   avatarUrl: string | null;
   initialBestScore?: number;
+  initialMode?: 'solo' | 'multiplayer';
+  initialRoomCode?: string;
   onScoreSubmitted?: (game: 'tetris_solo' | 'tetris_multi', score: number, meta: string) => void;
 }
 
@@ -318,9 +320,11 @@ export function TetrisGame({
   displayName,
   avatarUrl,
   initialBestScore = 0,
+  initialMode = 'solo',
+  initialRoomCode,
   onScoreSubmitted,
 }: TetrisGameProps) {
-  const [mode, setMode] = useState<'solo' | 'multiplayer'>('solo');
+  const [mode, setMode] = useState<'solo' | 'multiplayer'>(initialMode);
   const [soloPhase, setSoloPhase] = useState<'TITLE_MENU' | 'PLAYING' | 'PAUSED' | 'GAME_OVER'>(
     'TITLE_MENU',
   );
@@ -352,11 +356,14 @@ export function TetrisGame({
   const [roomNameDraft, setRoomNameDraft] = useState('');
   const [roomMaxPlayers, setRoomMaxPlayers] = useState<number>(4);
   const [roomPrivate, setRoomPrivate] = useState(false);
-  const [joinCodeDraft, setJoinCodeDraft] = useState('');
+  const [joinCodeDraft, setJoinCodeDraft] = useState(() => (initialRoomCode ? initialRoomCode.toUpperCase() : ''));
   const [copiedCode, setCopiedCode] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
+  const pendingAutoJoinCodeRef = useRef<string | null>(
+    initialRoomCode ? initialRoomCode.trim().toUpperCase() : null,
+  );
   const modeRef = useRef(mode);
   modeRef.current = mode;
 
@@ -891,6 +898,11 @@ export function TetrisGame({
       if (type === 'connected' || type === 'hello:ack') {
         if (typeof msg.clientId === 'string') setMyClientId(msg.clientId);
         if (Array.isArray(msg.rooms)) setPublicRooms(msg.rooms as PublicRoomSummary[]);
+        if (type === 'hello:ack' && pendingAutoJoinCodeRef.current) {
+          const codeToJoin = pendingAutoJoinCodeRef.current;
+          pendingAutoJoinCodeRef.current = null;
+          ws.send(JSON.stringify({ type: 'room:join', code: codeToJoin }));
+        }
         return;
       }
       if (type === 'lobby:rooms') {
