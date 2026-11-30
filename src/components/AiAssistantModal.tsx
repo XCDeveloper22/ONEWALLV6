@@ -239,11 +239,11 @@ export function AiAssistantModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.98 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 w-full sm:max-w-lg h-[88dvh] sm:h-[min(640px,86dvh)] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 shadow-2xl overflow-hidden"
+            className="relative z-10 w-full sm:max-w-2xl h-[88dvh] sm:h-[min(700px,86dvh)] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 shadow-2xl overflow-hidden"
           >
             {/* Header */}
-            <header className="shrink-0 px-4 py-3.5 border-b border-[#EFE2E6] dark:border-zinc-800 bg-[#FCF9FA] dark:bg-zinc-950/70 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
+            <header className="shrink-0 px-4 sm:px-5 py-3.5 border-b border-[#EFE2E6] dark:border-zinc-800 bg-[#FCF9FA] dark:bg-zinc-950/70 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
                 <span className="w-9 h-9 p-0.5 rounded-full overflow-hidden shrink-0 bg-[#008C51] shadow-xs flex items-center justify-center">
                   <img
                     src="/onewallnewlogo.png?v=6"
@@ -252,26 +252,30 @@ export function AiAssistantModal({
                     className="w-full h-full object-contain scale-[1.06]"
                   />
                 </span>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <h2 className="text-[15px] font-bold text-[#1C1014] dark:text-zinc-100 truncate">
-                      ONEWALL AI
-                    </h2>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60">
-                      <ShieldCheck className="w-3 h-3" aria-hidden="true" />
-                      Auth Protected
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-[15px] font-bold text-[#1C1014] dark:text-zinc-100 whitespace-nowrap truncate">
+                    ONEWALL AI
+                  </h2>
+                  <p className="min-w-0 text-[12px] text-[#6F545D] dark:text-zinc-400 flex items-center gap-1.5">
+                    <span className="min-w-0 truncate">Signed in as {displayName}</span>
+                    <span aria-hidden="true" className="shrink-0">·</span>
+                    <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-medium whitespace-nowrap shrink-0">
+                      <ShieldCheck className="w-3 h-3 shrink-0" aria-hidden="true" />
+                      Auth protected
                     </span>
-                  </div>
-                  <p className="text-[12px] text-[#6F545D] dark:text-zinc-400 truncate">
-                    Signed in as {displayName}
-                    {remainingRequests !== null
-                      ? ` · ${remainingRequests} left this min`
-                      : ''}
+                    {remainingRequests !== null && (
+                      <>
+                        <span aria-hidden="true" className="hidden sm:inline shrink-0">·</span>
+                        <span className="hidden sm:inline whitespace-nowrap shrink-0 tabular-nums">
+                          {remainingRequests} left this min
+                        </span>
+                      </>
+                    )}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="flex items-center gap-2 shrink-0">
                 {onOpenReviewer && (
                   <button
                     type="button"
@@ -280,9 +284,9 @@ export function AiAssistantModal({
                       onOpenReviewer();
                     }}
                     title="Open AI Reviewer study workspace"
-                    className="min-h-[34px] px-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    className="min-h-[36px] px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                   >
-                    <GraduationCap className="w-3.5 h-3.5" aria-hidden="true" />
+                    <GraduationCap className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span className="hidden sm:inline">AI Reviewer</span>
                   </button>
                 )}
@@ -293,9 +297,9 @@ export function AiAssistantModal({
                     disabled={isSending}
                     title="Clear conversation"
                     aria-label="Clear conversation"
-                    className="min-h-[36px] px-2.5 rounded-xl text-xs font-semibold text-[#5C434B] dark:text-zinc-300 hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 inline-flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
+                    className="min-h-[36px] px-3 rounded-xl text-xs font-semibold text-[#5C434B] dark:text-zinc-300 hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-50"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                    <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span className="hidden sm:inline">Clear</span>
                   </button>
                 )}
@@ -303,7 +307,7 @@ export function AiAssistantModal({
                   type="button"
                   onClick={onClose}
                   aria-label="Close AI assistant"
-                  className="w-9 h-9 rounded-full bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#EFE2E6] dark:hover:bg-zinc-700 text-[#1C1014] dark:text-zinc-100 flex items-center justify-center cursor-pointer transition-colors"
+                  className="w-9 h-9 shrink-0 rounded-full bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#EFE2E6] dark:hover:bg-zinc-700 text-[#1C1014] dark:text-zinc-100 flex items-center justify-center cursor-pointer transition-colors"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -327,11 +331,11 @@ export function AiAssistantModal({
                   <h3 className="text-[17px] font-bold text-[#1C1014] dark:text-zinc-100">
                     Ask ONEWALL AI anything
                   </h3>
-                  <p className="text-[14px] text-[#6F545D] dark:text-zinc-400 max-w-xs mt-1 leading-relaxed">
+                  <p className="text-[14px] text-[#6F545D] dark:text-zinc-400 max-w-md mt-1 leading-relaxed">
                     Ask anything—share your thoughts, brainstorm ideas, get help with school or work, or chat about whatever&apos;s on your mind.
                   </p>
 
-                  <div className="mt-5 w-full grid grid-cols-1 gap-2">
+                  <div className="mt-5 w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {STARTER_PROMPTS.map((prompt) => (
                       <button
                         key={prompt}
