@@ -1,14 +1,17 @@
 import {
   Bell,
+  CalendarClock,
   CheckCheck,
   Crown,
   Heart,
+  HelpCircle,
   Megaphone,
   MessageCircle,
   MessageSquare,
   PhoneCall,
   Trash2,
   UserPlus,
+  Users,
   Volume2,
   VolumeX,
   X,
@@ -50,6 +53,10 @@ function NotificationTypeIcon({ type }: { type: NotificationRecord['type'] }) {
   if (type === 'dm') return <MessageSquare className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />;
   if (type === 'reaction') return <Heart className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" aria-hidden="true" />;
   if (type === 'comment') return <MessageCircle className="w-3.5 h-3.5 text-[#580B1F] dark:text-rose-300" aria-hidden="true" />;
+  if (type === 'event_reminder') return <CalendarClock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />;
+  if (type === 'wall_post') return <MessageSquare className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />;
+  if (type === 'ama_question') return <HelpCircle className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" aria-hidden="true" />;
+  if (type === 'group_activity') return <Users className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />;
   return <UserPlus className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />;
 }
 

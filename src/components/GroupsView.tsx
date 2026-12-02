@@ -1,0 +1,1405 @@
+import type { User } from '@supabase/supabase-js';
+import {
+  ArrowLeft,
+  BookOpen,
+  Check,
+  Copy,
+  Database,
+  ExternalLink,
+  FileText,
+  FolderOpen,
+  Globe,
+  Link2,
+  Loader2,
+  Lock,
+  MessageSquare,
+  Plus,
+  RefreshCw,
+  Search,
+  Send,
+  Sparkles,
+  Trash2,
+  UserPlus,
+  Users,
+  X,
+} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  COMMUNITY_PLUS_SETUP_SQL,
+  createGroupPost,
+  createStudyGroup,
+  deleteGroupMaterial,
+  deleteGroupPost,
+  deleteStudyGroup,
+  fetchGroupWorkspaceDetails,
+  fetchStudyGroupsBundle,
+  joinStudyGroup,
+  leaveStudyGroup,
+  sendGroupChatMessage,
+  shareGroupMaterial,
+} from '../services/communityPlusService';
+import { fetchSavedStudyMaterials } from '../services/reviewerService';
+import {
+  GROUP_TOPICS,
+  type GroupChatMessageRecord,
+  type GroupPostRecord,
+  type GroupSharedMaterialRecord,
+  type GroupVisibility,
+  type StudyGroupMemberRecord,
+  type StudyGroupRecord,
+} from '../types/communityPlus';
+import type { SavedStudyMaterialRecord } from '../types/reviewer';
+import type { ResolvedMemberProfile } from './ProfileView';
+import { useToast } from './ToastProvider';
+
+interface GroupsViewProps {
+  user: User;
+  displayName: string;
+  avatarUrl: string | null;
+  isOwner: boolean;
+  membersMap: Record<string, ResolvedMemberProfile>;
+  onOpenProfile: (userId: string) => void;
+  onStartPrivateMessage?: (userId: string) => void;
+}
+
+type GroupFilter = 'all' | 'joined' | string;
+type GroupInnerTab = 'feed' | 'materials' | 'chat' | 'members';
+
+const BANNER_STYLES: Record<StudyGroupRecord['banner_tone'], string> = {
+  maroon: 'from-[#4C0519] via-[#7F1D1D] to-[#9F1239]',
+  emerald: 'from-[#064E3B] via-[#065F46] to-[#047857]',
+  indigo: 'from-[#1E1B4B] via-[#312E81] to-[#4338CA]',
+  amber: 'from-[#451A03] via-[#78350F] to-[#B45309]',
+};
+
+function sanitizeExternalUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('/')) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.toString();
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+function formatClock(iso: string): string {
+  if (!iso) return 'Just now';
+  try {
+    return new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    }).format(new Date(iso));
+  } catch {
+    return 'Recently';
+  }
+}
+
+function getInitials(name: string): string {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() ?? '')
+      .join('') || 'G'
+  );
+}
+
+export function GroupsView({
+  user,
+  displayName,
+  avatarUrl,
+  isOwner,
+  membersMap,
+  onOpenProfile,
+  onStartPrivateMessage,
+}: GroupsViewProps) {
+  const { showToast } = useToast();
+  const [groups, setGroups] = useState<StudyGroupRecord[]>([]);
+  const [members, setMembers] = useState<StudyGroupMemberRecord[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const [filter, setFilter] = useState<GroupFilter>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
+  const [innerTab, setInnerTab] = useState<GroupInnerTab>('feed');
+
+  // Inside selected group state
+  const [posts, setPosts] = useState<GroupPostRecord[]>([]);
+  const [materials, setMaterials] = useState<GroupSharedMaterialRecord[]>([]);
+  const [chatMessages, setChatMessages] = useState<GroupChatMessageRecord[]>([]);
+  const [isLoadingWorkspace, setIsLoadingWorkspace] = useState(false);
+
+  // Composers inside group
+  const [postBody, setPostBody] = useState('');
+  const [postAttachTitle, setPostAttachTitle] = useState('');
+  const [postAttachUrl, setPostAttachUrl] = useState('');
+  const [isPostingGroup, setIsPostingGroup] = useState(false);
+
+  const [chatInput, setChatInput] = useState('');
+  const [isSendingChat, setIsSendingChat] = useState(false);
+
+  // Share material modal/inline form
+  const [isShareMaterialOpen, setIsShareMaterialOpen] = useState(false);
+  const [materialType, setMaterialType] =
+    useState<GroupSharedMaterialRecord['material_type']>('notes');
+  const [materialTitle, setMaterialTitle] = useState('');
+  const [materialSummary, setMaterialSummary] = useState('');
+  const [materialUrl, setMaterialUrl] = useState('');
+  const [savedReviewers, setSavedReviewers] = useState<SavedStudyMaterialRecord[]>([]);
+  const [selectedReviewerId, setSelectedReviewerId] = useState('');
+  const [isSharingMaterial, setIsSharingMaterial] = useState(false);
+
+  // Create Group modal
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [newGroupName, setNewGroupName] = useState('');
+  const [newGroupTopic, setNewGroupTopic] = useState<string>(GROUP_TOPICS[0]);
+  const [newGroupDesc, setNewGroupDesc] = useState('');
+  const [newGroupVisibility, setNewGroupVisibility] = useState<GroupVisibility>('public');
+  const [newGroupBanner, setNewGroupBanner] =
+    useState<StudyGroupRecord['banner_tone']>('maroon');
+  const [isCreatingGroup, setIsCreatingGroup] = useState(false);
+
+  // SQL Setup drawer for admins
+  const [showSqlModal, setShowSqlModal] = useState(false);
+  const [copiedSql, setCopiedSql] = useState(false);
+  const [busyMembershipId, setBusyMembershipId] = useState<string | null>(null);
+
+  const loadGroups = useCallback(async (quiet = false) => {
+    if (!quiet) setIsLoading(true);
+    else setIsRefreshing(true);
+    try {
+      const bundle = await fetchStudyGroupsBundle();
+      setGroups(bundle.groups);
+      setMembers(bundle.members);
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'Could not load groups',
+        message: err instanceof Error ? err.message : 'Please try again.',
+      });
+    } finally {
+      setIsLoading(false);
+      setIsRefreshing(false);
+    }
+  }, [showToast]);
+
+  useEffect(() => {
+    void loadGroups(false);
+  }, [loadGroups]);
+
+  const loadGroupDetails = useCallback(
+    async (groupId: string) => {
+      setIsLoadingWorkspace(true);
+      try {
+        const details = await fetchGroupWorkspaceDetails(groupId);
+        setPosts(details.posts);
+        setMaterials(details.materials);
+        setChatMessages(details.chats);
+      } catch (err) {
+        showToast({
+          type: 'error',
+          title: 'Could not load group activity',
+          message: err instanceof Error ? err.message : 'Please try again.',
+        });
+      } finally {
+        setIsLoadingWorkspace(false);
+      }
+    },
+    [showToast],
+  );
+
+  useEffect(() => {
+    if (!selectedGroupId) return;
+    void loadGroupDetails(selectedGroupId);
+  }, [selectedGroupId, loadGroupDetails]);
+
+  useEffect(() => {
+    if (!isShareMaterialOpen) return;
+    void fetchSavedStudyMaterials(user.id)
+      .then((list) => setSavedReviewers(list))
+      .catch(() => setSavedReviewers([]));
+  }, [isShareMaterialOpen, user.id]);
+
+  const membersByGroup = useMemo(() => {
+    const map = new Map<string, StudyGroupMemberRecord[]>();
+    for (const m of members) {
+      const existing = map.get(m.group_id) ?? [];
+      existing.push(m);
+      map.set(m.group_id, existing);
+    }
+    return map;
+  }, [members]);
+
+  const myJoinedGroupIds = useMemo(() => {
+    const set = new Set<string>();
+    for (const m of members) {
+      if (m.user_id === user.id) set.add(m.group_id);
+    }
+    return set;
+  }, [members, user.id]);
+
+  const visibleGroups = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return groups.filter((g) => {
+      if (filter === 'joined' && !myJoinedGroupIds.has(g.id)) return false;
+      if (filter !== 'all' && filter !== 'joined' && g.topic !== filter) return false;
+      if (q) {
+        const hay = `${g.name} ${g.topic} ${g.description} ${g.creator_name}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [groups, filter, searchQuery, myJoinedGroupIds]);
+
+  const selectedGroup = useMemo(
+    () => groups.find((g) => g.id === selectedGroupId) ?? null,
+    [groups, selectedGroupId],
+  );
+
+  const selectedGroupMembers = useMemo(
+    () => (selectedGroup ? membersByGroup.get(selectedGroup.id) ?? [] : []),
+    [selectedGroup, membersByGroup],
+  );
+
+  const isSelectedGroupMember = selectedGroup ? myJoinedGroupIds.has(selectedGroup.id) : false;
+
+  async function handleCreateGroup(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newGroupName.trim() || isCreatingGroup) return;
+    setIsCreatingGroup(true);
+    try {
+      const res = await createStudyGroup({
+        creatorId: user.id,
+        creatorName: displayName,
+        creatorAvatar: avatarUrl ?? '',
+        name: newGroupName,
+        topic: newGroupTopic,
+        description: newGroupDesc,
+        visibility: newGroupVisibility,
+        bannerTone: newGroupBanner,
+      });
+      setGroups((prev) => [res.group, ...prev]);
+      setMembers((prev) => [res.member, ...prev]);
+      setIsCreateOpen(false);
+      setNewGroupName('');
+      setNewGroupDesc('');
+      setSelectedGroupId(res.group.id);
+      setInnerTab('feed');
+      showToast({
+        type: 'success',
+        title: 'Study Circle created',
+        message: `${res.group.name} is now live.`,
+      });
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'Could not create group',
+        message: err instanceof Error ? err.message : 'Please try again.',
+      });
+    } finally {
+      setIsCreatingGroup(false);
+    }
+  }
+
+  async function handleJoinOrLeave(group: StudyGroupRecord) {
+    if (busyMembershipId === group.id) return;
+    setBusyMembershipId(group.id);
+    const joined = myJoinedGroupIds.has(group.id);
+    try {
+      if (joined) {
+        await leaveStudyGroup(group.id, user.id);
+        setMembers((prev) =>
+          prev.filter((m) => !(m.group_id === group.id && m.user_id === user.id)),
+        );
+        showToast({ type: 'info', title: `Left ${group.name}` });
+      } else {
+        const added = await joinStudyGroup({
+          groupId: group.id,
+          userId: user.id,
+          memberName: displayName,
+          memberAvatar: avatarUrl ?? '',
+          role: 'member',
+        });
+        setMembers((prev) => [added, ...prev]);
+        showToast({ type: 'success', title: `Joined ${group.name}` });
+      }
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'Membership update failed',
+        message: err instanceof Error ? err.message : 'Please try again.',
+      });
+    } finally {
+      setBusyMembershipId(null);
+    }
+  }
+
+  async function handleDeleteGroup(group: StudyGroupRecord) {
+    if (group.creator_id !== user.id && !isOwner) return;
+    try {
+      await deleteStudyGroup(group.id);
+      setGroups((prev) => prev.filter((g) => g.id !== group.id));
+      setMembers((prev) => prev.filter((m) => m.group_id !== group.id));
+      if (selectedGroupId === group.id) setSelectedGroupId(null);
+      showToast({ type: 'info', title: 'Group deleted' });
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'Delete failed',
+        message: err instanceof Error ? err.message : 'Could not delete group.',
+      });
+    }
+  }
+
+  async function handleCreatePost(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedGroup || !postBody.trim() || isPostingGroup) return;
+    const cleanUrl = sanitizeExternalUrl(postAttachUrl);
+    if (postAttachUrl.trim() && !cleanUrl) {
+      showToast({
+        type: 'warning',
+        title: 'Invalid link URL',
+        message: 'Links must start with https:// or http://',
+      });
+      return;
+    }
+    setIsPostingGroup(true);
+    try {
+      const created = await createGroupPost({
+        groupId: selectedGroup.id,
+        userId: user.id,
+        authorName: displayName,
+        authorAvatar: avatarUrl ?? '',
+        body: postBody,
+        attachmentTitle: postAttachTitle,
+        attachmentUrl: cleanUrl,
+      });
+      setPosts((prev) => [created, ...prev]);
+      setPostBody('');
+      setPostAttachTitle('');
+      setPostAttachUrl('');
+      showToast({ type: 'success', title: 'Posted to group feed' });
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'Post failed',
+        message: err instanceof Error ? err.message : 'Could not post update.',
+      });
+    } finally {
+      setIsPostingGroup(false);
+    }
+  }
+
+  async function handleShareMaterial(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedGroup || !materialTitle.trim() || isSharingMaterial) return;
+    const cleanUrl = sanitizeExternalUrl(materialUrl);
+    if (materialUrl.trim() && !cleanUrl) {
+      showToast({
+        type: 'warning',
+        title: 'Invalid link URL',
+        message: 'Material URLs must start with https:// or http://',
+      });
+      return;
+    }
+    setIsSharingMaterial(true);
+    try {
+      const created = await shareGroupMaterial({
+        groupId: selectedGroup.id,
+        userId: user.id,
+        sharerName: displayName,
+        materialType,
+        title: materialTitle,
+        summary: materialSummary,
+        materialUrl: cleanUrl,
+      });
+      setMaterials((prev) => [created, ...prev]);
+      setMaterialTitle('');
+      setMaterialSummary('');
+      setMaterialUrl('');
+      setSelectedReviewerId('');
+      setIsShareMaterialOpen(false);
+      showToast({ type: 'success', title: 'Shared material with study circle' });
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'Could not share material',
+        message: err instanceof Error ? err.message : 'Please try again.',
+      });
+    } finally {
+      setIsSharingMaterial(false);
+    }
+  }
+
+  async function handleSendChat(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedGroup || !chatInput.trim() || isSendingChat) return;
+    setIsSendingChat(true);
+    try {
+      const created = await sendGroupChatMessage({
+        groupId: selectedGroup.id,
+        userId: user.id,
+        senderName: displayName,
+        senderAvatar: avatarUrl ?? '',
+        body: chatInput,
+      });
+      setChatMessages((prev) => [...prev, created]);
+      setChatInput('');
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'Message failed',
+        message: err instanceof Error ? err.message : 'Could not send message.',
+      });
+    } finally {
+      setIsSendingChat(false);
+    }
+  }
+
+  const canViewSelectedContent =
+    !selectedGroup ||
+    selectedGroup.visibility === 'public' ||
+    isSelectedGroupMember ||
+    selectedGroup.creator_id === user.id ||
+    isOwner;
+
+  return (
+    <div className="flex-1 min-h-0 overflow-y-auto bg-[#FCF9FA] dark:bg-zinc-950 text-[#1C1014] dark:text-zinc-100">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6 pb-12">
+        {selectedGroup ? (
+          /* ======================== SELECTED GROUP WORKSPACE ======================== */
+          <div className="space-y-5">
+            <div className="flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => setSelectedGroupId(null)}
+                className="inline-flex items-center gap-2 min-h-[40px] px-3.5 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 hover:border-[#881337] text-xs font-semibold cursor-pointer transition-colors"
+              >
+                <ArrowLeft className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
+                <span>All Study Circles</span>
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void loadGroupDetails(selectedGroup.id)}
+                  aria-label="Refresh group"
+                  className="min-h-[40px] min-w-[40px] rounded-xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 flex items-center justify-center cursor-pointer"
+                >
+                  <RefreshCw
+                    className={`w-4 h-4 ${isLoadingWorkspace ? 'animate-spin' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+                {(selectedGroup.creator_id === user.id || isOwner) && (
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteGroup(selectedGroup)}
+                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900 text-xs font-semibold cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Delete</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Group Cover & Header */}
+            <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
+              <div
+                className={`h-32 sm:h-40 bg-gradient-to-r ${BANNER_STYLES[selectedGroup.banner_tone]} p-5 flex items-end justify-between text-white`}
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-mono uppercase tracking-wider text-white/80">
+                    {selectedGroup.topic} ·{' '}
+                    {selectedGroup.visibility === 'private' ? 'Private Circle' : 'Public Circle'}
+                  </p>
+                  <h1 className="font-serif text-2xl sm:text-3xl font-bold truncate mt-1">
+                    {selectedGroup.name}
+                  </h1>
+                </div>
+              </div>
+
+              <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1 min-w-0">
+                  <p className="text-sm text-[#4C3940] dark:text-zinc-300 leading-relaxed">
+                    {selectedGroup.description || 'Collaborative topic & study group on ONEWALL.'}
+                  </p>
+                  <p className="text-xs font-mono text-[#6B5058] dark:text-zinc-400 tabular-nums">
+                    {selectedGroupMembers.length}{' '}
+                    {selectedGroupMembers.length === 1 ? 'member' : 'members'} · Led by{' '}
+                    {selectedGroup.creator_name}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={busyMembershipId === selectedGroup.id}
+                  onClick={() => void handleJoinOrLeave(selectedGroup)}
+                  className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-colors ${
+                    isSelectedGroupMember
+                      ? 'bg-[#F7EFF2] dark:bg-zinc-800 border border-[#DEC7CE] dark:border-zinc-700 text-[#4C0519] dark:text-rose-200 hover:bg-[#EFE2E6]'
+                      : 'bg-[#881337] hover:bg-[#6D102A] text-white'
+                  }`}
+                >
+                  {isSelectedGroupMember ? (
+                    <>
+                      <Check className="w-4 h-4" aria-hidden="true" />
+                      <span>Joined Circle</span>
+                    </>
+                  ) : (
+                    <>
+                      <UserPlus className="w-4 h-4" aria-hidden="true" />
+                      <span>Join Circle</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* Inner Navigation Tabs */}
+              <div className="px-4 sm:px-5 pb-3 border-t border-[#F3E8EB] dark:border-zinc-800 pt-3 flex items-center gap-2 overflow-x-auto">
+                {(
+                  [
+                    { id: 'feed', label: `Feed (${posts.length})`, icon: FileText },
+                    { id: 'materials', label: `AI Reviewers & Notes (${materials.length})`, icon: BookOpen },
+                    { id: 'chat', label: `Group Chat (${chatMessages.length})`, icon: MessageSquare },
+                    { id: 'members', label: `Members (${selectedGroupMembers.length})`, icon: Users },
+                  ] as const
+                ).map((tab) => {
+                  const Icon = tab.icon;
+                  const active = innerTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setInnerTab(tab.id)}
+                      className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums ${
+                        active
+                          ? 'bg-[#881337] text-white'
+                          : 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {!canViewSelectedContent ? (
+              <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-8 text-center space-y-3">
+                <Lock className="w-8 h-8 mx-auto text-[#881337] dark:text-rose-400" aria-hidden="true" />
+                <h2 className="font-serif text-xl font-semibold">Private Study Circle</h2>
+                <p className="text-sm text-[#5C434B] dark:text-zinc-400 max-w-md mx-auto">
+                  Join this circle to unlock its discussion feed, shared AI Reviewers, and group chat.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void handleJoinOrLeave(selectedGroup)}
+                  className="min-h-[42px] px-5 py-2 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold cursor-pointer"
+                >
+                  Join Study Circle
+                </button>
+              </div>
+            ) : innerTab === 'feed' ? (
+              <div className="space-y-4">
+                <form
+                  onSubmit={handleCreatePost}
+                  className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-4 space-y-3"
+                >
+                  <textarea
+                    value={postBody}
+                    onChange={(e) => setPostBody(e.target.value)}
+                    rows={3}
+                    placeholder={
+                      isSelectedGroupMember
+                        ? `Share a question, recap, or study announcement in ${selectedGroup.name}...`
+                        : 'Join this group or post a public circle note...'
+                    }
+                    className="w-full rounded-xl bg-[#F7EFF2] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#881337]"
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <input
+                      type="text"
+                      value={postAttachTitle}
+                      onChange={(e) => setPostAttachTitle(e.target.value)}
+                      placeholder="Optional resource title (e.g. Midterm Syllabus)"
+                      className="min-h-[40px] px-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-xs focus:outline-none focus:border-[#881337]"
+                    />
+                    <input
+                      type="url"
+                      value={postAttachUrl}
+                      onChange={(e) => setPostAttachUrl(e.target.value)}
+                      placeholder="Optional https:// link"
+                      className="min-h-[40px] px-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-xs focus:outline-none focus:border-[#881337]"
+                    />
+                  </div>
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={!postBody.trim() || isPostingGroup}
+                      className="min-h-[40px] px-4 py-2 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      {isPostingGroup ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                      )}
+                      <span>Post to Circle</span>
+                    </button>
+                  </div>
+                </form>
+
+                {posts.length === 0 ? (
+                  <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-10 text-center text-sm text-[#6B5058] dark:text-zinc-400">
+                    No discussion posts in this circle yet. Start the conversation above!
+                  </div>
+                ) : (
+                  posts.map((post) => {
+                    const cleanAttachment = sanitizeExternalUrl(post.attachment_url);
+                    return (
+                      <article
+                        key={post.id}
+                        className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-2.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => onOpenProfile(post.user_id)}
+                            className="flex items-center gap-2.5 text-left cursor-pointer"
+                          >
+                            {post.author_avatar ? (
+                              <img
+                                src={post.author_avatar}
+                                alt={post.author_name}
+                                referrerPolicy="no-referrer"
+                                className="w-9 h-9 rounded-full object-cover border border-[#DEC7CE] dark:border-zinc-700"
+                              />
+                            ) : (
+                              <span className="w-9 h-9 rounded-full bg-[#881337] text-white text-xs font-bold flex items-center justify-center">
+                                {getInitials(post.author_name)}
+                              </span>
+                            )}
+                            <div>
+                              <p className="text-sm font-semibold">{post.author_name}</p>
+                              <p className="text-xs font-mono text-[#6B5058] dark:text-zinc-400">
+                                {formatClock(post.created_at)}
+                              </p>
+                            </div>
+                          </button>
+
+                          {(post.user_id === user.id || isOwner) && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void deleteGroupPost(post.id).then(() =>
+                                  setPosts((prev) => prev.filter((p) => p.id !== post.id)),
+                                )
+                              }
+                              aria-label="Delete group post"
+                              className="p-2 text-[#8E737B] hover:text-red-600 rounded-lg cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                          )}
+                        </div>
+
+                        <p className="text-sm leading-relaxed whitespace-pre-wrap">{post.body}</p>
+
+                        {(post.attachment_title || cleanAttachment) && (
+                          <div className="p-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <Link2 className="w-4 h-4 text-[#881337] dark:text-rose-400 shrink-0" aria-hidden="true" />
+                              <span className="text-xs font-semibold truncate">
+                                {post.attachment_title || cleanAttachment}
+                              </span>
+                            </div>
+                            {cleanAttachment && (
+                              <a
+                                href={cleanAttachment}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-[#881337] dark:text-rose-300 hover:underline shrink-0"
+                              >
+                                <span>Open</span>
+                                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                              </a>
+                            )}
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })
+                )}
+              </div>
+            ) : innerTab === 'materials' ? (
+              <div className="space-y-4">
+                <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-serif text-lg font-semibold">Shared AI Reviewers & Notes</h2>
+                    <p className="text-xs text-[#6B5058] dark:text-zinc-400">
+                      Contribute reviewers generated in ONEWALL AI Reviewer or external study decks.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsShareMaterialOpen((v) => !v)}
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" aria-hidden="true" />
+                    <span>{isShareMaterialOpen ? 'Close Form' : 'Share Reviewer / Note'}</span>
+                  </button>
+                </div>
+
+                {isShareMaterialOpen && (
+                  <form
+                    onSubmit={handleShareMaterial}
+                    className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-3"
+                  >
+                    {savedReviewers.length > 0 && (
+                      <div className="space-y-1">
+                        <label className="block text-xs font-semibold text-[#5C434B] dark:text-zinc-300">
+                          Import from your saved AI Reviewers (optional)
+                        </label>
+                        <select
+                          value={selectedReviewerId}
+                          onChange={(e) => {
+                            const id = e.target.value;
+                            setSelectedReviewerId(id);
+                            const found = savedReviewers.find((r) => r.id === id);
+                            if (found) {
+                              setMaterialType('reviewer');
+                              setMaterialTitle(found.title);
+                              const topicNames = (found.detected_topics ?? [])
+                                .slice(0, 4)
+                                .map((t) => t.title)
+                                .join(', ');
+                              setMaterialSummary(
+                                `AI ${found.material_type.toUpperCase()} covering: ${topicNames || found.title}`,
+                              );
+                            }
+                          }}
+                          className="w-full min-h-[40px] px-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-xs"
+                        >
+                          <option value="">-- Choose a saved AI Reviewer --</option>
+                          {savedReviewers.map((rev) => (
+                            <option key={rev.id} value={rev.id}>
+                              {rev.title} ({rev.material_type})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <select
+                        value={materialType}
+                        onChange={(e) =>
+                          setMaterialType(
+                            e.target.value as GroupSharedMaterialRecord['material_type'],
+                          )
+                        }
+                        className="min-h-[40px] px-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-xs font-semibold"
+                      >
+                        <option value="reviewer">AI Reviewer</option>
+                        <option value="notes">Lecture Notes</option>
+                        <option value="slides">Slides / Deck</option>
+                        <option value="link">Study Link</option>
+                      </select>
+                      <input
+                        type="text"
+                        required
+                        value={materialTitle}
+                        onChange={(e) => setMaterialTitle(e.target.value)}
+                        placeholder="Material title *"
+                        className="sm:col-span-2 min-h-[40px] px-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-sm focus:outline-none focus:border-[#881337]"
+                      />
+                    </div>
+
+                    <textarea
+                      value={materialSummary}
+                      onChange={(e) => setMaterialSummary(e.target.value)}
+                      rows={3}
+                      placeholder="Key concepts, exam pointers, or study notes summary..."
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-sm focus:outline-none focus:border-[#881337]"
+                    />
+
+                    <input
+                      type="url"
+                      value={materialUrl}
+                      onChange={(e) => setMaterialUrl(e.target.value)}
+                      placeholder="Optional https:// Google Drive / Docs / Quizlet URL"
+                      className="w-full min-h-[40px] px-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-xs focus:outline-none focus:border-[#881337]"
+                    />
+
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setIsShareMaterialOpen(false)}
+                        className="min-h-[40px] px-3.5 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 text-xs font-semibold cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={!materialTitle.trim() || isSharingMaterial}
+                        className="min-h-[40px] px-4 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      >
+                        {isSharingMaterial ? 'Sharing...' : 'Publish Material'}
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {materials.length === 0 ? (
+                  <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-10 text-center text-sm text-[#6B5058] dark:text-zinc-400">
+                    No reviewers or study notes shared in this group yet.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    {materials.map((mat) => {
+                      const cleanLink = sanitizeExternalUrl(mat.material_url);
+                      return (
+                        <div
+                          key={mat.id}
+                          className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-4 flex flex-col justify-between gap-3"
+                        >
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-mono uppercase tracking-wider text-[#881337] dark:text-rose-300 font-semibold flex items-center gap-1">
+                                <Sparkles className="w-3 h-3" aria-hidden="true" />
+                                {mat.material_type}
+                              </span>
+                              {(mat.user_id === user.id || isOwner) && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void deleteGroupMaterial(mat.id).then(() =>
+                                      setMaterials((prev) => prev.filter((m) => m.id !== mat.id)),
+                                    )
+                                  }
+                                  aria-label="Delete shared material"
+                                  className="p-1.5 text-[#8E737B] hover:text-red-600 cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                </button>
+                              )}
+                            </div>
+                            <h3 className="font-semibold text-base">{mat.title}</h3>
+                            {mat.summary && (
+                              <p className="text-xs text-[#5C434B] dark:text-zinc-400 leading-relaxed whitespace-pre-wrap">
+                                {mat.summary}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="pt-2 border-t border-[#F3E8EB] dark:border-zinc-800 flex items-center justify-between gap-2 text-xs">
+                            <span className="text-[#6B5058] dark:text-zinc-400 truncate">
+                              Shared by {mat.sharer_name}
+                            </span>
+                            {cleanLink && (
+                              <a
+                                href={cleanLink}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 font-semibold text-[#881337] dark:text-rose-300 hover:underline shrink-0"
+                              >
+                                <span>Open Resource</span>
+                                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ) : innerTab === 'chat' ? (
+              /* Group Chat Tab */
+              <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl overflow-hidden flex flex-col h-[500px]">
+                <div className="px-4 py-3 border-b border-[#F3E8EB] dark:border-zinc-800 flex items-center justify-between">
+                  <span className="text-xs font-semibold text-[#5C434B] dark:text-zinc-300">
+                    {selectedGroup.name} · Circle Chat
+                  </span>
+                  <span className="text-[11px] font-mono text-[#8E737B] tabular-nums">
+                    {chatMessages.length} messages
+                  </span>
+                </div>
+
+                <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                  {chatMessages.length === 0 ? (
+                    <div className="h-full flex flex-col items-center justify-center text-center text-sm text-[#6B5058] dark:text-zinc-400">
+                      <MessageSquare className="w-7 h-7 mb-2 text-[#881337]/60" aria-hidden="true" />
+                      <p>No messages yet in this circle chat.</p>
+                    </div>
+                  ) : (
+                    chatMessages.map((msg) => {
+                      const isMine = msg.user_id === user.id;
+                      return (
+                        <div
+                          key={msg.id}
+                          className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
+                        >
+                          <div className="flex items-center gap-1.5 mb-1">
+                            <button
+                              type="button"
+                              onClick={() => onOpenProfile(msg.user_id)}
+                              className="text-[11px] font-semibold text-[#5C434B] dark:text-zinc-400 hover:underline cursor-pointer"
+                            >
+                              {isMine ? 'You' : msg.sender_name}
+                            </button>
+                            <span className="text-[10px] font-mono text-[#8E737B]">
+                              {formatClock(msg.created_at)}
+                            </span>
+                          </div>
+                          <div
+                            className={`max-w-[82%] px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed ${
+                              isMine
+                                ? 'bg-[#881337] text-white'
+                                : 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#1C1014] dark:text-zinc-100'
+                            }`}
+                          >
+                            {msg.body}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                <form
+                  onSubmit={handleSendChat}
+                  className="p-3 border-t border-[#F3E8EB] dark:border-zinc-800 flex items-center gap-2"
+                >
+                  <input
+                    type="text"
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    placeholder={`Message ${selectedGroup.name}...`}
+                    className="flex-1 min-h-[42px] px-3.5 rounded-xl bg-[#F7EFF2] dark:bg-zinc-950 border border-transparent focus:border-[#881337] text-sm focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!chatInput.trim() || isSendingChat}
+                    className="min-h-[42px] px-4 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Send</span>
+                  </button>
+                </form>
+              </div>
+            ) : (
+              /* Members Directory Tab */
+              <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-4 sm:p-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {selectedGroupMembers.map((m) => {
+                    const resolved = membersMap[m.user_id];
+                    const name = resolved?.display_name || m.member_name || 'ONEWALL Member';
+                    const avatar = resolved?.avatar_url || m.member_avatar;
+                    return (
+                      <div
+                        key={m.id}
+                        className="p-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 flex items-center justify-between gap-3"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => onOpenProfile(m.user_id)}
+                          className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
+                        >
+                          {avatar ? (
+                            <img
+                              src={avatar}
+                              alt={name}
+                              referrerPolicy="no-referrer"
+                              className="w-10 h-10 rounded-full object-cover border border-[#DEC7CE]"
+                            />
+                          ) : (
+                            <span className="w-10 h-10 rounded-full bg-[#881337] text-white text-xs font-bold flex items-center justify-center">
+                              {getInitials(name)}
+                            </span>
+                          )}
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold truncate">{name}</p>
+                            <p className="text-xs font-mono text-[#6B5058] dark:text-zinc-400">
+                              {m.role === 'admin' ? 'Circle Admin' : 'Member'}
+                            </p>
+                          </div>
+                        </button>
+
+                        {m.user_id !== user.id && onStartPrivateMessage && (
+                          <button
+                            type="button"
+                            onClick={() => onStartPrivateMessage(m.user_id)}
+                            aria-label={`Message ${name}`}
+                            className="min-h-[38px] px-3 rounded-xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-700 text-xs font-semibold hover:border-[#881337] cursor-pointer"
+                          >
+                            Message
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          /* ======================== DISCOVER / MY GROUPS DIRECTORY ======================== */
+          <>
+            <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
+              <div className="space-y-1">
+                <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
+                  Groups &amp; Study Circles
+                </h1>
+                <p className="text-sm text-[#5C434B] dark:text-zinc-400">
+                  Topic and class-based communities with private/public feeds, shared AI Reviewers, and live group chat.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {isOwner && (
+                  <button
+                    type="button"
+                    onClick={() => setShowSqlModal(true)}
+                    className="min-h-[42px] px-3 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Database className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
+                    <span>SQL Setup</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setIsCreateOpen(true)}
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" aria-hidden="true" />
+                  <span>Create Circle</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Filter & Search Bar */}
+            <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-4 space-y-3">
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <div className="relative flex-1">
+                  <Search
+                    className="w-4 h-4 text-[#8E737B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search groups, classes, or topics..."
+                    className="w-full min-h-[42px] pl-10 pr-3 rounded-xl bg-[#F7EFF2] dark:bg-zinc-950 border border-transparent focus:border-[#881337] text-sm focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void loadGroups(true)}
+                  disabled={isRefreshing}
+                  className="min-h-[42px] px-4 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw
+                    className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`}
+                    aria-hidden="true"
+                  />
+                  <span>Refresh</span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                {[
+                  { id: 'all', label: `All Circles (${groups.length})` },
+                  { id: 'joined', label: `My Circles (${myJoinedGroupIds.size})` },
+                  ...GROUP_TOPICS.map((t) => ({ id: t, label: t })),
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setFilter(tab.id)}
+                    className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
+                      filter === tab.id
+                        ? 'bg-[#881337] text-white'
+                        : 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {isLoading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {[0, 1, 2].map((i) => (
+                  <div
+                    key={i}
+                    className="h-56 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 animate-pulse"
+                  />
+                ))}
+              </div>
+            ) : visibleGroups.length === 0 ? (
+              <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-12 text-center space-y-3">
+                <FolderOpen className="w-9 h-9 mx-auto text-[#881337]/70" aria-hidden="true" />
+                <h2 className="font-serif text-xl font-semibold">No Study Circles Found</h2>
+                <p className="text-sm text-[#5C434B] dark:text-zinc-400 max-w-md mx-auto">
+                  Start the first class group, coding club, or exam review circle to collaborate with peers.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setIsCreateOpen(true)}
+                  className="min-h-[42px] px-5 py-2 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold cursor-pointer"
+                >
+                  Create a Circle
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {visibleGroups.map((group) => {
+                  const groupMembers = membersByGroup.get(group.id) ?? [];
+                  const isJoined = myJoinedGroupIds.has(group.id);
+                  return (
+                    <div
+                      key={group.id}
+                      className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl overflow-hidden flex flex-col justify-between shadow-[0_1px_2px_rgba(28,16,20,0.05)] hover:border-[#C59BA6] transition-colors"
+                    >
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedGroupId(group.id);
+                            setInnerTab('feed');
+                          }}
+                          className={`w-full h-24 bg-gradient-to-r ${BANNER_STYLES[group.banner_tone]} p-4 flex flex-col justify-end text-left text-white cursor-pointer`}
+                        >
+                          <span className="text-[11px] font-mono uppercase tracking-wider text-white/85 flex items-center gap-1">
+                            {group.visibility === 'private' ? (
+                              <Lock className="w-3 h-3" aria-hidden="true" />
+                            ) : (
+                              <Globe className="w-3 h-3" aria-hidden="true" />
+                            )}
+                            {group.topic}
+                          </span>
+                          <h2 className="font-serif text-lg font-bold truncate">{group.name}</h2>
+                        </button>
+
+                        <div className="p-4 space-y-2">
+                          <p className="text-xs text-[#4C3940] dark:text-zinc-300 line-clamp-2 leading-relaxed">
+                            {group.description || 'Study circle and shared resource community.'}
+                          </p>
+                          <p className="text-xs font-mono text-[#6B5058] dark:text-zinc-400 tabular-nums">
+                            {groupMembers.length}{' '}
+                            {groupMembers.length === 1 ? 'member' : 'members'} ·{' '}
+                            {group.visibility === 'private' ? 'Private' : 'Public'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="px-4 pb-4 flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedGroupId(group.id);
+                            setInnerTab('feed');
+                          }}
+                          className="flex-1 min-h-[40px] px-3 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#EFE2E6] text-xs font-semibold cursor-pointer"
+                        >
+                          Open Circle
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyMembershipId === group.id}
+                          onClick={() => void handleJoinOrLeave(group)}
+                          className={`min-h-[40px] px-3.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
+                            isJoined
+                              ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                              : 'bg-[#881337] hover:bg-[#6D102A] text-white'
+                          }`}
+                        >
+                          {isJoined ? 'Joined' : 'Join'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Create Group Modal */}
+      {isCreateOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Create Study Circle"
+          onClick={() => setIsCreateOpen(false)}
+        >
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleCreateGroup}
+            className="w-full max-w-lg bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-5 sm:p-6 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="font-serif text-xl font-bold">Create Study Circle</h2>
+              <button
+                type="button"
+                onClick={() => setIsCreateOpen(false)}
+                aria-label="Close"
+                className="p-2 rounded-lg hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 cursor-pointer"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold mb-1">Circle Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={newGroupName}
+                  onChange={(e) => setNewGroupName(e.target.value)}
+                  placeholder="e.g. CS 101 Midterm Prep"
+                  className="w-full min-h-[42px] px-3.5 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-sm focus:outline-none focus:border-[#881337]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Topic</label>
+                  <select
+                    value={newGroupTopic}
+                    onChange={(e) => setNewGroupTopic(e.target.value)}
+                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-sm"
+                  >
+                    {GROUP_TOPICS.map((topic) => (
+                      <option key={topic} value={topic}>
+                        {topic}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Privacy</label>
+                  <select
+                    value={newGroupVisibility}
+                    onChange={(e) => setNewGroupVisibility(e.target.value as GroupVisibility)}
+                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-sm"
+                  >
+                    <option value="public">Public (Anyone can view)</option>
+                    <option value="private">Private (Members only feed)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold mb-1">Description</label>
+                <textarea
+                  value={newGroupDesc}
+                  onChange={(e) => setNewGroupDesc(e.target.value)}
+                  rows={3}
+                  placeholder="What does this group study or organize?"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-sm focus:outline-none focus:border-[#881337]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold mb-1.5">Cover Tone</label>
+                <div className="grid grid-cols-4 gap-2">
+                  {(['maroon', 'emerald', 'indigo', 'amber'] as const).map((tone) => (
+                    <button
+                      key={tone}
+                      type="button"
+                      onClick={() => setNewGroupBanner(tone)}
+                      className={`min-h-[38px] rounded-xl bg-gradient-to-r ${BANNER_STYLES[tone]} text-white text-xs font-semibold capitalize cursor-pointer ${
+                        newGroupBanner === tone ? 'ring-2 ring-offset-2 ring-[#881337]' : 'opacity-80'
+                      }`}
+                    >
+                      {tone}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setIsCreateOpen(false)}
+                className="min-h-[42px] px-4 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 text-xs font-semibold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={!newGroupName.trim() || isCreatingGroup}
+                className="min-h-[42px] px-5 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {isCreatingGroup ? 'Creating...' : 'Create Circle'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* SQL Modal */}
+      {showSqlModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4"
+          onClick={() => setShowSqlModal(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-5 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="font-serif text-xl font-bold">Community Plus Supabase SQL</h2>
+              <button
+                type="button"
+                onClick={() => setShowSqlModal(false)}
+                className="p-2 rounded-lg hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 cursor-pointer"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+            <p className="text-xs text-[#5C434B] dark:text-zinc-400">
+              Run this once in Supabase SQL Editor to persist Groups, Events, Profile Wall, Tutoring, and Anonymous Q&amp;A across all devices.
+            </p>
+            <pre className="p-3.5 rounded-xl bg-zinc-950 text-zinc-100 text-[11px] font-mono max-h-72 overflow-auto">
+              {COMMUNITY_PLUS_SETUP_SQL}
+            </pre>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard.writeText(COMMUNITY_PLUS_SETUP_SQL);
+                  setCopiedSql(true);
+                  setTimeout(() => setCopiedSql(false), 2000);
+                }}
+                className="min-h-[40px] px-4 rounded-xl bg-[#881337] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                {copiedSql ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedSql ? 'Copied SQL' : 'Copy SQL'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -22,6 +22,7 @@ import {
   Flag,
   Flame,
   Globe,
+  History,
   Image as ImageIcon,
   ImagePlus,
   Loader2,
@@ -88,6 +89,7 @@ import {
   type FeedFilterMode,
   type FeedMediaType,
   type FeedPostRecord,
+  isStoryPost,
   MAX_FEED_MEDIA_COUNT,
 } from '../types/feed';
 import type { OnlineUserPresence } from '../types/presence';
@@ -198,7 +200,15 @@ interface FeedViewProps {
   savedCount?: number;
   onToggleSave?: (input: SaveItemInput) => void;
   onOpenSection?: (
-    section: 'confessions' | 'polls' | 'saved' | 'marketplace' | 'messages',
+    section:
+      | 'confessions'
+      | 'polls'
+      | 'saved'
+      | 'marketplace'
+      | 'messages'
+      | 'groups'
+      | 'events'
+      | 'tutoring',
   ) => void;
   composeTrigger?: number;
 }
@@ -720,6 +730,54 @@ export function FeedView({
     () => new Set(follows.filter((f) => f.following_id === user.id).map((f) => f.follower_id)),
     [follows, user.id],
   );
+
+  const [memoryDismissed, setMemoryDismissed] = useState(false);
+
+  const onThisDayMemory = useMemo(() => {
+    const now = new Date();
+    const todayMonth = now.getMonth();
+    const todayDate = now.getDate();
+    const todayYear = now.getFullYear();
+
+    const myPublic = posts.filter(
+      (p) =>
+        p.user_id === user.id &&
+        !p.is_anonymous &&
+        p.author_name !== 'Anonymous' &&
+        !isStoryPost(p) &&
+        Boolean(p.created_at),
+    );
+
+    const exactYearMatch = myPublic.find((p) => {
+      const d = new Date(p.created_at);
+      return (
+        d.getFullYear() < todayYear &&
+        d.getMonth() === todayMonth &&
+        d.getDate() === todayDate
+      );
+    });
+    if (exactYearMatch) {
+      const yearsAgo = todayYear - new Date(exactYearMatch.created_at).getFullYear();
+      return {
+        post: exactYearMatch,
+        label: `${yearsAgo} ${yearsAgo === 1 ? 'year' : 'years'} ago today`,
+      };
+    }
+
+    const monthlyMatch = myPublic.find((p) => {
+      const d = new Date(p.created_at);
+      const ageDays = (now.getTime() - d.getTime()) / 86400000;
+      return ageDays >= 20 && d.getDate() === todayDate;
+    });
+    if (monthlyMatch) {
+      return {
+        post: monthlyMatch,
+        label: `Throwback from ${new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric' }).format(new Date(monthlyMatch.created_at))}`,
+      };
+    }
+
+    return null;
+  }, [posts, user.id]);
 
   const activeContacts = useMemo(
     () => onlineUsers.filter((u) => u.user_id && u.user_id !== user.id).slice(0, 12),
@@ -2441,6 +2499,56 @@ export function FeedView({
                 </motion.div>
               )}
             </AnimatePresence>
+
+            {!isAnonSpace && !memoryDismissed && onThisDayMemory && (
+              <div className="rounded-xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 p-4 space-y-2.5 shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#881337] dark:text-rose-300">
+                    <History className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>On This Day · {onThisDayMemory.label}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setMemoryDismissed(true)}
+                    aria-label="Dismiss memory"
+                    className="p-1 text-[#8E737B] hover:text-[#1C1014] dark:hover:text-white rounded-lg cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+                <p className="text-sm text-[#1C1014] dark:text-zinc-200 line-clamp-2 leading-relaxed">
+                  {onThisDayMemory.post.caption || 'Shared a photo or attachment on ONEWALL.'}
+                </p>
+                <div className="flex items-center gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const postEl = postRefs.current[onThisDayMemory.post.id];
+                      if (postEl) {
+                        postEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                      }
+                    }}
+                    className="min-h-[34px] px-3 rounded-lg bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#EFE2E6] text-xs font-semibold text-[#4C0519] dark:text-rose-200 cursor-pointer"
+                  >
+                    View Memory
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCaption((prev) =>
+                        prev.trim()
+                          ? prev
+                          : `On This Day (${onThisDayMemory.label}): "${(onThisDayMemory.post.caption || '').slice(0, 180)}"`,
+                      );
+                      composerInputRef.current?.focus();
+                    }}
+                    className="min-h-[34px] px-3 rounded-lg bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Reflect in Composer
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Facebook "What's on your mind?" / Anonymous Composer Card */}
             <motion.form

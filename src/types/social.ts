@@ -125,7 +125,11 @@ export type NotificationType =
   | 'comment'
   | 'owner_post'
   | 'announcement'
-  | 'call';
+  | 'call'
+  | 'event_reminder'
+  | 'wall_post'
+  | 'ama_question'
+  | 'group_activity';
 
 export interface NotificationRecord {
   id: string;

@@ -21,6 +21,21 @@ const SECTION_SEO_LABELS: Record<WorkspaceSection, { title: string; description:
     description:
       'Explore trending and latest posts, 24h stories, drafts, @mentions, hashtags, rich link previews, and reactions on the ONEWALL community feed.',
   },
+  groups: {
+    title: 'ONEWALL – Study Circles & Community Groups',
+    description:
+      'Join topic or class-based ONEWALL study circles with dedicated feeds, member lists, shared AI Reviewers, and real-time group chat.',
+  },
+  events: {
+    title: 'ONEWALL – Events & Campus Calendar',
+    description:
+      'Discover and host ONEWALL campus or community events with Going and Interested RSVPs, attendee counts, and automatic reminders.',
+  },
+  tutoring: {
+    title: 'ONEWALL – Peer Tutoring & Notes Exchange',
+    description:
+      'Connect with peer tutors, share verified lecture notes, request study help, and leave helpful ratings on ONEWALL.',
+  },
   confessions: {
     title: 'ONEWALL – Anonymous Confessions Wall',
     description:

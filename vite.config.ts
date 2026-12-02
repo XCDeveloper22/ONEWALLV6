@@ -36,6 +36,21 @@ const ROUTE_META: Record<string, {title: string; description: string}> = {
     description:
       'Ask ONEWALL AI anything in general—get instant expert answers, coding help, brainstorming ideas, and creative assistance.',
   },
+  groups: {
+    title: 'ONEWALL – Study Circles &amp; Community Groups',
+    description:
+      'Join topic or class-based study circles with dedicated feeds, member lists, shared AI Reviewers, and real-time group chat.',
+  },
+  events: {
+    title: 'ONEWALL – Events &amp; Campus Calendar',
+    description:
+      'Create and RSVP to campus or community events with Going and Interested counts and automatic reminder notifications.',
+  },
+  tutoring: {
+    title: 'ONEWALL – Peer Tutoring &amp; Notes Exchange',
+    description:
+      'Connect with peer tutors, request study help, share verified lecture notes, and leave helpful ratings on ONEWALL.',
+  },
   marketplace: {
     title: 'ONEWALL – Community Marketplace &amp; Listings',
     description:
@@ -269,6 +284,9 @@ export default defineConfig(() => {
               'marketplace.html',
               'suggestions.html',
               'lost-found.html',
+              'groups.html',
+              'events.html',
+              'tutoring.html',
               'reviewer.html',
               'profile.html',
               'u/4/apps/index.html',

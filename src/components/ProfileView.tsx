@@ -1,6 +1,7 @@
 import type { User } from '@supabase/supabase-js';
 import {
   AlertCircle,
+  Award,
   Ban,
   Camera,
   Check,
@@ -11,8 +12,11 @@ import {
   ExternalLink,
   FileText,
   Flag,
+  Flame,
   Globe2,
   HeartHandshake,
+  HelpCircle,
+  History,
   Image as ImageIcon,
   Link2,
   Loader2,
@@ -21,8 +25,10 @@ import {
   MessageSquare,
   PhoneCall,
   Search,
+  Send,
   Settings,
   Share2,
+  Sparkles,
   Trash2,
   Upload,
   UserCheck,
@@ -34,10 +40,30 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getWebsiteCoverUrl, sanitizeWebsiteAvatarUrl } from '../lib/identity';
-import { uploadFeedMediaFiles, validateFeedFile } from '../services/feedService';
+import {
+  answerQaQuestion,
+  buildAchievementBadges,
+  createProfileWallPost,
+  deleteProfileWallPost,
+  deleteQaQuestion,
+  fetchProfileQaData,
+  fetchProfileWallPosts,
+  fetchUserBadgeMetrics,
+  recordAndGetDailyStreak,
+  sendAnonymousQaQuestion,
+  updateProfileQaSettings,
+} from '../services/communityPlusService';
+import { createFeedPost, uploadFeedMediaFiles, validateFeedFile } from '../services/feedService';
 import { useUserSafety } from '../services/moderationService';
 import { fetchOnewallProfileByIdentifier } from '../services/profilePreviewService';
+import { createUserStory } from '../services/storiesService';
 import type { VerificationMap } from '../services/verificationService';
+import type {
+  ProfileQaQuestionRecord,
+  ProfileQaSettingsRecord,
+  ProfileWallPostRecord,
+} from '../types/communityPlus';
+import type { UserStoryRecord } from '../types/stories';
 import {
   followUser,
   getNameChangeCooldownInfo,
@@ -118,6 +144,8 @@ interface ProfileViewProps {
   onProfileSaved: (profile: UserProfileRecord) => void;
   onUserUpdated?: (user: User) => void;
   onFollowChanged: () => void;
+  onPostCreated?: (post: FeedPostRecord) => void;
+  onStoryCreated?: (story: UserStoryRecord) => void;
   onRetrySetup: () => void;
   onServiceError: (err: unknown) => void;
 }
@@ -189,6 +217,8 @@ export function ProfileView({
   onProfileSaved,
   onUserUpdated,
   onFollowChanged,
+  onPostCreated,
+  onStoryCreated,
   onRetrySetup,
   onServiceError,
 }: ProfileViewProps) {
@@ -333,6 +363,37 @@ export function ProfileView({
   const [copiedMediaSql, setCopiedMediaSql] = useState(false);
   const mediaFileInputRef = useRef<HTMLInputElement>(null);
   const directoryCardRef = useRef<HTMLDivElement>(null);
+
+  const [rightTab, setRightTab] = useState<'timeline' | 'wall' | 'badges' | 'ama'>('timeline');
+  const [wallPosts, setWallPosts] = useState<ProfileWallPostRecord[]>([]);
+  const [isLoadingWall, setIsLoadingWall] = useState(false);
+  const [wallDraft, setWallDraft] = useState('');
+  const [isPostingWall, setIsPostingWall] = useState(false);
+
+  const [streakDays, setStreakDays] = useState(1);
+  const [badgeMetrics, setBadgeMetrics] = useState({
+    lostFoundCount: 0,
+    reviewerCount: 0,
+    tetrisBest: 0,
+    groupsCount: 0,
+    eventsCount: 0,
+    tutoringCount: 0,
+  });
+
+  const [qaSettings, setQaSettings] = useState<ProfileQaSettingsRecord>({
+    user_id: activeProfile.user_id,
+    ama_enabled: true,
+    ama_prompt: 'Ask me anything anonymously!',
+    updated_at: '',
+  });
+  const [qaQuestions, setQaQuestions] = useState<ProfileQaQuestionRecord[]>([]);
+  const [isLoadingQa, setIsLoadingQa] = useState(false);
+  const [qaPromptDraft, setQaPromptDraft] = useState('Ask me anything anonymously!');
+  const [amaAskDraft, setAmaAskDraft] = useState('');
+  const [isSendingAma, setIsSendingAma] = useState(false);
+  const [answeringQuestionId, setAnsweringQuestionId] = useState<string | null>(null);
+  const [answerDraftById, setAnswerDraftById] = useState<Record<string, string>>({});
+  const [isSavingQa, setIsSavingQa] = useState(false);
 
   const normalizedEditUsername = editUsername
     .trim()
@@ -537,6 +598,292 @@ export function ProfileView({
       ),
     [feedPosts, activeProfile.user_id],
   );
+
+  const onThisDayMemories = useMemo(() => {
+    const now = new Date();
+    const todayMonth = now.getMonth();
+    const todayDate = now.getDate();
+    const todayYear = now.getFullYear();
+
+    return userPublicPosts
+      .filter((p) => {
+        if (!p.created_at) return false;
+        const d = new Date(p.created_at);
+        const ageDays = (now.getTime() - d.getTime()) / 86400000;
+        const sameYearDate =
+          d.getFullYear() < todayYear &&
+          d.getMonth() === todayMonth &&
+          d.getDate() === todayDate;
+        const sameMonthDay = ageDays >= 20 && d.getDate() === todayDate;
+        return sameYearDate || sameMonthDay;
+      })
+      .slice(0, 3);
+  }, [userPublicPosts]);
+
+  useEffect(() => {
+    setRightTab('timeline');
+    let active = true;
+    setIsLoadingWall(true);
+    setIsLoadingQa(true);
+
+    const streak = recordAndGetDailyStreak(activeProfile.user_id);
+    setStreakDays(streak);
+
+    void fetchUserBadgeMetrics(activeProfile.user_id).then((metrics) => {
+      if (active) setBadgeMetrics(metrics);
+    });
+
+    void fetchProfileWallPosts(activeProfile.user_id)
+      .then((rows) => {
+        if (active) setWallPosts(rows);
+      })
+      .finally(() => {
+        if (active) setIsLoadingWall(false);
+      });
+
+    void fetchProfileQaData(activeProfile.user_id, user.id)
+      .then((res) => {
+        if (!active) return;
+        setQaSettings(res.settings);
+        setQaPromptDraft(res.settings.ama_prompt);
+        setQaQuestions(res.questions);
+      })
+      .finally(() => {
+        if (active) setIsLoadingQa(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [activeProfile.user_id, user.id]);
+
+  const achievementBadges = useMemo(
+    () =>
+      buildAchievementBadges({
+        feedPostsCount: userPublicPosts.length,
+        lostFoundCount: badgeMetrics.lostFoundCount,
+        reviewerCount: badgeMetrics.reviewerCount,
+        tetrisBest: badgeMetrics.tetrisBest,
+        streakDays,
+        groupsCount: badgeMetrics.groupsCount,
+        tutoringCount: badgeMetrics.tutoringCount,
+      }),
+    [userPublicPosts.length, badgeMetrics, streakDays],
+  );
+
+  const unlockedBadgesCount = useMemo(
+    () => achievementBadges.filter((b) => b.unlocked).length,
+    [achievementBadges],
+  );
+
+  const canWriteOnWall = !isProfileBlocked && (isOwnProfile || isMutualWithViewer);
+
+  async function renderQaStoryImageFile(question: string, answer: string): Promise<File | null> {
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = 720;
+      canvas.height = 1280;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+
+      const grad = ctx.createLinearGradient(0, 0, 720, 1280);
+      grad.addColorStop(0, '#4C0519');
+      grad.addColorStop(0.55, '#881337');
+      grad.addColorStop(1, '#1C1014');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 720, 1280);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fillRect(56, 220, 608, 820);
+
+      ctx.fillStyle = '#F6DF8D';
+      ctx.font = 'bold 26px sans-serif';
+      ctx.fillText('ONEWALL · ANONYMOUS Q&A', 96, 290);
+
+      const drawWrapped = (text: string, x: number, startY: number, maxW: number, lineH: number, maxLines: number, color: string, font: string) => {
+        ctx.fillStyle = color;
+        ctx.font = font;
+        const words = text.split(/\s+/);
+        let line = '';
+        let y = startY;
+        let lineCount = 0;
+        for (let i = 0; i < words.length; i += 1) {
+          const test = line ? `${line} ${words[i]}` : words[i];
+          if (ctx.measureText(test).width > maxW && line) {
+            ctx.fillText(line, x, y);
+            line = words[i];
+            y += lineH;
+            lineCount += 1;
+            if (lineCount >= maxLines) break;
+          } else {
+            line = test;
+          }
+        }
+        if (line && lineCount < maxLines) {
+          ctx.fillText(line, x, y);
+        }
+        return y + lineH;
+      };
+
+      const afterQ = drawWrapped(`"${question}"`, 96, 370, 528, 44, 5, '#FFFFFF', 'bold 34px Georgia, serif');
+      drawWrapped(answer, 96, Math.max(afterQ + 60, 630), 528, 42, 8, '#FCE7F3', '500 30px sans-serif');
+
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((b) => resolve(b), 'image/png'),
+      );
+      if (!blob) return null;
+      return new File([blob], `onewall-ama-${Date.now()}.png`, { type: 'image/png' });
+    } catch {
+      return null;
+    }
+  }
+
+  async function handleSubmitWallPost(e: React.FormEvent) {
+    e.preventDefault();
+    if (!canWriteOnWall || !wallDraft.trim() || isPostingWall) return;
+    setIsPostingWall(true);
+    try {
+      const created = await createProfileWallPost({
+        targetUserId: activeProfile.user_id,
+        authorId: user.id,
+        authorName: displayName,
+        authorAvatar: sanitizeWebsiteAvatarUrl(avatarUrl, user),
+        body: wallDraft,
+      });
+      setWallPosts((prev) => [created, ...prev]);
+      setWallDraft('');
+      showToast({ type: 'success', title: 'Posted on Profile Wall' });
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'Could not post on wall',
+        message: err instanceof Error ? err.message : 'Please try again.',
+      });
+    } finally {
+      setIsPostingWall(false);
+    }
+  }
+
+  async function handleToggleAmaSetting(nextEnabled: boolean, nextPrompt?: string) {
+    if (!isOwnProfile || isSavingQa) return;
+    setIsSavingQa(true);
+    try {
+      const saved = await updateProfileQaSettings({
+        userId: user.id,
+        amaEnabled: nextEnabled,
+        amaPrompt: nextPrompt ?? qaPromptDraft,
+      });
+      setQaSettings(saved);
+      showToast({
+        type: 'success',
+        title: saved.ama_enabled ? 'Anonymous Q&A enabled' : 'Anonymous Q&A paused',
+      });
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'Could not update Q&A settings',
+        message: err instanceof Error ? err.message : 'Please try again.',
+      });
+    } finally {
+      setIsSavingQa(false);
+    }
+  }
+
+  async function handleSendAmaQuestion(e: React.FormEvent) {
+    e.preventDefault();
+    if (!amaAskDraft.trim() || isSendingAma) return;
+    setIsSendingAma(true);
+    try {
+      const created = await sendAnonymousQaQuestion({
+        targetUserId: activeProfile.user_id,
+        senderId: user.id,
+        questionText: amaAskDraft,
+      });
+      if (isOwnProfile) {
+        setQaQuestions((prev) => [created, ...prev]);
+      }
+      setAmaAskDraft('');
+      showToast({
+        type: 'success',
+        title: 'Anonymous question sent',
+        message: `${activeProfile.display_name} will see your question in their AMA inbox.`,
+      });
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'Could not send question',
+        message: err instanceof Error ? err.message : 'Please try again.',
+      });
+    } finally {
+      setIsSendingAma(false);
+    }
+  }
+
+  async function handleAnswerAma(
+    question: ProfileQaQuestionRecord,
+    publishTarget: 'profile' | 'feed' | 'story',
+  ) {
+    const answerText = (answerDraftById[question.id] ?? question.answer_text ?? '').trim();
+    if (!answerText || !isOwnProfile || answeringQuestionId) return;
+    setAnsweringQuestionId(question.id);
+    try {
+      const updated = await answerQaQuestion({
+        questionId: question.id,
+        targetUserId: user.id,
+        answerText,
+        publishedTo: publishTarget,
+      });
+      if (updated) {
+        setQaQuestions((prev) => prev.map((q) => (q.id === question.id ? updated : q)));
+      }
+
+      if (publishTarget === 'feed') {
+        const postCaption = `Anonymous Q&A\n"${question.question_text}"\n\nAnswer: ${answerText}`;
+        const createdPost = await createFeedPost({
+          userId: user.id,
+          authorName: displayName,
+          authorAvatar: sanitizeWebsiteAvatarUrl(avatarUrl, user),
+          isAnonymous: false,
+          authorIsOwner: isOwner,
+          authorIsVerified: isVerified,
+          caption: postCaption,
+          media: [],
+        });
+        onPostCreated?.(createdPost);
+        showToast({ type: 'success', title: 'AMA Answer published to Feed' });
+      } else if (publishTarget === 'story') {
+        const storyFile = await renderQaStoryImageFile(question.question_text, answerText);
+        if (storyFile) {
+          const uploaded = await uploadFeedMediaFiles(user.id, [storyFile]);
+          const createdStory = await createUserStory({
+            userId: user.id,
+            authorName: displayName,
+            authorAvatar: sanitizeWebsiteAvatarUrl(avatarUrl, user),
+            authorIsOwner: isOwner,
+            authorIsVerified: isVerified,
+            mediaUrl: uploaded[0].url,
+            mediaPath: uploaded[0].path,
+            caption: `Q: ${question.question_text.slice(0, 80)} — ${answerText.slice(0, 100)}`,
+            bgTone: 'crimson',
+          });
+          onStoryCreated?.(createdStory);
+          showToast({ type: 'success', title: 'AMA Answer shared to My Story (24h)' });
+        } else {
+          showToast({ type: 'success', title: 'AMA Answer saved on your Profile' });
+        }
+      } else {
+        showToast({ type: 'success', title: 'AMA Answer saved to Profile' });
+      }
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'Could not publish answer',
+        message: err instanceof Error ? err.message : 'Please try again.',
+      });
+    } finally {
+      setAnsweringQuestionId(null);
+    }
+  }
 
   const friendsMembers = useMemo(() => {
     const q = memberSearch.trim().toLowerCase();
@@ -1576,20 +1923,447 @@ export function ProfileView({
           </div>
         </div>
 
-        {/* Right Column: Facebook-Style Posts Timeline */}
+        {/* Right Column: Timeline, Profile Wall, Badges & Streaks, Anonymous Q&A */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl px-4 sm:px-5 py-3.5 flex items-center justify-between shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
-            <h2 className="text-lg font-bold text-[#1C1014] dark:text-zinc-100">
-              {isOwnProfile ? 'Your Timeline' : `${activeProfile.display_name}'s Timeline`}
-            </h2>
-            <span className="text-xs font-mono font-semibold text-[#6B5058] dark:text-zinc-400 tabular-nums">
-              {isProfileBlocked ? '0 posts' : `${userPublicPosts.length} ${userPublicPosts.length === 1 ? 'post' : 'posts'}`}
-            </span>
+          {/* Section Tabs + Streak / Badge Summary */}
+          <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-3 sm:p-4 space-y-3 shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                {(
+                  [
+                    { id: 'timeline', label: `Timeline (${isProfileBlocked ? 0 : userPublicPosts.length})` },
+                    { id: 'wall', label: `Profile Wall (${wallPosts.length})` },
+                    { id: 'badges', label: `Badges (${unlockedBadgesCount}/${achievementBadges.length})` },
+                    { id: 'ama', label: 'Ask Me Anything' },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setRightTab(tab.id)}
+                    className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
+                      rightTab === tab.id
+                        ? 'bg-[#881337] text-white'
+                        : 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              <span className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-amber-700 dark:text-amber-300 tabular-nums shrink-0">
+                <Flame className="w-4 h-4 text-amber-500" aria-hidden="true" />
+                {streakDays}d streak
+              </span>
+            </div>
           </div>
+
+          {/* "On This Day" Memories Highlight */}
+          {!isProfileBlocked && rightTab === 'timeline' && onThisDayMemories.length > 0 && (
+            <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-4 space-y-2.5 shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#881337] dark:text-rose-300">
+                <History className="w-4 h-4" aria-hidden="true" />
+                <span>On This Day Memory</span>
+              </div>
+              {onThisDayMemories.map((mem) => (
+                <div
+                  key={`mem-${mem.id}`}
+                  className="p-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA]/80 dark:border-zinc-800 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-mono text-[#6B5058] dark:text-zinc-400">
+                      {formatDate(mem.created_at)}
+                    </p>
+                    <p className="text-sm text-[#1C1014] dark:text-zinc-200 truncate">
+                      {mem.caption || 'Shared media post'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onOpenFeedPost(mem.id)}
+                    className="min-h-[34px] px-3 rounded-lg bg-[#881337] text-white text-xs font-semibold shrink-0 cursor-pointer"
+                  >
+                    Revisit
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
 
           {isProfileBlocked ? (
             <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-10 text-center text-sm sm:text-base text-[#6B5058] dark:text-zinc-400 shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
-              Posts from blocked accounts are hidden.
+              Posts and interactions from blocked accounts are hidden.
+            </div>
+          ) : rightTab === 'wall' ? (
+            /* ======================== PROFILE WALL TAB ======================== */
+            <div className="space-y-4">
+              {canWriteOnWall ? (
+                <form
+                  onSubmit={handleSubmitWallPost}
+                  className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-4 space-y-3"
+                >
+                  <p className="text-xs font-semibold text-[#5C434B] dark:text-zinc-300">
+                    {isOwnProfile
+                      ? 'Write a note on your Profile Wall'
+                      : `Write something on ${activeProfile.display_name}'s Wall (Mutual Friends)`}
+                  </p>
+                  <textarea
+                    value={wallDraft}
+                    onChange={(e) => setWallDraft(e.target.value)}
+                    rows={3}
+                    placeholder={
+                      isOwnProfile
+                        ? 'Pin a greeting or wall note for friends...'
+                        : `Say hello to ${activeProfile.display_name}...`
+                    }
+                    className="w-full rounded-xl bg-[#F7EFF2] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#881337]"
+                  />
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={!wallDraft.trim() || isPostingWall}
+                      className="min-h-[40px] px-4 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      {isPostingWall ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                      )}
+                      <span>Post to Wall</span>
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-4 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 text-xs text-[#5C434B] dark:text-zinc-300">
+                    <Lock className="w-4 h-4 text-[#881337] dark:text-rose-400 shrink-0" aria-hidden="true" />
+                    <span>
+                      Follow {activeProfile.display_name} and become mutual friends to write on their Profile Wall.
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {isLoadingWall ? (
+                <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-8 text-center text-sm text-[#6B5058]">
+                  Loading Profile Wall...
+                </div>
+              ) : wallPosts.length === 0 ? (
+                <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-10 text-center text-sm text-[#6B5058] dark:text-zinc-400">
+                  No wall posts yet.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {wallPosts.map((wp) => (
+                    <article
+                      key={wp.id}
+                      className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-4 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onSelectUser(wp.author_id)}
+                          className="flex items-center gap-2.5 text-left cursor-pointer"
+                        >
+                          {wp.author_avatar ? (
+                            <img
+                              src={wp.author_avatar}
+                              alt={wp.author_name}
+                              referrerPolicy="no-referrer"
+                              className="w-8 h-8 rounded-full object-cover border border-[#DEC7CE]"
+                            />
+                          ) : (
+                            <span className="w-8 h-8 rounded-full bg-[#881337] text-white text-xs font-bold flex items-center justify-center">
+                              {getInitials(wp.author_name)}
+                            </span>
+                          )}
+                          <div>
+                            <p className="text-sm font-semibold">{wp.author_name}</p>
+                            <p className="text-xs font-mono text-[#6B5058] dark:text-zinc-400">
+                              {formatDate(wp.created_at)}
+                            </p>
+                          </div>
+                        </button>
+                        {(wp.author_id === user.id ||
+                          wp.target_user_id === user.id ||
+                          isOwner) && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void deleteProfileWallPost(wp.id).then(() =>
+                                setWallPosts((prev) => prev.filter((item) => item.id !== wp.id)),
+                              )
+                            }
+                            aria-label="Delete wall post"
+                            className="p-1.5 text-[#8E737B] hover:text-red-600 cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                      <p className="text-sm leading-relaxed whitespace-pre-wrap">{wp.body}</p>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : rightTab === 'badges' ? (
+            /* ======================== ACHIEVEMENT BADGES & STREAKS TAB ======================== */
+            <div className="space-y-4">
+              <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                    <Flame className="w-6 h-6" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <h3 className="font-serif text-lg font-bold">
+                      {streakDays}-Day Activity Streak
+                    </h3>
+                    <p className="text-xs text-[#5C434B] dark:text-zinc-400">
+                      Unlocked {unlockedBadgesCount} of {achievementBadges.length} ONEWALL milestone badges
+                    </p>
+                  </div>
+                </div>
+                <span className="text-xs font-mono font-semibold text-[#881337] dark:text-rose-300 tabular-nums">
+                  Tetris Best: {badgeMetrics.tetrisBest} pts
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {achievementBadges.map((badge) => {
+                  const pct = Math.min(
+                    100,
+                    Math.round((badge.progressCurrent / Math.max(1, badge.progressTarget)) * 100),
+                  );
+                  return (
+                    <div
+                      key={badge.id}
+                      className={`p-4 rounded-xl border space-y-2.5 ${
+                        badge.unlocked
+                          ? 'bg-white dark:bg-zinc-900 border-[#881337]/40 dark:border-rose-500/40'
+                          : 'bg-[#FCF9FA] dark:bg-zinc-950 border-[#E7D5DA] dark:border-zinc-800 opacity-85'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                              badge.unlocked
+                                ? 'bg-[#881337] text-white'
+                                : 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#8E737B]'
+                            }`}
+                          >
+                            <Award className="w-4 h-4" aria-hidden="true" />
+                          </span>
+                          <div>
+                            <p className="text-sm font-bold">{badge.title}</p>
+                            <p className="text-[11px] font-mono uppercase text-[#6B5058] dark:text-zinc-400">
+                              {badge.category} · {badge.unlocked ? 'Unlocked' : 'In Progress'}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                      <p className="text-xs text-[#5C434B] dark:text-zinc-400">
+                        {badge.description}
+                      </p>
+                      <div className="space-y-1">
+                        <div className="h-1.5 w-full rounded-full bg-[#EFE2E6] dark:bg-zinc-800 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${
+                              badge.unlocked ? 'bg-emerald-600' : 'bg-[#881337]'
+                            }`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                        <p className="text-[11px] font-mono text-[#6B5058] dark:text-zinc-400 tabular-nums text-right">
+                          {badge.progressCurrent}/{badge.progressTarget} {badge.unitLabel}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : rightTab === 'ama' ? (
+            /* ======================== ANONYMOUS Q&A INBOX (AMA) TAB ======================== */
+            <div className="space-y-4">
+              {isOwnProfile && (
+                <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-serif text-base font-bold">Anonymous Q&amp;A Inbox Settings</h3>
+                      <p className="text-xs text-[#5C434B] dark:text-zinc-400">
+                        Allow members to send anonymous questions you can answer on your Profile, Feed, or 24h Story.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isSavingQa}
+                      onClick={() => void handleToggleAmaSetting(!qaSettings.ama_enabled)}
+                      className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
+                        qaSettings.ama_enabled
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#5C434B] dark:text-zinc-300'
+                      }`}
+                    >
+                      {qaSettings.ama_enabled ? 'AMA Active' : 'AMA Paused'}
+                    </button>
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={qaPromptDraft}
+                      onChange={(e) => setQaPromptDraft(e.target.value)}
+                      placeholder="Custom AMA prompt..."
+                      className="flex-1 min-h-[38px] px-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-xs focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={isSavingQa}
+                      onClick={() =>
+                        void handleToggleAmaSetting(qaSettings.ama_enabled, qaPromptDraft)
+                      }
+                      className="min-h-[38px] px-3.5 rounded-xl bg-[#881337] text-white text-xs font-semibold cursor-pointer"
+                    >
+                      Save Prompt
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {qaSettings.ama_enabled ? (
+                <form
+                  onSubmit={handleSendAmaQuestion}
+                  className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-4 space-y-3"
+                >
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#881337] dark:text-rose-300">
+                    <HelpCircle className="w-4 h-4" aria-hidden="true" />
+                    <span>{qaSettings.ama_prompt || 'Ask me anything anonymously!'}</span>
+                  </div>
+                  <textarea
+                    value={amaAskDraft}
+                    onChange={(e) => setAmaAskDraft(e.target.value)}
+                    rows={2}
+                    placeholder={`Send an anonymous question to ${activeProfile.display_name}...`}
+                    className="w-full rounded-xl bg-[#F7EFF2] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#881337]"
+                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-[#6B5058] dark:text-zinc-400">
+                      Your identity stays completely anonymous.
+                    </span>
+                    <button
+                      type="submit"
+                      disabled={!amaAskDraft.trim() || isSendingAma}
+                      className="min-h-[38px] px-4 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      {isSendingAma ? 'Sending...' : 'Send Anonymously'}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-6 text-center text-xs text-[#6B5058] dark:text-zinc-400">
+                  {activeProfile.display_name} currently has Anonymous Q&amp;A paused.
+                </div>
+              )}
+
+              {isLoadingQa ? (
+                <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-8 text-center text-sm text-[#6B5058]">
+                  Loading Q&amp;A inbox...
+                </div>
+              ) : qaQuestions.length === 0 ? (
+                <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-10 text-center text-sm text-[#6B5058] dark:text-zinc-400">
+                  {isOwnProfile
+                    ? 'No anonymous questions in your inbox yet.'
+                    : 'No answered Q&A posts yet.'}
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {qaQuestions.map((q) => {
+                    const draft = answerDraftById[q.id] ?? q.answer_text ?? '';
+                    const isAnswering = answeringQuestionId === q.id;
+                    return (
+                      <div
+                        key={q.id}
+                        className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-4 space-y-3"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="space-y-1">
+                            <p className="text-[11px] font-mono uppercase text-[#881337] dark:text-rose-300 font-semibold">
+                              Anonymous Question · {formatDate(q.created_at)}
+                            </p>
+                            <p className="text-sm font-semibold">"{q.question_text}"</p>
+                          </div>
+                          {isOwnProfile && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void deleteQaQuestion(q.id).then(() =>
+                                  setQaQuestions((prev) => prev.filter((item) => item.id !== q.id)),
+                                )
+                              }
+                              aria-label="Delete question"
+                              className="p-1.5 text-[#8E737B] hover:text-red-600 cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                          )}
+                        </div>
+
+                        {q.answer_text && !isOwnProfile && (
+                          <div className="p-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA]/80 dark:border-zinc-800 text-sm leading-relaxed">
+                            <span className="font-semibold text-[#881337] dark:text-rose-300">
+                              Answer:{' '}
+                            </span>
+                            {q.answer_text}
+                          </div>
+                        )}
+
+                        {isOwnProfile && (
+                          <div className="space-y-2 pt-1 border-t border-[#F3E8EB] dark:border-zinc-800">
+                            <textarea
+                              value={draft}
+                              onChange={(e) =>
+                                setAnswerDraftById((prev) => ({ ...prev, [q.id]: e.target.value }))
+                              }
+                              rows={2}
+                              placeholder="Write your reply..."
+                              className="w-full rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 px-3 py-2 text-sm focus:outline-none focus:border-[#881337]"
+                            />
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={!draft.trim() || isAnswering}
+                                onClick={() => void handleAnswerAma(q, 'profile')}
+                                className="min-h-[36px] px-3 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                              >
+                                Save on Profile
+                              </button>
+                              <button
+                                type="button"
+                                disabled={!draft.trim() || isAnswering}
+                                onClick={() => void handleAnswerAma(q, 'feed')}
+                                className="min-h-[36px] px-3 rounded-xl bg-[#881337] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                              >
+                                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>Post to Feed</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={!draft.trim() || isAnswering}
+                                onClick={() => void handleAnswerAma(q, 'story')}
+                                className="min-h-[36px] px-3 rounded-xl bg-[#4C0519] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                              >
+                                Share to Story
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           ) : userPublicPosts.length === 0 ? (
             <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-10 text-center text-sm sm:text-base text-[#6B5058] dark:text-zinc-400 shadow-[0_1px_2px_rgba(28,16,20,0.05)]">

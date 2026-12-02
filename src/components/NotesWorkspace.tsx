@@ -5,8 +5,10 @@ import {
   Ban,
   BarChart3,
   Bell,
+  BookOpen,
   Bookmark,
   Brain,
+  CalendarDays,
   Check,
   CheckCheck,
   ChevronDown,
@@ -47,7 +49,7 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useViewport } from '../hooks/useViewport';
 import {
   DISCORD_SERVER_URL,
@@ -203,6 +205,8 @@ import type {
   UserFollowRecord,
   UserProfileRecord,
 } from '../types/social';
+import { recordAndGetDailyStreak, syncUpcomingEventReminders } from '../services/communityPlusService';
+import type { CampusEventRecord } from '../types/communityPlus';
 import { AdminControlModal } from './AdminControlModal';
 import { AiAssistantModal } from './AiAssistantModal';
 import { ConfessionsView } from './ConfessionsView';
@@ -232,6 +236,16 @@ import { useToast } from './ToastProvider';
 import { VerifyAccountModal } from './VerifyAccountModal';
 import { WorldChatView } from './WorldChatView';
 
+const GroupsView = lazy(() =>
+  import('./GroupsView').then((m) => ({ default: m.GroupsView })),
+);
+const EventsView = lazy(() =>
+  import('./EventsView').then((m) => ({ default: m.EventsView })),
+);
+const TutoringView = lazy(() =>
+  import('./TutoringView').then((m) => ({ default: m.TutoringView })),
+);
+
 interface NotesWorkspaceProps {
   user: User;
   onUserRefreshed?: (user: User) => void;
@@ -241,6 +255,9 @@ type SpaceMode =
   | 'messages'
   | 'online'
   | 'feed'
+  | 'groups'
+  | 'events'
+  | 'tutoring'
   | 'confessions'
   | 'polls'
   | 'saved'
@@ -944,6 +961,14 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     const unsubStories = subscribeToStories((items) => {
       setStories(items);
     });
+
+    recordAndGetDailyStreak(user.id);
+    const metaName =
+      typeof user.user_metadata?.full_name === 'string' && user.user_metadata.full_name.trim()
+        ? user.user_metadata.full_name.trim()
+        : getSafeDisplayName(user);
+    const metaAvatar = getWebsiteAvatarUrl(user) ?? '';
+    void syncUpcomingEventReminders(user.id, metaName, metaAvatar).catch(() => {});
 
     return () => {
       unsubChat();
@@ -2268,6 +2293,12 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       handleStartPrivateMessage(item.actor_id);
     } else if (item.type === 'follow') {
       handleOpenProfile(item.actor_id);
+    } else if (item.type === 'event_reminder') {
+      void handleSwitchSpace('events');
+    } else if (item.type === 'wall_post' || item.type === 'ama_question') {
+      handleOpenProfile(user.id);
+    } else if (item.type === 'group_activity') {
+      void handleSwitchSpace('groups');
     }
   }
 
@@ -2353,6 +2384,36 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       });
     } catch (error) {
       handleChatServiceError(error);
+    }
+  }
+
+  async function handleShareEventToFeed(ev: CampusEventRecord) {
+    try {
+      const whenLabel = new Intl.DateTimeFormat('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      }).format(new Date(ev.starts_at));
+      const caption = `📅 UPCOMING EVENT: ${ev.title}\nCategory: ${ev.category} • ${whenLabel}\nLocation: ${ev.location || 'Campus / ONEWALL'}\n${ev.description ? `\n${ev.description.slice(0, 260)}` : ''}`;
+      const created = await createFeedPost({
+        userId: user.id,
+        authorName: displayName,
+        authorAvatar: avatarUrl ?? '',
+        authorIsOwner: isOwner,
+        authorIsVerified: isVerified,
+        caption,
+        media: [],
+      });
+      setFeedPosts((prev) => [created, ...prev.filter((p) => p.id !== created.id)]);
+      showToast({
+        type: 'success',
+        title: 'Event shared to Feed',
+        message: 'Members can now discover this event on the main Feed.',
+      });
+    } catch (error) {
+      handleFeedServiceError(error);
     }
   }
 
@@ -2447,6 +2508,9 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     { id: 'confessions', label: 'Confessions', mobileLabel: 'Confess', tier: 'primary' },
     { id: 'polls', label: 'Polls', mobileLabel: 'Polls', tier: 'primary' },
     { id: 'online', label: 'Online', mobileLabel: 'Online', tier: 'primary' },
+    { id: 'groups', label: 'Groups', mobileLabel: 'Groups', tier: 'secondary' },
+    { id: 'events', label: 'Events', mobileLabel: 'Events', tier: 'secondary' },
+    { id: 'tutoring', label: 'Tutoring', mobileLabel: 'Tutoring', tier: 'secondary' },
     { id: 'marketplace', label: 'Market', mobileLabel: 'Market', tier: 'secondary' },
     { id: 'suggestions', label: 'Ideas', mobileLabel: 'Ideas', tier: 'secondary' },
     { id: 'lost-found', label: 'Lost & Found', mobileLabel: 'Lost', tier: 'secondary' },
@@ -2454,7 +2518,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     { id: 'games', label: 'Games', mobileLabel: 'Games', tier: 'secondary' },
   ].filter((tab) => isFeatureEnabledForViewer(tab.id as SpaceMode));
 
-  const showAllDesktopTabsInline = desktopHeaderWidth >= 1660;
+  const showAllDesktopTabsInline = desktopHeaderWidth >= 1860;
   const showDesktopNavLabels = desktopHeaderWidth >= 1160;
   const visibleDesktopTabs = showAllDesktopTabsInline
     ? facebookNavTabs
@@ -2466,6 +2530,9 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
 
   const isMobileMoreActive =
     spaceMode === 'menu' ||
+    spaceMode === 'groups' ||
+    spaceMode === 'events' ||
+    spaceMode === 'tutoring' ||
     spaceMode === 'saved' ||
     spaceMode === 'ai' ||
     spaceMode === 'games' ||
@@ -2488,6 +2555,9 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       | 'feed'
       | 'messages'
       | 'live'
+      | 'groups'
+      | 'events'
+      | 'tutoring'
       | 'confessions'
       | 'polls'
       | 'online'
@@ -2507,6 +2577,12 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
         return <MessageCircle className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
       case 'live':
         return <Radio className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
+      case 'groups':
+        return <Users className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
+      case 'events':
+        return <CalendarDays className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
+      case 'tutoring':
+        return <BookOpen className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
       case 'confessions':
         return <EyeOff className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
       case 'polls':
@@ -3753,6 +3829,12 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             }}
             onUserUpdated={(updatedUser) => onUserRefreshed?.(updatedUser)}
             onFollowChanged={() => void handleRefreshProfile()}
+            onPostCreated={(created) => {
+              setFeedPosts((prev) => [created, ...prev.filter((p) => p.id !== created.id)]);
+            }}
+            onStoryCreated={(created) => {
+              setStories((prev) => [created, ...prev.filter((s) => s.id !== created.id)]);
+            }}
             onRetrySetup={handleRetrySocialSetup}
             onServiceError={handleSocialServiceError}
           />
@@ -4116,6 +4198,61 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             onFollowHost={(hostId) => void handleToggleFollow(hostId)}
             followingIds={followingIdSet}
           />
+        ) : spaceMode === 'groups' ? (
+          <Suspense
+            fallback={
+              <div className="flex-1 flex items-center justify-center p-8 text-sm text-[#6B5058] dark:text-zinc-400">
+                <Loader2 className="w-5 h-5 animate-spin mr-2 text-[#881337]" aria-hidden="true" />
+                Loading Study Circles...
+              </div>
+            }
+          >
+            <GroupsView
+              user={user}
+              displayName={displayName}
+              avatarUrl={avatarUrl}
+              isOwner={isOwner}
+              membersMap={membersMap}
+              onOpenProfile={handleOpenProfile}
+              onStartPrivateMessage={handleStartPrivateMessage}
+            />
+          </Suspense>
+        ) : spaceMode === 'events' ? (
+          <Suspense
+            fallback={
+              <div className="flex-1 flex items-center justify-center p-8 text-sm text-[#6B5058] dark:text-zinc-400">
+                <Loader2 className="w-5 h-5 animate-spin mr-2 text-[#881337]" aria-hidden="true" />
+                Loading Campus Calendar...
+              </div>
+            }
+          >
+            <EventsView
+              user={user}
+              displayName={displayName}
+              avatarUrl={avatarUrl}
+              isOwner={isOwner}
+              onOpenProfile={handleOpenProfile}
+              onShareEventToFeed={handleShareEventToFeed}
+            />
+          </Suspense>
+        ) : spaceMode === 'tutoring' ? (
+          <Suspense
+            fallback={
+              <div className="flex-1 flex items-center justify-center p-8 text-sm text-[#6B5058] dark:text-zinc-400">
+                <Loader2 className="w-5 h-5 animate-spin mr-2 text-[#881337]" aria-hidden="true" />
+                Loading Tutoring Board...
+              </div>
+            }
+          >
+            <TutoringView
+              user={user}
+              displayName={displayName}
+              avatarUrl={avatarUrl}
+              isOwner={isOwner}
+              onOpenProfile={handleOpenProfile}
+              onStartPrivateMessage={handleStartPrivateMessage}
+            />
+          </Suspense>
         ) : spaceMode === 'ai' ? (
           <AiHubView user={user} />
         ) : spaceMode === 'games' ? (
@@ -4764,6 +4901,9 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                     {(
                       [
                         { id: 'feed', label: 'Community Feed', dest: 'feed' as MobileMenuDestination, icon: Home, badge: null },
+                        { id: 'groups', label: 'Groups & Study Circles', dest: 'groups' as MobileMenuDestination, icon: Users, badge: null },
+                        { id: 'events', label: 'Events & Calendar', dest: 'events' as MobileMenuDestination, icon: CalendarDays, badge: null },
+                        { id: 'tutoring', label: 'Peer Tutoring & Notes', dest: 'tutoring' as MobileMenuDestination, icon: BookOpen, badge: null },
                         { id: 'messages', label: 'Direct Messages', dest: 'messages' as MobileMenuDestination, icon: MessageCircle, badge: unreadDmCount > 0 ? unreadDmCount : null },
                         { id: 'world-chat', label: 'World Chat', dest: 'world-chat' as MobileMenuDestination, icon: Globe, badge: unreadChatCount > 0 ? unreadChatCount : null },
                         { id: 'live', label: 'Livestreams', dest: 'live' as MobileMenuDestination, icon: Radio, badge: null },

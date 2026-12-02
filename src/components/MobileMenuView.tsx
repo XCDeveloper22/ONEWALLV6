@@ -2,7 +2,9 @@ import type { User } from '@supabase/supabase-js';
 import {
   BadgeCheck,
   BarChart3,
+  BookOpen,
   Bookmark,
+  CalendarDays,
   ChevronRight,
   ExternalLink,
   EyeOff,
@@ -32,6 +34,9 @@ import { UserBadges } from './RoleBadge';
 
 export type MobileMenuDestination =
   | 'feed'
+  | 'groups'
+  | 'events'
+  | 'tutoring'
   | 'confessions'
   | 'polls'
   | 'online'
@@ -132,6 +137,30 @@ export function MobileMenuView({
     iconBg: string;
     iconColor: string;
   }[] = [
+    {
+      id: 'groups',
+      title: 'Groups & Study Circles',
+      subtitle: 'Topic feeds, shared reviewers & chat',
+      icon: Users,
+      iconBg: 'bg-rose-100 dark:bg-rose-950/60',
+      iconColor: 'text-[#881337] dark:text-rose-300',
+    },
+    {
+      id: 'events',
+      title: 'Events & Calendar',
+      subtitle: 'Campus RSVPs & bell reminders',
+      icon: CalendarDays,
+      iconBg: 'bg-amber-100 dark:bg-amber-950/60',
+      iconColor: 'text-amber-700 dark:text-amber-300',
+    },
+    {
+      id: 'tutoring',
+      title: 'Tutoring & Notes',
+      subtitle: 'Peer help, verified notes & ratings',
+      icon: BookOpen,
+      iconBg: 'bg-sky-100 dark:bg-sky-950/60',
+      iconColor: 'text-sky-700 dark:text-sky-300',
+    },
     {
       id: 'ai',
       title: 'Ai Suite & Reviewer',

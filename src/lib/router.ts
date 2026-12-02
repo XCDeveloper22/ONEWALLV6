@@ -11,6 +11,9 @@ export interface ParsedAppRoute {
     | 'messages'
     | 'online'
     | 'feed'
+    | 'groups'
+    | 'events'
+    | 'tutoring'
     | 'confessions'
     | 'polls'
     | 'saved'
@@ -31,6 +34,9 @@ const VALID_SECTIONS = new Set([
   'online',
   'notes',
   'feed',
+  'groups',
+  'events',
+  'tutoring',
   'confessions',
   'polls',
   'saved',
@@ -45,10 +51,10 @@ const VALID_SECTIONS = new Set([
 ]);
 
 const ROUTE_REGEX =
-  /^\/u\/([a-zA-Z0-9_-]+)\/apps(?:\/(chat|messages|online|notes|feed|confessions|polls|saved|marketplace|suggestions|lost-found|live|reviewer|ai|games|profile)(?:\/([a-zA-Z0-9._@-]+))?)?\/?$/;
+  /^\/u\/([a-zA-Z0-9_-]+)\/apps(?:\/(chat|messages|online|notes|feed|groups|events|tutoring|confessions|polls|saved|marketplace|suggestions|lost-found|live|reviewer|ai|games|profile)(?:\/([a-zA-Z0-9._@-]+))?)?\/?$/;
 
 const TOP_LEVEL_SECTION_REGEX =
-  /^\/(chat|messages|online|notes|feed|confessions|polls|saved|marketplace|suggestions|lost-found|live|reviewer|ai|games|profile)(?:\.html)?(?:\/([a-zA-Z0-9._@-]+))?\/?$/;
+  /^\/(chat|messages|online|notes|feed|groups|events|tutoring|confessions|polls|saved|marketplace|suggestions|lost-found|live|reviewer|ai|games|profile)(?:\.html)?(?:\/([a-zA-Z0-9._@-]+))?\/?$/;
 
 function hasOAuthParams(search = '', hash = ''): boolean {
   const combined = `${search}&${hash}`;
@@ -202,6 +208,9 @@ export function buildAppPath(options: {
     | 'messages'
     | 'online'
     | 'feed'
+    | 'groups'
+    | 'events'
+    | 'tutoring'
     | 'confessions'
     | 'polls'
     | 'saved'
@@ -252,6 +261,24 @@ export function buildAppPath(options: {
     return options.noteId
       ? `${base}/polls?item=${encodeURIComponent(options.noteId)}`
       : `${base}/polls`;
+  }
+
+  if (options.section === 'groups') {
+    return options.noteId
+      ? `${base}/groups/${encodeURIComponent(options.noteId)}`
+      : `${base}/groups`;
+  }
+
+  if (options.section === 'events') {
+    return options.noteId
+      ? `${base}/events/${encodeURIComponent(options.noteId)}`
+      : `${base}/events`;
+  }
+
+  if (options.section === 'tutoring') {
+    return options.noteId
+      ? `${base}/tutoring/${encodeURIComponent(options.noteId)}`
+      : `${base}/tutoring`;
   }
 
   if (options.section === 'saved') {

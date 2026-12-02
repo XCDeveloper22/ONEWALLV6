@@ -1,15 +1,21 @@
 {
-  "name": "react-example",
+  "name": "onewall-desktop",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "ONEWALL Desktop Application",
+  "author": "ONEWALL",
+  "main": "electron/main.cjs",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
     "build": "vite build",
     "start": "node server.ts",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "clean": "rm -rf dist server.js release",
+    "lint": "tsc --noEmit",
+    "desktop:dev": "ONEWALL_DESKTOP_URL=http://localhost:3000 electron .",
+    "desktop:pack": "vite build && electron-builder --dir --config electron-builder.yml",
+    "desktop:build:win": "vite build && node electron/build-win.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
@@ -35,6 +41,8 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.21",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
     "esbuild": "^0.25.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
