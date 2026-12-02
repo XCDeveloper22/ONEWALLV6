@@ -1,13 +1,11 @@
 import type { User } from '@supabase/supabase-js';
 import {
   AlertCircle,
-  Award,
   Ban,
   BookOpen,
   Calendar,
   Camera,
   Check,
-  Compass,
   Copy,
   Crown,
   Database,
@@ -16,7 +14,6 @@ import {
   FileText,
   Flag,
   Flame,
-  Gamepad2,
   Globe2,
   Heart,
   HeartHandshake,
@@ -28,16 +25,13 @@ import {
   Lock,
   MapPin,
   MessageSquare,
-  PenLine,
   PhoneCall,
   Search,
   Send,
   Settings,
   Share2,
-  ShoppingBag,
   Sparkles,
   Trash2,
-  Trophy,
   Upload,
   UserCheck,
   UserPlus,
@@ -107,6 +101,11 @@ import type {
   SpotifySelfStatus,
 } from '../types/spotify';
 import { ExpandableText } from './ExpandableText';
+import {
+  MilestoneOriginalBadgeIcon,
+  MilestoneTargetGlyph,
+  OnewallMilestoneCrest,
+} from './MilestoneIcons';
 import { ReportModal, type ReportTargetRequest } from './ReportModal';
 import { RichTextWithMentions } from './RichTextWithMentions';
 import { UserBadges } from './RoleBadge';
@@ -1402,7 +1401,7 @@ export function ProfileView({
                       }}
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 text-xs font-semibold text-[#1C1014] dark:text-zinc-100 cursor-pointer transition-colors"
                     >
-                      <Trophy className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
+                      <OnewallMilestoneCrest className="w-4 h-4 text-amber-500" />
                       <span>
                         Lv. {milestoneSummary.level} · {milestoneSummary.rankTitle}
                       </span>
@@ -2217,7 +2216,7 @@ export function ProfileView({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-center gap-3.5">
                     <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-[#881337] text-white flex items-center justify-center shrink-0 shadow-sm">
-                      <Trophy className="w-6 h-6" aria-hidden="true" />
+                      <OnewallMilestoneCrest className="w-6 h-6" />
                     </div>
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
@@ -2291,7 +2290,7 @@ export function ProfileView({
                 <div className="glass-surface rounded-2xl p-4 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#881337] dark:text-rose-300">
-                      <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                      <MilestoneTargetGlyph className="w-3.5 h-3.5" />
                       <span>Next Closest Milestones</span>
                     </span>
                     <span className="text-[11px] font-mono text-[#6B5058] dark:text-zinc-400">
@@ -2428,43 +2427,6 @@ export function ProfileView({
                     };
                     const tStyle = tierStyles[badge.tier];
 
-                    const renderIcon = (key: AchievementBadgeIconKey) => {
-                      switch (key) {
-                        case 'flame':
-                          return <Flame className="w-4 h-4" aria-hidden="true" />;
-                        case 'message':
-                          return <MessageSquare className="w-4 h-4" aria-hidden="true" />;
-                        case 'users':
-                          return <Users className="w-4 h-4" aria-hidden="true" />;
-                        case 'heart':
-                          return <Heart className="w-4 h-4" aria-hidden="true" />;
-                        case 'book':
-                          return <BookOpen className="w-4 h-4" aria-hidden="true" />;
-                        case 'gamepad':
-                          return <Gamepad2 className="w-4 h-4" aria-hidden="true" />;
-                        case 'trophy':
-                          return <Trophy className="w-4 h-4" aria-hidden="true" />;
-                        case 'bag':
-                          return <ShoppingBag className="w-4 h-4" aria-hidden="true" />;
-                        case 'calendar':
-                          return <Calendar className="w-4 h-4" aria-hidden="true" />;
-                        case 'sparkles':
-                          return <Sparkles className="w-4 h-4" aria-hidden="true" />;
-                        case 'compass':
-                          return <Compass className="w-4 h-4" aria-hidden="true" />;
-                        case 'help':
-                          return <HelpCircle className="w-4 h-4" aria-hidden="true" />;
-                        case 'camera':
-                          return <Camera className="w-4 h-4" aria-hidden="true" />;
-                        case 'crown':
-                          return <Crown className="w-4 h-4" aria-hidden="true" />;
-                        case 'pen':
-                          return <PenLine className="w-4 h-4" aria-hidden="true" />;
-                        default:
-                          return <Award className="w-4 h-4" aria-hidden="true" />;
-                      }
-                    };
-
                     return (
                       <div
                         key={badge.id}
@@ -2483,7 +2445,10 @@ export function ProfileView({
                                   : 'glass-subtle text-[#8E737B] dark:text-zinc-400'
                               }`}
                             >
-                              {renderIcon(badge.iconKey)}
+                              <MilestoneOriginalBadgeIcon
+                                iconKey={badge.iconKey}
+                                className="w-4 h-4"
+                              />
                             </span>
                             <div className="min-w-0">
                               <p className="text-sm font-bold truncate">{badge.title}</p>
