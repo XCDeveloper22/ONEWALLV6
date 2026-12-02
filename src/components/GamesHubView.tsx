@@ -672,7 +672,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
     LEADERBOARD_TABS.find((t) => t.key === fullLeaderboardKey) || LEADERBOARD_TABS[0];
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#F0F2F5] dark:bg-[#18191A] text-[#1C1E21] dark:text-[#E4E6EB]">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-transparent text-[#1C1E21] dark:text-[#E4E6EB]">
       <div className="max-w-[1380px] mx-auto px-3 sm:px-5 py-4 sm:py-5 pb-14">
         {/* Mobile & Tablet Compact Header + Tabs (< lg) */}
         <div className="lg:hidden space-y-3 mb-4">
@@ -753,7 +753,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
         {/* Classic 3-Column Facebook Games Shell */}
         <div className="flex items-start gap-5">
           {/* LEFT RAIL: Classic Facebook Games Sidebar (260px sticky) */}
-          <aside className="hidden lg:flex lg:flex-col lg:w-[260px] shrink-0 sticky top-4 rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-3.5 space-y-4 shadow-xs">
+          <aside className="hidden lg:flex lg:flex-col lg:w-[260px] shrink-0 sticky top-4 rounded-2xl glass-surface p-3.5 space-y-4">
             {/* Sidebar Header + Search */}
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2 px-1">
@@ -932,7 +932,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                 {!searchQuery && category === 'all' && currentFeatured && (
                   <section
                     aria-label="Featured Game"
-                    className="relative rounded-xl overflow-hidden bg-slate-900 border border-[#DADDE1] dark:border-[#3A3B3C] shadow-xs"
+                    className="relative rounded-2xl overflow-hidden bg-slate-900 border border-black/[0.08] dark:border-white/[0.12] shadow-lg"
                   >
                     <div className="relative aspect-[16/9] sm:aspect-[21/9] w-full overflow-hidden">
                       <ResilientGameBanner
@@ -1019,7 +1019,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                     </div>
 
                     {/* Minimal Carousel Dots Bar */}
-                    <div className="bg-white dark:bg-[#242526] px-4 py-2 flex items-center justify-between gap-2 border-t border-[#E4E6EB] dark:border-[#3A3B3C]">
+                    <div className="bg-white/75 dark:bg-zinc-900/75 backdrop-blur-xl px-4 py-2 flex items-center justify-between gap-2 border-t border-black/[0.06] dark:border-white/[0.08]">
                       <div className="flex items-center gap-2">
                         {featuredGames.map((item, idx) => (
                           <button
@@ -1065,7 +1065,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                         return (
                           <div
                             key={`recent-${game.id}`}
-                            className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-3 flex items-center justify-between gap-3 shadow-xs"
+                            className="glass-surface rounded-2xl p-3 flex items-center justify-between gap-3 shadow-xs"
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
                               <span
@@ -1134,7 +1134,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                   </div>
 
                   {filteredGames.length === 0 ? (
-                    <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-8 text-center space-y-3">
+                    <div className="glass-surface rounded-2xl p-8 text-center space-y-3">
                       <p className="text-sm font-semibold text-[#1C1E21] dark:text-[#E4E6EB]">
                         No games matched your filter
                       </p>
@@ -1158,7 +1158,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                         return (
                           <article
                             key={game.id}
-                            className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] overflow-hidden flex flex-col justify-between shadow-xs hover:shadow-md transition-shadow"
+                            className="glass-surface rounded-2xl overflow-hidden flex flex-col justify-between shadow-xs hover:shadow-md transition-shadow"
                           >
                             <div>
                               <button
@@ -1263,7 +1263,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
             {/* YOUR GAMES VIEW */}
             {section === 'your-games' && (
               <section className="space-y-5">
-                <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs">
+                <div className="glass-surface rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs">
                   <div className="flex items-center gap-3.5">
                     <PlayerAvatar
                       name={displayName}
@@ -1295,7 +1295,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                     Bookmarked Games
                   </h3>
                   {bookmarkedGames.length === 0 ? (
-                    <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-6 text-center space-y-2">
+                    <div className="glass-surface rounded-2xl p-6 text-center space-y-2">
                       <p className="text-sm font-semibold text-[#1C1E21] dark:text-[#E4E6EB]">
                         No bookmarked games yet
                       </p>
@@ -1311,7 +1311,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                         return (
                           <div
                             key={`saved-${game.id}`}
-                            className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-4 flex items-center justify-between gap-3 shadow-xs"
+                            className="glass-surface rounded-2xl p-4 flex items-center justify-between gap-3 shadow-xs"
                           >
                             <div className="flex items-center gap-3 min-w-0">
                               <span
@@ -1356,7 +1356,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                 </div>
 
                 {/* Personal Best Summary Table */}
-                <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] overflow-hidden shadow-xs">
+                <div className="glass-surface rounded-2xl overflow-hidden shadow-xs">
                   <div className="px-4 py-3 border-b border-[#E4E6EB] dark:border-[#3A3B3C]">
                     <h3 className="text-sm font-bold text-[#1C1E21] dark:text-[#E4E6EB]">
                       Personal High Scores
@@ -1409,7 +1409,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
             {/* MULTIPLAYER ROOMS VIEW */}
             {section === 'multiplayer' && (
               <section className="space-y-4">
-                <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs">
+                <div className="glass-surface rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs">
                   <div>
                     <h2 className="text-lg font-bold text-[#1C1E21] dark:text-[#E4E6EB]">
                       Tetris Arena Multiplayer Lobby
@@ -1442,7 +1442,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                 </div>
 
                 {publicRooms.length === 0 ? (
-                  <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-8 text-center space-y-3 shadow-xs">
+                  <div className="glass-surface rounded-2xl p-8 text-center space-y-3 shadow-xs">
                     <Users className="w-8 h-8 text-[#1877F2] mx-auto" aria-hidden="true" />
                     <div className="space-y-1">
                       <h3 className="text-base font-bold text-[#1C1E21] dark:text-[#E4E6EB]">
@@ -1465,7 +1465,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                     {publicRooms.map((room) => (
                       <div
                         key={room.code}
-                        className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-4 flex items-center justify-between gap-3 shadow-xs"
+                        className="glass-surface rounded-2xl p-4 flex items-center justify-between gap-3 shadow-xs"
                       >
                         <div className="min-w-0 space-y-0.5">
                           <h3 className="text-sm font-bold text-[#1C1E21] dark:text-[#E4E6EB] truncate">
@@ -1501,7 +1501,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
             {/* LEADERBOARDS VIEW */}
             {section === 'leaderboards' && (
               <section className="space-y-4">
-                <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-4 space-y-3 shadow-xs">
+                <div className="glass-surface rounded-2xl p-4 space-y-3 shadow-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h2 className="text-lg font-bold text-[#1C1E21] dark:text-[#E4E6EB]">
@@ -1539,7 +1539,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                   </div>
                 </div>
 
-                <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] overflow-hidden shadow-xs">
+                <div className="glass-surface rounded-2xl overflow-hidden shadow-xs">
                   <div className="px-4 py-3 border-b border-[#E4E6EB] dark:border-[#3A3B3C] flex items-center justify-between">
                     <h3 className="text-sm font-bold text-[#1C1E21] dark:text-[#E4E6EB] flex items-center gap-2">
                       <Trophy className="w-4 h-4 text-amber-500" aria-hidden="true" />
@@ -1613,7 +1613,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
           {/* RIGHT RAIL: Classic Facebook Games Activity Ticker & Top Players (300px sticky on xl) */}
           <aside className="hidden xl:flex xl:flex-col xl:w-[300px] shrink-0 sticky top-4 space-y-4">
             {/* Your Player Card */}
-            <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-4 space-y-3 shadow-xs">
+            <div className="glass-surface rounded-2xl p-4 space-y-3 shadow-xs">
               <div className="flex items-center gap-3">
                 <PlayerAvatar
                   name={displayName}
@@ -1649,7 +1649,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
             </div>
 
             {/* Live Multiplayer Tables */}
-            <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-4 space-y-3 shadow-xs">
+            <div className="glass-surface rounded-2xl p-4 space-y-3 shadow-xs">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-bold text-[#1C1E21] dark:text-[#E4E6EB] flex items-center gap-1.5">
                   <Swords className="w-4 h-4 text-[#1877F2]" aria-hidden="true" />
@@ -1711,7 +1711,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
             </div>
 
             {/* Community Top Players Widget */}
-            <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-4 space-y-3 shadow-xs">
+            <div className="glass-surface rounded-2xl p-4 space-y-3 shadow-xs">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-bold text-[#1C1E21] dark:text-[#E4E6EB] flex items-center gap-1.5">
                   <Trophy className="w-4 h-4 text-amber-500" aria-hidden="true" />

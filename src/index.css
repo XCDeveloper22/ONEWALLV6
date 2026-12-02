@@ -11,7 +11,7 @@
   html,
   body {
     font-family: var(--font-sans);
-    background-color: #fcf9fa;
+    background-color: #f4f3f6;
     color: #1c1014;
     overflow-x: clip;
     max-width: 100%;
@@ -21,7 +21,7 @@
 
   html.dark,
   html.dark body {
-    background-color: #0d0a0c;
+    background-color: #09090d;
     color: #ffffff;
     color-scheme: dark;
   }
@@ -58,11 +58,11 @@
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(140, 115, 125, 0.32) transparent;
+    scrollbar-color: rgba(140, 115, 125, 0.28) transparent;
   }
 
   html.dark * {
-    scrollbar-color: rgba(161, 161, 170, 0.28) transparent;
+    scrollbar-color: rgba(161, 161, 170, 0.26) transparent;
   }
 
   *::-webkit-scrollbar {
@@ -75,20 +75,20 @@
   }
 
   *::-webkit-scrollbar-thumb {
-    background-color: rgba(140, 115, 125, 0.32);
+    background-color: rgba(140, 115, 125, 0.28);
     border-radius: 9999px;
   }
 
   *::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(140, 115, 125, 0.5);
+    background-color: rgba(140, 115, 125, 0.48);
   }
 
   html.dark *::-webkit-scrollbar-thumb {
-    background-color: rgba(161, 161, 170, 0.26);
+    background-color: rgba(161, 161, 170, 0.24);
   }
 
   html.dark *::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(161, 161, 170, 0.45);
+    background-color: rgba(161, 161, 170, 0.42);
   }
 
   *:focus-visible {
@@ -109,6 +109,86 @@
   .px-safe {
     padding-left: env(safe-area-inset-left, 0px);
     padding-right: env(safe-area-inset-right, 0px);
+  }
+
+  .glass-canvas {
+    background-color: #f4f2f6;
+    background-image:
+      radial-gradient(at 8% 4%, rgba(16, 185, 129, 0.08) 0px, transparent 42%),
+      radial-gradient(at 92% 10%, rgba(136, 19, 55, 0.07) 0px, transparent 45%),
+      radial-gradient(at 52% 96%, rgba(14, 165, 233, 0.05) 0px, transparent 48%);
+  }
+
+  html.dark .glass-canvas {
+    background-color: #09090d;
+    background-image:
+      radial-gradient(at 10% 5%, rgba(16, 185, 129, 0.11) 0px, transparent 44%),
+      radial-gradient(at 90% 12%, rgba(159, 18, 57, 0.13) 0px, transparent 46%),
+      radial-gradient(at 48% 95%, rgba(14, 165, 233, 0.06) 0px, transparent 50%);
+  }
+
+  .glass-bar {
+    background-color: rgba(255, 255, 255, 0.74);
+    backdrop-filter: blur(22px) saturate(165%);
+    -webkit-backdrop-filter: blur(22px) saturate(165%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.75),
+      0 1px 16px -4px rgba(15, 23, 42, 0.06);
+  }
+
+  html.dark .glass-bar {
+    background-color: rgba(16, 16, 22, 0.72);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 4px 24px -6px rgba(0, 0, 0, 0.45);
+  }
+
+  .glass-surface {
+    background-color: rgba(255, 255, 255, 0.76);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.8),
+      0 6px 24px -10px rgba(24, 16, 22, 0.08);
+  }
+
+  html.dark .glass-surface {
+    background-color: rgba(24, 24, 31, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.05),
+      0 10px 30px -12px rgba(0, 0, 0, 0.45);
+  }
+
+  .glass-modal {
+    background-color: rgba(255, 255, 255, 0.84);
+    backdrop-filter: blur(26px) saturate(170%);
+    -webkit-backdrop-filter: blur(26px) saturate(170%);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 24px 64px -16px rgba(15, 23, 42, 0.24);
+  }
+
+  html.dark .glass-modal {
+    background-color: rgba(20, 20, 26, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      0 28px 72px -16px rgba(0, 0, 0, 0.65);
+  }
+
+  .glass-subtle {
+    background-color: rgba(255, 255, 255, 0.56);
+    backdrop-filter: blur(12px) saturate(140%);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    border: 1px solid rgba(28, 16, 20, 0.07);
+  }
+
+  html.dark .glass-subtle {
+    background-color: rgba(39, 39, 47, 0.52);
+    border: 1px solid rgba(255, 255, 255, 0.08);
   }
 }
 

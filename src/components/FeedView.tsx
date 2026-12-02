@@ -1786,9 +1786,9 @@ export function FeedView({
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25, ease: EASE_OUT_EXPO }}
-        className="flex-1 overflow-y-auto px-4 sm:px-6 py-8 flex items-center justify-center bg-[#F0F2F5] dark:bg-[#0D0A0C]"
+        className="flex-1 overflow-y-auto px-4 sm:px-6 py-8 flex items-center justify-center bg-transparent"
       >
-        <div className="max-w-xl w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 sm:p-8 space-y-5 shadow-xs">
+        <div className="max-w-xl w-full glass-surface rounded-2xl p-5 sm:p-8 space-y-5">
           <div>
             <h2 className="font-serif text-xl sm:text-2xl font-semibold text-zinc-900 dark:text-white mb-1.5">
               {setupReason === 'missing_bucket'
@@ -1872,14 +1872,16 @@ export function FeedView({
   ] as const;
 
   const cardSurface = isAnonSpace
-    ? 'bg-[#161221] border border-[#2C233F] text-zinc-100 shadow-[0_2px_10px_rgba(0,0,0,0.35)]'
-    : 'bg-white dark:bg-zinc-900 dark:border dark:border-zinc-800 text-[#050505] dark:text-zinc-100 shadow-[0_1px_2px_rgba(0,0,0,0.08)]';
+    ? 'bg-[#161221]/82 backdrop-blur-xl border border-[#2C233F]/90 text-zinc-100 shadow-[0_8px_28px_-10px_rgba(0,0,0,0.45)]'
+    : 'glass-surface text-[#050505] dark:text-zinc-100';
 
   return (
     <div
       ref={feedScrollRef}
       className={`flex-1 min-h-0 overflow-y-auto px-2.5 sm:px-5 lg:px-6 py-4 transition-colors duration-500 relative ${
-        isAnonSpace ? 'bg-[#0B0912]' : 'bg-[#F0F2F5] dark:bg-[#0D0A0C]'
+        isAnonSpace
+          ? 'bg-[radial-gradient(ellipse_at_top,#1D142B_0%,#0B0912_65%)]'
+          : 'bg-transparent'
       }`}
     >
       {/* Hidden Phone Gallery Input for Facebook "My Story" (No capture attribute so mobile opens Photo Gallery picker) */}
@@ -2152,7 +2154,7 @@ export function FeedView({
             </div>
 
             {onOpenSection && !isAnonSpace && (
-              <div className="bg-white dark:bg-zinc-900 dark:border dark:border-zinc-800 rounded-xl p-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.08)] space-y-0.5">
+              <div className="glass-surface rounded-2xl p-2.5 space-y-0.5">
                 <p className="px-2.5 py-1.5 text-[13px] font-bold text-[#65676B] dark:text-zinc-200">
                   Shortcuts
                 </p>
@@ -2208,7 +2210,7 @@ export function FeedView({
                 <button
                   type="button"
                   onClick={onOpenVerifyModal}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[40px] text-xs font-semibold text-[#1877F2] dark:text-sky-300 bg-white dark:bg-zinc-900 dark:border dark:border-zinc-800 hover:bg-[#E7F3FF] dark:hover:bg-zinc-800 rounded-xl shadow-[0_1px_2px_rgba(0,0,0,0.08)] transition-colors whitespace-nowrap cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[40px] text-xs font-semibold text-[#1877F2] dark:text-sky-300 glass-surface hover:bg-white/95 dark:hover:bg-zinc-800/80 rounded-xl transition-colors whitespace-nowrap cursor-pointer"
                 >
                   <BadgeCheck className="w-4 h-4 fill-[#1877F2] text-white" aria-hidden="true" />
                   <span>Get Verified</span>
@@ -2220,8 +2222,8 @@ export function FeedView({
                 disabled={isRefreshing}
                 className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[40px] text-xs font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60 ${
                   isAnonSpace
-                    ? 'bg-[#161221] border border-[#2C233F] text-zinc-100 hover:bg-[#1E182D]'
-                    : 'text-[#050505] dark:text-white bg-white dark:bg-zinc-900 dark:border dark:border-zinc-800 hover:bg-[#F2F3F5] dark:hover:bg-zinc-800 shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
+                    ? 'bg-[#161221]/85 backdrop-blur-xl border border-[#2C233F] text-zinc-100 hover:bg-[#1E182D]'
+                    : 'text-[#050505] dark:text-white glass-surface hover:bg-white/95 dark:hover:bg-zinc-800/80'
                 }`}
               >
                 <RefreshCw
@@ -2414,7 +2416,7 @@ export function FeedView({
                 <button
                   type="button"
                   onClick={() => storyFileInputRef.current?.click()}
-                  className="w-[104px] sm:w-[116px] h-[174px] sm:h-[190px] shrink-0 rounded-xl bg-white dark:bg-zinc-900 shadow-[0_1px_2px_rgba(0,0,0,0.1)] overflow-hidden flex flex-col group cursor-pointer border border-zinc-200/80 dark:border-zinc-800"
+                  className="w-[104px] sm:w-[116px] h-[174px] sm:h-[190px] shrink-0 rounded-2xl glass-surface overflow-hidden flex flex-col group cursor-pointer"
                 >
                   <div className="flex-1 w-full bg-[#E4E6EB] dark:bg-zinc-800 overflow-hidden relative">
                     {avatarUrl ? (
@@ -2501,7 +2503,7 @@ export function FeedView({
             </AnimatePresence>
 
             {!isAnonSpace && !memoryDismissed && onThisDayMemory && (
-              <div className="rounded-xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 p-4 space-y-2.5 shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
+              <div className="rounded-2xl glass-surface p-4 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-semibold text-[#881337] dark:text-rose-300">
                     <History className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -5105,8 +5107,8 @@ export function FeedView({
                         }
                         className={`px-5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                           isAnonSpace
-                            ? 'bg-[#161221] border border-[#2C233F] text-[#F6DF8D] hover:bg-[#1E182D]'
-                            : 'bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-[#050505] dark:text-zinc-100 hover:bg-[#F7F8FA] dark:hover:bg-zinc-800 shadow-xs'
+                            ? 'bg-[#161221]/85 backdrop-blur-xl border border-[#2C233F] text-[#F6DF8D] hover:bg-[#1E182D]'
+                            : 'glass-surface text-[#050505] dark:text-zinc-100 hover:bg-white/95 dark:hover:bg-zinc-800/80'
                         }`}
                       >
                         Load more posts ({filteredPosts.length - paginatedPosts.length} remaining)
@@ -5140,7 +5142,7 @@ export function FeedView({
                 </button>
               </div>
             ) : (
-              <div className="bg-white dark:bg-zinc-900 dark:border dark:border-zinc-800 rounded-xl p-3 shadow-[0_1px_2px_rgba(0,0,0,0.08)] space-y-2">
+              <div className="glass-surface rounded-2xl p-3 space-y-2">
                 <div className="flex items-center justify-between px-1.5">
                   <h2 className="text-[14px] font-bold text-[#65676B] dark:text-zinc-100">Contacts</h2>
                   <span className="text-xs font-mono font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">

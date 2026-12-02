@@ -116,10 +116,10 @@ export function NotificationsPopover({
             exit={{ y: -12, opacity: 0 }}
             transition={{ duration: 0.18 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md h-full md:mt-16 md:mr-4 md:h-[min(640px,calc(100vh-5rem))] bg-white dark:bg-zinc-900 border-l md:border border-[#E7D5DA] dark:border-zinc-800 md:rounded-2xl shadow-2xl flex flex-col overflow-hidden text-[#1C1014] dark:text-zinc-100"
+            className="w-full max-w-md h-full md:mt-16 md:mr-4 md:h-[min(640px,calc(100vh-5rem))] glass-modal md:rounded-3xl flex flex-col overflow-hidden text-[#1C1014] dark:text-zinc-100"
           >
             {/* Header */}
-            <div className="px-5 py-4 border-b border-[#E7D5DA] dark:border-zinc-800 bg-[#F7EFF2] dark:bg-zinc-950 flex items-center justify-between gap-2 shrink-0">
+            <div className="px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] bg-white/50 dark:bg-zinc-950/45 backdrop-blur-xl flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2">
                 <Bell className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
                 <h2 className="font-serif text-lg font-semibold text-[#1C1014] dark:text-zinc-100">
@@ -139,10 +139,10 @@ export function NotificationsPopover({
                     onClick={onToggleSound}
                     title={soundMuted ? 'Unmute notification sound' : 'Mute notification sound'}
                     aria-label={soundMuted ? 'Unmute notification sound' : 'Mute notification sound'}
-                    className={`p-2 min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg transition-colors cursor-pointer ${
+                    className={`p-2 min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl transition-colors cursor-pointer ${
                       soundMuted
-                        ? 'text-[#8E737B] dark:text-zinc-400 hover:text-[#1C1014] dark:hover:text-zinc-100 hover:bg-white dark:hover:bg-zinc-800'
-                        : 'text-[#881337] dark:text-rose-300 bg-white/80 dark:bg-zinc-800 hover:bg-white dark:hover:bg-zinc-700'
+                        ? 'text-[#8E737B] dark:text-zinc-400 hover:text-[#1C1014] dark:hover:text-zinc-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
+                        : 'text-[#881337] dark:text-rose-300 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800'
                     }`}
                   >
                     {soundMuted ? (
@@ -163,7 +163,7 @@ export function NotificationsPopover({
                         message: 'Marked all notifications as read.',
                       });
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] text-xs font-medium text-[#4C0519] dark:text-rose-300 hover:bg-white dark:hover:bg-zinc-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] text-xs font-medium text-[#4C0519] dark:text-rose-300 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Mark all read</span>
@@ -173,7 +173,7 @@ export function NotificationsPopover({
                   type="button"
                   onClick={onClose}
                   aria-label="Close notifications"
-                  className="p-2 min-h-[36px] min-w-[36px] flex items-center justify-center text-[#5C434B] dark:text-zinc-400 hover:text-[#1C1014] dark:hover:text-zinc-100 hover:bg-white dark:hover:bg-zinc-800 rounded-lg cursor-pointer"
+                  className="p-2 min-h-[36px] min-w-[36px] flex items-center justify-center text-[#5C434B] dark:text-zinc-400 hover:text-[#1C1014] dark:hover:text-zinc-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] rounded-xl cursor-pointer"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -188,16 +188,16 @@ export function NotificationsPopover({
               />
             ) : (
               <>
-                <div className="px-5 py-2.5 border-b border-[#F3E8EB] dark:border-zinc-800 flex items-center gap-1.5 shrink-0">
+                <div className="px-5 py-2.5 border-b border-black/[0.05] dark:border-white/[0.07] flex items-center gap-1.5 shrink-0">
                   {(['all', 'unread'] as const).map((tab) => (
                     <button
                       key={tab}
                       type="button"
                       onClick={() => setFilter(tab)}
-                      className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 tabular-nums cursor-pointer ${
+                      className={`px-3 py-1.5 text-xs font-medium rounded-xl transition-colors whitespace-nowrap shrink-0 tabular-nums cursor-pointer ${
                         filter === tab
-                          ? 'bg-[#4C0519] dark:bg-[#881337] text-white'
-                          : 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
+                          ? 'bg-[#4C0519] dark:bg-[#881337] text-white shadow-xs'
+                          : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
                       }`}
                     >
                       {tab === 'all' ? `All (${notifications.length})` : `Unread (${unreadCount})`}
@@ -205,10 +205,10 @@ export function NotificationsPopover({
                   ))}
                 </div>
 
-                <div className="flex-1 overflow-y-auto divide-y divide-[#F3E8EB] dark:divide-zinc-800">
+                <div className="flex-1 overflow-y-auto divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                   {visibleItems.length === 0 ? (
                     <div className="px-6 py-16 text-center">
-                      <div className="w-12 h-12 rounded-2xl bg-[#F7EFF2] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 flex items-center justify-center mx-auto mb-3.5">
+                      <div className="w-12 h-12 rounded-2xl glass-subtle flex items-center justify-center mx-auto mb-3.5">
                         {filter === 'unread' ? (
                           <CheckCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                         ) : (
@@ -227,7 +227,7 @@ export function NotificationsPopover({
                         <button
                           type="button"
                           onClick={() => setFilter('all')}
-                          className="mt-4 px-3.5 py-2 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#EFE2E6] dark:hover:bg-zinc-700 text-xs font-semibold text-[#881337] dark:text-rose-300 cursor-pointer transition-colors"
+                          className="mt-4 px-3.5 py-2 rounded-xl glass-subtle text-xs font-semibold text-[#881337] dark:text-rose-300 cursor-pointer transition-colors"
                         >
                           Show all notifications
                         </button>
@@ -239,8 +239,8 @@ export function NotificationsPopover({
                         key={item.id}
                         className={`px-5 py-3.5 flex items-start gap-3 transition-colors ${
                           item.is_read
-                            ? 'bg-white dark:bg-zinc-900'
-                            : 'bg-[#FFF5F7] dark:bg-rose-950/25'
+                            ? 'bg-transparent hover:bg-black/[0.02] dark:hover:bg-white/[0.03]'
+                            : 'bg-rose-500/[0.07] dark:bg-rose-500/[0.12]'
                         }`}
                       >
                         <div className="w-9 h-9 rounded-full bg-[#F7EFF2] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 flex items-center justify-center shrink-0 mt-0.5">

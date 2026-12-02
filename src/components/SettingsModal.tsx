@@ -292,7 +292,7 @@ export function SettingsModal({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
             onClick={onClose}
-            className="fixed inset-0 z-50 bg-[#1C1014]/65 backdrop-blur-xs flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"
             aria-labelledby="settings-modal-title"
@@ -303,10 +303,10 @@ export function SettingsModal({
               exit={{ opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-lg max-h-[90vh] flex flex-col bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl shadow-xl overflow-hidden text-[#1C1014] dark:text-zinc-100"
+              className="w-full max-w-lg max-h-[90vh] flex flex-col glass-modal rounded-3xl overflow-hidden text-[#1C1014] dark:text-zinc-100"
             >
               {/* Header */}
-              <div className="shrink-0 px-5 py-4 bg-gradient-to-r from-[#4C0519] via-[#7B1113] to-[#9F1239] text-white flex items-center justify-between gap-3">
+              <div className="shrink-0 px-5 py-4 bg-gradient-to-r from-[#4C0519]/95 via-[#7B1113]/95 to-[#9F1239]/95 backdrop-blur-md text-white flex items-center justify-between gap-3 border-b border-white/15">
                 <div className="flex items-center gap-2.5">
                   <Settings className="w-5 h-5 text-white/95" aria-hidden="true" />
                   <h2 id="settings-modal-title" className="font-serif text-lg font-semibold">
@@ -325,7 +325,7 @@ export function SettingsModal({
 
               <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
                 {/* Account Card */}
-                <section className="p-4 bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl space-y-3">
+                <section className="p-4 glass-surface rounded-2xl space-y-3">
                   <span className="block text-xs font-mono font-semibold uppercase tracking-wider text-[#6B5058] dark:text-zinc-400">
                     Account Profile
                   </span>
@@ -391,7 +391,7 @@ export function SettingsModal({
                 </section>
 
                 {/* Appearance & App Preferences */}
-                <section className="p-4 bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl space-y-3.5">
+                <section className="p-4 glass-surface rounded-2xl space-y-3.5">
                   <span className="block text-xs font-mono font-semibold uppercase tracking-wider text-[#6B5058] dark:text-zinc-400">
                     Appearance &amp; Preferences
                   </span>
@@ -509,7 +509,7 @@ export function SettingsModal({
                 </section>
 
                 {/* Privacy & Student Safety Settings */}
-                <section className="p-4 bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl space-y-3.5">
+                <section className="p-4 glass-surface rounded-2xl space-y-3.5">
                   <div className="flex items-center gap-2">
                     <Lock className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
                     <span className="text-xs font-mono font-semibold uppercase tracking-wider text-[#6B5058] dark:text-zinc-400">
@@ -629,7 +629,7 @@ export function SettingsModal({
                 </section>
 
                 {/* Spotify Integration */}
-                <section className="p-4 bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl space-y-3.5">
+                <section className="p-4 glass-surface rounded-2xl space-y-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <SpotifyIcon className="w-4 h-4 text-[#1DB954] shrink-0" />
@@ -939,7 +939,7 @@ export function SettingsModal({
                 </section>
 
                 {/* Blocked & Muted Accounts */}
-                <section className="p-4 bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl space-y-3">
+                <section className="p-4 glass-surface rounded-2xl space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <Ban className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
@@ -1018,7 +1018,7 @@ export function SettingsModal({
                 </section>
 
                 {/* Account Session Management */}
-                <section className="p-4 bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl space-y-3">
+                <section className="p-4 glass-surface rounded-2xl space-y-3">
                   <div className="flex items-center gap-2">
                     <KeyRound className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
                     <span className="text-xs font-mono font-semibold uppercase tracking-wider text-[#6B5058] dark:text-zinc-400">

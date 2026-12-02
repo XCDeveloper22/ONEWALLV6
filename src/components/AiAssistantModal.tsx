@@ -222,7 +222,7 @@ export function AiAssistantModal({
     <AnimatePresence>
       {isOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/55 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/45 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-label="ONEWALL AI Assistant"
@@ -239,12 +239,12 @@ export function AiAssistantModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.98 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 w-full sm:max-w-2xl h-[88dvh] sm:h-[min(700px,86dvh)] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 shadow-2xl overflow-hidden"
+            className="relative z-10 w-full sm:max-w-2xl h-[88dvh] sm:h-[min(700px,86dvh)] flex flex-col rounded-t-3xl sm:rounded-3xl glass-modal overflow-hidden"
           >
             {/* Header */}
-            <header className="shrink-0 px-4 sm:px-5 py-3.5 border-b border-[#EFE2E6] dark:border-zinc-800 bg-[#FCF9FA] dark:bg-zinc-950/70 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3 min-w-0 flex-1">
-                <span className="w-9 h-9 p-0.5 rounded-full overflow-hidden shrink-0 bg-[#008C51] shadow-xs flex items-center justify-center">
+            <header className="shrink-0 px-3.5 sm:px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] bg-white/50 dark:bg-zinc-950/45 backdrop-blur-xl flex items-center justify-between gap-2.5 sm:gap-4 min-w-0">
+              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                <span className="w-9 h-9 p-0.5 rounded-full overflow-hidden shrink-0 bg-[#008C51] ring-1 ring-white/50 dark:ring-white/15 shadow-xs flex items-center justify-center">
                   <img
                     src="/onewallnewlogo.png?v=6"
                     alt=""
@@ -253,21 +253,21 @@ export function AiAssistantModal({
                   />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-[15px] font-bold text-[#1C1014] dark:text-zinc-100 whitespace-nowrap truncate">
+                  <h2 className="text-[15px] font-bold text-[#1C1014] dark:text-zinc-100 whitespace-nowrap leading-tight">
                     ONEWALL AI
                   </h2>
-                  <p className="min-w-0 text-[12px] text-[#6F545D] dark:text-zinc-400 flex items-center gap-1.5">
+                  <p className="min-w-0 text-[12px] text-[#5C434B] dark:text-zinc-400 flex items-center gap-1.5 mt-0.5">
                     <span className="min-w-0 truncate">Signed in as {displayName}</span>
-                    <span aria-hidden="true" className="shrink-0">·</span>
-                    <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-medium whitespace-nowrap shrink-0">
+                    <span aria-hidden="true" className="hidden sm:inline shrink-0 opacity-60">·</span>
+                    <span className="hidden sm:inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-medium whitespace-nowrap shrink-0">
                       <ShieldCheck className="w-3 h-3 shrink-0" aria-hidden="true" />
                       Auth protected
                     </span>
                     {remainingRequests !== null && (
                       <>
-                        <span aria-hidden="true" className="hidden sm:inline shrink-0">·</span>
+                        <span aria-hidden="true" className="hidden sm:inline shrink-0 opacity-60">·</span>
                         <span className="hidden sm:inline whitespace-nowrap shrink-0 tabular-nums">
-                          {remainingRequests} left this min
+                          {remainingRequests} left
                         </span>
                       </>
                     )}
@@ -275,7 +275,7 @@ export function AiAssistantModal({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 {onOpenReviewer && (
                   <button
                     type="button"
@@ -284,7 +284,7 @@ export function AiAssistantModal({
                       onOpenReviewer();
                     }}
                     title="Open AI Reviewer study workspace"
-                    className="min-h-[36px] px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                    className="min-h-[36px] px-2.5 sm:px-3 rounded-xl glass-subtle hover:bg-emerald-500/12 dark:hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                   >
                     <GraduationCap className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span className="hidden sm:inline">AI Reviewer</span>
@@ -297,7 +297,7 @@ export function AiAssistantModal({
                     disabled={isSending}
                     title="Clear conversation"
                     aria-label="Clear conversation"
-                    className="min-h-[36px] px-3 rounded-xl text-xs font-semibold text-[#5C434B] dark:text-zinc-300 hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-50"
+                    className="min-h-[36px] px-2.5 sm:px-3 rounded-xl text-xs font-semibold text-[#5C434B] dark:text-zinc-300 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-50"
                   >
                     <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span className="hidden sm:inline">Clear</span>
@@ -307,7 +307,7 @@ export function AiAssistantModal({
                   type="button"
                   onClick={onClose}
                   aria-label="Close AI assistant"
-                  className="w-9 h-9 shrink-0 rounded-full bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#EFE2E6] dark:hover:bg-zinc-700 text-[#1C1014] dark:text-zinc-100 flex items-center justify-center cursor-pointer transition-colors"
+                  className="w-9 h-9 shrink-0 rounded-full glass-subtle hover:bg-black/[0.07] dark:hover:bg-white/[0.12] text-[#1C1014] dark:text-zinc-100 flex items-center justify-center cursor-pointer transition-colors"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -317,22 +317,22 @@ export function AiAssistantModal({
             {/* Conversation Stream */}
             <div
               ref={scrollContainerRef}
-              className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain px-4 py-4 space-y-3 bg-[#FCF9FA] dark:bg-zinc-950/40"
+              className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain px-4 sm:px-5 py-4 space-y-3 bg-gradient-to-b from-transparent to-black/[0.015] dark:to-white/[0.015]"
             >
               {messages.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center px-2 py-6">
-                  <span className="w-14 h-14 p-1 rounded-full overflow-hidden mb-3 shadow-sm bg-[#008C51] flex items-center justify-center">
+                  <span className="w-14 h-14 p-1 rounded-full overflow-hidden mb-3.5 shadow-md ring-1 ring-white/60 dark:ring-white/15 bg-[#008C51] flex items-center justify-center">
                     <img
                       src="/onewallnewlogo.png?v=6"
                       alt="ONEWALL AI"
                       className="w-full h-full object-contain scale-[1.06]"
                     />
                   </span>
-                  <h3 className="text-[17px] font-bold text-[#1C1014] dark:text-zinc-100">
+                  <h3 className="text-[18px] font-bold tracking-tight text-[#1C1014] dark:text-zinc-100">
                     Ask ONEWALL AI anything
                   </h3>
-                  <p className="text-[14px] text-[#6F545D] dark:text-zinc-400 max-w-md mt-1 leading-relaxed">
-                    Ask anything—share your thoughts, brainstorm ideas, get help with school or work, or chat about whatever&apos;s on your mind.
+                  <p className="text-[14px] text-[#5C434B] dark:text-zinc-400 max-w-md mt-1 leading-relaxed">
+                    Share your thoughts, brainstorm ideas, get help with school or work, or chat about whatever&apos;s on your mind.
                   </p>
 
                   <div className="mt-5 w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -341,7 +341,7 @@ export function AiAssistantModal({
                         key={prompt}
                         type="button"
                         onClick={() => void handleSend(prompt)}
-                        className="w-full text-left px-3.5 py-2.5 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 hover:border-emerald-500/40 dark:hover:border-emerald-400/40 hover:bg-emerald-50/40 dark:hover:bg-zinc-800/80 text-[13px] font-medium text-[#1C1014] dark:text-zinc-200 transition-colors cursor-pointer"
+                        className="w-full text-left px-3.5 py-3 rounded-2xl glass-subtle hover:border-emerald-500/45 dark:hover:border-emerald-400/45 hover:bg-white/85 dark:hover:bg-zinc-800/75 text-[13px] font-medium text-[#1C1014] dark:text-zinc-200 transition-all cursor-pointer"
                       >
                         {prompt}
                       </button>
@@ -355,10 +355,10 @@ export function AiAssistantModal({
                     className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                   >
                     <div
-                      className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[15px] leading-[1.42] whitespace-pre-wrap break-words ${
+                      className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[15px] leading-[1.45] whitespace-pre-wrap break-words ${
                         msg.role === 'user'
-                          ? 'bg-emerald-600 text-white rounded-br-md shadow-xs'
-                          : 'bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 text-[#1C1014] dark:text-zinc-100 rounded-bl-md shadow-xs'
+                          ? 'bg-emerald-600/95 backdrop-blur-md text-white rounded-br-md shadow-xs'
+                          : 'glass-subtle text-[#1C1014] dark:text-zinc-100 rounded-bl-md shadow-xs'
                       }`}
                     >
                       {msg.text}
@@ -369,7 +369,7 @@ export function AiAssistantModal({
 
               {isSending && !isStreamingText && (
                 <div className="flex justify-start">
-                  <div className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl rounded-bl-md bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 text-xs font-medium text-[#6F545D] dark:text-zinc-300 shadow-xs">
+                  <div className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl rounded-bl-md glass-subtle text-xs font-medium text-[#6F545D] dark:text-zinc-300 shadow-xs">
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                     <span>Thinking...</span>
                   </div>
@@ -379,7 +379,7 @@ export function AiAssistantModal({
               {errorBanner && (
                 <div
                   role="alert"
-                  className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-900 dark:text-amber-100 flex items-center justify-between gap-3"
+                  className="p-3 rounded-2xl bg-amber-50/90 dark:bg-amber-950/55 backdrop-blur-md border border-amber-200/80 dark:border-amber-800/70 text-xs text-amber-900 dark:text-amber-100 flex items-center justify-between gap-3"
                 >
                   <div className="flex items-start gap-2 min-w-0">
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
@@ -408,7 +408,7 @@ export function AiAssistantModal({
                 e.preventDefault();
                 void handleSend();
               }}
-              className="shrink-0 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[#EFE2E6] dark:border-zinc-800 bg-white dark:bg-zinc-900 flex items-end gap-2"
+              className="shrink-0 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-black/[0.06] dark:border-white/[0.08] bg-white/55 dark:bg-zinc-950/50 backdrop-blur-xl flex items-end gap-2"
             >
               <textarea
                 ref={inputRef}
@@ -424,7 +424,7 @@ export function AiAssistantModal({
                 maxLength={2000}
                 placeholder="Ask ONEWALL AI..."
                 aria-label="Message ONEWALL AI"
-                className="flex-1 min-h-[42px] max-h-28 px-3.5 py-2.5 rounded-2xl bg-zinc-100 dark:bg-zinc-800 border border-transparent focus:border-emerald-600/50 dark:focus:border-emerald-400/50 focus:outline-none text-[15px] text-[#1C1014] dark:text-zinc-100 placeholder-[#8B6F78] dark:placeholder-zinc-400 resize-none"
+                className="flex-1 min-h-[42px] max-h-28 px-3.5 py-2.5 rounded-2xl bg-black/[0.04] dark:bg-white/[0.07] border border-black/[0.06] dark:border-white/[0.08] focus:border-emerald-600/60 dark:focus:border-emerald-400/60 focus:bg-white/80 dark:focus:bg-zinc-900/80 focus:outline-none text-[15px] text-[#1C1014] dark:text-zinc-100 placeholder-[#8B6F78] dark:placeholder-zinc-400 resize-none transition-colors"
               />
               <button
                 type="submit"

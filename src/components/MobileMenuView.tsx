@@ -262,7 +262,7 @@ export function MobileMenuView({
   const visibleShortcuts = shortcuts.filter((item) => isFeatureEnabled(item.id));
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#FCF9FA] dark:bg-zinc-950 text-[#1C1014] dark:text-zinc-100">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-transparent text-[#1C1014] dark:text-zinc-100">
       <div className="max-w-2xl mx-auto px-3.5 py-4 space-y-4 pb-8">
         {/* Top Title Row */}
         <div className="flex items-center justify-between gap-3">
@@ -275,7 +275,7 @@ export function MobileMenuView({
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="min-h-[40px] px-3 rounded-full bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 text-[#1C1014] dark:text-zinc-100 hover:bg-[#FAF3F5] dark:hover:bg-zinc-800 inline-flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer shadow-xs"
+              className="min-h-[40px] px-3 rounded-full glass-subtle text-[#1C1014] dark:text-zinc-100 hover:bg-white/90 dark:hover:bg-zinc-800/80 inline-flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer"
             >
               {theme === 'dark' ? (
                 <>
@@ -293,7 +293,7 @@ export function MobileMenuView({
               type="button"
               onClick={onOpenSettings}
               aria-label="Open settings"
-              className="min-h-[40px] min-w-[40px] rounded-full bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 text-[#1C1014] dark:text-zinc-100 hover:bg-[#FAF3F5] dark:hover:bg-zinc-800 flex items-center justify-center transition-colors cursor-pointer shadow-xs"
+              className="min-h-[40px] min-w-[40px] rounded-full glass-subtle text-[#1C1014] dark:text-zinc-100 hover:bg-white/90 dark:hover:bg-zinc-800/80 flex items-center justify-center transition-colors cursor-pointer"
             >
               <Settings className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -304,7 +304,7 @@ export function MobileMenuView({
         <button
           type="button"
           onClick={() => onOpenProfile(user.id)}
-          className="w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 shadow-xs hover:bg-[#FAF3F5]/60 dark:hover:bg-zinc-800/70 active:scale-[0.99] transition-all text-left cursor-pointer"
+          className="w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl glass-surface hover:bg-white/90 dark:hover:bg-zinc-900/85 active:scale-[0.99] transition-all text-left cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
             {cleanAvatar && !avatarFailed ? (
@@ -375,7 +375,7 @@ export function MobileMenuView({
                   key={item.id}
                   type="button"
                   onClick={() => onNavigate(item.id)}
-                  className="min-h-[82px] p-3.5 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 shadow-xs hover:border-[#C59BA6] dark:hover:border-zinc-700 hover:bg-[#FAF3F5]/50 dark:hover:bg-zinc-800/70 active:scale-[0.98] transition-all text-left flex flex-col justify-between gap-2 cursor-pointer"
+                  className="min-h-[82px] p-3.5 rounded-2xl glass-surface hover:border-black/15 dark:hover:border-white/20 hover:bg-white/90 dark:hover:bg-zinc-900/85 active:scale-[0.98] transition-all text-left flex flex-col justify-between gap-2 cursor-pointer"
                 >
                   <span
                     className={`w-8 h-8 rounded-xl ${item.iconBg} ${item.iconColor} flex items-center justify-center shrink-0`}
@@ -399,7 +399,7 @@ export function MobileMenuView({
         {/* Community & Settings Action Rows */}
         <section
           aria-label="Community and account settings"
-          className="rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 shadow-xs divide-y divide-[#F3E8EB] dark:divide-zinc-800 overflow-hidden"
+          className="rounded-2xl glass-surface divide-y divide-black/[0.06] dark:divide-white/[0.06] overflow-hidden"
         >
           {isOwner && (
             <button

@@ -2666,10 +2666,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       exit={{ opacity: 0, scale: 0.985, y: -8 }}
       transition={{ duration: 0.3, ease: EASE_OUT_EXPO }}
       style={{ height: `${viewport.visualHeight}px` }}
-      className="relative w-full flex flex-col overflow-hidden bg-[#FCF9FA] dark:bg-zinc-950 text-[#1C1014] dark:text-zinc-100 px-safe print:h-auto! print:overflow-visible"
+      className="relative w-full flex flex-col overflow-hidden glass-canvas text-[#1C1014] dark:text-zinc-100 px-safe print:h-auto! print:overflow-visible"
     >
       {/* Clean Modern ONEWALL Top Navigation Bar */}
-      <header className="relative shrink-0 pt-safe bg-white dark:bg-zinc-900 border-b border-zinc-200/85 dark:border-zinc-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] z-30 print:hidden">
+      <header className="relative shrink-0 pt-safe glass-bar border-b border-black/[0.06] dark:border-white/[0.08] shadow-[0_1px_12px_rgba(15,23,42,0.04)] z-30 print:hidden">
         {/* Mobile Row 1: Compact Brand Left · Notifications, Profile, Menu Right */}
         <div className="md:hidden min-h-[48px] py-1 px-3 flex items-center justify-between gap-2 min-w-0">
           <button
@@ -2691,8 +2691,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               aria-expanded={isNotificationsOpen}
               className={`relative w-9 h-9 rounded-full inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
                 isNotificationsOpen
-                  ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200/80 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-100'
+                  ? 'bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25'
+                  : 'glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-zinc-700 dark:text-zinc-100'
               }`}
             >
               <Bell
@@ -2740,8 +2740,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               aria-expanded={isMobileMoreActive}
               className={`w-9 h-9 rounded-full inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
                 isMobileMoreActive
-                  ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200/80 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-100'
+                  ? 'bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25'
+                  : 'glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-zinc-700 dark:text-zinc-100'
               }`}
             >
               <Menu
@@ -2799,8 +2799,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                   <span
                     className={`h-9 px-2.5 rounded-full inline-flex items-center gap-1.5 transition-colors ${
                       isActive
-                        ? 'bg-emerald-50 dark:bg-emerald-500/15'
-                        : 'hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                        ? 'bg-emerald-500/12 dark:bg-emerald-500/18'
+                        : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
                     }`}
                   >
                     {renderNavIcon(
@@ -2847,8 +2847,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                   <span
                     className={`h-9 px-2.5 rounded-full inline-flex items-center gap-1 transition-colors ${
                       isOverflowTabActive || isNavMoreOpen
-                        ? 'bg-emerald-50 dark:bg-emerald-500/15'
-                        : 'hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                        ? 'bg-emerald-500/12 dark:bg-emerald-500/18'
+                        : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
                     }`}
                   >
                     <MoreHorizontal className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
@@ -2880,7 +2880,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                       transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
                       role="menu"
                       aria-label="More workspace sections"
-                      className="absolute top-[calc(100%-2px)] right-0 min-w-[216px] max-h-[70vh] overflow-y-auto p-1.5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-xl z-50"
+                      className="absolute top-[calc(100%-2px)] right-0 min-w-[216px] max-h-[70vh] overflow-y-auto p-1.5 rounded-2xl glass-modal z-50"
                     >
                       {overflowDesktopTabs.map((item) => {
                         const isItemActive = spaceMode === item.id;
@@ -2956,10 +2956,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               title="Messages"
               aria-label="Open messages"
               aria-pressed={spaceMode === 'messages'}
-              className={`relative w-9 h-9 rounded-full inline-flex items-center justify-center border transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+              className={`relative w-9 h-9 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
                 spaceMode === 'messages'
-                  ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-700/60'
-                  : 'bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200/80 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-100 border-zinc-200/70 dark:border-zinc-700/80'
+                  ? 'bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+                  : 'glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-zinc-700 dark:text-zinc-100'
               }`}
             >
               <MessageCircle
@@ -2983,10 +2983,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               title="Notifications"
               aria-label="Open notifications"
               aria-expanded={isNotificationsOpen}
-              className={`relative w-9 h-9 rounded-full inline-flex items-center justify-center border transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+              className={`relative w-9 h-9 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
                 isNotificationsOpen
-                  ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-700/60'
-                  : 'bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200/80 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-100 border-zinc-200/70 dark:border-zinc-700/80'
+                  ? 'bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+                  : 'glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-zinc-700 dark:text-zinc-100'
               }`}
             >
               <Bell
@@ -3032,10 +3032,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               title="Main Menu"
               aria-label="Open main menu"
               aria-expanded={isRightDrawerOpen}
-              className={`w-9 h-9 rounded-full inline-flex items-center justify-center border transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+              className={`w-9 h-9 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
                 isRightDrawerOpen
-                  ? 'bg-emerald-600 text-white border-emerald-600'
-                  : 'bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200/80 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-100 border-zinc-200/70 dark:border-zinc-700/80'
+                  ? 'bg-emerald-600 text-white border border-emerald-600'
+                  : 'glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-zinc-700 dark:text-zinc-100'
               }`}
             >
               <Menu className="w-[18px] h-[18px]" strokeWidth={2} aria-hidden="true" />
@@ -3148,10 +3148,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               <aside
                 className={`${
                   showRailOnMobile ? 'flex' : 'hidden md:flex'
-                } w-full md:w-76 lg:w-84 xl:w-92 shrink-0 border-r border-[#E7D5DA] dark:border-zinc-800 bg-[#FCF9FA] dark:bg-zinc-950 flex-col min-h-0 overflow-hidden`}
+                } w-full md:w-76 lg:w-84 xl:w-92 shrink-0 border-r border-black/[0.06] dark:border-white/[0.08] bg-white/45 dark:bg-zinc-950/45 backdrop-blur-xl flex-col min-h-0 overflow-hidden`}
                 aria-label="Chats list"
               >
-              <div className="px-3.5 pt-3 pb-2.5 bg-white dark:bg-zinc-900 border-b border-[#E7D5DA] dark:border-zinc-800 space-y-2.5 shrink-0">
+              <div className="px-3.5 pt-3 pb-2.5 bg-white/55 dark:bg-zinc-950/55 backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08] space-y-2.5 shrink-0">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="font-serif text-[22px] font-bold tracking-tight text-[#1C1014] dark:text-zinc-100">
                     Chats
@@ -3204,7 +3204,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search chats"
                     aria-label="Search conversations"
-                    className="w-full pl-9 pr-3 py-2 min-h-[38px] text-[14px] bg-[#F7EFF2] dark:bg-zinc-800 border border-[#E7D5DA]/80 dark:border-zinc-700 focus:border-[#881337]/50 dark:focus:border-rose-400 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none rounded-full text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400"
+                    className="w-full pl-9 pr-3 py-2 min-h-[38px] text-[14px] glass-subtle focus:border-[#881337]/50 dark:focus:border-rose-400 focus:bg-white/90 dark:focus:bg-zinc-900/90 focus:outline-none rounded-full text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400"
                   />
                 </div>
 
@@ -4335,7 +4335,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       {/* Mobile Instagram-style Bottom Navigation Bar: Online · Live · + · Feed · Chat */}
       {!showStageOnMobile && (
         <nav
-          className="md:hidden shrink-0 pb-safe bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-t border-zinc-200/85 dark:border-zinc-800 z-30 print:hidden"
+          className="md:hidden shrink-0 pb-safe glass-bar border-t border-black/[0.06] dark:border-white/[0.08] z-30 print:hidden"
           role="navigation"
           aria-label="Mobile primary navigation"
         >
@@ -4473,7 +4473,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
           onClick={() => setIsAiAssistantOpen(true)}
           aria-label="Open Chat AI"
           title="Chat AI"
-          className={`fixed right-4 md:right-6 md:bottom-6 z-40 inline-flex items-center justify-center w-13 h-13 p-1 md:w-auto md:h-12 md:pl-1.5 md:pr-4 md:gap-2.5 rounded-full bg-[#008C51] hover:bg-[#007644] text-white border border-white/25 dark:border-emerald-300/25 shadow-[0_10px_28px_-6px_rgba(0,140,81,0.52)] hover:shadow-[0_14px_32px_-6px_rgba(0,140,81,0.62)] hover:scale-[1.03] active:scale-95 transition-all cursor-pointer print:hidden ${
+          className={`fixed right-4 md:right-6 md:bottom-6 z-40 inline-flex items-center justify-center w-13 h-13 p-1 md:w-auto md:h-12 md:pl-1.5 md:pr-4 md:gap-2.5 rounded-full bg-[#008C51]/92 hover:bg-[#007644] backdrop-blur-xl text-white border border-white/30 ring-1 ring-white/15 shadow-[0_12px_32px_-8px_rgba(0,140,81,0.52)] hover:shadow-[0_16px_36px_-8px_rgba(0,140,81,0.62)] hover:scale-[1.03] active:scale-95 transition-all cursor-pointer print:hidden ${
             showStageOnMobile
               ? 'bottom-[calc(5.25rem+env(safe-area-inset-bottom))]'
               : 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))]'
@@ -4814,10 +4814,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ duration: 0.26, ease: EASE_OUT_EXPO }}
-              className="relative z-10 w-[min(86vw,340px)] h-full bg-white dark:bg-zinc-900 border-l border-[#E7D5DA] dark:border-zinc-800 shadow-2xl flex flex-col overflow-hidden"
+              className="relative z-10 w-[min(86vw,340px)] h-full glass-modal flex flex-col overflow-hidden"
             >
               {/* Drawer Header */}
-              <div className="px-4 py-3 border-b border-[#E7D5DA] dark:border-zinc-800 flex items-center justify-between gap-2 shrink-0">
+              <div className="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] bg-white/40 dark:bg-zinc-950/40 backdrop-blur-xl flex items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
                   <OnewallLogo size="sm" />
                 </div>
@@ -4857,7 +4857,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                 <button
                   type="button"
                   onClick={() => handleOpenProfile(user.id)}
-                  className="w-full p-3 rounded-2xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 hover:border-[#881337]/30 dark:hover:border-zinc-700 flex items-center gap-3 text-left cursor-pointer transition-colors"
+                  className="w-full p-3 rounded-2xl glass-subtle hover:border-[#881337]/30 dark:hover:border-white/20 flex items-center gap-3 text-left cursor-pointer transition-colors"
                 >
                   {avatarUrl && !avatarFailed ? (
                     <img
@@ -5100,7 +5100,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
             className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-5 left-4 right-4 sm:right-auto sm:w-88 z-50"
           >
-            <div className="flex items-start gap-3 p-3.5 bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl shadow-xl">
+            <div className="flex items-start gap-3 p-3.5 glass-modal rounded-2xl">
               <button
                 type="button"
                 onClick={() => {

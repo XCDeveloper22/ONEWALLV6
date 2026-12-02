@@ -162,11 +162,11 @@ export function LoginView({ initialError = null }: LoginViewProps) {
         <div className="absolute inset-0 bg-gradient-to-b from-[#2B0612]/25 via-transparent to-[#1C040C]/45" />
       </div>
 
-      <div className="relative z-10 w-full max-w-[400px] bg-white border border-[#E7D5DA] ring-1 ring-white/20 rounded-2xl p-6 sm:p-8 shadow-[0_24px_60px_rgba(15,3,8,0.42)] flex flex-col items-center text-center text-[#1C1014]">
+      <div className="relative z-10 w-full max-w-[400px] bg-white/88 dark:bg-zinc-900/85 backdrop-blur-2xl border border-white/60 dark:border-white/15 ring-1 ring-white/25 rounded-3xl p-6 sm:p-8 shadow-[0_32px_80px_-16px_rgba(15,3,8,0.58)] flex flex-col items-center text-center text-[#1C1014] dark:text-zinc-100">
         <OnewallLogo
           size="md"
           showWordmark={true}
-          wordmarkClassName="text-[#2E0712]"
+          wordmarkClassName="text-[#2E0712] dark:text-white"
         />
 
         <p className="mt-2.5 text-sm text-[#5C434B]">

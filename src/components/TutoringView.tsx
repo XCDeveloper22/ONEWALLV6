@@ -211,10 +211,10 @@ export function TutoringView({
   }
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#FCF9FA] dark:bg-zinc-950 text-[#1C1014] dark:text-zinc-100">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-transparent text-[#1C1014] dark:text-zinc-100">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-5 pb-12">
         {/* Header */}
-        <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
+        <div className="glass-surface rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
           <div className="space-y-1">
             <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
               Peer Tutoring &amp; Notes Exchange
@@ -248,7 +248,7 @@ export function TutoringView({
         </div>
 
         {/* Filters & Search */}
-        <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-4 space-y-3">
+        <div className="glass-surface rounded-2xl p-4 space-y-3">
           <div className="flex flex-col sm:flex-row gap-2.5">
             <div className="relative flex-1">
               <Search
@@ -314,7 +314,7 @@ export function TutoringView({
             ))}
           </div>
         ) : visibleListings.length === 0 ? (
-          <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-12 text-center space-y-3">
+          <div className="glass-surface rounded-2xl p-12 text-center space-y-3">
             <GraduationCap className="w-9 h-9 mx-auto text-[#881337]/70" aria-hidden="true" />
             <h2 className="font-serif text-xl font-semibold">No Tutoring Listings Yet</h2>
             <p className="text-sm text-[#5C434B] dark:text-zinc-400 max-w-md mx-auto">
@@ -344,7 +344,7 @@ export function TutoringView({
               return (
                 <article
                   key={item.id}
-                  className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-[0_1px_2px_rgba(28,16,20,0.05)]"
+                  className="glass-surface rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-[0_1px_2px_rgba(28,16,20,0.05)]"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2">
@@ -540,7 +540,7 @@ export function TutoringView({
       {/* Create Listing Modal */}
       {isCreateOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Create Tutoring Listing"
@@ -549,7 +549,7 @@ export function TutoringView({
           <form
             onClick={(e) => e.stopPropagation()}
             onSubmit={handleCreateListing}
-            className="w-full max-w-lg bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-5 sm:p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-lg glass-modal rounded-3xl p-5 sm:p-6 space-y-4"
           >
             <div className="flex items-center justify-between">
               <h2 className="font-serif text-xl font-bold">Post on Tutoring Board</h2>

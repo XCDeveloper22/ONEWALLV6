@@ -84,10 +84,10 @@ export function AiHubView({ user }: AiHubViewProps) {
   }
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain bg-[#FCF9FA] dark:bg-zinc-950 text-[#1C1014] dark:text-zinc-100 px-3.5 sm:px-6 py-5 sm:py-8 pb-24 sm:pb-12">
+    <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain bg-transparent text-[#1C1014] dark:text-zinc-100 px-3.5 sm:px-6 py-5 sm:py-8 pb-24 sm:pb-12">
       <div className="max-w-6xl mx-auto space-y-8">
         {/* Hero Banner */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#881337] via-[#9F1239] to-emerald-800 p-6 sm:p-10 text-white shadow-xl">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#881337] via-[#9F1239] to-emerald-800 p-6 sm:p-10 text-white shadow-xl ring-1 ring-white/20">
         <div className="relative z-10 space-y-3 max-w-2xl">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-bold uppercase tracking-wider">
             <Brain className="w-4 h-4" aria-hidden="true" />
@@ -110,10 +110,10 @@ export function AiHubView({ user }: AiHubViewProps) {
         {/* 1. AI Reviewer */}
         <div
           onClick={() => setActiveTool('reviewer')}
-          className="group cursor-pointer rounded-3xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 p-6 sm:p-7 shadow-sm hover:shadow-xl transition-all flex flex-col justify-between space-y-4"
+          className="group cursor-pointer rounded-3xl glass-surface p-6 sm:p-7 hover:shadow-xl hover:-translate-y-0.5 transition-all flex flex-col justify-between space-y-4"
         >
           <div className="space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-emerald-700 dark:text-emerald-300 group-hover:scale-110 transition-transform">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-500/12 dark:bg-emerald-500/20 border border-emerald-500/25 flex items-center justify-center text-emerald-700 dark:text-emerald-300 group-hover:scale-110 transition-transform">
               <GraduationCap className="w-6 h-6" aria-hidden="true" />
             </div>
             <h2 className="text-lg font-bold text-[#1C1014] dark:text-zinc-100 font-serif">
@@ -132,10 +132,10 @@ export function AiHubView({ user }: AiHubViewProps) {
         {/* 2. AI Lecture Notes */}
         <div
           onClick={() => setActiveTool('notes')}
-          className="group cursor-pointer rounded-3xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 p-6 sm:p-7 shadow-sm hover:shadow-xl transition-all flex flex-col justify-between space-y-4"
+          className="group cursor-pointer rounded-3xl glass-surface p-6 sm:p-7 hover:shadow-xl hover:-translate-y-0.5 transition-all flex flex-col justify-between space-y-4"
         >
           <div className="space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 flex items-center justify-center text-teal-700 dark:text-teal-300 group-hover:scale-110 transition-transform">
+            <div className="w-12 h-12 rounded-2xl bg-teal-500/12 dark:bg-teal-500/20 border border-teal-500/25 flex items-center justify-center text-teal-700 dark:text-teal-300 group-hover:scale-110 transition-transform">
               <BookOpen className="w-6 h-6" aria-hidden="true" />
             </div>
             <h2 className="text-lg font-bold text-[#1C1014] dark:text-zinc-100 font-serif">
@@ -154,10 +154,10 @@ export function AiHubView({ user }: AiHubViewProps) {
         {/* 3. AI Presentation Maker */}
         <div
           onClick={() => setActiveTool('presentation')}
-          className="group cursor-pointer rounded-3xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 p-6 sm:p-7 shadow-sm hover:shadow-xl transition-all flex flex-col justify-between space-y-4"
+          className="group cursor-pointer rounded-3xl glass-surface p-6 sm:p-7 hover:shadow-xl hover:-translate-y-0.5 transition-all flex flex-col justify-between space-y-4"
         >
           <div className="space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 flex items-center justify-center text-sky-700 dark:text-sky-300 group-hover:scale-110 transition-transform">
+            <div className="w-12 h-12 rounded-2xl bg-sky-500/12 dark:bg-sky-500/20 border border-sky-500/25 flex items-center justify-center text-sky-700 dark:text-sky-300 group-hover:scale-110 transition-transform">
               <Presentation className="w-6 h-6" aria-hidden="true" />
             </div>
             <h2 className="text-lg font-bold text-[#1C1014] dark:text-zinc-100 font-serif">
@@ -176,10 +176,10 @@ export function AiHubView({ user }: AiHubViewProps) {
         {/* 4. AI Study Planner */}
         <div
           onClick={() => setActiveTool('planner')}
-          className="group cursor-pointer rounded-3xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 p-6 sm:p-7 shadow-sm hover:shadow-xl transition-all flex flex-col justify-between space-y-4"
+          className="group cursor-pointer rounded-3xl glass-surface p-6 sm:p-7 hover:shadow-xl hover:-translate-y-0.5 transition-all flex flex-col justify-between space-y-4"
         >
           <div className="space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-violet-50 dark:bg-violet-950/60 border border-violet-200 dark:border-violet-800 flex items-center justify-center text-violet-700 dark:text-violet-300 group-hover:scale-110 transition-transform">
+            <div className="w-12 h-12 rounded-2xl bg-violet-500/12 dark:bg-violet-500/20 border border-violet-500/25 flex items-center justify-center text-violet-700 dark:text-violet-300 group-hover:scale-110 transition-transform">
               <Calendar className="w-6 h-6" aria-hidden="true" />
             </div>
             <h2 className="text-lg font-bold text-[#1C1014] dark:text-zinc-100 font-serif">

@@ -473,7 +473,7 @@ export function GroupsView({
     isOwner;
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#FCF9FA] dark:bg-zinc-950 text-[#1C1014] dark:text-zinc-100">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-transparent text-[#1C1014] dark:text-zinc-100">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6 pb-12">
         {selectedGroup ? (
           /* ======================== SELECTED GROUP WORKSPACE ======================== */
@@ -482,7 +482,7 @@ export function GroupsView({
               <button
                 type="button"
                 onClick={() => setSelectedGroupId(null)}
-                className="inline-flex items-center gap-2 min-h-[40px] px-3.5 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 hover:border-[#881337] text-xs font-semibold cursor-pointer transition-colors"
+                className="inline-flex items-center gap-2 min-h-[40px] px-3.5 py-2 rounded-xl glass-subtle hover:border-[#881337] text-xs font-semibold cursor-pointer transition-colors"
               >
                 <ArrowLeft className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
                 <span>All Study Circles</span>
@@ -493,7 +493,7 @@ export function GroupsView({
                   type="button"
                   onClick={() => void loadGroupDetails(selectedGroup.id)}
                   aria-label="Refresh group"
-                  className="min-h-[40px] min-w-[40px] rounded-xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 flex items-center justify-center cursor-pointer"
+                  className="min-h-[40px] min-w-[40px] rounded-xl glass-subtle flex items-center justify-center cursor-pointer"
                 >
                   <RefreshCw
                     className={`w-4 h-4 ${isLoadingWorkspace ? 'animate-spin' : ''}`}
@@ -514,7 +514,7 @@ export function GroupsView({
             </div>
 
             {/* Group Cover & Header */}
-            <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
+            <div className="glass-surface rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
               <div
                 className={`h-32 sm:h-40 bg-gradient-to-r ${BANNER_STYLES[selectedGroup.banner_tone]} p-5 flex items-end justify-between text-white`}
               >
@@ -597,7 +597,7 @@ export function GroupsView({
             </div>
 
             {!canViewSelectedContent ? (
-              <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-8 text-center space-y-3">
+              <div className="glass-surface rounded-2xl p-8 text-center space-y-3">
                 <Lock className="w-8 h-8 mx-auto text-[#881337] dark:text-rose-400" aria-hidden="true" />
                 <h2 className="font-serif text-xl font-semibold">Private Study Circle</h2>
                 <p className="text-sm text-[#5C434B] dark:text-zinc-400 max-w-md mx-auto">
@@ -615,7 +615,7 @@ export function GroupsView({
               <div className="space-y-4">
                 <form
                   onSubmit={handleCreatePost}
-                  className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-4 space-y-3"
+                  className="glass-surface rounded-2xl p-4 space-y-3"
                 >
                   <textarea
                     value={postBody}
@@ -661,7 +661,7 @@ export function GroupsView({
                 </form>
 
                 {posts.length === 0 ? (
-                  <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-10 text-center text-sm text-[#6B5058] dark:text-zinc-400">
+                  <div className="glass-surface rounded-2xl p-10 text-center text-sm text-[#6B5058] dark:text-zinc-400">
                     No discussion posts in this circle yet. Start the conversation above!
                   </div>
                 ) : (
@@ -670,7 +670,7 @@ export function GroupsView({
                     return (
                       <article
                         key={post.id}
-                        className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-2.5"
+                        className="glass-surface rounded-2xl p-4 sm:p-5 space-y-2.5"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <button
@@ -744,7 +744,7 @@ export function GroupsView({
               </div>
             ) : innerTab === 'materials' ? (
               <div className="space-y-4">
-                <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="glass-surface rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="font-serif text-lg font-semibold">Shared AI Reviewers & Notes</h2>
                     <p className="text-xs text-[#6B5058] dark:text-zinc-400">
@@ -764,7 +764,7 @@ export function GroupsView({
                 {isShareMaterialOpen && (
                   <form
                     onSubmit={handleShareMaterial}
-                    className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-3"
+                    className="glass-surface rounded-2xl p-4 sm:p-5 space-y-3"
                   >
                     {savedReviewers.length > 0 && (
                       <div className="space-y-1">
@@ -862,7 +862,7 @@ export function GroupsView({
                 )}
 
                 {materials.length === 0 ? (
-                  <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-10 text-center text-sm text-[#6B5058] dark:text-zinc-400">
+                  <div className="glass-surface rounded-2xl p-10 text-center text-sm text-[#6B5058] dark:text-zinc-400">
                     No reviewers or study notes shared in this group yet.
                   </div>
                 ) : (
@@ -872,7 +872,7 @@ export function GroupsView({
                       return (
                         <div
                           key={mat.id}
-                          className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-4 flex flex-col justify-between gap-3"
+                          className="glass-surface rounded-2xl p-4 flex flex-col justify-between gap-3"
                         >
                           <div className="space-y-1.5">
                             <div className="flex items-center justify-between gap-2">
@@ -927,7 +927,7 @@ export function GroupsView({
               </div>
             ) : innerTab === 'chat' ? (
               /* Group Chat Tab */
-              <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl overflow-hidden flex flex-col h-[500px]">
+              <div className="glass-surface rounded-2xl overflow-hidden flex flex-col h-[500px]">
                 <div className="px-4 py-3 border-b border-[#F3E8EB] dark:border-zinc-800 flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#5C434B] dark:text-zinc-300">
                     {selectedGroup.name} · Circle Chat
@@ -1001,7 +1001,7 @@ export function GroupsView({
               </div>
             ) : (
               /* Members Directory Tab */
-              <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-4 sm:p-5">
+              <div className="glass-surface rounded-2xl p-4 sm:p-5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {selectedGroupMembers.map((m) => {
                     const resolved = membersMap[m.user_id];
@@ -1057,7 +1057,7 @@ export function GroupsView({
         ) : (
           /* ======================== DISCOVER / MY GROUPS DIRECTORY ======================== */
           <>
-            <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
+            <div className="glass-surface rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
               <div className="space-y-1">
                 <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
                   Groups &amp; Study Circles
@@ -1089,7 +1089,7 @@ export function GroupsView({
             </div>
 
             {/* Filter & Search Bar */}
-            <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-4 space-y-3">
+            <div className="glass-surface rounded-2xl p-4 space-y-3">
               <div className="flex flex-col sm:flex-row gap-2.5">
                 <div className="relative flex-1">
                   <Search
@@ -1150,7 +1150,7 @@ export function GroupsView({
                 ))}
               </div>
             ) : visibleGroups.length === 0 ? (
-              <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-12 text-center space-y-3">
+              <div className="glass-surface rounded-2xl p-12 text-center space-y-3">
                 <FolderOpen className="w-9 h-9 mx-auto text-[#881337]/70" aria-hidden="true" />
                 <h2 className="font-serif text-xl font-semibold">No Study Circles Found</h2>
                 <p className="text-sm text-[#5C434B] dark:text-zinc-400 max-w-md mx-auto">
@@ -1172,7 +1172,7 @@ export function GroupsView({
                   return (
                     <div
                       key={group.id}
-                      className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl overflow-hidden flex flex-col justify-between shadow-[0_1px_2px_rgba(28,16,20,0.05)] hover:border-[#C59BA6] transition-colors"
+                      className="glass-surface rounded-2xl overflow-hidden flex flex-col justify-between shadow-[0_1px_2px_rgba(28,16,20,0.05)] hover:border-[#C59BA6] transition-colors"
                     >
                       <div>
                         <button
@@ -1242,7 +1242,7 @@ export function GroupsView({
       {/* Create Group Modal */}
       {isCreateOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Create Study Circle"
@@ -1251,7 +1251,7 @@ export function GroupsView({
           <form
             onClick={(e) => e.stopPropagation()}
             onSubmit={handleCreateGroup}
-            className="w-full max-w-lg bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-5 sm:p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-lg glass-modal rounded-3xl p-5 sm:p-6 space-y-4"
           >
             <div className="flex items-center justify-between">
               <h2 className="font-serif text-xl font-bold">Create Study Circle</h2>
@@ -1360,12 +1360,12 @@ export function GroupsView({
       {/* SQL Modal */}
       {showSqlModal && (
         <div
-          className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setShowSqlModal(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-5 space-y-4 shadow-2xl"
+            className="w-full max-w-2xl glass-modal rounded-3xl p-5 space-y-4"
           >
             <div className="flex items-center justify-between">
               <h2 className="font-serif text-xl font-bold">Community Plus Supabase SQL</h2>

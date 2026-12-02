@@ -1058,7 +1058,7 @@ export function ProfileView({
     activeProfile.is_verified || Boolean(verificationMap[activeProfile.user_id]?.is_verified);
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#F4EAEE] dark:bg-zinc-950 text-[#1C1014] dark:text-zinc-100">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-transparent text-[#1C1014] dark:text-zinc-100">
       {(errorBanner || localError) && (
         <div className="w-full px-4 sm:px-6 lg:px-8 pt-4">
           <div
@@ -1072,7 +1072,7 @@ export function ProfileView({
       )}
 
       {/* Facebook Profile Top Cover & Identity Header */}
-      <section className="bg-white dark:bg-zinc-900 border-b border-[#E7D5DA] dark:border-zinc-800 shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
+      <section className="bg-white/70 dark:bg-zinc-900/65 backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08] shadow-[0_4px_20px_-6px_rgba(15,23,42,0.06)]">
         <div className="max-w-7xl mx-auto">
           <div
             onClick={
@@ -1539,7 +1539,7 @@ export function ProfileView({
         {/* Left Column: Intro · Edit Profile · People & Friends */}
         <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-5">
           {/* Intro Card */}
-          <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-4 sm:p-5 space-y-3.5 shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
+          <div className="glass-surface rounded-2xl p-4 sm:p-5 space-y-3.5">
             <h2 className="text-lg font-bold text-[#1C1014] dark:text-zinc-100">Intro</h2>
 
             {!isEditing ? (
@@ -1740,7 +1740,7 @@ export function ProfileView({
           {/* Friends & Following Directory Card */}
           <div
             ref={directoryCardRef}
-            className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-4 sm:p-5 space-y-3.5 shadow-[0_1px_2px_rgba(28,16,20,0.05)]"
+            className="glass-surface rounded-2xl p-4 sm:p-5 space-y-3.5"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
@@ -1926,7 +1926,7 @@ export function ProfileView({
         {/* Right Column: Timeline, Profile Wall, Badges & Streaks, Anonymous Q&A */}
         <div className="lg:col-span-7 space-y-4">
           {/* Section Tabs + Streak / Badge Summary */}
-          <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-3 sm:p-4 space-y-3 shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
+          <div className="glass-surface rounded-2xl p-3 sm:p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
                 {(
@@ -1961,7 +1961,7 @@ export function ProfileView({
 
           {/* "On This Day" Memories Highlight */}
           {!isProfileBlocked && rightTab === 'timeline' && onThisDayMemories.length > 0 && (
-            <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-4 space-y-2.5 shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
+            <div className="glass-surface rounded-2xl p-4 space-y-2.5">
               <div className="flex items-center gap-2 text-xs font-semibold text-[#881337] dark:text-rose-300">
                 <History className="w-4 h-4" aria-hidden="true" />
                 <span>On This Day Memory</span>
@@ -1992,7 +1992,7 @@ export function ProfileView({
           )}
 
           {isProfileBlocked ? (
-            <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-10 text-center text-sm sm:text-base text-[#6B5058] dark:text-zinc-400 shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
+            <div className="glass-surface rounded-2xl p-10 text-center text-sm sm:text-base text-[#6B5058] dark:text-zinc-400 shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
               Posts and interactions from blocked accounts are hidden.
             </div>
           ) : rightTab === 'wall' ? (
@@ -2001,7 +2001,7 @@ export function ProfileView({
               {canWriteOnWall ? (
                 <form
                   onSubmit={handleSubmitWallPost}
-                  className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-4 space-y-3"
+                  className="glass-surface rounded-2xl p-4 space-y-3"
                 >
                   <p className="text-xs font-semibold text-[#5C434B] dark:text-zinc-300">
                     {isOwnProfile
@@ -2035,7 +2035,7 @@ export function ProfileView({
                   </div>
                 </form>
               ) : (
-                <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-4 flex items-center justify-between gap-3">
+                <div className="glass-surface rounded-2xl p-4 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 text-xs text-[#5C434B] dark:text-zinc-300">
                     <Lock className="w-4 h-4 text-[#881337] dark:text-rose-400 shrink-0" aria-hidden="true" />
                     <span>
@@ -2046,11 +2046,11 @@ export function ProfileView({
               )}
 
               {isLoadingWall ? (
-                <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-8 text-center text-sm text-[#6B5058]">
+                <div className="glass-surface rounded-2xl p-8 text-center text-sm text-[#6B5058]">
                   Loading Profile Wall...
                 </div>
               ) : wallPosts.length === 0 ? (
-                <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-10 text-center text-sm text-[#6B5058] dark:text-zinc-400">
+                <div className="glass-surface rounded-2xl p-10 text-center text-sm text-[#6B5058] dark:text-zinc-400">
                   No wall posts yet.
                 </div>
               ) : (
@@ -2058,7 +2058,7 @@ export function ProfileView({
                   {wallPosts.map((wp) => (
                     <article
                       key={wp.id}
-                      className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-4 space-y-2"
+                      className="glass-surface rounded-2xl p-4 space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <button
@@ -2111,7 +2111,7 @@ export function ProfileView({
           ) : rightTab === 'badges' ? (
             /* ======================== ACHIEVEMENT BADGES & STREAKS TAB ======================== */
             <div className="space-y-4">
-              <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
+              <div className="glass-surface rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
                     <Flame className="w-6 h-6" aria-hidden="true" />
@@ -2189,7 +2189,7 @@ export function ProfileView({
             /* ======================== ANONYMOUS Q&A INBOX (AMA) TAB ======================== */
             <div className="space-y-4">
               {isOwnProfile && (
-                <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-4 space-y-3">
+                <div className="glass-surface rounded-2xl p-4 space-y-3">
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <h3 className="font-serif text-base font-bold">Anonymous Q&amp;A Inbox Settings</h3>
@@ -2235,7 +2235,7 @@ export function ProfileView({
               {qaSettings.ama_enabled ? (
                 <form
                   onSubmit={handleSendAmaQuestion}
-                  className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-4 space-y-3"
+                  className="glass-surface rounded-2xl p-4 space-y-3"
                 >
                   <div className="flex items-center gap-2 text-xs font-semibold text-[#881337] dark:text-rose-300">
                     <HelpCircle className="w-4 h-4" aria-hidden="true" />
@@ -2262,17 +2262,17 @@ export function ProfileView({
                   </div>
                 </form>
               ) : (
-                <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-6 text-center text-xs text-[#6B5058] dark:text-zinc-400">
+                <div className="glass-surface rounded-2xl p-6 text-center text-xs text-[#6B5058] dark:text-zinc-400">
                   {activeProfile.display_name} currently has Anonymous Q&amp;A paused.
                 </div>
               )}
 
               {isLoadingQa ? (
-                <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-8 text-center text-sm text-[#6B5058]">
+                <div className="glass-surface rounded-2xl p-8 text-center text-sm text-[#6B5058]">
                   Loading Q&amp;A inbox...
                 </div>
               ) : qaQuestions.length === 0 ? (
-                <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-10 text-center text-sm text-[#6B5058] dark:text-zinc-400">
+                <div className="glass-surface rounded-2xl p-10 text-center text-sm text-[#6B5058] dark:text-zinc-400">
                   {isOwnProfile
                     ? 'No anonymous questions in your inbox yet.'
                     : 'No answered Q&A posts yet.'}
@@ -2285,7 +2285,7 @@ export function ProfileView({
                     return (
                       <div
                         key={q.id}
-                        className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-4 space-y-3"
+                        className="glass-surface rounded-2xl p-4 space-y-3"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="space-y-1">
@@ -2366,7 +2366,7 @@ export function ProfileView({
               )}
             </div>
           ) : userPublicPosts.length === 0 ? (
-            <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-10 text-center text-sm sm:text-base text-[#6B5058] dark:text-zinc-400 shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
+            <div className="glass-surface rounded-2xl p-10 text-center text-sm sm:text-base text-[#6B5058] dark:text-zinc-400 shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
               No public feed posts yet.
             </div>
           ) : (
@@ -2380,10 +2380,10 @@ export function ProfileView({
                 return (
                   <article
                     key={post.id}
-                    className={`bg-white dark:bg-zinc-900 border rounded-2xl p-4 sm:p-5 transition-colors shadow-[0_1px_2px_rgba(28,16,20,0.05)] ${
+                    className={`rounded-2xl p-4 sm:p-5 transition-colors ${
                       postIsOwner
-                        ? 'border-amber-400/80 dark:border-amber-600/50 bg-gradient-to-br from-amber-50/45 via-white to-amber-50/15 dark:from-amber-950/20 dark:via-zinc-900 dark:to-amber-950/10 ring-1 ring-amber-400/20'
-                        : 'border-[#E7D5DA] dark:border-zinc-800'
+                        ? 'glass-surface border-amber-400/80 dark:border-amber-600/50 bg-gradient-to-br from-amber-50/55 via-white/80 to-amber-50/20 dark:from-amber-950/25 dark:via-zinc-900/75 dark:to-amber-950/15 ring-1 ring-amber-400/20'
+                        : 'glass-surface'
                     }`}
                   >
                     {postIsOwner && (

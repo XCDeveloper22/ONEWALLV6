@@ -292,10 +292,10 @@ export function EventsView({
   }
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#FCF9FA] dark:bg-zinc-950 text-[#1C1014] dark:text-zinc-100">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-transparent text-[#1C1014] dark:text-zinc-100">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-5 pb-12">
         {/* Header */}
-        <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
+        <div className="glass-surface rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
           <div className="space-y-1">
             <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
               Events &amp; Campus Calendar
@@ -329,7 +329,7 @@ export function EventsView({
         </div>
 
         {/* Controls Bar */}
-        <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="glass-surface rounded-2xl p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
             {[
               { id: 'all', label: `All Events (${events.length})` },
@@ -384,7 +384,7 @@ export function EventsView({
 
         {/* Monthly Calendar Grid */}
         {viewMode === 'calendar' && (
-          <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-4">
+          <div className="glass-surface rounded-2xl p-4 sm:p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-serif text-lg font-bold">
                 {new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(
@@ -486,7 +486,7 @@ export function EventsView({
             ))}
           </div>
         ) : filteredEvents.length === 0 ? (
-          <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-12 text-center space-y-3">
+          <div className="glass-surface rounded-2xl p-12 text-center space-y-3">
             <Calendar className="w-9 h-9 mx-auto text-[#881337]/70" aria-hidden="true" />
             <h2 className="font-serif text-xl font-semibold">No Upcoming Events</h2>
             <p className="text-sm text-[#5C434B] dark:text-zinc-400 max-w-md mx-auto">
@@ -512,7 +512,7 @@ export function EventsView({
               return (
                 <article
                   key={ev.id}
-                  className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl overflow-hidden flex flex-col justify-between shadow-[0_1px_2px_rgba(28,16,20,0.05)]"
+                  className="glass-surface rounded-2xl overflow-hidden flex flex-col justify-between shadow-[0_1px_2px_rgba(28,16,20,0.05)]"
                 >
                   <div>
                     <div
@@ -641,7 +641,7 @@ export function EventsView({
       {/* Create Event Modal */}
       {isCreateOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Create Campus Event"
@@ -650,7 +650,7 @@ export function EventsView({
           <form
             onClick={(e) => e.stopPropagation()}
             onSubmit={handleCreateEvent}
-            className="w-full max-w-lg bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-5 sm:p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-lg glass-modal rounded-3xl p-5 sm:p-6 space-y-4"
           >
             <div className="flex items-center justify-between">
               <h2 className="font-serif text-xl font-bold">Create Campus Event</h2>
