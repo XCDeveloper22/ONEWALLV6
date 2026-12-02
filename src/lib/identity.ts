@@ -34,7 +34,7 @@ export function getSafeDisplayName(user: User): string {
     if (fullName && !isOwnerEmail(fullName)) {
       return fullName;
     }
-    return 'ONEWALL Owner';
+    return 'ONEWALL Official';
   }
 
   if (fullName) return fullName;

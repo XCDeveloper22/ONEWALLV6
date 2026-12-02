@@ -18,14 +18,14 @@ export function OwnerBadge({
 }) {
   return (
     <span
-      title="ONEWALL Owner"
-      aria-label="ONEWALL Owner"
-      className={`inline-flex items-center gap-1 rounded-md bg-gradient-to-r from-[#4C0519] via-[#7B1113] to-[#9F1239] border border-[#D4AF37]/70 text-[#F6DF8D] font-mono font-bold tracking-wider uppercase shrink-0 select-none ${
+      title="ONEWALL Official"
+      aria-label="ONEWALL Official"
+      className={`inline-flex items-center gap-1 rounded-md bg-gradient-to-r from-[#4C0519] via-[#7B1113] to-[#9F1239] border border-[#D4AF37]/70 text-[#F6DF8D] font-mono font-bold tracking-wider shrink-0 select-none ${
         compact ? 'px-1.5 py-0.5 text-[11px] leading-none' : 'px-2 py-0.5 text-xs leading-none'
       } ${className}`}
     >
       <Crown className={compact ? 'w-3 h-3 text-[#D4AF37]' : 'w-3.5 h-3.5 text-[#D4AF37]'} aria-hidden="true" />
-      <span>OWNER</span>
+      <span>Official</span>
     </span>
   );
 }

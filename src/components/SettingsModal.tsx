@@ -353,7 +353,7 @@ export function SettingsModal({
                         />
                       </div>
                       <p className="text-xs text-[#6B5058] dark:text-zinc-400 break-words leading-snug mt-0.5">
-                        {isOwner ? 'ONEWALL Owner Account' : isDeveloper ? 'ONEWALL Developer Account' : 'Signed in'}
+                        {isOwner ? 'ONEWALL Official Account' : isDeveloper ? 'ONEWALL Developer Account' : 'Signed in'}
                       </p>
                     </div>
                   </div>

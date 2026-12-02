@@ -745,12 +745,12 @@ export async function notifyAllUsersOfOwnerPost(input: {
 }): Promise<void> {
   if (!input.actorId) return;
   const type: NotificationType = input.isAnnouncement ? 'announcement' : 'owner_post';
-  const cleanName = input.actorName.trim() || 'ONEWALL Owner';
+  const cleanName = input.actorName.trim() || 'ONEWALL Official';
   const title = (
     input.customTitle ||
     (input.isAnnouncement
       ? `📢 Official Announcement from ${cleanName}`
-      : `👑 New Owner Post from ${cleanName}`)
+      : `👑 New Official Post from ${cleanName}`)
   ).slice(0, 120);
   const body = (input.caption.trim() || 'Shared an update on ONEWALL Feed.').slice(0, 220);
   const now = new Date().toISOString();

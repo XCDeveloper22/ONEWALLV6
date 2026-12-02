@@ -1095,7 +1095,7 @@ export function AdminControlModal({
             isAnonymous: false,
             authorIsOwner: true,
             authorIsVerified: true,
-            body: `👑 [OWNER ANNOUNCEMENT] ${cleanTitle}: ${cleanBody}`,
+            body: `👑 [OFFICIAL ANNOUNCEMENT] ${cleanTitle}: ${cleanBody}`,
             media: [],
           });
           onChatMessageCreated?.(chatMsg);
@@ -1155,7 +1155,7 @@ export function AdminControlModal({
       });
 
       setAnnounceBody('');
-      showNotice('Official Owner Announcement published & all members notified!');
+      showNotice('Official Announcement published & all members notified!');
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Failed to publish announcement.');
     } finally {
@@ -1208,7 +1208,7 @@ export function AdminControlModal({
           className="fixed inset-0 z-50 bg-[#1C1014]/65 backdrop-blur-md flex items-center justify-center p-3 sm:p-5"
           role="dialog"
           aria-modal="true"
-          aria-label="ONEWALL Owner Control Center"
+          aria-label="ONEWALL Official Control Center"
         >
           <motion.div
             initial={{ opacity: 0, scale: 0.97, y: 8 }}
@@ -1229,7 +1229,7 @@ export function AdminControlModal({
                     ONEWALL Admin &amp; Moderation Suite
                   </h2>
                   <p className="text-xs text-rose-100/85 truncate">
-                    Owner: {OWNER_EMAIL} · Reports, Moderation, Spam Detection, Users &amp; Feature Controls
+                    Official: {OWNER_EMAIL} · Reports, Moderation, Spam Detection, Users &amp; Feature Controls
                   </p>
                 </div>
               </div>
@@ -1248,7 +1248,7 @@ export function AdminControlModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  aria-label="Close owner panel"
+                  aria-label="Close official panel"
                   className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors shrink-0 cursor-pointer"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
@@ -1258,7 +1258,7 @@ export function AdminControlModal({
 
             {/* Primary Tabs */}
             <div className="px-4 sm:px-6 py-2.5 glass-bar border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2 shrink-0">
-              <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Owner control tabs">
+              <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Official control tabs">
                 {(
                   [
                     {

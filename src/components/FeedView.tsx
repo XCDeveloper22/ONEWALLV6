@@ -3258,7 +3258,7 @@ export function FeedView({
                           {isOwnerPost && (
                             <div className="px-4 py-2 bg-amber-100/90 dark:bg-amber-950/70 border-b border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 text-xs font-bold flex items-center gap-2">
                               <Crown className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" aria-hidden="true" />
-                              <span>ONEWALL Owner Official Announcement</span>
+                              <span>Official Announcement</span>
                             </div>
                           )}
 

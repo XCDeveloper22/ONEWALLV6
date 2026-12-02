@@ -2700,7 +2700,7 @@ export function ProfileView({
                     {postIsOwner && (
                       <div className="mb-3 px-3 py-1.5 rounded-xl bg-amber-100/90 border border-amber-300 text-amber-900 text-xs font-bold flex items-center gap-1.5">
                         <Crown className="w-3.5 h-3.5 text-amber-700 shrink-0" aria-hidden="true" />
-                        <span>ONEWALL Owner Official Post</span>
+                        <span>Official Announcement</span>
                       </div>
                     )}
 
