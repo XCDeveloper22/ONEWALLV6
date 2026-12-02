@@ -271,7 +271,7 @@ export function Game2048({
   }, [handleMove]);
 
   return (
-    <div className="rounded-2xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-4 sm:p-6 shadow-xs">
+    <div className="rounded-2xl glass-surface p-4 sm:p-6">
       <div className="max-w-lg mx-auto space-y-4">
         {/* HUD Header */}
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -282,7 +282,7 @@ export function Game2048({
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <div className="px-3 py-1.5 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] text-center min-w-[76px]">
+            <div className="px-3 py-1.5 rounded-lg glass-subtle text-center min-w-[76px]">
               <div className="text-[10px] font-semibold text-[#65676B] dark:text-[#B0B3B8]">
                 Score
               </div>
@@ -290,7 +290,7 @@ export function Game2048({
                 {score.toLocaleString()}
               </div>
             </div>
-            <div className="px-3 py-1.5 rounded-lg bg-[#E7F3FF] dark:bg-[#263951] text-center min-w-[76px]">
+            <div className="px-3 py-1.5 rounded-lg bg-[#1877F2]/12 border border-[#1877F2]/25 backdrop-blur-sm text-center min-w-[76px]">
               <div className="text-[10px] font-semibold text-[#1877F2] dark:text-[#66A9FF] flex items-center justify-center gap-1">
                 <Trophy className="w-3 h-3" aria-hidden="true" />
                 Best
@@ -309,7 +309,7 @@ export function Game2048({
               type="button"
               onClick={handleUndo}
               disabled={!previousState || isGameOver}
-              className="min-h-[40px] px-3.5 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] disabled:opacity-45 text-xs font-semibold text-[#1C1E21] dark:text-[#E4E6EB] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+              className="min-h-[40px] px-3.5 rounded-lg glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] disabled:opacity-45 text-xs font-semibold text-[#1C1E21] dark:text-[#E4E6EB] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
             >
               <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />
               Undo
@@ -331,7 +331,7 @@ export function Game2048({
               gameAudio.setMuted(next);
             }}
             aria-label={muted ? 'Unmute sound' : 'Mute sound'}
-            className="min-h-[40px] px-3 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] text-xs font-semibold text-[#1C1E21] dark:text-[#E4E6EB] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="min-h-[40px] px-3 rounded-lg glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-xs font-semibold text-[#1C1E21] dark:text-[#E4E6EB] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             <span>{muted ? 'Muted' : 'Sound'}</span>
@@ -432,7 +432,7 @@ export function Game2048({
             type="button"
             onClick={() => handleMove('up')}
             aria-label="Slide tiles up"
-            className="w-12 h-10 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] flex items-center justify-center cursor-pointer"
+            className="w-12 h-10 rounded-lg glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center justify-center cursor-pointer transition-colors"
           >
             <ArrowUp className="w-4 h-4" />
           </button>
@@ -441,7 +441,7 @@ export function Game2048({
               type="button"
               onClick={() => handleMove('left')}
               aria-label="Slide tiles left"
-              className="w-12 h-10 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] flex items-center justify-center cursor-pointer"
+              className="w-12 h-10 rounded-lg glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center justify-center cursor-pointer transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
@@ -449,7 +449,7 @@ export function Game2048({
               type="button"
               onClick={() => handleMove('down')}
               aria-label="Slide tiles down"
-              className="w-12 h-10 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] flex items-center justify-center cursor-pointer"
+              className="w-12 h-10 rounded-lg glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center justify-center cursor-pointer transition-colors"
             >
               <ArrowDown className="w-4 h-4" />
             </button>
@@ -457,7 +457,7 @@ export function Game2048({
               type="button"
               onClick={() => handleMove('right')}
               aria-label="Slide tiles right"
-              className="w-12 h-10 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] flex items-center justify-center cursor-pointer"
+              className="w-12 h-10 rounded-lg glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center justify-center cursor-pointer transition-colors"
             >
               <ArrowRight className="w-4 h-4" />
             </button>

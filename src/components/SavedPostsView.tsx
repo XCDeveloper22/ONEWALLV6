@@ -280,9 +280,9 @@ export function SavedPostsView({
   }
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden bg-[#F4EAEE] dark:bg-zinc-950 text-[#1C1014] dark:text-zinc-100">
-      {/* Facebook Saved Left Sidebar: Private Collections & Folders */}
-      <aside className="w-full lg:w-80 xl:w-[340px] lg:shrink-0 bg-white dark:bg-zinc-900 border-b lg:border-b-0 lg:border-r border-[#E7D5DA] dark:border-zinc-800 p-4 sm:p-5 space-y-4 lg:overflow-y-auto">
+    <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden bg-transparent text-[#1C1014] dark:text-zinc-100">
+      {/* Left Sidebar: Private Collections & Folders */}
+      <aside className="w-full lg:w-80 xl:w-[340px] lg:shrink-0 glass-bar lg:bg-white/55 dark:lg:bg-zinc-950/45 border-b lg:border-b-0 lg:border-r border-black/[0.06] dark:border-white/[0.08] p-4 sm:p-5 space-y-4 lg:overflow-y-auto">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-[#1C1014] dark:text-zinc-100">
@@ -298,7 +298,7 @@ export function SavedPostsView({
             onClick={onRefresh}
             disabled={isRefreshing}
             aria-label="Refresh saved posts"
-            className="w-10 h-10 rounded-full bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#ECDCE1] dark:hover:bg-zinc-700 text-[#4C0519] dark:text-zinc-200 inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60 shrink-0"
+            className="w-10 h-10 rounded-full glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 text-[#4C0519] dark:text-zinc-200 inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60 shrink-0"
           >
             <RefreshCw
               className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#881337] dark:text-rose-400' : ''}`}
@@ -318,19 +318,19 @@ export function SavedPostsView({
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search saved posts, ideas, listings..."
             aria-label="Search saved items"
-            className="w-full pl-9 pr-4 py-2.5 min-h-[42px] text-sm bg-[#F7EFF2] dark:bg-zinc-950 border border-transparent dark:border-zinc-800 focus:border-[#881337] focus:bg-white dark:focus:bg-zinc-900 focus:outline-none rounded-full text-[#1C1014] dark:text-zinc-100 placeholder:text-[#7A6169] dark:placeholder:text-zinc-500"
+            className="w-full pl-9 pr-4 py-2.5 min-h-[42px] text-sm glass-input focus:border-[#881337] focus:outline-none rounded-full text-[#1C1014] dark:text-zinc-100 placeholder:text-[#7A6169] dark:placeholder:text-zinc-500"
           />
         </div>
 
         {/* All Saved & Unfiled */}
-        <div className="space-y-1 pt-1 border-t border-[#F3E8EB] dark:border-zinc-800">
+        <div className="space-y-1 pt-1 border-t border-black/[0.06] dark:border-white/[0.08]">
           <button
             type="button"
             onClick={() => setActiveCollectionId('all')}
             className={`w-full px-3 py-2.5 min-h-[42px] rounded-xl flex items-center justify-between gap-2 text-sm font-semibold transition-colors cursor-pointer ${
               activeCollectionId === 'all'
-                ? 'bg-[#F7EFF2] dark:bg-rose-950/35 text-[#881337] dark:text-rose-300'
-                : 'text-[#2D141B] dark:text-zinc-200 hover:bg-[#FCF9FA] dark:hover:bg-zinc-800/70'
+                ? 'bg-white/80 dark:bg-rose-950/35 text-[#881337] dark:text-rose-300 shadow-xs'
+                : 'text-[#2D141B] dark:text-zinc-200 hover:bg-white/55 dark:hover:bg-white/[0.06]'
             }`}
           >
             <span className="flex items-center gap-2.5">
@@ -347,8 +347,8 @@ export function SavedPostsView({
             onClick={() => setActiveCollectionId('unfiled')}
             className={`w-full px-3 py-2.5 min-h-[42px] rounded-xl flex items-center justify-between gap-2 text-sm font-semibold transition-colors cursor-pointer ${
               activeCollectionId === 'unfiled'
-                ? 'bg-[#F7EFF2] dark:bg-rose-950/35 text-[#881337] dark:text-rose-300'
-                : 'text-[#5C434B] dark:text-zinc-300 hover:bg-[#FCF9FA] dark:hover:bg-zinc-800/70'
+                ? 'bg-white/80 dark:bg-rose-950/35 text-[#881337] dark:text-rose-300 shadow-xs'
+                : 'text-[#5C434B] dark:text-zinc-300 hover:bg-white/55 dark:hover:bg-white/[0.06]'
             }`}
           >
             <span className="flex items-center gap-2.5">
@@ -362,7 +362,7 @@ export function SavedPostsView({
         </div>
 
         {/* Private Collections / Folders */}
-        <div className="pt-2 border-t border-[#F3E8EB] dark:border-zinc-800 space-y-2">
+        <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] space-y-2">
           <div className="flex items-center justify-between px-1">
             <span className="text-xs font-bold uppercase tracking-wide text-[#6B5058] dark:text-zinc-400">
               Private Folders ({collections.length})
@@ -384,21 +384,21 @@ export function SavedPostsView({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
                 onSubmit={handleCreateFolder}
-                className="p-3 bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl space-y-2.5"
+                className="p-3 glass-subtle rounded-xl space-y-2.5"
               >
                 <input
                   type="text"
                   value={newFolderName}
                   onChange={(e) => setNewFolderName(e.target.value.slice(0, COLLECTION_NAME_MAX))}
                   placeholder="Folder name (e.g., Study Guides, Dorm Gear)"
-                  className="w-full px-3 py-2 min-h-[38px] text-sm bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-700 rounded-lg focus:border-[#881337] focus:outline-none text-[#1C1014] dark:text-zinc-100"
+                  className="w-full px-3 py-2 min-h-[38px] text-sm glass-input rounded-lg focus:border-[#881337] focus:outline-none text-[#1C1014] dark:text-zinc-100"
                 />
                 <input
                   type="text"
                   value={newFolderDesc}
                   onChange={(e) => setNewFolderDesc(e.target.value.slice(0, COLLECTION_DESC_MAX))}
                   placeholder="Optional note..."
-                  className="w-full px-3 py-1.5 min-h-[34px] text-xs bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-700 rounded-lg focus:border-[#881337] focus:outline-none text-[#1C1014] dark:text-zinc-100"
+                  className="w-full px-3 py-1.5 min-h-[34px] text-xs glass-input rounded-lg focus:border-[#881337] focus:outline-none text-[#1C1014] dark:text-zinc-100"
                 />
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
@@ -451,7 +451,7 @@ export function SavedPostsView({
                       onChange={(e) =>
                         setEditingFolderName(e.target.value.slice(0, COLLECTION_NAME_MAX))
                       }
-                      className="flex-1 px-2.5 py-1.5 text-xs bg-white dark:bg-zinc-950 border border-[#881337] rounded-lg focus:outline-none text-[#1C1014] dark:text-zinc-100"
+                      className="flex-1 px-2.5 py-1.5 text-xs glass-input border-[#881337] rounded-lg focus:outline-none text-[#1C1014] dark:text-zinc-100"
                     />
                     <button
                       type="button"
@@ -476,8 +476,8 @@ export function SavedPostsView({
                   key={col.id}
                   className={`group flex items-center justify-between gap-1 px-3 py-2 min-h-[42px] rounded-xl transition-colors ${
                     active
-                      ? 'bg-[#F7EFF2] dark:bg-rose-950/35 text-[#881337] dark:text-rose-300'
-                      : 'hover:bg-[#FCF9FA] dark:hover:bg-zinc-800/70 text-[#2D141B] dark:text-zinc-200'
+                      ? 'bg-white/80 dark:bg-rose-950/35 text-[#881337] dark:text-rose-300 shadow-xs'
+                      : 'hover:bg-white/55 dark:hover:bg-white/[0.06] text-[#2D141B] dark:text-zinc-200'
                   }`}
                 >
                   <button
@@ -523,7 +523,7 @@ export function SavedPostsView({
         </div>
 
         {/* Content Type Filters */}
-        <div className="pt-2 border-t border-[#F3E8EB] dark:border-zinc-800 space-y-2">
+        <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] space-y-2">
           <p className="hidden lg:block px-1 text-xs font-bold uppercase tracking-wide text-[#6B5058] dark:text-zinc-400">
             Content Type
           </p>
@@ -538,7 +538,7 @@ export function SavedPostsView({
                   className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
                       ? 'bg-[#4C0519] dark:bg-[#881337] text-white'
-                      : 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
+                      : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
                   }`}
                 >
                   {ITEM_TYPE_LABELS[t]}
@@ -549,11 +549,11 @@ export function SavedPostsView({
         </div>
 
         {!cloudReady && (
-          <div className="pt-2 border-t border-[#F3E8EB] dark:border-zinc-800">
+          <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
             <button
               type="button"
               onClick={() => setShowSqlModal(true)}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-[#881337] dark:text-rose-300 bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#ECDCE1] dark:hover:bg-zinc-700 rounded-xl transition-colors cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-[#881337] dark:text-rose-300 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl transition-colors cursor-pointer"
             >
               <Database className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Enable Multi-User Cloud SQL</span>
@@ -567,14 +567,14 @@ export function SavedPostsView({
         {errorBanner && (
           <div
             role="alert"
-            className="px-4 py-3 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 rounded-xl text-sm text-red-700 dark:text-red-300"
+            className="px-4 py-3 bg-red-50/90 dark:bg-red-950/50 border border-red-200 dark:border-red-900 rounded-xl text-sm text-red-700 dark:text-red-300"
           >
             {errorBanner}
           </div>
         )}
 
         {/* Active Collection Header Bar */}
-        <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
+        <div className="glass-surface rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-xl font-bold text-[#1C1014] dark:text-zinc-100">
@@ -614,19 +614,19 @@ export function SavedPostsView({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               onSubmit={handleSaveQuickNote}
-              className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-4 sm:p-5 space-y-3 shadow-[0_1px_2px_rgba(28,16,20,0.06)]"
+              className="glass-surface rounded-2xl p-4 sm:p-5 space-y-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-[#1C1014] dark:text-zinc-100">
                   Save Custom Note or Announcement
                 </h3>
-                <div className="flex items-center gap-1 p-1 bg-[#F7EFF2] dark:bg-zinc-800 rounded-lg">
+                <div className="flex items-center gap-1 p-1 glass-subtle rounded-lg">
                   <button
                     type="button"
                     onClick={() => setNoteType('note')}
                     className={`px-3 py-1 text-xs font-semibold rounded-md cursor-pointer ${
                       noteType === 'note'
-                        ? 'bg-white dark:bg-zinc-950 text-[#881337] dark:text-rose-300 shadow-xs'
+                        ? 'bg-white/90 dark:bg-zinc-900/85 text-[#881337] dark:text-rose-300 shadow-xs'
                         : 'text-[#5C434B] dark:text-zinc-400'
                     }`}
                   >
@@ -637,7 +637,7 @@ export function SavedPostsView({
                     onClick={() => setNoteType('announcement')}
                     className={`px-3 py-1 text-xs font-semibold rounded-md cursor-pointer ${
                       noteType === 'announcement'
-                        ? 'bg-white dark:bg-zinc-950 text-[#881337] dark:text-rose-300 shadow-xs'
+                        ? 'bg-white/90 dark:bg-zinc-900/85 text-[#881337] dark:text-rose-300 shadow-xs'
                         : 'text-[#5C434B] dark:text-zinc-400'
                     }`}
                   >
@@ -650,20 +650,20 @@ export function SavedPostsView({
                 value={noteTitle}
                 onChange={(e) => setNoteTitle(e.target.value)}
                 placeholder="Title (e.g., Midterm Schedule or Scholarship Deadline)"
-                className="w-full px-3.5 py-2.5 min-h-[42px] text-sm bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl focus:border-[#881337] focus:outline-none text-[#1C1014] dark:text-zinc-100"
+                className="w-full px-3.5 py-2.5 min-h-[42px] text-sm glass-input rounded-xl focus:border-[#881337] focus:outline-none text-[#1C1014] dark:text-zinc-100"
               />
               <textarea
                 value={noteExcerpt}
                 onChange={(e) => setNoteExcerpt(e.target.value)}
                 rows={2}
                 placeholder="Details, reminders, or useful links..."
-                className="w-full px-3.5 py-2 text-sm bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl focus:border-[#881337] focus:outline-none resize-none text-[#1C1014] dark:text-zinc-100"
+                className="w-full px-3.5 py-2 text-sm glass-input rounded-xl focus:border-[#881337] focus:outline-none resize-none text-[#1C1014] dark:text-zinc-100"
               />
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setIsQuickNoteOpen(false)}
-                  className="px-3.5 py-2 text-xs font-semibold text-[#5C434B] dark:text-zinc-300 bg-[#F7EFF2] dark:bg-zinc-800 rounded-lg cursor-pointer"
+                  className="px-3.5 py-2 text-xs font-semibold text-[#5C434B] dark:text-zinc-300 glass-subtle rounded-lg cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -685,13 +685,13 @@ export function SavedPostsView({
             {[0, 1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="h-36 bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl animate-pulse"
+                className="h-36 glass-surface rounded-2xl"
               />
             ))}
           </div>
         ) : filteredItems.length === 0 ? (
-          <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl px-6 py-14 text-center shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
-            <div className="w-12 h-12 rounded-full bg-[#FFF1F2] dark:bg-rose-950/50 border border-[#FECDD3] dark:border-rose-900 flex items-center justify-center mx-auto mb-4">
+          <div className="glass-surface rounded-2xl px-6 py-14 text-center">
+            <div className="w-12 h-12 rounded-full bg-[#FFF1F2]/80 dark:bg-rose-950/50 border border-[#FECDD3]/80 dark:border-rose-900 flex items-center justify-center mx-auto mb-4">
               <Bookmark className="w-6 h-6 text-[#881337] dark:text-rose-400" aria-hidden="true" />
             </div>
             <h3 className="text-xl font-bold text-[#1C1014] dark:text-zinc-100 mb-1.5">
@@ -716,7 +716,7 @@ export function SavedPostsView({
                   setTypeFilter('all');
                   setActiveCollectionId('all');
                 }}
-                className="mt-4 px-4 py-2 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#EFE2E6] dark:hover:bg-zinc-700 text-xs font-semibold text-[#881337] dark:text-rose-300 cursor-pointer transition-colors"
+                className="mt-4 px-4 py-2 rounded-xl glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 text-xs font-semibold text-[#881337] dark:text-rose-300 cursor-pointer transition-colors"
               >
                 Reset filters
               </button>
@@ -735,7 +735,7 @@ export function SavedPostsView({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.98 }}
                     transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
-                    className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-4 flex flex-col justify-between gap-3 shadow-[0_1px_2px_rgba(28,16,20,0.06)]"
+                    className="glass-surface rounded-2xl p-4 flex flex-col justify-between gap-3"
                   >
                     <div className="flex items-start gap-3.5 min-w-0">
                       {item.thumbnail_url ? (
@@ -743,10 +743,10 @@ export function SavedPostsView({
                           src={item.thumbnail_url}
                           alt={item.title}
                           referrerPolicy="no-referrer"
-                          className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover border border-[#E7D5DA] dark:border-zinc-800 shrink-0 bg-zinc-100 dark:bg-zinc-800"
+                          className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover border border-black/[0.08] dark:border-white/[0.1] shrink-0 bg-black/[0.04] dark:bg-white/[0.04]"
                         />
                       ) : (
-                        <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 text-[#881337] dark:text-rose-400 flex flex-col items-center justify-center gap-1 shrink-0 text-center px-2">
+                        <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl glass-subtle text-[#881337] dark:text-rose-400 flex flex-col items-center justify-center gap-1 shrink-0 text-center px-2">
                           <Bookmark className="w-5 h-5" aria-hidden="true" />
                           <span className="text-[11px] font-semibold leading-tight">
                             {ITEM_TYPE_LABELS[item.item_type]}
@@ -780,7 +780,7 @@ export function SavedPostsView({
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[#F3E8EB] dark:border-zinc-800">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-black/[0.06] dark:border-white/[0.08]">
                       <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                         {item.item_type !== 'note' && item.item_type !== 'announcement' && (
                           <button
@@ -799,7 +799,7 @@ export function SavedPostsView({
                             void handleMoveItem(item.id, e.target.value || null)
                           }
                           aria-label="Move to folder"
-                          className="px-2.5 py-1.5 min-h-[34px] text-[13px] font-medium bg-[#F7EFF2] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-lg text-[#1C1014] dark:text-zinc-100 focus:outline-none cursor-pointer max-w-[160px]"
+                          className="px-2.5 py-1.5 min-h-[34px] text-[13px] font-medium glass-input rounded-lg text-[#1C1014] dark:text-zinc-100 focus:outline-none cursor-pointer max-w-[160px]"
                         >
                           <option value="">
                             {folder ? 'Move to: Unsorted' : 'Folder: Unsorted'}
@@ -816,7 +816,7 @@ export function SavedPostsView({
                         type="button"
                         onClick={() => void handleUnsave(item.id)}
                         aria-label="Remove from saved"
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] text-[13px] font-semibold text-[#5C434B] dark:text-zinc-400 hover:text-red-600 dark:hover:text-red-400 bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 rounded-lg cursor-pointer shrink-0"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] text-[13px] font-semibold text-[#5C434B] dark:text-zinc-400 hover:text-red-600 dark:hover:text-red-400 glass-subtle rounded-lg cursor-pointer shrink-0"
                       >
                         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Remove</span>
@@ -838,14 +838,14 @@ export function SavedPostsView({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setShowSqlModal(false)}
-            className="fixed inset-0 z-50 bg-zinc-950/60 flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"
             aria-label="Supabase Cloud Sync SQL"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="max-w-xl w-full bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-5 sm:p-6 space-y-4 shadow-xl text-[#1C1014] dark:text-zinc-100"
+              className="max-w-xl w-full glass-modal rounded-3xl p-5 sm:p-6 space-y-4 text-[#1C1014] dark:text-zinc-100"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>

@@ -1006,7 +1006,7 @@ export function AdminVoiceAssistant({
       case 'listening':
         return {
           label: isMicMuted ? 'Mic Muted' : 'Listening',
-          dot: isMicMuted ? 'bg-amber-400' : 'bg-emerald-400 animate-pulse',
+          dot: isMicMuted ? 'bg-amber-400' : 'bg-emerald-400 ring-2 ring-emerald-400/35',
           hint: isMicMuted
             ? 'Microphone muted. Unmute to continue speaking.'
             : 'Speak naturally — tap the orb or Stop when finished.',
@@ -1014,13 +1014,13 @@ export function AdminVoiceAssistant({
       case 'thinking':
         return {
           label: 'Thinking',
-          dot: 'bg-amber-400 animate-pulse',
+          dot: 'bg-amber-400 ring-2 ring-amber-400/35',
           hint: 'Verifying admin tools and inspecting live OneWall data...',
         };
       case 'speaking':
         return {
           label: 'Speaking',
-          dot: 'bg-rose-400 animate-pulse',
+          dot: 'bg-rose-400 ring-2 ring-rose-400/35',
           hint: 'Tap Interrupt or start typing to cut in at any time.',
         };
       default:

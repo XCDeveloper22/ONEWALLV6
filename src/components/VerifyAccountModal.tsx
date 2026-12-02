@@ -77,7 +77,7 @@ export function VerifyAccountModal({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 bg-[#1C1014]/60 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-md flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="verify-modal-title"
@@ -88,10 +88,10 @@ export function VerifyAccountModal({
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-[#FCF9FA] dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl shadow-xl overflow-hidden text-[#1C1014] dark:text-zinc-100"
+            className="w-full max-w-md glass-modal rounded-2xl overflow-hidden text-[#1C1014] dark:text-zinc-100"
           >
             {/* Header */}
-            <div className="px-5 py-4 bg-gradient-to-r from-[#4C0519] via-[#7B1113] to-[#9F1239] text-white flex items-center justify-between gap-3">
+            <div className="px-5 py-4 bg-gradient-to-r from-[#4C0519]/95 via-[#7B1113]/95 to-[#9F1239]/95 backdrop-blur-md text-white flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <BadgeCheck className="w-5 h-5 fill-sky-400 text-[#4C0519]" aria-hidden="true" />
                 <h2 id="verify-modal-title" className="font-serif text-lg font-semibold">
@@ -110,7 +110,7 @@ export function VerifyAccountModal({
 
             {isAlreadyVerified || justVerified ? (
               <div className="p-6 text-center space-y-4">
-                <div className="w-14 h-14 rounded-2xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800/60 flex items-center justify-center mx-auto">
+                <div className="w-14 h-14 rounded-2xl bg-sky-500/12 dark:bg-sky-500/15 backdrop-blur-md border border-sky-500/25 flex items-center justify-center mx-auto">
                   <BadgeCheck className="w-8 h-8 fill-sky-500 text-white" aria-hidden="true" />
                 </div>
                 <div>
@@ -145,7 +145,7 @@ export function VerifyAccountModal({
                 </p>
 
                 {/* Step 1: Facebook Page Link */}
-                <div className="p-4 bg-white dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl space-y-3">
+                <div className="p-4 glass-subtle rounded-xl space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-mono font-semibold text-[#4C0519] dark:text-rose-300">
                       Step 1 · Like our Facebook Page
@@ -163,7 +163,7 @@ export function VerifyAccountModal({
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => setHasOpenedFacebook(true)}
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-semibold text-white bg-[#1877F2] hover:bg-[#166FE5] rounded-xl transition-colors"
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-semibold text-white bg-[#1877F2] hover:bg-[#166FE5] rounded-xl transition-colors shadow-xs"
                   >
                     <ThumbsUp className="w-4 h-4" aria-hidden="true" />
                     <span>Like @Onewallcommunity on Facebook</span>
@@ -172,7 +172,7 @@ export function VerifyAccountModal({
                 </div>
 
                 {/* Step 2: Confirm Like */}
-                <div className="p-4 bg-white dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl space-y-3">
+                <div className="p-4 glass-subtle rounded-xl space-y-3">
                   <span className="block text-xs font-mono font-semibold text-[#4C0519] dark:text-rose-300">
                     Step 2 · Confirm &amp; Claim Badge
                   </span>
@@ -185,7 +185,7 @@ export function VerifyAccountModal({
                         setHasLikedPage(e.target.checked);
                         setErrorMsg(null);
                       }}
-                      className="mt-0.5 w-4 h-4 rounded border-[#DEC7CE] dark:border-zinc-700 accent-[#881337] cursor-pointer"
+                      className="mt-0.5 w-4 h-4 rounded border-black/15 dark:border-white/20 accent-[#881337] cursor-pointer"
                     />
                     <span className="text-xs sm:text-sm text-[#2D141B] dark:text-zinc-200 leading-snug">
                       I have liked the <strong>ONEWALL Community</strong> Facebook page (
@@ -210,7 +210,7 @@ export function VerifyAccountModal({
                       onChange={(e) => setFbName(e.target.value)}
                       maxLength={80}
                       placeholder="e.g. Juan Dela Cruz"
-                      className="w-full px-3 py-2 min-h-[40px] text-sm bg-[#FCF9FA] dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-lg text-[#1C1014] dark:text-zinc-100 placeholder:text-[#A38A92] dark:placeholder:text-zinc-500 focus:border-[#881337] dark:focus:border-emerald-500 focus:outline-none"
+                      className="w-full px-3 py-2 min-h-[40px] text-sm glass-input rounded-lg text-[#1C1014] dark:text-zinc-100 placeholder:text-[#A38A92] dark:placeholder:text-zinc-500 focus:border-[#881337] dark:focus:border-emerald-500 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -218,7 +218,7 @@ export function VerifyAccountModal({
                 {errorMsg && (
                   <p
                     role="alert"
-                    className="text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900/60 rounded-lg px-3 py-2"
+                    className="text-xs text-red-700 dark:text-red-300 bg-red-500/12 border border-red-500/25 rounded-lg px-3 py-2 backdrop-blur-sm"
                   >
                     {errorMsg}
                   </p>
@@ -228,7 +228,7 @@ export function VerifyAccountModal({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="px-4 py-2 min-h-[44px] text-xs font-medium text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white bg-white dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-xl cursor-pointer transition-colors"
+                    className="px-4 py-2 min-h-[44px] text-xs font-medium text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white glass-subtle hover:bg-black/[0.04] dark:hover:bg-white/[0.08] rounded-xl cursor-pointer transition-colors"
                   >
                     Cancel
                   </button>

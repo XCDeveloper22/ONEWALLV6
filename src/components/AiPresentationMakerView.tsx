@@ -94,9 +94,9 @@ Ensure logical progression from introduction, core analysis, empirical examples,
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
+      <div className="glass-surface rounded-3xl p-6 sm:p-8 space-y-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 flex items-center justify-center text-sky-700 dark:text-sky-300 shrink-0">
+          <div className="w-12 h-12 rounded-2xl bg-sky-500/12 backdrop-blur-md border border-sky-500/25 flex items-center justify-center text-sky-700 dark:text-sky-300 shrink-0">
             <Presentation className="w-6 h-6" aria-hidden="true" />
           </div>
           <div className="min-w-0">
@@ -120,7 +120,7 @@ Ensure logical progression from introduction, core analysis, empirical examples,
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
                 placeholder="e.g. Artificial Intelligence Ethics in Modern Healthcare"
-                className="w-full min-h-[44px] px-4 rounded-xl border border-[#E7D5DA] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-sm text-[#1C1014] dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-sky-600"
+                className="w-full min-h-[44px] px-4 rounded-xl glass-input text-sm text-[#1C1014] dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-sky-600"
                 maxLength={120}
               />
             </div>
@@ -132,7 +132,7 @@ Ensure logical progression from introduction, core analysis, empirical examples,
               <select
                 value={slideCount}
                 onChange={(e) => setSlideCount(Number(e.target.value))}
-                className="w-full min-h-[44px] px-4 rounded-xl border border-[#E7D5DA] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-sm text-[#1C1014] dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-sky-600 cursor-pointer"
+                className="w-full min-h-[44px] px-4 rounded-xl glass-input text-sm text-[#1C1014] dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-sky-600 cursor-pointer"
               >
                 <option value={5}>5 Slides (Quick Overview)</option>
                 <option value={8}>8 Slides (Standard Presentation)</option>
@@ -151,7 +151,7 @@ Ensure logical progression from introduction, core analysis, empirical examples,
               value={targetAudience}
               onChange={(e) => setTargetAudience(e.target.value)}
               placeholder="e.g. University Professors, Tech Startup Investors, High School Students"
-              className="w-full min-h-[44px] px-4 rounded-xl border border-[#E7D5DA] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-sm text-[#1C1014] dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-sky-600"
+              className="w-full min-h-[44px] px-4 rounded-xl glass-input text-sm text-[#1C1014] dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-sky-600"
               maxLength={100}
             />
           </div>
@@ -177,8 +177,8 @@ Ensure logical progression from introduction, core analysis, empirical examples,
       </div>
 
       {presentationOutput && (
-        <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7D5DA] dark:border-zinc-800 pb-4">
+        <div className="glass-surface rounded-3xl p-6 sm:p-8 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.06] dark:border-white/[0.08] pb-4">
             <div className="flex items-start gap-2 min-w-0 flex-1">
               <CheckCircle2 className="w-5 h-5 text-sky-600 shrink-0 mt-0.5" aria-hidden="true" />
               <h2 className="text-lg font-bold text-[#1C1014] dark:text-zinc-100 font-serif break-words leading-snug">
@@ -189,7 +189,7 @@ Ensure logical progression from introduction, core analysis, empirical examples,
               <button
                 type="button"
                 onClick={handleCopy}
-                className="px-4 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer text-[#1C1014] dark:text-zinc-200"
+                className="px-4 py-2 rounded-xl glass-subtle hover:bg-white/75 dark:hover:bg-white/10 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer text-[#1C1014] dark:text-zinc-200 transition-colors"
               >
                 <Copy className="w-4 h-4" aria-hidden="true" />
                 <span>Copy</span>
@@ -197,7 +197,7 @@ Ensure logical progression from introduction, core analysis, empirical examples,
               <button
                 type="button"
                 onClick={handleDownload}
-                className="px-4 py-2 rounded-xl bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer text-sky-700 dark:text-sky-300"
+                className="px-4 py-2 rounded-xl bg-sky-500/12 backdrop-blur-md border border-sky-500/25 hover:bg-sky-500/20 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer text-sky-700 dark:text-sky-300 transition-colors"
               >
                 <Download className="w-4 h-4" aria-hidden="true" />
                 <span>Download .txt</span>

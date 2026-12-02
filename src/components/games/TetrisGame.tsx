@@ -1025,8 +1025,8 @@ export function TetrisGame({
   return (
     <div className="space-y-4">
       {/* Top Mode & Audio Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 p-3 rounded-2xl bg-[#0f172a] border border-slate-800 text-white">
-        <div className="flex items-center gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 p-3 rounded-2xl bg-[#0f172a]/85 backdrop-blur-xl border border-white/10 text-white shadow-sm">
+        <div className="flex items-center gap-1.5 bg-slate-900/75 p-1 rounded-xl border border-white/10">
           <button
             type="button"
             onClick={() => handleSwitchMode('solo')}
@@ -1069,7 +1069,7 @@ export function TetrisGame({
                   wsStatus === 'connected'
                     ? 'bg-emerald-400'
                     : wsStatus === 'connecting'
-                      ? 'bg-amber-400 animate-pulse'
+                      ? 'bg-amber-400'
                       : 'bg-rose-400'
                 }`}
               />
@@ -1084,7 +1084,7 @@ export function TetrisGame({
             type="button"
             onClick={handleToggleMute}
             aria-label={muted ? 'Unmute game sounds' : 'Mute game sounds'}
-            className="min-h-[38px] min-w-[38px] px-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 hover:text-white flex items-center justify-center gap-1.5 text-xs font-semibold cursor-pointer"
+            className="min-h-[38px] min-w-[38px] px-2.5 rounded-xl bg-slate-900/75 border border-white/10 text-slate-200 hover:text-white flex items-center justify-center gap-1.5 text-xs font-semibold cursor-pointer"
           >
             {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             <span className="hidden sm:inline">{muted ? 'Muted' : 'SFX On'}</span>
@@ -1097,7 +1097,7 @@ export function TetrisGame({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Create / Join Controls */}
           <div className="lg:col-span-5 space-y-4">
-            <div className="p-4 rounded-2xl bg-[#0f172a] border border-slate-800 text-white space-y-3">
+            <div className="p-4 rounded-2xl bg-[#0f172a]/85 backdrop-blur-xl border border-white/10 text-white space-y-3 shadow-sm">
               <div className="flex items-center gap-2">
                 <Plus className="w-4 h-4 text-rose-400" aria-hidden="true" />
                 <h3 className="text-sm font-bold">Create Battle Room</h3>
@@ -1108,7 +1108,7 @@ export function TetrisGame({
                 onChange={(e) => setRoomNameDraft(e.target.value)}
                 maxLength={40}
                 placeholder={`${displayName}'s Arena`}
-                className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-rose-400"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-950/75 border border-white/12 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-rose-400"
               />
               <div className="flex items-center justify-between gap-3">
                 <label className="text-xs text-slate-300 font-medium">
@@ -1116,7 +1116,7 @@ export function TetrisGame({
                   <select
                     value={roomMaxPlayers}
                     onChange={(e) => setRoomMaxPlayers(Number(e.target.value))}
-                    className="ml-2 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white"
+                    className="ml-2 px-2.5 py-1.5 rounded-lg bg-slate-950/75 border border-white/12 text-xs text-white"
                   >
                     <option value={2}>2 (1v1 Duel)</option>
                     <option value={4}>4 Players</option>
@@ -1150,7 +1150,7 @@ export function TetrisGame({
               </button>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#0f172a] border border-slate-800 text-white space-y-3">
+            <div className="p-4 rounded-2xl bg-[#0f172a]/85 backdrop-blur-xl border border-white/10 text-white space-y-3 shadow-sm">
               <h3 className="text-sm font-bold">Join by Room Code</h3>
               <div className="flex items-center gap-2">
                 <input
@@ -1159,7 +1159,7 @@ export function TetrisGame({
                   onChange={(e) => setJoinCodeDraft(e.target.value.toUpperCase())}
                   maxLength={8}
                   placeholder="Enter 6-char code"
-                  className="flex-1 min-h-[42px] px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm font-mono uppercase text-white placeholder:text-slate-500 focus:outline-none focus:border-rose-400"
+                  className="flex-1 min-h-[42px] px-3 py-2 rounded-xl bg-slate-950/75 border border-white/12 text-sm font-mono uppercase text-white placeholder:text-slate-500 focus:outline-none focus:border-rose-400"
                 />
                 <button
                   type="button"
@@ -1179,7 +1179,7 @@ export function TetrisGame({
           </div>
 
           {/* Live Public Rooms List */}
-          <div className="lg:col-span-7 p-4 rounded-2xl bg-[#0f172a] border border-slate-800 text-white space-y-3">
+          <div className="lg:col-span-7 p-4 rounded-2xl bg-[#0f172a]/85 backdrop-blur-xl border border-white/10 text-white space-y-3 shadow-sm">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Users className="w-4 h-4 text-emerald-400" aria-hidden="true" />
@@ -1241,7 +1241,7 @@ export function TetrisGame({
         <div className="space-y-4">
           {/* Multiplayer Room Header Strip */}
           {mode === 'multiplayer' && activeRoom && (
-            <div className="p-3.5 rounded-2xl bg-[#0f172a] border border-slate-800 text-white flex flex-wrap items-center justify-between gap-3">
+            <div className="p-3.5 rounded-2xl bg-[#0f172a]/85 backdrop-blur-xl border border-white/10 text-white flex flex-wrap items-center justify-between gap-3 shadow-sm">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -1326,7 +1326,7 @@ export function TetrisGame({
           {/* Main Game Layout */}
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
             {/* Playfield Column */}
-            <div className="xl:col-span-7 p-3.5 sm:p-4 rounded-2xl bg-[#0f172a] border border-slate-800 text-white">
+            <div className="xl:col-span-7 p-3.5 sm:p-4 rounded-2xl bg-[#0f172a]/85 backdrop-blur-xl border border-white/10 text-white shadow-sm">
               <div className="flex flex-col sm:flex-row items-center sm:items-start justify-center gap-4">
                 {/* Left Side: Hold + Score Stats (Desktop) */}
                 <div className="flex sm:flex-col items-center sm:items-stretch gap-2.5 w-full sm:w-28 justify-between order-2 sm:order-1">
@@ -1608,7 +1608,7 @@ export function TetrisGame({
             {/* Right Panel: Opponents (Multiplayer) OR Controls & Rules (Solo) */}
             <div className="xl:col-span-5 space-y-4">
               {mode === 'multiplayer' && activeRoom ? (
-                <div className="p-4 rounded-2xl bg-[#0f172a] border border-slate-800 text-white space-y-3">
+                <div className="p-4 rounded-2xl bg-[#0f172a]/85 backdrop-blur-xl border border-white/10 text-white space-y-3 shadow-sm">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold flex items-center gap-2">
                       <Users className="w-4 h-4 text-rose-400" />
@@ -1658,7 +1658,7 @@ export function TetrisGame({
                   </div>
                 </div>
               ) : (
-                <div className="p-4 rounded-2xl bg-[#0f172a] border border-slate-800 text-white space-y-3">
+                <div className="p-4 rounded-2xl bg-[#0f172a]/85 backdrop-blur-xl border border-white/10 text-white space-y-3 shadow-sm">
                   <h3 className="text-sm font-bold">How to Play Tetris</h3>
                   <ul className="text-xs text-slate-300 space-y-1.5 leading-relaxed">
                     <li>• Arrow Left / Right (or A / D): Move piece horizontally</li>

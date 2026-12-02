@@ -91,9 +91,9 @@ SECTION 6: FORMAL REVIEW QUESTIONS`;
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
+      <div className="glass-surface rounded-3xl p-6 sm:p-8 space-y-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-emerald-700 dark:text-emerald-300 shrink-0">
+          <div className="w-12 h-12 rounded-2xl bg-emerald-500/12 backdrop-blur-md border border-emerald-500/25 flex items-center justify-center text-emerald-700 dark:text-emerald-300 shrink-0">
             <BookOpen className="w-6 h-6" aria-hidden="true" />
           </div>
           <div className="min-w-0">
@@ -117,7 +117,7 @@ SECTION 6: FORMAL REVIEW QUESTIONS`;
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
                 placeholder="e.g. Quantum Computing Entanglement & Qubits"
-                className="w-full min-h-[44px] px-4 rounded-xl border border-[#E7D5DA] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-sm text-[#1C1014] dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full min-h-[44px] px-4 rounded-xl glass-input text-sm text-[#1C1014] dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-600"
                 maxLength={120}
               />
             </div>
@@ -129,7 +129,7 @@ SECTION 6: FORMAL REVIEW QUESTIONS`;
               <select
                 value={depthLevel}
                 onChange={(e) => setDepthLevel(e.target.value as 'standard' | 'comprehensive' | 'expert')}
-                className="w-full min-h-[44px] px-4 rounded-xl border border-[#E7D5DA] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-sm text-[#1C1014] dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer"
+                className="w-full min-h-[44px] px-4 rounded-xl glass-input text-sm text-[#1C1014] dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer"
               >
                 <option value="standard">Standard Outline & Summary</option>
                 <option value="comprehensive">Comprehensive Lecture Notes</option>
@@ -147,7 +147,7 @@ SECTION 6: FORMAL REVIEW QUESTIONS`;
               onChange={(e) => setSourceText(e.target.value)}
               placeholder="Paste any rough notes, syllabus points, or textbook excerpts you want AI to incorporate..."
               rows={4}
-              className="w-full p-4 rounded-xl border border-[#E7D5DA] dark:border-zinc-700 bg-white dark:bg-zinc-800 text-sm text-[#1C1014] dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full p-4 rounded-xl glass-input text-sm text-[#1C1014] dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>
 
@@ -172,8 +172,8 @@ SECTION 6: FORMAL REVIEW QUESTIONS`;
       </div>
 
       {notesOutput && (
-        <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7D5DA] dark:border-zinc-800 pb-4">
+        <div className="glass-surface rounded-3xl p-6 sm:p-8 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.06] dark:border-white/[0.08] pb-4">
             <div className="flex items-start gap-2 min-w-0 flex-1">
               <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
               <h2 className="text-lg font-bold text-[#1C1014] dark:text-zinc-100 font-serif break-words leading-snug">
@@ -184,7 +184,7 @@ SECTION 6: FORMAL REVIEW QUESTIONS`;
               <button
                 type="button"
                 onClick={handleCopy}
-                className="px-4 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer text-[#1C1014] dark:text-zinc-200"
+                className="px-4 py-2 rounded-xl glass-subtle hover:bg-white/75 dark:hover:bg-white/10 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer text-[#1C1014] dark:text-zinc-200 transition-colors"
               >
                 <Copy className="w-4 h-4" aria-hidden="true" />
                 <span>Copy</span>
@@ -192,7 +192,7 @@ SECTION 6: FORMAL REVIEW QUESTIONS`;
               <button
                 type="button"
                 onClick={handleDownload}
-                className="px-4 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer text-emerald-700 dark:text-emerald-300"
+                className="px-4 py-2 rounded-xl bg-emerald-500/12 backdrop-blur-md border border-emerald-500/25 hover:bg-emerald-500/20 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer text-emerald-700 dark:text-emerald-300 transition-colors"
               >
                 <Download className="w-4 h-4" aria-hidden="true" />
                 <span>Download .txt</span>

@@ -229,7 +229,7 @@ export function TutoringView({
               onClick={() => void loadTutoring(true)}
               disabled={isRefreshing}
               aria-label="Refresh tutoring board"
-              className="min-h-[42px] min-w-[42px] rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 flex items-center justify-center cursor-pointer"
+              className="min-h-[42px] min-w-[42px] rounded-xl glass-subtle flex items-center justify-center cursor-pointer"
             >
               <RefreshCw
                 className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`}
@@ -260,14 +260,14 @@ export function TutoringView({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search subjects, courses, notes, or tutors..."
-                className="w-full min-h-[42px] pl-10 pr-3 rounded-xl bg-[#F7EFF2] dark:bg-zinc-950 border border-transparent focus:border-[#881337] text-sm focus:outline-none"
+                className="w-full min-h-[42px] pl-10 pr-3 rounded-xl glass-input focus:border-[#881337] text-sm focus:outline-none"
               />
             </div>
 
             <select
               value={subjectFilter}
               onChange={(e) => setSubjectFilter(e.target.value)}
-              className="min-h-[42px] px-3 rounded-xl bg-[#F7EFF2] dark:bg-zinc-950 border border-transparent focus:border-[#881337] text-xs font-semibold"
+              className="min-h-[42px] px-3 rounded-xl glass-input focus:border-[#881337] text-xs font-semibold"
             >
               <option value="all">All Subjects</option>
               {TUTORING_SUBJECTS.map((subj) => (
@@ -293,8 +293,8 @@ export function TutoringView({
                 onClick={() => setTypeFilter(tab.id)}
                 className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
                   typeFilter === tab.id
-                    ? 'bg-[#881337] text-white'
-                    : 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#5C434B] dark:text-zinc-300'
+                    ? 'bg-[#881337] text-white shadow-sm'
+                    : 'glass-subtle text-[#5C434B] dark:text-zinc-300'
                 }`}
               >
                 {tab.label}
@@ -309,7 +309,7 @@ export function TutoringView({
             {[0, 1].map((i) => (
               <div
                 key={i}
-                className="h-52 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 animate-pulse"
+                className="h-52 rounded-2xl glass-surface opacity-70"
               />
             ))}
           </div>
@@ -420,7 +420,7 @@ export function TutoringView({
                         href={cleanNote}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-xs font-semibold text-[#881337] dark:text-rose-300 hover:underline"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl glass-subtle text-xs font-semibold text-[#881337] dark:text-rose-300 hover:underline"
                       >
                         <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Open Shared Notes / Resource</span>
@@ -428,7 +428,7 @@ export function TutoringView({
                     )}
                   </div>
 
-                  <div className="space-y-3 pt-3 border-t border-[#F3E8EB] dark:border-zinc-800">
+                  <div className="space-y-3 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <button
                         type="button"
@@ -444,7 +444,7 @@ export function TutoringView({
                           onClick={() =>
                             setReviewListingId((prev) => (prev === item.id ? null : item.id))
                           }
-                          className="min-h-[38px] px-3 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                          className="min-h-[38px] px-3 rounded-xl glass-subtle text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Star className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
                           <span>Ratings ({itemReviews.length})</span>
@@ -464,7 +464,7 @@ export function TutoringView({
                     </div>
 
                     {isReviewOpen && (
-                      <div className="p-3.5 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 space-y-3">
+                      <div className="p-3.5 rounded-xl glass-subtle space-y-3">
                         <form
                           onSubmit={(e) => void handleAddReview(e, item.id)}
                           className="space-y-2"
@@ -498,7 +498,7 @@ export function TutoringView({
                               value={reviewComment}
                               onChange={(e) => setReviewComment(e.target.value)}
                               placeholder="Optional feedback..."
-                              className="flex-1 min-h-[36px] px-3 rounded-lg bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 text-xs focus:outline-none"
+                              className="flex-1 min-h-[36px] px-3 rounded-lg glass-input text-xs focus:outline-none"
                             />
                             <button
                               type="submit"
@@ -511,7 +511,7 @@ export function TutoringView({
                         </form>
 
                         {itemReviews.length > 0 && (
-                          <div className="space-y-1.5 max-h-40 overflow-y-auto pt-1 border-t border-[#E7D5DA]/70 dark:border-zinc-800">
+                          <div className="space-y-1.5 max-h-40 overflow-y-auto pt-1 border-t border-black/[0.06] dark:border-white/[0.08]">
                             {itemReviews.map((rev) => (
                               <div key={rev.id} className="text-xs space-y-0.5">
                                 <div className="flex items-center justify-between">
@@ -540,7 +540,7 @@ export function TutoringView({
       {/* Create Listing Modal */}
       {isCreateOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Create Tutoring Listing"
@@ -557,7 +557,7 @@ export function TutoringView({
                 type="button"
                 onClick={() => setIsCreateOpen(false)}
                 aria-label="Close"
-                className="p-2 rounded-lg hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 cursor-pointer"
+                className="p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -570,7 +570,7 @@ export function TutoringView({
                   <select
                     value={listingType}
                     onChange={(e) => setListingType(e.target.value as TutoringListingType)}
-                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-sm"
+                    className="w-full min-h-[42px] px-3 rounded-xl glass-input text-sm"
                   >
                     <option value="offer">Offer Tutoring</option>
                     <option value="request">Request Help</option>
@@ -583,7 +583,7 @@ export function TutoringView({
                   <select
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
-                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-sm"
+                    className="w-full min-h-[42px] px-3 rounded-xl glass-input text-sm"
                   >
                     {TUTORING_SUBJECTS.map((subj) => (
                       <option key={subj} value={subj}>
@@ -602,7 +602,7 @@ export function TutoringView({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Calculus II Integration Help / Clean Organic Chem Notes"
-                  className="w-full min-h-[42px] px-3.5 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-sm focus:outline-none focus:border-[#881337]"
+                  className="w-full min-h-[42px] px-3.5 rounded-xl glass-input text-sm focus:outline-none focus:border-[#881337]"
                 />
               </div>
 
@@ -613,7 +613,7 @@ export function TutoringView({
                   onChange={(e) => setDescription(e.target.value)}
                   rows={3}
                   placeholder="Topics covered, study style, or what you need help with..."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-sm focus:outline-none focus:border-[#881337]"
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm focus:outline-none focus:border-[#881337]"
                 />
               </div>
 
@@ -625,7 +625,7 @@ export function TutoringView({
                     value={availability}
                     onChange={(e) => setAvailability(e.target.value)}
                     placeholder="e.g. Tue/Thu 5–7 PM or Async"
-                    className="w-full min-h-[42px] px-3.5 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-sm"
+                    className="w-full min-h-[42px] px-3.5 rounded-xl glass-input text-sm"
                   />
                 </div>
                 <div>
@@ -635,7 +635,7 @@ export function TutoringView({
                     value={noteUrl}
                     onChange={(e) => setNoteUrl(e.target.value)}
                     placeholder="https://..."
-                    className="w-full min-h-[42px] px-3.5 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-sm"
+                    className="w-full min-h-[42px] px-3.5 rounded-xl glass-input text-sm"
                   />
                 </div>
               </div>
@@ -657,7 +657,7 @@ export function TutoringView({
               <button
                 type="button"
                 onClick={() => setIsCreateOpen(false)}
-                className="min-h-[42px] px-4 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 text-xs font-semibold cursor-pointer"
+                className="min-h-[42px] px-4 rounded-xl glass-subtle text-xs font-semibold cursor-pointer"
               >
                 Cancel
               </button>

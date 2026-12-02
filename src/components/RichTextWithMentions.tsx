@@ -75,17 +75,17 @@ export function MentionSuggestionsPopover({
     <div
       role="listbox"
       aria-label="Mention suggestions"
-      className={`mt-1.5 rounded-xl border shadow-xl overflow-hidden max-h-56 overflow-y-auto z-40 ${
+      className={`mt-1.5 rounded-xl overflow-hidden max-h-56 overflow-y-auto z-40 ${
         darkSurface
-          ? 'bg-[#1A1426] border-[#34294A] text-zinc-100'
-          : 'bg-white border-[#E7D5DA] text-[#1C1014] dark:bg-zinc-900 dark:border-zinc-800 dark:text-zinc-100'
+          ? 'bg-[#1A1426]/90 backdrop-blur-xl border border-white/12 shadow-xl text-zinc-100'
+          : 'glass-modal text-[#1C1014] dark:text-zinc-100'
       }`}
     >
       <div
         className={`px-3 py-1 text-[10px] font-bold uppercase tracking-wider border-b ${
           darkSurface
-            ? 'border-[#2C233F] text-zinc-400'
-            : 'border-[#F3E8EB] text-[#65676B] dark:border-zinc-800 dark:text-zinc-400'
+            ? 'border-white/10 text-zinc-400'
+            : 'border-black/[0.06] text-[#65676B] dark:border-white/[0.08] dark:text-zinc-400'
         }`}
       >
         Mention a member
@@ -105,8 +105,8 @@ export function MentionSuggestionsPopover({
             }}
             className={`w-full px-3 py-2 flex items-center gap-2.5 text-left transition-colors cursor-pointer ${
               darkSurface
-                ? 'hover:bg-[#261D38]'
-                : 'hover:bg-[#F7EFF2] dark:hover:bg-zinc-800'
+                ? 'hover:bg-white/[0.08]'
+                : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.08]'
             }`}
           >
             {member.avatar_url ? (

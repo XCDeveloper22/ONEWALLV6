@@ -440,9 +440,9 @@ export function ConfessionsView({
   }
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden bg-[#F4EAEE] dark:bg-zinc-950">
-      {/* Facebook Left Sidebar */}
-      <aside className="w-full lg:w-80 xl:w-[340px] lg:shrink-0 bg-white dark:bg-zinc-900 border-b lg:border-b-0 lg:border-r border-[#E7D5DA] dark:border-zinc-800 p-4 sm:p-5 space-y-4 lg:overflow-y-auto">
+    <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden bg-transparent">
+      {/* Left Sidebar */}
+      <aside className="w-full lg:w-80 xl:w-[340px] lg:shrink-0 glass-bar lg:bg-white/55 dark:lg:bg-zinc-950/45 border-b lg:border-b-0 lg:border-r border-black/[0.06] dark:border-white/[0.08] p-4 sm:p-5 space-y-4 lg:overflow-y-auto">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-[#1C1014] dark:text-white">Confessions</h1>
@@ -456,7 +456,7 @@ export function ConfessionsView({
             onClick={onRefresh}
             disabled={isRefreshing}
             aria-label="Refresh confessions"
-            className="w-10 h-10 rounded-full bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#ECDCE1] dark:hover:bg-zinc-700 text-[#4C0519] dark:text-white inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60 shrink-0"
+            className="w-10 h-10 rounded-full glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 text-[#4C0519] dark:text-white inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60 shrink-0"
           >
             <RefreshCw
               className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#881337] dark:text-rose-300' : ''}`}
@@ -476,12 +476,12 @@ export function ConfessionsView({
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search Confession # or keywords..."
             aria-label="Search confessions"
-            className="w-full pl-9 pr-4 py-2.5 min-h-[42px] text-sm bg-[#F7EFF2] dark:bg-zinc-800 border border-transparent focus:border-[#881337] dark:focus:border-rose-400 focus:bg-white dark:focus:bg-zinc-800 focus:outline-none rounded-full text-[#1C1014] dark:text-white placeholder:text-[#7A6169] dark:placeholder:text-zinc-300"
+            className="w-full pl-9 pr-4 py-2.5 min-h-[42px] text-sm glass-input focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none rounded-full text-[#1C1014] dark:text-white placeholder:text-[#7A6169] dark:placeholder:text-zinc-300"
           />
         </div>
 
         {/* Sort Switch */}
-        <div className="grid grid-cols-3 gap-1 p-1 bg-[#F7EFF2] dark:bg-zinc-800 rounded-xl" role="group" aria-label="Sort confessions">
+        <div className="grid grid-cols-3 gap-1 p-1 glass-subtle rounded-xl" role="group" aria-label="Sort confessions">
           {(
             [
               { id: 'newest', label: 'Newest' },
@@ -495,7 +495,7 @@ export function ConfessionsView({
               onClick={() => setSortMode(s.id)}
               className={`py-2 px-2 min-h-[38px] text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                 sortMode === s.id
-                  ? 'bg-white dark:bg-zinc-900 text-[#881337] dark:text-rose-300 shadow-xs'
+                  ? 'bg-white/90 dark:bg-zinc-900/85 text-[#881337] dark:text-rose-300 shadow-xs'
                   : 'text-[#5C434B] dark:text-zinc-200 hover:text-[#1C1014] dark:hover:text-white'
               }`}
             >
@@ -505,7 +505,7 @@ export function ConfessionsView({
         </div>
 
         {/* Topic Filters */}
-        <div className="pt-2 border-t border-[#F3E8EB] dark:border-zinc-800 space-y-1.5">
+        <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] space-y-1.5">
           <p className="hidden lg:block px-1 text-xs font-bold uppercase tracking-wide text-[#6B5058] dark:text-zinc-200">
             Topics
           </p>
@@ -515,8 +515,8 @@ export function ConfessionsView({
               onClick={() => setFilterMode('all')}
               className={`px-3 py-2 min-h-[38px] text-xs lg:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 flex items-center justify-between gap-2 cursor-pointer ${
                 filterMode === 'all'
-                  ? 'bg-[#4C0519] text-white'
-                  : 'bg-[#F7EFF2] dark:bg-zinc-800 lg:bg-transparent dark:lg:bg-transparent text-[#2D141B] dark:text-zinc-100 hover:bg-[#FCF9FA] dark:hover:bg-zinc-800'
+                  ? 'bg-[#4C0519] text-white shadow-xs'
+                  : 'glass-subtle lg:bg-transparent lg:border-transparent lg:shadow-none text-[#2D141B] dark:text-zinc-100 hover:bg-white/60 dark:hover:bg-white/[0.06]'
               }`}
             >
               <span>All Confessions</span>
@@ -528,8 +528,8 @@ export function ConfessionsView({
               onClick={() => setFilterMode('mine')}
               className={`px-3 py-2 min-h-[38px] text-xs lg:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 flex items-center justify-between gap-2 cursor-pointer ${
                 filterMode === 'mine'
-                  ? 'bg-[#4C0519] text-white'
-                  : 'bg-[#F7EFF2] dark:bg-zinc-800 lg:bg-transparent dark:lg:bg-transparent text-[#2D141B] dark:text-zinc-100 hover:bg-[#FCF9FA] dark:hover:bg-zinc-800'
+                  ? 'bg-[#4C0519] text-white shadow-xs'
+                  : 'glass-subtle lg:bg-transparent lg:border-transparent lg:shadow-none text-[#2D141B] dark:text-zinc-100 hover:bg-white/60 dark:hover:bg-white/[0.06]'
               }`}
             >
               <span>My Confessions</span>
@@ -546,8 +546,8 @@ export function ConfessionsView({
                   onClick={() => setFilterMode(cat)}
                   className={`px-3 py-2 min-h-[38px] text-xs lg:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 flex items-center justify-between gap-2 cursor-pointer ${
                     active
-                      ? 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#881337] dark:text-rose-300'
-                      : 'bg-[#F7EFF2] dark:bg-zinc-800 lg:bg-transparent dark:lg:bg-transparent text-[#5C434B] dark:text-zinc-100 hover:bg-[#FCF9FA] dark:hover:bg-zinc-800 hover:text-[#1C1014] dark:hover:text-white'
+                      ? 'bg-white/75 dark:bg-zinc-800/80 text-[#881337] dark:text-rose-300 shadow-xs'
+                      : 'glass-subtle lg:bg-transparent lg:border-transparent lg:shadow-none text-[#5C434B] dark:text-zinc-100 hover:bg-white/60 dark:hover:bg-white/[0.06] hover:text-[#1C1014] dark:hover:text-white'
                   }`}
                 >
                   <span>{cat}</span>
@@ -563,7 +563,7 @@ export function ConfessionsView({
         </div>
 
         {/* Privacy Notice + Optional Cloud Sync SQL */}
-        <div className="pt-2 border-t border-[#F3E8EB] dark:border-zinc-800 space-y-2.5 text-xs text-[#5C434B] dark:text-zinc-200">
+        <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] space-y-2.5 text-xs text-[#5C434B] dark:text-zinc-200">
           <div className="flex items-start gap-2">
             <ShieldCheck className="w-4 h-4 text-[#881337] dark:text-rose-300 shrink-0 mt-0.5" aria-hidden="true" />
             <p className="leading-relaxed">
@@ -578,7 +578,7 @@ export function ConfessionsView({
             <button
               type="button"
               onClick={() => setShowSqlModal(true)}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-[#881337] dark:text-rose-200 bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#ECDCE1] dark:hover:bg-zinc-700 rounded-xl transition-colors cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-[#881337] dark:text-rose-200 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl transition-colors cursor-pointer"
             >
               <Database className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Enable Multi-User Cloud SQL</span>
@@ -597,13 +597,13 @@ export function ConfessionsView({
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
-            className={`bg-white dark:bg-zinc-900 border rounded-xl p-4 sm:p-5 space-y-3.5 shadow-[0_1px_2px_rgba(28,16,20,0.06)] transition-colors ${
+            className={`glass-surface rounded-2xl p-4 sm:p-5 space-y-3.5 transition-colors ${
               isDragging
-                ? 'border-[#881337] dark:border-rose-400 bg-[#881337]/[0.04] dark:bg-rose-950/30 ring-2 ring-[#881337]/15 dark:ring-rose-500/25'
-                : 'border-[#E7D5DA] dark:border-zinc-800'
+                ? 'border-[#881337] dark:border-rose-400 bg-[#881337]/[0.06] dark:bg-rose-950/35 ring-2 ring-[#881337]/15 dark:ring-rose-500/25'
+                : ''
             }`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#F3E8EB] dark:border-zinc-800">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#4C0519] to-[#9F1239] text-white text-xs font-mono font-bold flex items-center justify-center shrink-0">
                   #{nextConfessionNumber}
@@ -623,7 +623,7 @@ export function ConfessionsView({
                 onChange={(e) => setCategory(e.target.value as ConfessionCategory)}
                 aria-label="Confession topic"
                 disabled={isSubmitting}
-                className="px-3 py-2 min-h-[38px] text-xs sm:text-sm font-semibold bg-[#F7EFF2] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-lg text-[#4C0519] dark:text-white focus:outline-none focus:border-[#881337] dark:focus:border-rose-400 cursor-pointer shrink-0"
+                className="px-3 py-2 min-h-[38px] text-xs sm:text-sm font-semibold glass-input rounded-xl text-[#4C0519] dark:text-white focus:outline-none focus:border-[#881337] dark:focus:border-rose-400 cursor-pointer shrink-0"
               >
                 {CONFESSION_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -647,7 +647,7 @@ export function ConfessionsView({
               className={`rounded-xl border border-dashed px-3 py-2 flex items-center justify-center gap-2 text-xs font-medium transition-colors ${
                 isDragging
                   ? 'border-[#881337] dark:border-rose-400 bg-[#881337]/10 dark:bg-rose-950/40 text-[#881337] dark:text-rose-200'
-                  : 'border-[#E7D5DA] dark:border-zinc-700 bg-[#FCF9FA] dark:bg-zinc-800/70 text-[#6B5058] dark:text-zinc-200'
+                  : 'border-black/[0.1] dark:border-white/[0.12] glass-subtle text-[#6B5058] dark:text-zinc-200'
               }`}
             >
               <UploadCloud className="w-4 h-4 text-[#881337] dark:text-rose-300 shrink-0" aria-hidden="true" />
@@ -661,7 +661,7 @@ export function ConfessionsView({
                 {photos.map((photo) => (
                   <div
                     key={photo.id}
-                    className="relative aspect-[4/3] rounded-xl overflow-hidden border border-[#E7D5DA] dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800"
+                    className="relative aspect-[4/3] rounded-xl overflow-hidden border border-black/10 dark:border-white/10 bg-black/[0.04] dark:bg-white/[0.04]"
                   >
                     <img
                       src={photo.previewUrl}
@@ -690,7 +690,7 @@ export function ConfessionsView({
               </p>
             )}
 
-            <div className="pt-2.5 border-t border-[#F3E8EB] dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+            <div className="pt-2.5 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <input
                   ref={photoInputRef}
@@ -707,7 +707,7 @@ export function ConfessionsView({
                   type="button"
                   onClick={() => photoInputRef.current?.click()}
                   disabled={isSubmitting || photos.length >= MAX_FEED_MEDIA_COUNT}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs sm:text-sm font-medium text-[#5C434B] dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#ECDCE1] dark:hover:bg-zinc-700 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs sm:text-sm font-medium text-[#5C434B] dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <ImagePlus className="w-4 h-4 text-[#881337] dark:text-rose-300" aria-hidden="true" />
                   <span>Add Photo</span>
@@ -720,7 +720,7 @@ export function ConfessionsView({
               <button
                 type="submit"
                 disabled={isSubmitting || (!content.trim() && photos.length === 0)}
-                className="inline-flex items-center gap-2 px-4 py-2 min-h-[42px] text-sm font-semibold text-white bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 rounded-xl transition-all cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-4 py-2 min-h-[42px] text-sm font-semibold text-white bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 rounded-xl transition-all cursor-pointer disabled:opacity-50 shadow-xs"
               >
                 {isSubmitting ? (
                   <>
@@ -743,13 +743,13 @@ export function ConfessionsView({
               {[0, 1, 2].map((i) => (
                 <div
                   key={i}
-                  className="h-44 bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl animate-pulse"
+                  className="h-44 glass-surface rounded-2xl"
                 />
               ))}
             </div>
           ) : filteredItems.length === 0 ? (
-            <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl px-6 py-14 text-center shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
-              <div className="w-12 h-12 rounded-full bg-[#FFF1F2] dark:bg-rose-950/60 border border-[#FECDD3] dark:border-rose-900 flex items-center justify-center mx-auto mb-4">
+            <div className="glass-surface rounded-2xl px-6 py-14 text-center">
+              <div className="w-12 h-12 rounded-full bg-[#FFF1F2]/80 dark:bg-rose-950/60 border border-[#FECDD3]/80 dark:border-rose-900 flex items-center justify-center mx-auto mb-4">
                 <EyeOff className="w-6 h-6 text-[#881337] dark:text-rose-300" aria-hidden="true" />
               </div>
               <h2 className="text-xl font-bold text-[#1C1014] dark:text-white mb-1.5">
@@ -783,10 +783,10 @@ export function ConfessionsView({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.98 }}
                     transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-                    className={`bg-white dark:bg-zinc-900 border rounded-xl p-4 sm:p-5 space-y-3.5 shadow-[0_1px_2px_rgba(28,16,20,0.06)] ${
+                    className={`glass-surface rounded-2xl p-4 sm:p-5 space-y-3.5 ${
                       selectedConfessionId === item.id
-                        ? 'border-[#881337] dark:border-rose-400 ring-2 ring-[#881337]/15 dark:ring-rose-500/25'
-                        : 'border-[#E7D5DA] dark:border-zinc-800'
+                        ? 'ring-2 ring-[#881337]/30 dark:ring-rose-500/35'
+                        : ''
                     }`}
                   >
                     {/* Header */}
@@ -840,10 +840,10 @@ export function ConfessionsView({
                             })
                           }
                           aria-label={isSaved ? 'Remove from Saved Posts' : 'Save confession'}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] text-[13px] font-semibold rounded-lg border transition-colors cursor-pointer ${
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] text-[13px] font-semibold rounded-xl transition-colors cursor-pointer ${
                             isSaved
-                              ? 'bg-[#4C0519] border-[#4C0519] text-white'
-                              : 'bg-[#FCF9FA] dark:bg-zinc-800 border-[#E7D5DA] dark:border-zinc-700 text-[#5C434B] dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white'
+                              ? 'bg-[#4C0519] border border-[#4C0519] text-white'
+                              : 'glass-subtle text-[#5C434B] dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white'
                           }`}
                         >
                           <Bookmark
@@ -867,7 +867,7 @@ export function ConfessionsView({
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteId(null)}
-                                className="px-2 py-1.5 min-h-[36px] text-xs text-[#5C434B] dark:text-zinc-200 bg-[#F7EFF2] dark:bg-zinc-800 rounded-lg cursor-pointer"
+                                className="px-2 py-1.5 min-h-[36px] text-xs text-[#5C434B] dark:text-zinc-200 glass-subtle rounded-lg cursor-pointer"
                               >
                                 Cancel
                               </button>
@@ -918,7 +918,7 @@ export function ConfessionsView({
                                     index: idx,
                                   })
                                 }
-                                className={`relative overflow-hidden rounded-xl border border-[#E7D5DA] dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 cursor-zoom-in ${
+                                className={`relative overflow-hidden rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.04] dark:bg-white/[0.04] cursor-zoom-in ${
                                   visibleMedia.length === 1
                                     ? 'max-h-[400px] w-full'
                                     : visibleMedia.length === 3 && idx === 0
@@ -948,7 +948,7 @@ export function ConfessionsView({
                     })()}
 
                     {/* Reactions & Comments Footer */}
-                    <div className="pt-3 border-t border-[#F3E8EB] dark:border-zinc-800 space-y-3">
+                    <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
                           {CONFESSION_REACTION_OPTIONS.map((opt) => {
@@ -960,10 +960,10 @@ export function ConfessionsView({
                                 type="button"
                                 disabled={busyReactionId === item.id}
                                 onClick={() => void handleReact(item.id, opt.id, myReaction)}
-                                className={`inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-lg border text-[13px] font-semibold transition-colors cursor-pointer ${
+                                className={`inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-xl text-[13px] font-semibold transition-colors cursor-pointer ${
                                   isMine
-                                    ? 'bg-[#881337] border-[#881337] text-white'
-                                    : 'bg-[#FCF9FA] dark:bg-zinc-800 border-[#E7D5DA] dark:border-zinc-700 text-[#5C434B] dark:text-zinc-100 hover:border-[#881337]/40 dark:hover:border-rose-400'
+                                    ? 'bg-[#881337] border border-[#881337] text-white'
+                                    : 'glass-subtle text-[#5C434B] dark:text-zinc-100 hover:border-[#881337]/40 dark:hover:border-rose-400'
                                 }`}
                               >
                                 <span>{opt.symbol}</span>
@@ -984,7 +984,7 @@ export function ConfessionsView({
                               [item.id]: !isCommentsOpen,
                             }))
                           }
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-[13px] font-semibold text-[#5C434B] dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-lg transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-[13px] font-semibold text-[#5C434B] dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white glass-subtle rounded-xl transition-colors cursor-pointer"
                         >
                           <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>
@@ -996,11 +996,11 @@ export function ConfessionsView({
                       </div>
 
                       {isCommentsOpen && (
-                        <div className="pt-2 border-t border-[#F3E8EB] dark:border-zinc-800 space-y-2.5">
+                        <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] space-y-2.5">
                           {itemComments.map((c) => (
                             <div
                               key={c.id}
-                              className="flex items-start justify-between gap-2 px-3 py-2 rounded-xl bg-[#FCF9FA] dark:bg-zinc-800/80 border border-[#F0E4E8] dark:border-zinc-700"
+                              className="flex items-start justify-between gap-2 px-3 py-2 rounded-xl glass-subtle"
                             >
                               <div className="min-w-0">
                                 <div className="flex items-center flex-wrap gap-1.5 text-[13px]">
@@ -1060,7 +1060,7 @@ export function ConfessionsView({
                               }}
                               placeholder="Write an encouraging reply..."
                               aria-label="Write a reply"
-                              className="flex-1 px-3.5 py-2 min-h-[40px] text-[15px] bg-[#F7EFF2] dark:bg-zinc-800 border border-transparent focus:border-[#881337] dark:focus:border-rose-400 focus:bg-white dark:focus:bg-zinc-800 focus:outline-none rounded-full text-[#1C1014] dark:text-white placeholder:text-[#7A6169] dark:placeholder:text-zinc-300"
+                              className="flex-1 px-3.5 py-2 min-h-[40px] text-[15px] glass-input focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none rounded-full text-[#1C1014] dark:text-white placeholder:text-[#7A6169] dark:placeholder:text-zinc-300"
                             />
                             <div className="flex items-center gap-1.5 shrink-0">
                               <button
@@ -1071,10 +1071,10 @@ export function ConfessionsView({
                                     [item.id]: !(prev[item.id] ?? true),
                                   }))
                                 }
-                                className={`px-2.5 py-1.5 min-h-[38px] text-[13px] font-medium rounded-lg border cursor-pointer ${
+                                className={`px-2.5 py-1.5 min-h-[38px] text-[13px] font-medium rounded-xl cursor-pointer ${
                                   (commentAnonById[item.id] ?? true)
-                                    ? 'bg-[#4C0519] border-[#4C0519] text-white'
-                                    : 'bg-white dark:bg-zinc-800 border-[#E7D5DA] dark:border-zinc-700 text-[#5C434B] dark:text-zinc-100'
+                                    ? 'bg-[#4C0519] border border-[#4C0519] text-white'
+                                    : 'glass-subtle text-[#5C434B] dark:text-zinc-100'
                                 }`}
                               >
                                 {(commentAnonById[item.id] ?? true) ? 'Anon' : 'Named'}
@@ -1189,14 +1189,14 @@ export function ConfessionsView({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setShowSqlModal(false)}
-            className="fixed inset-0 z-50 bg-zinc-950/60 flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"
             aria-label="Supabase Cloud Sync SQL"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="max-w-xl w-full bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-5 sm:p-6 space-y-4 shadow-xl"
+              className="max-w-xl w-full glass-modal rounded-3xl p-5 sm:p-6 space-y-4"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>

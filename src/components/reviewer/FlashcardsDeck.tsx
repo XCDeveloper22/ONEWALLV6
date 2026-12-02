@@ -111,7 +111,7 @@ export function FlashcardsDeck({ material }: FlashcardsDeckProps) {
   return (
     <div className="space-y-5">
       {/* Header & Progress Bar */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 space-y-3">
+      <div className="p-4 sm:p-5 rounded-2xl glass-surface space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#1C1014] dark:text-zinc-100">
@@ -127,7 +127,7 @@ export function FlashcardsDeck({ material }: FlashcardsDeckProps) {
             <button
               type="button"
               onClick={handleShuffle}
-              className="min-h-[38px] px-3 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-[#1C1014] dark:text-zinc-100 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="min-h-[38px] px-3 rounded-xl glass-subtle hover:bg-black/5 dark:hover:bg-white/10 text-xs font-semibold text-[#1C1014] dark:text-zinc-100 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <Shuffle className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Shuffle</span>
@@ -135,7 +135,7 @@ export function FlashcardsDeck({ material }: FlashcardsDeckProps) {
             <button
               type="button"
               onClick={handleRestart}
-              className="min-h-[38px] px-3 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-[#1C1014] dark:text-zinc-100 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="min-h-[38px] px-3 rounded-xl glass-subtle hover:bg-black/5 dark:hover:bg-white/10 text-xs font-semibold text-[#1C1014] dark:text-zinc-100 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Restart</span>
@@ -151,7 +151,7 @@ export function FlashcardsDeck({ material }: FlashcardsDeckProps) {
             </span>
             <span className="tabular-nums">{reviewCount} marked for review</span>
           </div>
-          <div className="h-2 rounded-full bg-[#EFE2E6] dark:bg-zinc-800 overflow-hidden">
+          <div className="h-2 rounded-full bg-black/8 dark:bg-white/10 overflow-hidden">
             <div
               className="h-full bg-emerald-600 dark:bg-emerald-500 transition-all duration-300"
               style={{ width: `${progressPercent}%` }}
@@ -180,7 +180,7 @@ export function FlashcardsDeck({ material }: FlashcardsDeckProps) {
               className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                 filterMode === tab.id
                   ? 'bg-emerald-600 text-white'
-                  : 'bg-[#FCF9FA] dark:bg-zinc-800 text-[#5C434B] dark:text-zinc-300 border border-[#E7D5DA] dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-700'
+                  : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:bg-black/5 dark:hover:bg-white/10'
               }`}
             >
               {tab.label}
@@ -203,7 +203,7 @@ export function FlashcardsDeck({ material }: FlashcardsDeckProps) {
             type="button"
             onClick={() => setIsFlipped((prev) => !prev)}
             aria-label={isFlipped ? 'Show question front side' : 'Flip flashcard to see answer'}
-            className="w-full min-h-[260px] sm:min-h-[300px] p-6 sm:p-8 rounded-3xl bg-white dark:bg-zinc-900 border-2 border-[#E7D5DA] dark:border-zinc-800 hover:border-emerald-500/50 dark:hover:border-emerald-500/40 shadow-sm flex flex-col justify-between text-left cursor-pointer transition-all"
+            className="w-full min-h-[260px] sm:min-h-[300px] p-6 sm:p-8 rounded-3xl glass-surface hover:border-emerald-500/50 flex flex-col justify-between text-left cursor-pointer transition-all"
           >
             <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#6F545D] dark:text-zinc-400 w-full">
               <span className="truncate">
@@ -213,8 +213,8 @@ export function FlashcardsDeck({ material }: FlashcardsDeckProps) {
               <span
                 className={`px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider ${
                   isFlipped
-                    ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
-                    : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300'
+                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                    : 'glass-subtle text-zinc-700 dark:text-zinc-300'
                 }`}
               >
                 {isFlipped ? 'Answer / Back' : 'Prompt / Front'}
@@ -248,7 +248,7 @@ export function FlashcardsDeck({ material }: FlashcardsDeckProps) {
               <button
                 type="button"
                 onClick={() => goToCard(safeIndex - 1)}
-                className="min-h-[44px] px-4 rounded-xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-sm font-semibold text-[#1C1014] dark:text-zinc-100 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="min-h-[44px] px-4 rounded-xl glass-subtle hover:bg-black/5 dark:hover:bg-white/10 text-sm font-semibold text-[#1C1014] dark:text-zinc-100 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                 <span>Previous</span>
@@ -256,7 +256,7 @@ export function FlashcardsDeck({ material }: FlashcardsDeckProps) {
               <button
                 type="button"
                 onClick={() => goToCard(safeIndex + 1)}
-                className="min-h-[44px] px-4 rounded-xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-sm font-semibold text-[#1C1014] dark:text-zinc-100 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="min-h-[44px] px-4 rounded-xl glass-subtle hover:bg-black/5 dark:hover:bg-white/10 text-sm font-semibold text-[#1C1014] dark:text-zinc-100 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <span>Next</span>
                 <ChevronRight className="w-4 h-4" aria-hidden="true" />
@@ -268,7 +268,7 @@ export function FlashcardsDeck({ material }: FlashcardsDeckProps) {
                 <button
                   type="button"
                   onClick={() => setShowHint((prev) => !prev)}
-                  className="min-h-[44px] px-3.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-[#1C1014] dark:text-zinc-100 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  className="min-h-[44px] px-3.5 rounded-xl glass-subtle hover:bg-black/5 dark:hover:bg-white/10 text-xs font-semibold text-[#1C1014] dark:text-zinc-100 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <Eye className="w-4 h-4" aria-hidden="true" />
                   <span>{showHint ? 'Hide Hint' : 'Show Hint'}</span>
@@ -280,8 +280,8 @@ export function FlashcardsDeck({ material }: FlashcardsDeckProps) {
                 onClick={() => toggleReview(currentCard.id)}
                 className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors border ${
                   reviewIds.has(currentCard.id)
-                    ? 'bg-amber-100 dark:bg-amber-950/60 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200'
-                    : 'bg-white dark:bg-zinc-900 border-[#E7D5DA] dark:border-zinc-800 text-[#5C434B] dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                    ? 'bg-amber-500/15 border-amber-400/50 text-amber-800 dark:text-amber-200'
+                    : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:bg-black/5 dark:hover:bg-white/10'
                 }`}
               >
                 <Bookmark className="w-4 h-4" aria-hidden="true" />
@@ -309,7 +309,7 @@ export function FlashcardsDeck({ material }: FlashcardsDeckProps) {
           </div>
         </div>
       ) : (
-        <div className="p-8 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 text-center space-y-3">
+        <div className="p-8 rounded-2xl glass-surface text-center space-y-3">
           <p className="text-sm font-semibold text-[#1C1014] dark:text-zinc-100">
             No flashcards match the current filter.
           </p>

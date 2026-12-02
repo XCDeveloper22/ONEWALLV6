@@ -690,7 +690,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
   }
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[#FCF9FA] dark:bg-zinc-950 text-[#1C1014] dark:text-zinc-100 print:overflow-visible print:bg-white">
+    <div className="flex-1 min-h-0 overflow-y-auto bg-transparent text-[#1C1014] dark:text-zinc-100 print:overflow-visible print:bg-white">
       <div className="max-w-5xl mx-auto px-3.5 sm:px-6 py-5 sm:py-7 space-y-5 print:max-w-none print:p-0">
         {/* Top Study Workspace Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 print:hidden">
@@ -711,7 +711,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
           <div
             role="tablist"
             aria-label="AI Reviewer views"
-            className="inline-flex p-1 rounded-xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 self-start sm:self-auto"
+            className="inline-flex p-1 rounded-xl glass-subtle self-start sm:self-auto"
           >
             <button
               type="button"
@@ -720,8 +720,8 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
               onClick={() => setSubTab('builder')}
               className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                 subTab === 'builder'
-                  ? 'bg-emerald-600 text-white'
-                  : 'text-[#5C434B] dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'text-[#5C434B] dark:text-zinc-300 hover:bg-black/[0.04] dark:hover:bg-white/[0.08]'
               }`}
             >
               Upload &amp; Setup
@@ -734,8 +734,8 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
               onClick={() => setSubTab('study')}
               className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                 subTab === 'study'
-                  ? 'bg-emerald-600 text-white'
-                  : 'text-[#5C434B] dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'text-[#5C434B] dark:text-zinc-300 hover:bg-black/[0.04] dark:hover:bg-white/[0.08]'
               }`}
             >
               Study Workspace
@@ -747,8 +747,8 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
               onClick={() => setSubTab('saved')}
               className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                 subTab === 'saved'
-                  ? 'bg-emerald-600 text-white'
-                  : 'text-[#5C434B] dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'text-[#5C434B] dark:text-zinc-300 hover:bg-black/[0.04] dark:hover:bg-white/[0.08]'
               }`}
             >
               <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
@@ -762,7 +762,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
           <div
             role="status"
             aria-live="polite"
-            className="p-5 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50 dark:from-emerald-950/60 dark:via-teal-950/50 dark:to-emerald-950/60 border-2 border-emerald-300 dark:border-emerald-700 shadow-xl space-y-3 print:hidden"
+            className="p-5 rounded-2xl bg-emerald-500/12 backdrop-blur-xl border border-emerald-500/35 shadow-xl space-y-3 print:hidden"
           >
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 text-sm font-bold text-emerald-950 dark:text-emerald-100">
@@ -829,7 +829,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                           ? 'bg-emerald-600 text-white shadow-md ring-2 ring-emerald-400/50 scale-[1.02]'
                           : done
                             ? 'bg-emerald-700/80 text-white'
-                            : 'bg-white/80 dark:bg-zinc-900 text-[#6F545D] dark:text-zinc-400'
+                            : 'glass-subtle text-[#6F545D] dark:text-zinc-400'
                       }`}
                     >
                       {label}
@@ -846,7 +846,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* Left Column: File Dropzone, Uploaded Material List & Topic Analysis */}
             <div className="lg:col-span-5 space-y-4">
-              <section className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 space-y-4">
+              <section className="p-4 sm:p-5 rounded-2xl glass-surface space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-sm font-bold text-[#1C1014] dark:text-zinc-100">
                     1. Upload Learning Materials
@@ -884,8 +884,8 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                   }}
                   className={`p-5 rounded-2xl border-2 border-dashed text-center space-y-2.5 cursor-pointer transition-colors ${
                     isDragging
-                      ? 'border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/35'
-                      : 'border-[#DEC7CE] dark:border-zinc-700 hover:border-emerald-500/70 bg-[#FCF9FA] dark:bg-zinc-950/60'
+                      ? 'border-emerald-600 bg-emerald-500/12 backdrop-blur-md'
+                      : 'border-black/15 dark:border-white/15 hover:border-emerald-500/70 bg-black/[0.02] dark:bg-white/[0.03] backdrop-blur-sm'
                   }`}
                 >
                   <input
@@ -902,7 +902,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                     className="sr-only"
                     aria-label="Browse study files to upload"
                   />
-                  <div className="w-11 h-11 mx-auto rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
+                  <div className="w-11 h-11 mx-auto rounded-xl bg-emerald-500/12 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
                     <Upload className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <div className="space-y-1">
@@ -918,7 +918,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                 {uploadError && (
                   <div
                     role="alert"
-                    className="p-3 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/70 text-xs text-red-800 dark:text-red-200 flex items-start gap-2"
+                    className="p-3 rounded-xl bg-red-500/10 backdrop-blur-md border border-red-500/25 text-xs text-red-800 dark:text-red-200 flex items-start gap-2"
                   >
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                     <span>{uploadError}</span>
@@ -931,7 +931,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                     {files.map((item) => (
                       <li
                         key={item.localId}
-                        className="p-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950/60 border border-[#E7D5DA] dark:border-zinc-800 space-y-2"
+                        className="p-3 rounded-xl glass-subtle space-y-2"
                       >
                         <div className="flex items-start justify-between gap-2.5">
                           <div className="flex items-start gap-2.5 min-w-0">
@@ -939,7 +939,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                               <img
                                 src={item.previewUrl}
                                 alt={item.fileName}
-                                className="w-9 h-9 rounded-lg object-cover border border-[#E7D5DA] dark:border-zinc-700 shrink-0"
+                                className="w-9 h-9 rounded-lg object-cover border border-black/[0.08] dark:border-white/[0.1] shrink-0"
                               />
                             ) : (
                               renderStudyFileIcon(item.fileType)
@@ -1006,7 +1006,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
 
                 {/* Detect Topics Action */}
                 {readyFiles.length > 0 && (
-                  <div className="pt-2 border-t border-[#EFE2E6] dark:border-zinc-800 space-y-3">
+                  <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-[#1C1014] dark:text-zinc-100">
                         Topics from Material
@@ -1057,7 +1057,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                             className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${
                               config.topicScope === 'all'
                                 ? 'bg-emerald-600 text-white'
-                                : 'bg-zinc-100 dark:bg-zinc-800 text-[#5C434B] dark:text-zinc-300'
+                                : 'glass-subtle text-[#5C434B] dark:text-zinc-300'
                             }`}
                           >
                             Whole document
@@ -1070,7 +1070,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                             className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${
                               config.topicScope === 'selected'
                                 ? 'bg-emerald-600 text-white'
-                                : 'bg-zinc-100 dark:bg-zinc-800 text-[#5C434B] dark:text-zinc-300'
+                                : 'glass-subtle text-[#5C434B] dark:text-zinc-300'
                             }`}
                           >
                             Selected topics ({config.selectedTopics.length})
@@ -1085,7 +1085,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                             return (
                               <label
                                 key={topic.id}
-                                className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950/60 border border-[#E7D5DA] dark:border-zinc-800 cursor-pointer text-xs"
+                                className="flex items-start gap-2.5 p-2.5 rounded-xl glass-subtle cursor-pointer text-xs"
                               >
                                 <input
                                   type="checkbox"
@@ -1125,7 +1125,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
 
             {/* Right Column: Clean Configuration Panel */}
             <div className="lg:col-span-7 space-y-4">
-              <section className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 space-y-5">
+              <section className="p-4 sm:p-6 rounded-2xl glass-surface space-y-5">
                 <div>
                   <h2 className="text-sm font-bold text-[#1C1014] dark:text-zinc-100">
                     2. Choose What to Generate
@@ -1155,15 +1155,15 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                         }
                         className={`p-3.5 rounded-xl border text-left flex items-start gap-3 cursor-pointer transition-colors ${
                           active
-                            ? 'bg-emerald-50/80 dark:bg-emerald-950/35 border-emerald-600 text-[#1C1014] dark:text-zinc-100'
-                            : 'bg-[#FCF9FA] dark:bg-zinc-950/60 border-[#E7D5DA] dark:border-zinc-800 hover:border-emerald-500/50 text-[#1C1014] dark:text-zinc-200'
+                            ? 'bg-emerald-500/12 backdrop-blur-md border-emerald-500/60 text-[#1C1014] dark:text-zinc-100'
+                            : 'glass-subtle hover:border-emerald-500/50 text-[#1C1014] dark:text-zinc-200'
                         }`}
                       >
                         <div
                           className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
                             active
                               ? 'bg-emerald-600 text-white'
-                              : 'bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-700 text-emerald-700 dark:text-emerald-400'
+                              : 'glass-input text-emerald-700 dark:text-emerald-400'
                           }`}
                         >
                           <Icon className="w-4 h-4" aria-hidden="true" />
@@ -1194,7 +1194,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                           className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold cursor-pointer transition-colors border ${
                             config.quizType === fmt.id
                               ? 'bg-emerald-600 border-emerald-600 text-white'
-                              : 'bg-[#FCF9FA] dark:bg-zinc-950/60 border-[#E7D5DA] dark:border-zinc-800 text-[#5C434B] dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                              : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:bg-white/75 dark:hover:bg-white/10'
                           }`}
                         >
                           {fmt.label}
@@ -1220,7 +1220,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                           className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold cursor-pointer transition-colors border ${
                             config.summaryStyle === style.id
                               ? 'bg-emerald-600 border-emerald-600 text-white'
-                              : 'bg-[#FCF9FA] dark:bg-zinc-950/60 border-[#E7D5DA] dark:border-zinc-800 text-[#5C434B] dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                              : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:bg-white/75 dark:hover:bg-white/10'
                           }`}
                         >
                           {style.label}
@@ -1250,7 +1250,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                             className={`min-w-[38px] min-h-[36px] px-2.5 rounded-lg text-xs font-semibold tabular-nums cursor-pointer transition-colors border ${
                               config.questionCount === num
                                 ? 'bg-emerald-600 border-emerald-600 text-white'
-                                : 'bg-[#FCF9FA] dark:bg-zinc-950/60 border-[#E7D5DA] dark:border-zinc-800 text-[#5C434B] dark:text-zinc-300'
+                                : 'glass-subtle text-[#5C434B] dark:text-zinc-300'
                             }`}
                           >
                             {num}
@@ -1266,7 +1266,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                             setConfig((prev) => ({ ...prev, questionCount: val }));
                           }}
                           aria-label="Custom count"
-                          className="w-16 min-h-[36px] px-2 rounded-lg bg-[#FCF9FA] dark:bg-zinc-950 border border-[#DEC7CE] dark:border-zinc-700 text-xs font-semibold text-center tabular-nums"
+                          className="w-16 min-h-[36px] px-2 rounded-lg glass-input text-xs font-semibold text-center tabular-nums"
                         />
                       </div>
                     </div>
@@ -1287,7 +1287,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                           className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold cursor-pointer transition-colors border ${
                             config.difficulty === diff.id
                               ? 'bg-emerald-600 border-emerald-600 text-white'
-                              : 'bg-[#FCF9FA] dark:bg-zinc-950/60 border-[#E7D5DA] dark:border-zinc-800 text-[#5C434B] dark:text-zinc-300'
+                              : 'glass-subtle text-[#5C434B] dark:text-zinc-300'
                           }`}
                         >
                           {diff.label}
@@ -1298,7 +1298,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                 </div>
 
                 {/* Feedback Mode, Timer, Explanations, Language */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[#EFE2E6] dark:border-zinc-800">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
                   {config.materialType === 'quiz' && (
                     <div className="space-y-1.5">
                       <label className="block text-xs font-bold text-[#1C1014] dark:text-zinc-100">
@@ -1312,7 +1312,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                             feedbackMode: e.target.value as ReviewerConfig['feedbackMode'],
                           }))
                         }
-                        className="w-full min-h-[40px] px-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#DEC7CE] dark:border-zinc-700 text-xs font-medium"
+                        className="w-full min-h-[40px] px-3 rounded-xl glass-input text-xs font-medium"
                       >
                         <option value="immediate">Immediate (check each question)</option>
                         <option value="after-submit">After full submission</option>
@@ -1357,7 +1357,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                                   ),
                                 }))
                               }
-                              className="w-16 min-h-[36px] px-2 rounded-lg bg-[#FCF9FA] dark:bg-zinc-950 border border-[#DEC7CE] dark:border-zinc-700 text-xs text-center tabular-nums"
+                              className="w-16 min-h-[36px] px-2 rounded-lg glass-input text-xs text-center tabular-nums"
                             />
                             <span className="text-xs text-[#6F545D] dark:text-zinc-400">
                               min
@@ -1381,7 +1381,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                       onChange={(e) =>
                         setConfig((prev) => ({ ...prev, language: e.target.value }))
                       }
-                      className="w-full min-h-[40px] px-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#DEC7CE] dark:border-zinc-700 text-xs font-medium"
+                      className="w-full min-h-[40px] px-3 rounded-xl glass-input text-xs font-medium"
                     >
                       <option value="English">English</option>
                       <option value="Auto (Match Material)">Match Material Language</option>
@@ -1467,7 +1467,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
         {subTab === 'study' && activeMaterial && (
           <div className="space-y-5">
             {/* Workspace Actions Bar */}
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 space-y-3 print:hidden">
+            <div className="p-3.5 sm:p-4 rounded-2xl glass-surface space-y-3 print:hidden">
               <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <button
@@ -1498,7 +1498,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                     type="button"
                     disabled={readyFiles.length === 0 || isBusy}
                     onClick={() => void runGeneration()}
-                    className="min-h-[38px] px-3 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 disabled:opacity-45 text-xs font-semibold text-[#1C1014] dark:text-zinc-100 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    className="min-h-[38px] px-3 rounded-xl glass-subtle hover:bg-white/75 dark:hover:bg-white/10 disabled:opacity-45 text-xs font-semibold text-[#1C1014] dark:text-zinc-100 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                   >
                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Regenerate</span>
@@ -1515,7 +1515,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                         setConfig(nextConfig);
                         void runGeneration(nextConfig);
                       }}
-                      className="min-h-[38px] px-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs font-semibold text-[#1C1014] dark:text-zinc-100 border border-transparent focus:border-emerald-600"
+                      className="min-h-[38px] px-2.5 rounded-xl glass-input text-xs font-semibold text-[#1C1014] dark:text-zinc-100 focus:border-emerald-600"
                     >
                       <option value="easy">Difficulty: Easy</option>
                       <option value="medium">Difficulty: Medium</option>
@@ -1529,7 +1529,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                   <button
                     type="button"
                     onClick={() => void handleCopyActiveMaterial()}
-                    className="min-h-[38px] px-3 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-[#1C1014] dark:text-zinc-100 inline-flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[38px] px-3 rounded-xl glass-subtle hover:bg-white/75 dark:hover:bg-white/10 text-xs font-semibold text-[#1C1014] dark:text-zinc-100 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                   >
                     {copiedMaterial ? (
                       <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
@@ -1542,7 +1542,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="min-h-[38px] px-3 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-[#1C1014] dark:text-zinc-100 inline-flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[38px] px-3 rounded-xl glass-subtle hover:bg-white/75 dark:hover:bg-white/10 text-xs font-semibold text-[#1C1014] dark:text-zinc-100 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                   >
                     <Printer className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Print / PDF</span>
@@ -1551,7 +1551,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                   <button
                     type="button"
                     onClick={handleDownloadActiveMaterial}
-                    className="min-h-[38px] px-3 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-[#1C1014] dark:text-zinc-100 inline-flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[38px] px-3 rounded-xl glass-subtle hover:bg-white/75 dark:hover:bg-white/10 text-xs font-semibold text-[#1C1014] dark:text-zinc-100 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                   >
                     <Download className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Download</span>
@@ -1561,7 +1561,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
 
               {/* Quick Convert / Generate from Same Material Strip */}
               {readyFiles.length > 0 && (
-                <div className="pt-2.5 border-t border-[#EFE2E6] dark:border-zinc-800 flex flex-wrap items-center gap-2 text-xs">
+                <div className="pt-2.5 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center gap-2 text-xs">
                   <span className="font-semibold text-[#6F545D] dark:text-zinc-400">
                     From same source:
                   </span>
@@ -1591,7 +1591,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                           setConfig(nextConfig);
                           void runGeneration(nextConfig);
                         }}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#FCF9FA] dark:bg-zinc-800 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 border border-[#E7D5DA] dark:border-zinc-700 font-semibold text-[#1C1014] dark:text-zinc-200 cursor-pointer disabled:opacity-45 transition-colors"
+                        className="px-2.5 py-1.5 rounded-lg glass-subtle hover:bg-emerald-500/12 hover:border-emerald-500/30 font-semibold text-[#1C1014] dark:text-zinc-200 cursor-pointer disabled:opacity-45 transition-colors"
                       >
                         Create {item.label}
                       </button>
@@ -1636,7 +1636,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
         {/* TAB 3: SAVED STUDY MATERIALS */}
         {subTab === 'saved' && (
           <section className="space-y-4">
-            <div className="p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-4 rounded-2xl glass-surface flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="relative flex-1">
                 <Search className="w-4 h-4 text-[#8B6F78] absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
                 <input
@@ -1644,7 +1644,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                   value={savedSearch}
                   onChange={(e) => setSavedSearch(e.target.value)}
                   placeholder="Search saved reviewers, quizzes, or file names..."
-                  className="w-full min-h-[40px] pl-9 pr-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-sm focus:border-emerald-600 focus:outline-none"
+                  className="w-full min-h-[40px] pl-9 pr-3 rounded-xl glass-input text-sm focus:border-emerald-600 focus:outline-none"
                 />
               </div>
 
@@ -1655,7 +1655,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                   onChange={(e) =>
                     setSavedTypeFilter(e.target.value as 'all' | StudyMaterialType)
                   }
-                  className="min-h-[40px] px-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-xs font-semibold"
+                  className="min-h-[40px] px-3 rounded-xl glass-input text-xs font-semibold"
                 >
                   <option value="all">All Types</option>
                   <option value="reviewer">Reviewers</option>
@@ -1667,7 +1667,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                 <button
                   type="button"
                   onClick={() => void loadSavedMaterials()}
-                  className="min-h-[40px] px-3 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[40px] px-3 rounded-xl glass-subtle hover:bg-white/75 dark:hover:bg-white/10 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Refresh</span>
@@ -1676,12 +1676,12 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
             </div>
 
             {isLoadingSaved ? (
-              <div className="p-10 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 flex items-center justify-center gap-2 text-sm text-[#6F545D] dark:text-zinc-400">
+              <div className="p-10 rounded-2xl glass-surface flex items-center justify-center gap-2 text-sm text-[#6F545D] dark:text-zinc-400">
                 <Loader2 className="w-4 h-4 animate-spin text-emerald-600" aria-hidden="true" />
                 <span>Loading saved study materials...</span>
               </div>
             ) : filteredSavedMaterials.length === 0 ? (
-              <div className="p-10 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 text-center space-y-3">
+              <div className="p-10 rounded-2xl glass-surface text-center space-y-3">
                 <FolderOpen className="w-10 h-10 mx-auto text-[#8B6F78] dark:text-zinc-500" aria-hidden="true" />
                 <p className="text-sm font-semibold text-[#1C1014] dark:text-zinc-100">
                   {savedMaterials.length === 0
@@ -1697,7 +1697,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                 {filteredSavedMaterials.map((item) => (
                   <article
                     key={item.id}
-                    className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 flex flex-col justify-between gap-4"
+                    className="p-4 sm:p-5 rounded-2xl glass-surface flex flex-col justify-between gap-4"
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2 text-xs">
@@ -1727,7 +1727,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                       )}
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#EFE2E6] dark:border-zinc-800">
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
                       <button
                         type="button"
                         onClick={() => handleOpenSavedMaterial(item)}
@@ -1742,7 +1742,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                         type="button"
                         disabled={deletingSavedId === item.id}
                         onClick={() => void handleDeleteSavedMaterial(item, true)}
-                        className="min-h-[38px] px-3 rounded-xl text-xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/50 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        className="min-h-[38px] px-3 rounded-xl text-xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-500/10 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                       >
                         {deletingSavedId === item.id ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -1763,7 +1763,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
       {/* File Content Preview Modal */}
       {previewFile && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-md"
           role="dialog"
           aria-modal="true"
           aria-label={`Preview ${previewFile.fileName}`}
@@ -1774,8 +1774,8 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
             onClick={() => setPreviewFile(null)}
             className="absolute inset-0 cursor-default"
           />
-          <div className="relative z-10 w-full max-w-2xl max-h-[85vh] flex flex-col rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 shadow-2xl overflow-hidden">
-            <header className="px-4 py-3 border-b border-[#EFE2E6] dark:border-zinc-800 flex items-center justify-between gap-2">
+          <div className="relative z-10 w-full max-w-2xl max-h-[85vh] flex flex-col rounded-2xl glass-modal overflow-hidden">
+            <header className="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-sm font-bold text-[#1C1014] dark:text-zinc-100 truncate">
                   {previewFile.fileName}
@@ -1788,7 +1788,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                 type="button"
                 onClick={() => setPreviewFile(null)}
                 aria-label="Close preview"
-                className="w-9 h-9 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 rounded-full glass-subtle flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -1798,7 +1798,7 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
                 <img
                   src={previewFile.previewUrl}
                   alt={previewFile.fileName}
-                  className="max-h-[60vh] mx-auto rounded-xl border border-[#E7D5DA] dark:border-zinc-800 object-contain"
+                  className="max-h-[60vh] mx-auto rounded-xl border border-black/[0.08] dark:border-white/[0.1] object-contain"
                 />
               )}
               {previewFile.extractedText ? (

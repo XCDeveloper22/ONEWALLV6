@@ -321,7 +321,7 @@ export function LostFoundView({
         transition={{ duration: 0.25, ease: EASE_OUT_EXPO }}
         className="flex-1 overflow-y-auto px-4 sm:px-6 py-8 flex items-center justify-center"
       >
-        <div className="max-w-xl w-full bg-[#FCF9FA] dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-5 sm:p-8 space-y-5">
+        <div className="max-w-xl w-full glass-modal rounded-3xl p-5 sm:p-8 space-y-5">
           <div>
             <h2 className="font-serif text-xl sm:text-2xl font-semibold text-zinc-900 dark:text-white mb-1.5">
               Enable Lost &amp; Found &amp; Suggestion Box in Supabase
@@ -376,9 +376,9 @@ export function LostFoundView({
   }
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden bg-[#F4EAEE] dark:bg-zinc-950">
-      {/* Facebook Community Left Sidebar: Search · Filters · Post Report */}
-      <aside className="w-full lg:w-80 xl:w-[370px] lg:shrink-0 bg-white dark:bg-zinc-900 border-b lg:border-b-0 lg:border-r border-[#E7D5DA] dark:border-zinc-800 p-4 sm:p-5 space-y-4 lg:overflow-y-auto">
+    <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden bg-transparent">
+      {/* Left Sidebar: Search · Filters · Post Report */}
+      <aside className="w-full lg:w-80 xl:w-[370px] lg:shrink-0 glass-bar lg:bg-white/55 dark:lg:bg-zinc-950/45 border-b lg:border-b-0 lg:border-r border-black/[0.06] dark:border-white/[0.08] p-4 sm:p-5 space-y-4 lg:overflow-y-auto">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-[#1C1014] dark:text-white">Lost &amp; Found</h1>
@@ -391,7 +391,7 @@ export function LostFoundView({
             onClick={onRefresh}
             disabled={isRefreshing}
             aria-label="Refresh Lost and Found"
-            className="w-10 h-10 rounded-full bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#ECDCE1] dark:hover:bg-zinc-700 text-[#4C0519] dark:text-white inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60 shrink-0"
+            className="w-10 h-10 rounded-full glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 text-[#4C0519] dark:text-white inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60 shrink-0"
           >
             <RefreshCw
               className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#881337] dark:text-rose-300' : ''}`}
@@ -411,7 +411,7 @@ export function LostFoundView({
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search lost or found items..."
             aria-label="Search lost and found items"
-            className="w-full pl-9 pr-4 py-2.5 min-h-[42px] text-sm bg-[#F7EFF2] dark:bg-zinc-800 border border-transparent focus:border-[#881337] dark:focus:border-rose-400 focus:bg-white dark:focus:bg-zinc-800 focus:outline-none rounded-full text-[#1C1014] dark:text-white placeholder:text-[#7A6169] dark:placeholder:text-zinc-300"
+            className="w-full pl-9 pr-4 py-2.5 min-h-[42px] text-sm glass-input focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none rounded-full text-[#1C1014] dark:text-white placeholder:text-[#7A6169] dark:placeholder:text-zinc-300"
           />
         </div>
 
@@ -439,8 +439,8 @@ export function LostFoundView({
                 onClick={() => onFilterChange(tab.id)}
                 className={`px-2.5 py-2 min-h-[40px] text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#881337] dark:text-rose-300'
-                    : 'bg-[#FCF9FA] dark:bg-zinc-800/50 text-[#5C434B] dark:text-zinc-100 hover:text-[#1C1014] dark:hover:text-white'
+                    ? 'bg-white/85 dark:bg-zinc-800/85 text-[#881337] dark:text-rose-300 shadow-xs'
+                    : 'glass-subtle text-[#5C434B] dark:text-zinc-100 hover:text-[#1C1014] dark:hover:text-white'
                 }`}
               >
                 <span className="lg:hidden">{tab.shortLabel}</span>
@@ -455,7 +455,7 @@ export function LostFoundView({
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
-          className="pt-3 border-t border-[#F3E8EB] dark:border-zinc-800 space-y-3"
+          className="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] space-y-3"
         >
           <div className="flex items-center gap-2">
             <PackageSearch className="w-5 h-5 text-[#881337] dark:text-rose-300" aria-hidden="true" />
@@ -463,7 +463,7 @@ export function LostFoundView({
           </div>
 
               {/* Lost vs Found Toggle */}
-              <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#F3E8EB] dark:bg-zinc-800 rounded-xl">
+              <div className="grid grid-cols-2 gap-1.5 p-1 glass-subtle rounded-xl">
                 {(
                   [
                     { id: 'lost', label: 'I Lost Something' },
@@ -500,7 +500,7 @@ export function LostFoundView({
                   }
                   aria-label="Item name"
                   disabled={isSubmitting}
-                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm sm:text-[15px] font-medium bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-300 focus:bg-white dark:focus:bg-zinc-800 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm sm:text-[15px] font-medium glass-input rounded-xl text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-300 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
                 />
                 <input
                   type="text"
@@ -509,7 +509,7 @@ export function LostFoundView({
                   placeholder="Location (e.g., Main Library 2F)"
                   aria-label="Location"
                   disabled={isSubmitting}
-                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm sm:text-[15px] bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-300 focus:bg-white dark:focus:bg-zinc-800 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 min-h-[44px] text-sm sm:text-[15px] glass-input rounded-xl text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-300 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
                 />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <input
@@ -518,7 +518,7 @@ export function LostFoundView({
                     onChange={(e) => setItemDate(e.target.value)}
                     aria-label="Date lost or found"
                     disabled={isSubmitting}
-                    className="w-full px-3.5 py-2.5 min-h-[44px] text-sm sm:text-[15px] font-mono bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-xl text-zinc-800 dark:text-white focus:bg-white dark:focus:bg-zinc-800 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] text-sm sm:text-[15px] font-mono glass-input rounded-xl text-zinc-800 dark:text-white focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
                   />
                   <input
                     type="text"
@@ -527,7 +527,7 @@ export function LostFoundView({
                     placeholder="Contact / pickup spot"
                     aria-label="Contact info"
                     disabled={isSubmitting}
-                    className="w-full px-3.5 py-2.5 min-h-[44px] text-sm sm:text-[15px] bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-300 focus:bg-white dark:focus:bg-zinc-800 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] text-sm sm:text-[15px] glass-input rounded-xl text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-300 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
                   />
                 </div>
               </div>
@@ -539,7 +539,7 @@ export function LostFoundView({
                 placeholder="Distinguishing details, color, stickers, or where to claim..."
                 aria-label="Item description"
                 disabled={isSubmitting}
-                className="w-full px-3.5 py-2.5 text-sm sm:text-[15px] leading-relaxed bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-300 focus:bg-white dark:focus:bg-zinc-800 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none resize-none"
+                className="w-full px-3.5 py-2.5 text-sm sm:text-[15px] leading-relaxed glass-input rounded-xl text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-300 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none resize-none"
               />
 
               {photos.length > 0 && (
@@ -547,7 +547,7 @@ export function LostFoundView({
                   {photos.map((photo) => (
                     <div
                       key={photo.id}
-                      className="relative aspect-square rounded-xl overflow-hidden border border-[#E7D5DA] dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800"
+                      className="relative aspect-square rounded-xl overflow-hidden border border-black/[0.08] dark:border-white/[0.1] bg-black/[0.04] dark:bg-white/[0.04]"
                     >
                       <img
                         src={photo.previewUrl}
@@ -573,13 +573,13 @@ export function LostFoundView({
               {formError && (
                 <p
                   role="alert"
-                  className="text-xs sm:text-sm text-red-700 dark:text-red-200 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2"
+                  className="text-xs sm:text-sm text-red-700 dark:text-red-200 bg-red-50/90 dark:bg-red-950/60 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2"
                 >
                   {formError}
                 </p>
               )}
 
-              <div className="pt-2 border-t border-[#F3E8EB] dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2.5">
                 <div>
                   <input
                     ref={photoInputRef}
@@ -596,7 +596,7 @@ export function LostFoundView({
                     type="button"
                     onClick={() => photoInputRef.current?.click()}
                     disabled={isSubmitting || photos.length >= MAX_FEED_MEDIA_COUNT}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[42px] text-xs sm:text-sm font-medium text-zinc-700 dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white bg-[#F8F1F3] dark:bg-zinc-800 hover:bg-[#F3E8EB] dark:hover:bg-zinc-700 rounded-lg transition-colors whitespace-nowrap cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[42px] text-xs sm:text-sm font-medium text-zinc-700 dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl transition-colors whitespace-nowrap cursor-pointer disabled:opacity-50"
                   >
                     <ImagePlus className="w-4 h-4 text-[#881337] dark:text-rose-300" aria-hidden="true" />
                     <span>Add photo</span>
@@ -607,7 +607,7 @@ export function LostFoundView({
                   type="submit"
                   disabled={isSubmitting || !title.trim()}
                   whileTap={{ scale: 0.97 }}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-semibold text-white bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-semibold text-white bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 shadow-xs"
                 >
                   {isSubmitting ? (
                     <>
@@ -630,7 +630,7 @@ export function LostFoundView({
         {errorBanner && (
           <div
             role="alert"
-            className="flex items-start gap-2.5 px-4 py-3 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-900 rounded-xl text-sm text-red-700 dark:text-red-200"
+            className="flex items-start gap-2.5 px-4 py-3 bg-red-50/90 dark:bg-red-950/60 border border-red-200 dark:border-red-900 rounded-xl text-sm text-red-700 dark:text-red-200"
           >
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>{errorBanner}</span>
@@ -650,13 +650,13 @@ export function LostFoundView({
                 {[0, 1, 2, 3].map((i) => (
                   <div
                     key={i}
-                    className="h-40 bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl animate-pulse"
+                    className="h-40 glass-surface rounded-2xl"
                   />
                 ))}
               </div>
             ) : filteredItems.length === 0 ? (
-              <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl px-6 py-14 text-center">
-                <div className="w-12 h-12 rounded-2xl bg-[#FAF5F6] dark:bg-rose-950/60 border border-[#E7D5DA] dark:border-rose-900 flex items-center justify-center mx-auto mb-4">
+              <div className="glass-surface rounded-2xl px-6 py-14 text-center">
+                <div className="w-12 h-12 rounded-2xl glass-subtle flex items-center justify-center mx-auto mb-4">
                   <PackageSearch className="w-6 h-6 text-[#881337] dark:text-rose-300" aria-hidden="true" />
                 </div>
                 <h2 className="font-serif text-xl sm:text-2xl font-semibold text-zinc-900 dark:text-white mb-1.5">
@@ -686,7 +686,7 @@ export function LostFoundView({
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.98 }}
                         transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-                        className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-3 flex flex-col justify-between"
+                        className="glass-surface rounded-2xl p-4 sm:p-5 space-y-3 flex flex-col justify-between"
                       >
                         <div className="space-y-3">
                           <div className="flex flex-wrap items-start justify-between gap-2.5">
@@ -755,10 +755,10 @@ export function LostFoundView({
                                       })
                                     }
                                     aria-label={isSaved ? 'Remove from Saved Posts' : 'Save report'}
-                                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[38px] text-[13px] font-semibold rounded-lg border transition-colors cursor-pointer ${
+                                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[38px] text-[13px] font-semibold rounded-xl transition-colors cursor-pointer ${
                                       isSaved
-                                        ? 'bg-[#4C0519] border-[#4C0519] text-white'
-                                        : 'bg-[#FCF9FA] dark:bg-zinc-800 border-[#E7D5DA] dark:border-zinc-700 text-[#5C434B] dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white'
+                                        ? 'bg-[#4C0519] border border-[#4C0519] text-white'
+                                        : 'glass-subtle text-[#5C434B] dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white'
                                     }`}
                                   >
                                     <Bookmark
@@ -775,7 +775,7 @@ export function LostFoundView({
                                   <button
                                     type="button"
                                     onClick={() => handleToggleStatus(item)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[38px] text-[13px] font-medium text-zinc-700 dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[38px] text-[13px] font-medium text-zinc-700 dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white glass-subtle rounded-xl transition-colors whitespace-nowrap cursor-pointer"
                                   >
                                     <CheckCircle2 className="w-3.5 h-3.5 text-[#881337] dark:text-rose-300" aria-hidden="true" />
                                     <span>{item.status === 'resolved' ? 'Reopen' : 'Mark claimed'}</span>
@@ -848,7 +848,7 @@ export function LostFoundView({
                                 key={`${item.id}-img-${idx}`}
                                 type="button"
                                 onClick={() => setLightboxUrl(img.url)}
-                                className="aspect-[4/3] rounded-xl overflow-hidden border border-[#E7D5DA] dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 cursor-zoom-in"
+                                className="aspect-[4/3] rounded-xl overflow-hidden border border-black/10 dark:border-white/10 bg-black/[0.04] dark:bg-white/[0.04] cursor-zoom-in"
                               >
                                 <img
                                   src={img.url}

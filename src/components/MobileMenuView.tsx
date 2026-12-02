@@ -313,7 +313,7 @@ export function MobileMenuView({
                 alt={displayName}
                 referrerPolicy="no-referrer"
                 onError={() => setAvatarFailed(true)}
-                className="w-12 h-12 rounded-full object-cover border border-[#E7D5DA] dark:border-zinc-700 shrink-0"
+                className="w-12 h-12 rounded-full object-cover border border-black/10 dark:border-white/15 shrink-0"
               />
             ) : (
               <span className="w-12 h-12 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-sm font-bold flex items-center justify-center shrink-0">
@@ -476,7 +476,7 @@ export function MobileMenuView({
             className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-[#FAF3F5] dark:hover:bg-zinc-800/70 transition-colors text-left cursor-pointer"
           >
             <span className="flex items-center gap-3 min-w-0">
-              <span className="w-9 h-9 rounded-full bg-[#F7EFF2] dark:bg-zinc-800 text-[#881337] dark:text-rose-400 flex items-center justify-center shrink-0">
+              <span className="w-9 h-9 rounded-full glass-subtle text-[#881337] dark:text-rose-400 flex items-center justify-center shrink-0">
                 <Settings className="w-4 h-4" aria-hidden="true" />
               </span>
               <span className="min-w-0">

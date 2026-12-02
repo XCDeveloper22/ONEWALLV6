@@ -38,7 +38,7 @@ export function MessageReactionPicker({
         openDownward ? 'top-full mt-1.5' : 'bottom-full mb-1.5'
       } ${isOwn ? 'right-0' : 'left-0'}`}
     >
-      <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-700 rounded-2xl shadow-[0_10px_30px_rgba(28,16,20,0.2)] px-1.5 py-1 flex flex-col gap-1">
+      <div className="glass-modal rounded-2xl px-1.5 py-1 flex flex-col gap-1">
         <div className="flex items-center gap-0.5 sm:gap-1">
           {MESSENGER_REACTION_EMOJIS.map((emoji) => {
             const active = viewerEmoji === emoji;
@@ -54,8 +54,8 @@ export function MessageReactionPicker({
                 aria-pressed={active}
                 className={`w-9 h-9 sm:w-9 sm:h-9 rounded-full text-lg sm:text-[19px] flex items-center justify-center transition-transform hover:scale-125 active:scale-95 cursor-pointer ${
                   active
-                    ? 'bg-[#F7EFF2] dark:bg-rose-950/70 ring-1 ring-[#881337]/45 dark:ring-rose-400/50'
-                    : 'hover:bg-[#F7EFF2] dark:hover:bg-zinc-800'
+                    ? 'bg-rose-500/15 dark:bg-rose-500/25 ring-1 ring-[#881337]/45 dark:ring-rose-400/50'
+                    : 'hover:bg-black/5 dark:hover:bg-white/10'
                 }`}
               >
                 <span className="leading-none">{emoji}</span>
@@ -70,7 +70,7 @@ export function MessageReactionPicker({
             className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
               showMore
                 ? 'bg-[#881337] text-white'
-                : 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
+                : 'glass-subtle hover:bg-black/5 dark:hover:bg-white/10 text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
             }`}
           >
             <Plus
@@ -81,7 +81,7 @@ export function MessageReactionPicker({
         </div>
 
         {showMore && (
-          <div className="flex items-center gap-0.5 sm:gap-1 pt-1 border-t border-[#F3E8EB] dark:border-zinc-800">
+          <div className="flex items-center gap-0.5 sm:gap-1 pt-1 border-t border-black/[0.06] dark:border-white/[0.08]">
             {EXTRA_REACTION_EMOJIS.map((emoji) => {
               const active = viewerEmoji === emoji;
               return (
@@ -96,8 +96,8 @@ export function MessageReactionPicker({
                   aria-pressed={active}
                   className={`w-9 h-9 rounded-full text-lg flex items-center justify-center transition-transform hover:scale-125 active:scale-95 cursor-pointer ${
                     active
-                      ? 'bg-[#F7EFF2] dark:bg-rose-950/70 ring-1 ring-[#881337]/45 dark:ring-rose-400/50'
-                      : 'hover:bg-[#F7EFF2] dark:hover:bg-zinc-800'
+                      ? 'bg-rose-500/15 dark:bg-rose-500/25 ring-1 ring-[#881337]/45 dark:ring-rose-400/50'
+                      : 'hover:bg-black/5 dark:hover:bg-white/10'
                   }`}
                 >
                   <span className="leading-none">{emoji}</span>
@@ -152,8 +152,8 @@ export function MessageReactionPills({
         aria-label={`${summary.totalCount} reaction${summary.totalCount === 1 ? '' : 's'}. Tap to view or react.`}
         className={`inline-flex items-center gap-1 px-2 py-0.5 min-h-[22px] rounded-full text-[11px] font-semibold shadow-sm border transition-transform active:scale-95 cursor-pointer ${
           summary.viewerEmoji
-            ? 'bg-[#FFF1F4] dark:bg-rose-950/90 border-[#E5B8C4] dark:border-rose-700 text-[#881337] dark:text-rose-200'
-            : 'bg-white dark:bg-zinc-900 border-[#E7D5DA] dark:border-zinc-700 text-[#1C1014] dark:text-zinc-100'
+            ? 'bg-rose-500/15 dark:bg-rose-500/25 backdrop-blur-md border-rose-500/35 text-[#881337] dark:text-rose-200'
+            : 'glass-subtle text-[#1C1014] dark:text-zinc-100'
         }`}
       >
         <span className="inline-flex items-center -space-x-0.5 leading-none text-[13px]">
@@ -168,11 +168,11 @@ export function MessageReactionPills({
 
       {isInspecting && (
         <div
-          className={`absolute bottom-full mb-1.5 z-40 w-56 max-w-[calc(100vw-2.5rem)] bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-700 rounded-xl shadow-xl p-2.5 space-y-2 ${
+          className={`absolute bottom-full mb-1.5 z-40 w-56 max-w-[calc(100vw-2.5rem)] glass-modal rounded-2xl p-2.5 space-y-2 ${
             isOwn ? 'right-0' : 'left-0'
           }`}
         >
-          <div className="flex items-center justify-between gap-2 pb-1 border-b border-[#F3E8EB] dark:border-zinc-800">
+          <div className="flex items-center justify-between gap-2 pb-1 border-b border-black/[0.06] dark:border-white/[0.08]">
             <span className="text-[11px] font-bold text-[#1C1014] dark:text-zinc-100">
               Reactions ({summary.totalCount})
             </span>
@@ -215,7 +215,7 @@ export function MessageReactionPills({
                       }}
                       className={`w-full flex items-center justify-between gap-2 px-1.5 py-1 rounded-lg text-left text-xs ${
                         isSelf
-                          ? 'hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 cursor-pointer'
+                          ? 'hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer'
                           : 'cursor-default'
                       }`}
                     >

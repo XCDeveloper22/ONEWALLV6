@@ -1253,9 +1253,9 @@ export function ProfileView({
                       type="button"
                       onClick={() => openMediaModal('avatar')}
                       aria-label="Edit profile photo or GIF"
-                      className="absolute bottom-1 right-1 w-9 h-9 rounded-full bg-[#F7EFF2] hover:bg-[#ECDCE1] text-[#1C1014] border-2 border-white shadow-md flex items-center justify-center cursor-pointer"
+                      className="absolute bottom-1 right-1 w-9 h-9 rounded-full glass-subtle hover:bg-white/85 dark:hover:bg-zinc-800/80 text-[#1C1014] dark:text-zinc-100 border-2 border-white dark:border-zinc-900 shadow-md flex items-center justify-center cursor-pointer"
                     >
-                      <Camera className="w-4 h-4 text-[#881337]" aria-hidden="true" />
+                      <Camera className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
                     </button>
                   )}
                 </div>
@@ -1324,7 +1324,7 @@ export function ProfileView({
                     <button
                       type="button"
                       onClick={() => setIsEditing((prev) => !prev)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] text-sm font-semibold text-[#1C1014] dark:text-zinc-100 bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#ECDCE1] dark:hover:bg-zinc-700 border border-[#E7D5DA] dark:border-zinc-700 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] text-sm font-semibold text-[#1C1014] dark:text-zinc-100 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       {isEditing ? (
                         <>
@@ -1341,7 +1341,7 @@ export function ProfileView({
                     <button
                       type="button"
                       onClick={() => void handleCopyProfileLink()}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] text-sm font-semibold text-[#4C0519] dark:text-rose-300 bg-white dark:bg-zinc-900 hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] text-sm font-semibold text-[#4C0519] dark:text-rose-300 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <Share2 className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
                       <span>Copy Link</span>
@@ -1349,7 +1349,7 @@ export function ProfileView({
                     <button
                       type="button"
                       onClick={onOpenSettings}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] text-sm font-semibold text-[#4C0519] dark:text-zinc-100 bg-white dark:bg-zinc-900 hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] text-sm font-semibold text-[#4C0519] dark:text-zinc-100 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <Settings className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
                       <span>Settings</span>
@@ -1363,7 +1363,7 @@ export function ProfileView({
                       onClick={() => void handleToggleFollow(activeProfile.user_id)}
                       className={`inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] text-sm font-semibold rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 ${
                         isViewingUserFollowedByMe
-                          ? 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#4C0519] dark:text-rose-300 border border-[#DEC7CE] dark:border-zinc-700 hover:bg-red-50 hover:text-red-700 hover:border-red-200'
+                          ? 'glass-subtle text-[#4C0519] dark:text-rose-300 hover:bg-red-500/12 hover:text-red-700 dark:hover:text-red-300 hover:border-red-400/30'
                           : 'bg-[#881337] text-white hover:bg-[#6D102A]'
                       }`}
                     >
@@ -1423,7 +1423,7 @@ export function ProfileView({
                       onClick={() => void handleCopyProfileLink()}
                       title="Copy profile link"
                       aria-label="Copy profile link"
-                      className="p-2.5 min-h-[42px] min-w-[42px] inline-flex items-center justify-center text-[#5C434B] dark:text-zinc-300 bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#EFE2E6] dark:hover:bg-zinc-700 rounded-xl cursor-pointer transition-colors"
+                      className="p-2.5 min-h-[42px] min-w-[42px] inline-flex items-center justify-center text-[#5C434B] dark:text-zinc-300 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl cursor-pointer transition-colors"
                     >
                       <Share2 className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -1444,8 +1444,8 @@ export function ProfileView({
                       aria-label={isProfileMuted ? 'Unmute member' : 'Mute member'}
                       className={`p-2.5 min-h-[42px] min-w-[42px] inline-flex items-center justify-center rounded-xl cursor-pointer transition-colors ${
                         isProfileMuted
-                          ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
-                          : 'bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#EFE2E6] dark:hover:bg-zinc-700 text-[#5C434B] dark:text-zinc-300'
+                          ? 'bg-amber-500/15 backdrop-blur-md border border-amber-400/30 text-amber-800 dark:text-amber-300'
+                          : 'glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 text-[#5C434B] dark:text-zinc-300'
                       }`}
                     >
                       <VolumeX className="w-4 h-4" aria-hidden="true" />
@@ -1467,8 +1467,8 @@ export function ProfileView({
                       aria-label={isProfileBlocked ? 'Unblock account' : 'Block account'}
                       className={`p-2.5 min-h-[42px] min-w-[42px] inline-flex items-center justify-center rounded-xl cursor-pointer transition-colors ${
                         isProfileBlocked
-                          ? 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300'
-                          : 'bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-red-50 dark:hover:bg-red-950/40 text-[#5C434B] dark:text-zinc-300 hover:text-red-600'
+                          ? 'bg-red-500/15 backdrop-blur-md border border-red-400/30 text-red-700 dark:text-red-300'
+                          : 'glass-subtle hover:bg-red-500/12 text-[#5C434B] dark:text-zinc-300 hover:text-red-600 dark:hover:text-red-300'
                       }`}
                     >
                       <Ban className="w-4 h-4" aria-hidden="true" />
@@ -1487,7 +1487,7 @@ export function ProfileView({
                       }
                       title="Report account"
                       aria-label="Report account"
-                      className="p-2.5 min-h-[42px] min-w-[42px] inline-flex items-center justify-center text-[#5C434B] dark:text-zinc-300 bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-600 rounded-xl cursor-pointer transition-colors"
+                      className="p-2.5 min-h-[42px] min-w-[42px] inline-flex items-center justify-center text-[#5C434B] dark:text-zinc-300 glass-subtle hover:bg-red-500/12 hover:text-red-600 dark:hover:text-red-300 rounded-xl cursor-pointer transition-colors"
                     >
                       <Flag className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -1558,7 +1558,7 @@ export function ProfileView({
                   )}
                 </p>
 
-                <div className="pt-2 border-t border-[#F3E8EB] dark:border-zinc-800 space-y-2 text-[14px] text-[#5C434B] dark:text-zinc-400">
+                <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] space-y-2 text-[14px] text-[#5C434B] dark:text-zinc-400">
                   {activeProfile.username && (
                     <p className="font-mono text-[14px] text-[#4C0519] dark:text-rose-300">
                       @{activeProfile.username}
@@ -1578,11 +1578,11 @@ export function ProfileView({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <div className="flex items-center justify-between gap-1 mb-1">
-                        <label className="block text-xs font-medium text-[#5C434B]">
+                        <label className="block text-xs font-medium text-[#5C434B] dark:text-zinc-300">
                           Display Name
                         </label>
                         {!nameCooldown.canChange && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
                             <Lock className="w-3 h-3" aria-hidden="true" />
                             <span>{nameCooldown.daysRemaining}d lock</span>
                           </span>
@@ -1595,9 +1595,9 @@ export function ProfileView({
                         maxLength={PROFILE_DISPLAY_NAME_MAX}
                         value={editName}
                         onChange={(e) => setEditName(e.target.value)}
-                        className="w-full px-3 py-2 text-sm bg-[#FCF9FA] border border-[#E7D5DA] rounded-xl focus:border-[#881337] focus:outline-none disabled:opacity-65 disabled:cursor-not-allowed"
+                        className="w-full px-3 py-2 text-sm glass-input text-[#1C1014] dark:text-zinc-100 rounded-xl focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none disabled:opacity-65 disabled:cursor-not-allowed"
                       />
-                      <p className="mt-1 text-[11px] text-[#6B5058] leading-snug">
+                      <p className="mt-1 text-[11px] text-[#6B5058] dark:text-zinc-400 leading-snug">
                         {nameCooldown.canChange
                           ? `Changing your name locks it for ${NAME_CHANGE_COOLDOWN_DAYS} days.`
                           : `You can change your name again on ${
@@ -1608,7 +1608,7 @@ export function ProfileView({
                       </p>
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#5C434B] mb-1">
+                      <label className="block text-xs font-medium text-[#5C434B] dark:text-zinc-300 mb-1">
                         Username
                       </label>
                       <input
@@ -1617,14 +1617,14 @@ export function ProfileView({
                         value={editUsername}
                         onChange={(e) => setEditUsername(e.target.value)}
                         placeholder="e.g. alex_onewall"
-                        className={`w-full px-3 py-2 text-sm font-mono bg-[#FCF9FA] border rounded-xl focus:outline-none ${
+                        className={`w-full px-3 py-2 text-sm font-mono glass-input text-[#1C1014] dark:text-zinc-100 rounded-xl focus:outline-none ${
                           isUsernameTaken
                             ? 'border-red-400 focus:border-red-600'
-                            : 'border-[#E7D5DA] focus:border-[#881337]'
+                            : 'focus:border-[#881337] dark:focus:border-rose-400'
                         }`}
                       />
                       {isUsernameTaken && (
-                        <p className="mt-1 text-[11px] font-medium text-red-600">
+                        <p className="mt-1 text-[11px] font-medium text-red-600 dark:text-red-400">
                           Sorry, this username is already taken.
                         </p>
                       )}
@@ -1632,7 +1632,7 @@ export function ProfileView({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-[#5C434B] mb-1">
+                    <label className="block text-xs font-medium text-[#5C434B] dark:text-zinc-300 mb-1">
                       Bio ({editBio.length}/{PROFILE_BIO_MAX})
                     </label>
                     <textarea
@@ -1641,13 +1641,13 @@ export function ProfileView({
                       value={editBio}
                       onChange={(e) => setEditBio(e.target.value)}
                       placeholder="Tell the ONEWALL community a bit about yourself..."
-                      className="w-full px-3 py-2 text-sm bg-[#FCF9FA] border border-[#E7D5DA] rounded-xl focus:border-[#881337] focus:outline-none resize-none"
+                      className="w-full px-3 py-2 text-sm glass-input text-[#1C1014] dark:text-zinc-100 rounded-xl focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none resize-none"
                     />
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-[#5C434B] mb-1">
+                      <label className="block text-xs font-medium text-[#5C434B] dark:text-zinc-300 mb-1">
                         Campus / Location / Role
                       </label>
                       <input
@@ -1656,11 +1656,11 @@ export function ProfileView({
                         value={editLocation}
                         onChange={(e) => setEditLocation(e.target.value)}
                         placeholder="e.g. Engineering Bldg · Manila"
-                        className="w-full px-3 py-2 text-sm bg-[#FCF9FA] border border-[#E7D5DA] rounded-xl focus:border-[#881337] focus:outline-none"
+                        className="w-full px-3 py-2 text-sm glass-input text-[#1C1014] dark:text-zinc-100 rounded-xl focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#5C434B] mb-1">
+                      <label className="block text-xs font-medium text-[#5C434B] dark:text-zinc-300 mb-1">
                         Cover Theme
                       </label>
                       <div className="grid grid-cols-4 gap-1.5">
@@ -1671,8 +1671,8 @@ export function ProfileView({
                             onClick={() => setEditBanner(tone)}
                             className={`py-2 px-1.5 text-[11px] font-medium rounded-lg border transition-all cursor-pointer ${
                               editBanner === tone
-                                ? 'border-[#881337] bg-[#F7EFF2] text-[#4C0519] font-semibold'
-                                : 'border-[#E7D5DA] bg-white text-[#5C434B]'
+                                ? 'border-[#881337] dark:border-rose-400 bg-[#881337]/12 dark:bg-rose-500/15 text-[#4C0519] dark:text-rose-200 font-semibold backdrop-blur-md'
+                                : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:bg-white/75 dark:hover:bg-zinc-800/75'
                             }`}
                           >
                             {BANNER_LABELS[tone].split(' ')[0]}
@@ -1686,17 +1686,17 @@ export function ProfileView({
                     <button
                       type="button"
                       onClick={() => openMediaModal('avatar')}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#4C0519] bg-[#FCF9FA] hover:bg-[#F7EFF2] border border-[#E7D5DA] rounded-xl cursor-pointer transition-colors"
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#4C0519] dark:text-rose-200 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl cursor-pointer transition-colors"
                     >
-                      <Camera className="w-3.5 h-3.5 text-[#881337]" aria-hidden="true" />
+                      <Camera className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
                       <span>Change Profile Photo / GIF</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => openMediaModal('cover')}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#4C0519] bg-[#FCF9FA] hover:bg-[#F7EFF2] border border-[#E7D5DA] rounded-xl cursor-pointer transition-colors"
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#4C0519] dark:text-rose-200 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl cursor-pointer transition-colors"
                     >
-                      <ImageIcon className="w-3.5 h-3.5 text-[#881337]" aria-hidden="true" />
+                      <ImageIcon className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
                       <span>Change Cover Photo / GIF</span>
                     </button>
                   </div>
@@ -1705,7 +1705,7 @@ export function ProfileView({
                     <button
                       type="button"
                       onClick={() => setIsEditing(false)}
-                      className="px-4 py-2 text-xs font-medium text-[#5C434B] bg-[#F7EFF2] rounded-xl cursor-pointer"
+                      className="px-4 py-2 text-xs font-medium text-[#5C434B] dark:text-zinc-300 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -1754,13 +1754,13 @@ export function ProfileView({
               </span>
             </div>
 
-            <div className="grid grid-cols-3 gap-1 p-1 bg-[#F7EFF2] dark:bg-zinc-800 rounded-xl">
+            <div className="grid grid-cols-3 gap-1 p-1 glass-subtle rounded-xl">
               <button
                 type="button"
                 onClick={() => setDirectoryTab('friends')}
                 className={`py-1.5 px-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer tabular-nums ${
                   directoryTab === 'friends'
-                    ? 'bg-white dark:bg-zinc-950 text-[#881337] dark:text-rose-300 shadow-xs'
+                    ? 'bg-white/90 dark:bg-zinc-900/90 text-[#881337] dark:text-rose-300 shadow-xs backdrop-blur-md'
                     : 'text-[#5C434B] dark:text-zinc-400 hover:text-[#1C1014] dark:hover:text-white'
                 }`}
               >
@@ -1771,7 +1771,7 @@ export function ProfileView({
                 onClick={() => setDirectoryTab('followers')}
                 className={`py-1.5 px-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer tabular-nums ${
                   directoryTab === 'followers'
-                    ? 'bg-white dark:bg-zinc-950 text-[#881337] dark:text-rose-300 shadow-xs'
+                    ? 'bg-white/90 dark:bg-zinc-900/90 text-[#881337] dark:text-rose-300 shadow-xs backdrop-blur-md'
                     : 'text-[#5C434B] dark:text-zinc-400 hover:text-[#1C1014] dark:hover:text-white'
                 }`}
               >
@@ -1782,7 +1782,7 @@ export function ProfileView({
                 onClick={() => setDirectoryTab('following')}
                 className={`py-1.5 px-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer tabular-nums ${
                   directoryTab === 'following'
-                    ? 'bg-white dark:bg-zinc-950 text-[#881337] dark:text-rose-300 shadow-xs'
+                    ? 'bg-white/90 dark:bg-zinc-900/90 text-[#881337] dark:text-rose-300 shadow-xs backdrop-blur-md'
                     : 'text-[#5C434B] dark:text-zinc-400 hover:text-[#1C1014] dark:hover:text-white'
                 }`}
               >
@@ -1806,13 +1806,13 @@ export function ProfileView({
                       ? 'Search followers...'
                       : 'Search following...'
                 }
-                className="w-full pl-10 pr-3.5 py-2 min-h-[40px] text-sm bg-[#F7EFF2] dark:bg-zinc-950 border border-transparent dark:border-zinc-800 focus:border-[#881337] focus:bg-white dark:focus:bg-zinc-900 focus:outline-none rounded-full text-[#1C1014] dark:text-zinc-100 placeholder:text-[#8E737B] dark:placeholder:text-zinc-500"
+                className="w-full pl-10 pr-3.5 py-2 min-h-[40px] text-sm glass-input focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none rounded-full text-[#1C1014] dark:text-zinc-100 placeholder:text-[#8E737B] dark:placeholder:text-zinc-500"
               />
             </div>
 
             <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
               {directoryMembers.length === 0 ? (
-                <p className="text-sm text-[#6B5058] text-center py-6 px-2 leading-relaxed">
+                <p className="text-sm text-[#6B5058] dark:text-zinc-400 text-center py-6 px-2 leading-relaxed">
                   {memberSearch.trim()
                     ? `No matching ${directoryTab === 'friends' ? 'friends' : 'following'} found.`
                     : directoryTab === 'friends'
@@ -1839,8 +1839,8 @@ export function ProfileView({
                       key={member.user_id}
                       className={`p-3 rounded-xl border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
                         member.user_id === activeProfile.user_id
-                          ? 'bg-[#F7EFF2] dark:bg-zinc-800/80 border-[#DEC7CE] dark:border-zinc-700'
-                          : 'bg-[#FCF9FA] dark:bg-zinc-950 border-[#E7D5DA]/80 dark:border-zinc-800 hover:border-[#DEC7CE]'
+                          ? 'bg-[#881337]/10 dark:bg-rose-500/15 border-[#881337]/30 dark:border-rose-400/30 backdrop-blur-md'
+                          : 'glass-subtle hover:bg-white/75 dark:hover:bg-zinc-800/75'
                       }`}
                     >
                       <button
@@ -1899,7 +1899,7 @@ export function ProfileView({
                             onClick={() => void handleToggleFollow(member.user_id)}
                             className={`flex-1 sm:flex-initial px-3.5 py-1.5 min-h-[40px] sm:min-h-[36px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                               iFollow
-                                ? 'bg-white dark:bg-zinc-900 border border-[#DEC7CE] dark:border-zinc-700 text-[#4C0519] dark:text-rose-300'
+                                ? 'glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 text-[#4C0519] dark:text-rose-300'
                                 : 'bg-[#881337] text-white hover:bg-[#6D102A]'
                             }`}
                           >
@@ -1909,7 +1909,7 @@ export function ProfileView({
                             type="button"
                             onClick={() => onStartPrivateMessage(member.user_id)}
                             aria-label={`Message ${member.display_name}`}
-                            className="p-2 min-h-[40px] min-w-[40px] sm:min-h-[36px] sm:min-w-[36px] flex items-center justify-center rounded-lg bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-700 text-[#4C0519] dark:text-zinc-200 hover:border-[#881337] cursor-pointer shrink-0"
+                            className="p-2 min-h-[40px] min-w-[40px] sm:min-h-[36px] sm:min-w-[36px] flex items-center justify-center rounded-lg glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 text-[#4C0519] dark:text-zinc-200 hover:border-[#881337] cursor-pointer shrink-0"
                           >
                             <MessageSquare className="w-4 h-4" aria-hidden="true" />
                           </button>
@@ -1943,8 +1943,8 @@ export function ProfileView({
                     onClick={() => setRightTab(tab.id)}
                     className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
                       rightTab === tab.id
-                        ? 'bg-[#881337] text-white'
-                        : 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014]'
+                        ? 'bg-[#881337] text-white shadow-xs'
+                        : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
                     }`}
                   >
                     {tab.label}
@@ -1969,7 +1969,7 @@ export function ProfileView({
               {onThisDayMemories.map((mem) => (
                 <div
                   key={`mem-${mem.id}`}
-                  className="p-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA]/80 dark:border-zinc-800 flex items-center justify-between gap-3"
+                  className="p-3 rounded-xl glass-subtle flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
                     <p className="text-[11px] font-mono text-[#6B5058] dark:text-zinc-400">
@@ -2017,7 +2017,7 @@ export function ProfileView({
                         ? 'Pin a greeting or wall note for friends...'
                         : `Say hello to ${activeProfile.display_name}...`
                     }
-                    className="w-full rounded-xl bg-[#F7EFF2] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#881337]"
+                    className="w-full rounded-xl glass-input px-3.5 py-2.5 text-sm text-[#1C1014] dark:text-zinc-100 focus:outline-none focus:border-[#881337] dark:focus:border-rose-400"
                   />
                   <div className="flex justify-end">
                     <button
@@ -2141,8 +2141,8 @@ export function ProfileView({
                       key={badge.id}
                       className={`p-4 rounded-xl border space-y-2.5 ${
                         badge.unlocked
-                          ? 'bg-white dark:bg-zinc-900 border-[#881337]/40 dark:border-rose-500/40'
-                          : 'bg-[#FCF9FA] dark:bg-zinc-950 border-[#E7D5DA] dark:border-zinc-800 opacity-85'
+                          ? 'glass-surface border-[#881337]/40 dark:border-rose-500/40'
+                          : 'glass-subtle opacity-85'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -2151,7 +2151,7 @@ export function ProfileView({
                             className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                               badge.unlocked
                                 ? 'bg-[#881337] text-white'
-                                : 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#8E737B]'
+                                : 'glass-subtle text-[#8E737B] dark:text-zinc-400'
                             }`}
                           >
                             <Award className="w-4 h-4" aria-hidden="true" />
@@ -2168,7 +2168,7 @@ export function ProfileView({
                         {badge.description}
                       </p>
                       <div className="space-y-1">
-                        <div className="h-1.5 w-full rounded-full bg-[#EFE2E6] dark:bg-zinc-800 overflow-hidden">
+                        <div className="h-1.5 w-full rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
                           <div
                             className={`h-full rounded-full ${
                               badge.unlocked ? 'bg-emerald-600' : 'bg-[#881337]'
@@ -2204,7 +2204,7 @@ export function ProfileView({
                       className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
                         qaSettings.ama_enabled
                           ? 'bg-emerald-600 text-white'
-                          : 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#5C434B] dark:text-zinc-300'
+                          : 'glass-subtle text-[#5C434B] dark:text-zinc-300'
                       }`}
                     >
                       {qaSettings.ama_enabled ? 'AMA Active' : 'AMA Paused'}
@@ -2216,7 +2216,7 @@ export function ProfileView({
                       value={qaPromptDraft}
                       onChange={(e) => setQaPromptDraft(e.target.value)}
                       placeholder="Custom AMA prompt..."
-                      className="flex-1 min-h-[38px] px-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-xs focus:outline-none"
+                      className="flex-1 min-h-[38px] px-3 rounded-xl glass-input text-xs text-[#1C1014] dark:text-zinc-100 focus:outline-none focus:border-[#881337] dark:focus:border-rose-400"
                     />
                     <button
                       type="button"
@@ -2246,7 +2246,7 @@ export function ProfileView({
                     onChange={(e) => setAmaAskDraft(e.target.value)}
                     rows={2}
                     placeholder={`Send an anonymous question to ${activeProfile.display_name}...`}
-                    className="w-full rounded-xl bg-[#F7EFF2] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#881337]"
+                    className="w-full rounded-xl glass-input px-3.5 py-2.5 text-sm text-[#1C1014] dark:text-zinc-100 focus:outline-none focus:border-[#881337] dark:focus:border-rose-400"
                   />
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] text-[#6B5058] dark:text-zinc-400">
@@ -2311,7 +2311,7 @@ export function ProfileView({
                         </div>
 
                         {q.answer_text && !isOwnProfile && (
-                          <div className="p-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA]/80 dark:border-zinc-800 text-sm leading-relaxed">
+                          <div className="p-3 rounded-xl glass-subtle text-sm leading-relaxed">
                             <span className="font-semibold text-[#881337] dark:text-rose-300">
                               Answer:{' '}
                             </span>
@@ -2320,7 +2320,7 @@ export function ProfileView({
                         )}
 
                         {isOwnProfile && (
-                          <div className="space-y-2 pt-1 border-t border-[#F3E8EB] dark:border-zinc-800">
+                          <div className="space-y-2 pt-1 border-t border-black/[0.06] dark:border-white/[0.08]">
                             <textarea
                               value={draft}
                               onChange={(e) =>
@@ -2328,14 +2328,14 @@ export function ProfileView({
                               }
                               rows={2}
                               placeholder="Write your reply..."
-                              className="w-full rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 px-3 py-2 text-sm focus:outline-none focus:border-[#881337]"
+                              className="w-full rounded-xl glass-input px-3 py-2 text-sm text-[#1C1014] dark:text-zinc-100 focus:outline-none focus:border-[#881337] dark:focus:border-rose-400"
                             />
                             <div className="flex flex-wrap items-center gap-2">
                               <button
                                 type="button"
                                 disabled={!draft.trim() || isAnswering}
                                 onClick={() => void handleAnswerAma(q, 'profile')}
-                                className="min-h-[36px] px-3 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                                className="min-h-[36px] px-3 rounded-xl glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 text-xs font-semibold cursor-pointer disabled:opacity-50"
                               >
                                 Save on Profile
                               </button>
@@ -2428,7 +2428,7 @@ export function ProfileView({
                       <button
                         type="button"
                         onClick={() => onOpenFeedPost(post.id)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[13px] font-semibold text-[#4C0519] dark:text-rose-300 bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#ECDCE1] dark:hover:bg-zinc-700 border border-[#E7D5DA] dark:border-zinc-700 rounded-lg transition-colors shrink-0 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[13px] font-semibold text-[#4C0519] dark:text-rose-300 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-lg transition-colors shrink-0 cursor-pointer"
                       >
                         <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>View in Feed</span>
@@ -2466,12 +2466,12 @@ export function ProfileView({
                                   title: post.caption || `${activeProfile.display_name}'s photo`,
                                 })
                               }
-                              className={`relative overflow-hidden rounded-xl border border-[#E7D5DA] cursor-zoom-in ${
+                              className={`relative overflow-hidden rounded-xl border border-black/10 dark:border-white/10 cursor-zoom-in ${
                                 isSingle
                                   ? orientation === 'portrait'
-                                    ? 'w-full flex justify-center bg-[#FAF5F7]'
+                                    ? 'w-full flex justify-center bg-black/[0.03] dark:bg-white/[0.03]'
                                     : 'w-full bg-zinc-950/5'
-                                  : 'aspect-[4/3] bg-zinc-100'
+                                  : 'aspect-[4/3] bg-black/[0.04] dark:bg-white/[0.04]'
                               }`}
                             >
                               <img
@@ -2511,7 +2511,7 @@ export function ProfileView({
                         {videos.map((vid, idx) => (
                           <div
                             key={`${post.id}-tl-vid-${idx}`}
-                            className="rounded-xl overflow-hidden border border-[#E7D5DA] bg-zinc-950"
+                            className="rounded-xl overflow-hidden border border-black/10 dark:border-white/10 bg-zinc-950"
                           >
                             <video
                               src={vid.url}
@@ -2538,7 +2538,7 @@ export function ProfileView({
                             href={doc.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F7EFF2] border border-[#E7D5DA] text-xs font-medium text-[#4C0519] hover:bg-[#ECDCE1]"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg glass-subtle text-xs font-medium text-[#4C0519] dark:text-rose-200 hover:bg-white/80 dark:hover:bg-zinc-800/80"
                           >
                             <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                             <span className="truncate max-w-[200px]">{doc.name || 'Attachment'}</span>
@@ -2558,7 +2558,7 @@ export function ProfileView({
       {mediaModalMode && isOwnProfile && (
         <div
           onClick={closeMediaModal}
-          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label={
@@ -2567,11 +2567,11 @@ export function ProfileView({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg bg-white border border-[#E7D5DA] rounded-2xl shadow-2xl overflow-hidden"
+            className="w-full max-w-lg glass-modal rounded-2xl overflow-hidden"
           >
-            <div className="px-5 py-4 border-b border-[#E7D5DA] bg-[#F7EFF2] flex items-center justify-between gap-2">
+            <div className="px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] glass-bar flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <h2 className="font-serif text-lg font-semibold text-[#1C1014]">
+                <h2 className="font-serif text-lg font-semibold text-[#1C1014] dark:text-zinc-100">
                   {mediaModalMode === 'avatar'
                     ? 'Update Profile Photo or GIF'
                     : 'Update Cover Photo or GIF'}
@@ -2582,7 +2582,7 @@ export function ProfileView({
                 onClick={closeMediaModal}
                 disabled={isSavingMedia}
                 aria-label="Close modal"
-                className="p-2 text-[#5C434B] hover:text-[#1C1014] hover:bg-white rounded-lg cursor-pointer disabled:opacity-50"
+                className="p-2 text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 rounded-lg cursor-pointer disabled:opacity-50"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -2592,7 +2592,7 @@ export function ProfileView({
               {/* Live Preview */}
               {mediaModalMode === 'cover' ? (
                 <div
-                  className={`relative h-36 sm:h-44 rounded-xl overflow-hidden border border-[#E7D5DA] bg-gradient-to-r ${BANNER_GRADIENTS[mediaBannerTone]}`}
+                  className={`relative h-36 sm:h-44 rounded-xl overflow-hidden border border-black/10 dark:border-white/10 bg-gradient-to-r ${BANNER_GRADIENTS[mediaBannerTone]}`}
                 >
                   {(stagedPreviewUrl || mediaUrlInput.trim()) && (
                     <img
@@ -2604,7 +2604,7 @@ export function ProfileView({
                 </div>
               ) : (
                 <div className="flex items-center justify-center py-2">
-                  <div className="w-28 h-28 rounded-full overflow-hidden border-4 border-[#F7EFF2] bg-gradient-to-br from-[#580B1F] to-[#9F1239] shadow-md flex items-center justify-center">
+                  <div className="w-28 h-28 rounded-full overflow-hidden border-4 border-white/80 dark:border-white/15 bg-gradient-to-br from-[#580B1F] to-[#9F1239] shadow-md flex items-center justify-center">
                     {stagedPreviewUrl || mediaUrlInput.trim() ? (
                       <img
                         src={stagedPreviewUrl || mediaUrlInput.trim()}
@@ -2636,9 +2636,9 @@ export function ProfileView({
                   type="button"
                   disabled={isSavingMedia}
                   onClick={() => mediaFileInputRef.current?.click()}
-                  className="w-full py-2.5 px-4 min-h-[44px] rounded-xl border-2 border-dashed border-[#DEC7CE] hover:border-[#881337] bg-[#FCF9FA] hover:bg-[#F7EFF2] text-sm font-semibold text-[#4C0519] flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+                  className="w-full py-2.5 px-4 min-h-[44px] rounded-xl border-2 border-dashed border-[#DEC7CE] dark:border-white/15 hover:border-[#881337] dark:hover:border-rose-400 glass-subtle hover:bg-white/75 dark:hover:bg-zinc-800/75 text-sm font-semibold text-[#4C0519] dark:text-rose-200 flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
                 >
-                  <Upload className="w-4 h-4 text-[#881337]" aria-hidden="true" />
+                  <Upload className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
                   <span>
                     {stagedFile
                       ? 'GIF / Photo ready — choose another'
@@ -2649,14 +2649,14 @@ export function ProfileView({
 
               {/* Paste GIF or Image URL */}
               <div>
-                <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5C434B] mb-1.5">
-                  <Link2 className="w-3.5 h-3.5 text-[#881337]" aria-hidden="true" />
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5C434B] dark:text-zinc-300 mb-1.5">
+                  <Link2 className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
                   <span>Or paste Image / GIF URL</span>
                 </label>
                 <div className="flex items-center gap-2">
                   <div className="relative flex-1">
                     <ImageIcon
-                      className="w-4 h-4 text-[#8E737B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                      className="w-4 h-4 text-[#8E737B] dark:text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                       aria-hidden="true"
                     />
                     <input
@@ -2672,7 +2672,7 @@ export function ProfileView({
                       }}
                       placeholder="https://media.giphy.com/.../cover.gif"
                       disabled={isSavingMedia}
-                      className="w-full pl-9 pr-3 py-2 min-h-[40px] text-sm bg-[#FCF9FA] border border-[#E7D5DA] focus:border-[#881337] focus:bg-white rounded-xl focus:outline-none"
+                      className="w-full pl-9 pr-3 py-2 min-h-[40px] text-sm glass-input text-[#1C1014] dark:text-zinc-100 focus:border-[#881337] dark:focus:border-rose-400 rounded-xl focus:outline-none"
                     />
                   </div>
                 </div>
@@ -2680,7 +2680,7 @@ export function ProfileView({
 
               {mediaModalMode === 'cover' && (
                 <div>
-                  <label className="block text-xs font-semibold text-[#5C434B] mb-1.5">
+                  <label className="block text-xs font-semibold text-[#5C434B] dark:text-zinc-300 mb-1.5">
                     Fallback Cover Gradient
                   </label>
                   <div className="grid grid-cols-4 gap-1.5">
@@ -2691,8 +2691,8 @@ export function ProfileView({
                         onClick={() => setMediaBannerTone(tone)}
                         className={`py-2 px-2 text-xs font-medium rounded-lg border transition-all cursor-pointer ${
                           mediaBannerTone === tone
-                            ? 'border-[#881337] bg-[#F7EFF2] text-[#4C0519] font-semibold'
-                            : 'border-[#E7D5DA] bg-white text-[#5C434B]'
+                            ? 'border-[#881337] dark:border-rose-400 bg-[#881337]/12 dark:bg-rose-500/15 text-[#4C0519] dark:text-rose-200 font-semibold backdrop-blur-md'
+                            : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:bg-white/75 dark:hover:bg-zinc-800/75'
                         }`}
                       >
                         {BANNER_LABELS[tone].split(' ')[0]}
@@ -2705,23 +2705,23 @@ export function ProfileView({
               {mediaError && (
                 <p
                   role="alert"
-                  className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"
+                  className="text-xs text-red-700 dark:text-red-300 bg-red-500/10 backdrop-blur-md border border-red-400/25 rounded-lg px-3 py-2"
                 >
                   {mediaError}
                 </p>
               )}
 
               {(isOwner || Boolean(mediaError)) && (
-                <div className="rounded-xl border border-[#E7D5DA] bg-[#FCF9FA] px-3 py-2.5 space-y-2">
+                <div className="rounded-xl glass-subtle px-3 py-2.5 space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5C434B]">
-                      <Database className="w-3.5 h-3.5 text-[#881337]" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5C434B] dark:text-zinc-300">
+                      <Database className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
                       <span>Supabase Profile &amp; Cover SQL</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => setShowMediaSql((prev) => !prev)}
-                      className="text-xs font-semibold text-[#881337] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#881337] dark:text-rose-300 hover:underline cursor-pointer"
                     >
                       {showMediaSql ? 'Hide SQL' : 'View SQL'}
                     </button>
@@ -2761,13 +2761,13 @@ export function ProfileView({
                 </div>
               )}
 
-              <div className="pt-2 border-t border-[#F3E8EB] flex flex-wrap items-center justify-between gap-2">
+              <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
                 {(mediaModalMode === 'cover' ? resolvedCoverUrl : resolvedAvatarUrl) ? (
                   <button
                     type="button"
                     disabled={isSavingMedia}
                     onClick={() => void handleSaveMediaModal(true)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 rounded-xl cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs font-semibold text-red-700 dark:text-red-300 bg-red-500/12 hover:bg-red-500/20 border border-red-400/25 rounded-xl cursor-pointer disabled:opacity-50"
                   >
                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Remove {mediaModalMode === 'cover' ? 'Cover' : 'Photo'}</span>
@@ -2781,7 +2781,7 @@ export function ProfileView({
                     type="button"
                     disabled={isSavingMedia}
                     onClick={closeMediaModal}
-                    className="px-4 py-2 min-h-[40px] text-xs font-semibold text-[#5C434B] bg-[#F7EFF2] hover:bg-[#ECDCE1] rounded-xl cursor-pointer disabled:opacity-50"
+                    className="px-4 py-2 min-h-[40px] text-xs font-semibold text-[#5C434B] dark:text-zinc-300 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl cursor-pointer disabled:opacity-50"
                   >
                     Cancel
                   </button>

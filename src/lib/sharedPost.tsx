@@ -218,12 +218,12 @@ export function SharedPostCard({
       onClick={() => onOpenPost?.(post.id)}
       className={`w-full max-w-[300px] sm:max-w-[320px] text-left rounded-2xl overflow-hidden border transition-all cursor-pointer group ${
         isOwnBubble
-          ? 'bg-white text-[#1C1014] border-white/25 hover:border-white shadow-sm dark:bg-zinc-900 dark:text-white dark:border-zinc-700'
-          : 'bg-white text-[#1C1014] border-[#E7D5DA] hover:border-[#881337]/40 shadow-xs dark:bg-zinc-900 dark:text-white dark:border-zinc-800 dark:hover:border-zinc-600'
+          ? 'glass-modal text-[#1C1014] dark:text-white border-white/40 hover:border-white/60'
+          : 'glass-surface text-[#1C1014] dark:text-white hover:border-[#881337]/35'
       }`}
     >
       {/* Author header preserving original post identity */}
-      <div className="px-3 py-2.5 flex items-center justify-between gap-2 border-b border-[#F3E8EB] dark:border-zinc-800">
+      <div className="px-3 py-2.5 flex items-center justify-between gap-2 border-b border-black/[0.06] dark:border-white/[0.08]">
         <div className="flex items-center gap-2 min-w-0">
           {post.isAnonymous ? (
             <span className="w-7 h-7 rounded-full bg-[#2D141B] text-[#F6DF8D] flex items-center justify-center shrink-0">

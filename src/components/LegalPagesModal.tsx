@@ -78,7 +78,7 @@ export function LegalPagesModal({
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onClick={onClose}
-        className="fixed inset-0 z-50 bg-[#1C1014]/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+        className="fixed inset-0 z-50 bg-black/45 backdrop-blur-md flex items-center justify-center p-3 sm:p-6"
         role="dialog"
         aria-modal="true"
         aria-labelledby="legal-modal-title"
@@ -89,10 +89,10 @@ export function LegalPagesModal({
           exit={{ opacity: 0, scale: 0.96, y: 8 }}
           transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-2xl max-h-[88vh] flex flex-col bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 text-[#1C1014] dark:text-zinc-100 rounded-2xl shadow-2xl overflow-hidden"
+          className="w-full max-w-2xl max-h-[88vh] flex flex-col glass-modal text-[#1C1014] dark:text-zinc-100 rounded-2xl overflow-hidden"
         >
           {/* Header */}
-          <div className="shrink-0 px-5 py-4 bg-gradient-to-r from-[#4C0519] via-[#7B1113] to-[#9F1239] text-white flex items-center justify-between gap-3">
+          <div className="shrink-0 px-5 py-4 bg-gradient-to-r from-[#4C0519]/95 via-[#7B1113]/95 to-[#9F1239]/95 backdrop-blur-md text-white flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               {activeTab === 'about' ? (
                 <Info className="w-5 h-5 text-rose-200" aria-hidden="true" />
@@ -114,7 +114,7 @@ export function LegalPagesModal({
           </div>
 
           {/* Tab Navigation */}
-          <div className="shrink-0 px-4 py-2.5 bg-[#F7EFF2] dark:bg-zinc-950 border-b border-[#E7D5DA] dark:border-zinc-800 flex items-center gap-1.5 overflow-x-auto">
+          <div className="shrink-0 px-4 py-2.5 glass-bar border-b border-black/[0.06] dark:border-white/[0.08] flex items-center gap-1.5 overflow-x-auto">
             {(
               [
                 { id: 'about', label: 'About OneWall' },
@@ -133,7 +133,7 @@ export function LegalPagesModal({
                   className={`px-3.5 py-1.5 min-h-[36px] text-xs font-bold rounded-xl transition-colors cursor-pointer whitespace-nowrap ${
                     active
                       ? 'bg-[#881337] text-white shadow-xs'
-                      : 'bg-white dark:bg-zinc-900 text-[#5C434B] dark:text-zinc-300 border border-[#E7D5DA] dark:border-zinc-800 hover:text-[#1C1014] dark:hover:text-white'
+                      : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:bg-black/[0.04] dark:hover:bg-white/[0.08] hover:text-[#1C1014] dark:hover:text-white'
                   }`}
                 >
                   {tab.label}
@@ -146,7 +146,7 @@ export function LegalPagesModal({
           <div className="flex-1 overflow-y-auto p-5 sm:p-6 text-sm text-[#2D141B] dark:text-zinc-300 space-y-5 leading-relaxed">
             {activeTab === 'about' && (
               <article className="space-y-6">
-                <header className="p-5 rounded-2xl bg-[#FCF9FA] dark:bg-zinc-950/70 border border-[#E7D5DA] dark:border-zinc-800 space-y-2.5">
+                <header className="p-5 rounded-2xl glass-subtle space-y-2.5">
                   <div className="flex items-center gap-3">
                     <img
                       src="/onewallnewlogo.png?v=6"
@@ -201,7 +201,7 @@ export function LegalPagesModal({
                   </p>
                 </section>
 
-                <section className="p-4 sm:p-5 rounded-2xl bg-[#FCF9FA] dark:bg-zinc-950/70 border border-[#E7D5DA] dark:border-zinc-800 space-y-2.5">
+                <section className="p-4 sm:p-5 rounded-2xl glass-subtle space-y-2.5">
                   <h4 className="font-serif text-lg font-bold text-[#1C1014] dark:text-zinc-100">
                     The Creator
                   </h4>
@@ -251,7 +251,7 @@ export function LegalPagesModal({
                     {ONEWALL_VALUES.map((val) => (
                       <div
                         key={val.title}
-                        className="p-3.5 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950/70 border border-[#E7D5DA] dark:border-zinc-800 space-y-1"
+                        className="p-3.5 rounded-xl glass-subtle space-y-1"
                       >
                         <p className="text-sm font-bold text-[#1C1014] dark:text-zinc-100">
                           {val.title}
@@ -264,7 +264,7 @@ export function LegalPagesModal({
                   </div>
                 </section>
 
-                <section className="space-y-2 pt-2 border-t border-[#EFE2E6] dark:border-zinc-800">
+                <section className="space-y-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
                   <h4 className="font-serif text-lg font-bold text-[#1C1014] dark:text-zinc-100">
                     A Community Built Together
                   </h4>
@@ -396,7 +396,7 @@ export function LegalPagesModal({
           </div>
 
           {/* Footer */}
-          <div className="shrink-0 px-5 py-3 bg-[#F7EFF2] dark:bg-zinc-950 border-t border-[#E7D5DA] dark:border-zinc-800 flex items-center justify-between text-xs text-[#6F545D] dark:text-zinc-400">
+          <div className="shrink-0 px-5 py-3 glass-bar border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-xs text-[#6F545D] dark:text-zinc-400">
             <span>ONEWALL · A wall for every voice</span>
             <button
               type="button"

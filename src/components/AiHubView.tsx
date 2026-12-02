@@ -17,12 +17,12 @@ export function AiHubView({ user }: AiHubViewProps) {
 
   if (activeTool === 'reviewer') {
     return (
-      <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#FCF9FA] dark:bg-zinc-950 text-[#1C1014] dark:text-zinc-100">
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-transparent text-[#1C1014] dark:text-zinc-100">
         <div className="shrink-0 w-full max-w-5xl mx-auto px-3.5 sm:px-6 pt-3 pb-1">
           <button
             type="button"
             onClick={() => setActiveTool('hub')}
-            className="px-4 py-2 min-h-[38px] rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-bold text-[#1C1014] dark:text-zinc-200 inline-flex items-center gap-2 cursor-pointer transition-colors"
+            className="px-4 py-2 min-h-[38px] rounded-xl glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 text-xs font-bold text-[#1C1014] dark:text-zinc-200 inline-flex items-center gap-2 cursor-pointer transition-colors"
           >
             <span>← Back to AI Hub</span>
           </button>
@@ -34,12 +34,12 @@ export function AiHubView({ user }: AiHubViewProps) {
 
   if (activeTool === 'notes') {
     return (
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain bg-[#FCF9FA] dark:bg-zinc-950 text-[#1C1014] dark:text-zinc-100 px-3.5 sm:px-6 py-4 sm:py-6 pb-24 sm:pb-12">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain bg-transparent text-[#1C1014] dark:text-zinc-100 px-3.5 sm:px-6 py-4 sm:py-6 pb-24 sm:pb-12">
         <div className="max-w-5xl mx-auto space-y-4">
           <button
             type="button"
             onClick={() => setActiveTool('hub')}
-            className="px-4 py-2 min-h-[38px] rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-bold text-[#1C1014] dark:text-zinc-200 inline-flex items-center gap-2 cursor-pointer transition-colors"
+            className="px-4 py-2 min-h-[38px] rounded-xl glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 text-xs font-bold text-[#1C1014] dark:text-zinc-200 inline-flex items-center gap-2 cursor-pointer transition-colors"
           >
             <span>← Back to AI Hub</span>
           </button>
@@ -51,12 +51,12 @@ export function AiHubView({ user }: AiHubViewProps) {
 
   if (activeTool === 'presentation') {
     return (
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain bg-[#FCF9FA] dark:bg-zinc-950 text-[#1C1014] dark:text-zinc-100 px-3.5 sm:px-6 py-4 sm:py-6 pb-24 sm:pb-12">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain bg-transparent text-[#1C1014] dark:text-zinc-100 px-3.5 sm:px-6 py-4 sm:py-6 pb-24 sm:pb-12">
         <div className="max-w-5xl mx-auto space-y-4">
           <button
             type="button"
             onClick={() => setActiveTool('hub')}
-            className="px-4 py-2 min-h-[38px] rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-bold text-[#1C1014] dark:text-zinc-200 inline-flex items-center gap-2 cursor-pointer transition-colors"
+            className="px-4 py-2 min-h-[38px] rounded-xl glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 text-xs font-bold text-[#1C1014] dark:text-zinc-200 inline-flex items-center gap-2 cursor-pointer transition-colors"
           >
             <span>← Back to AI Hub</span>
           </button>
@@ -68,12 +68,12 @@ export function AiHubView({ user }: AiHubViewProps) {
 
   if (activeTool === 'planner') {
     return (
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain bg-[#FCF9FA] dark:bg-zinc-950 text-[#1C1014] dark:text-zinc-100 px-3.5 sm:px-6 py-4 sm:py-6 pb-24 sm:pb-12">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain bg-transparent text-[#1C1014] dark:text-zinc-100 px-3.5 sm:px-6 py-4 sm:py-6 pb-24 sm:pb-12">
         <div className="max-w-5xl mx-auto space-y-4">
           <button
             type="button"
             onClick={() => setActiveTool('hub')}
-            className="px-4 py-2 min-h-[38px] rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-bold text-[#1C1014] dark:text-zinc-200 inline-flex items-center gap-2 cursor-pointer transition-colors"
+            className="px-4 py-2 min-h-[38px] rounded-xl glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 text-xs font-bold text-[#1C1014] dark:text-zinc-200 inline-flex items-center gap-2 cursor-pointer transition-colors"
           >
             <span>← Back to AI Hub</span>
           </button>

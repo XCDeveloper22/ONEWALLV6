@@ -2814,7 +2814,7 @@ export function LiveStreamView({
                     : 'bg-zinc-700 text-white/80'
                 }`}
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-white" />
                 <span>
                   {watchStatus === 'live' ? `LIVE · ${liveDuration}` : watchStatus.toUpperCase()}
                 </span>
@@ -3365,7 +3365,7 @@ export function LiveStreamView({
   // VIEW 3: LIVESTREAM LOBBY
   // ==========================
   return (
-    <div className="h-full min-h-0 overflow-y-auto bg-[#FCF9FA] dark:bg-zinc-950 text-[#1C1014] dark:text-zinc-100">
+    <div className="h-full min-h-0 overflow-y-auto bg-transparent text-[#1C1014] dark:text-zinc-100">
       <div className="max-w-6xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-5 pb-12">
         {/* Hero Header */}
         <section className="rounded-3xl bg-gradient-to-br from-[#3A0413] via-[#580B1F] to-[#881337] text-white p-5 sm:p-7 shadow-xl border border-rose-900/40 flex flex-col md:flex-row md:items-center justify-between gap-5">
@@ -3423,7 +3423,7 @@ export function LiveStreamView({
                   className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                     active
                       ? 'bg-[#881337] text-white shadow-xs'
-                      : 'bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 text-[#5C434B] dark:text-zinc-100 hover:bg-[#F7EFF2] dark:hover:bg-zinc-800'
+                      : 'glass-subtle text-[#5C434B] dark:text-zinc-100 hover:bg-black/5 dark:hover:bg-white/10'
                   }`}
                 >
                   {tab.label}
@@ -3450,7 +3450,7 @@ export function LiveStreamView({
               value={joinInput}
               onChange={(e) => setJoinInput(e.target.value)}
               placeholder="Paste live link or LIVE-code..."
-              className="flex-1 sm:w-64 min-h-[40px] px-3.5 rounded-full bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 text-xs text-[#1C1014] dark:text-white placeholder:text-[#6F545D] dark:placeholder:text-zinc-300 focus:outline-none focus:border-[#881337]"
+              className="flex-1 sm:w-64 min-h-[40px] px-3.5 rounded-full glass-input text-xs text-[#1C1014] dark:text-white placeholder:text-[#6F545D] dark:placeholder:text-zinc-300 focus:outline-none focus:border-[#881337]"
             />
             <button
               type="submit"
@@ -3481,8 +3481,8 @@ export function LiveStreamView({
             <span>Loading active livestreams...</span>
           </div>
         ) : filteredStreams.length === 0 ? (
-          <div className="rounded-3xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 p-8 sm:p-12 text-center space-y-4">
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-[#F7EFF2] dark:bg-zinc-800 text-[#881337] dark:text-rose-300 flex items-center justify-center">
+          <div className="rounded-3xl glass-surface p-8 sm:p-12 text-center space-y-4">
+            <div className="w-14 h-14 mx-auto rounded-2xl glass-subtle text-[#881337] dark:text-rose-300 flex items-center justify-center">
               <Radio className="w-7 h-7" aria-hidden="true" />
             </div>
             <div className="space-y-1 max-w-md mx-auto">
@@ -3509,7 +3509,7 @@ export function LiveStreamView({
               return (
                 <article
                   key={stream.code}
-                  className="rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 overflow-hidden shadow-xs hover:shadow-md transition-shadow flex flex-col"
+                  className="rounded-2xl glass-surface overflow-hidden hover:border-[#881337]/30 transition-all flex flex-col"
                 >
                   <button
                     type="button"
@@ -3556,7 +3556,7 @@ export function LiveStreamView({
                             src={stream.host_avatar}
                             alt={stream.host_name}
                             referrerPolicy="no-referrer"
-                            className="w-10 h-10 rounded-full object-cover border border-[#E7D5DA] dark:border-zinc-700"
+                            className="w-10 h-10 rounded-full object-cover border border-black/10 dark:border-white/15"
                           />
                         ) : (
                           <span className="w-10 h-10 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-xs font-bold flex items-center justify-center">
@@ -3597,7 +3597,7 @@ export function LiveStreamView({
                         onClick={() => copyText(watchUrl, 'link')}
                         title="Copy share link"
                         aria-label="Copy share link"
-                        className="min-h-[38px] px-3 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#EFE2E6] dark:hover:bg-zinc-700 text-[#4C0519] dark:text-zinc-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                        className="min-h-[38px] px-3 rounded-xl glass-subtle hover:bg-black/5 dark:hover:bg-white/10 text-[#4C0519] dark:text-zinc-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Link</span>

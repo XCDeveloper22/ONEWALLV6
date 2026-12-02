@@ -43,8 +43,8 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-dvh bg-[#FCF9FA] dark:bg-zinc-950 flex items-center justify-center px-6 py-12 text-[#1C1014] dark:text-zinc-100">
-          <div className="max-w-md w-full bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-8 shadow-lg">
+        <div className="min-h-dvh glass-canvas flex items-center justify-center px-6 py-12 text-[#1C1014] dark:text-zinc-100">
+          <div className="max-w-md w-full glass-modal rounded-2xl p-8">
             <OnewallLogo size="sm" className="mb-6" />
             <h1 className="font-serif text-2xl font-semibold text-[#1C1014] dark:text-zinc-100 mb-2">
               Something went wrong

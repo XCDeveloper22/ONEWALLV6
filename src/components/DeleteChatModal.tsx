@@ -61,7 +61,7 @@ export function DeleteChatModal({
           onClick={() => {
             if (!isDeleting) onCancel();
           }}
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-md flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-chat-modal-title"
@@ -72,11 +72,11 @@ export function DeleteChatModal({
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ duration: 0.16, ease: 'easeOut' }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl shadow-2xl overflow-hidden"
+            className="w-full max-w-sm glass-modal rounded-2xl overflow-hidden"
           >
-            <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-[#E7D5DA] dark:border-zinc-800">
+            <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-full bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-full bg-red-500/12 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
                   <Trash2 className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <h2
@@ -91,7 +91,7 @@ export function DeleteChatModal({
                 disabled={isDeleting}
                 onClick={onCancel}
                 aria-label="Close"
-                className="w-8 h-8 rounded-full hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 text-[#5C434B] dark:text-zinc-400 flex items-center justify-center cursor-pointer disabled:opacity-50"
+                className="w-8 h-8 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-[#5C434B] dark:text-zinc-400 flex items-center justify-center cursor-pointer disabled:opacity-50"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -104,7 +104,7 @@ export function DeleteChatModal({
                     src={partnerAvatar}
                     alt={partnerName}
                     referrerPolicy="no-referrer"
-                    className="w-11 h-11 rounded-full object-cover border border-[#DEC7CE] dark:border-zinc-700 shrink-0"
+                    className="w-11 h-11 rounded-full object-cover border border-black/10 dark:border-white/15 shrink-0"
                   />
                 ) : (
                   <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-xs font-bold flex items-center justify-center shrink-0">
@@ -127,13 +127,13 @@ export function DeleteChatModal({
               </p>
 
               {ownSentCount > 0 && (
-                <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 cursor-pointer select-none">
+                <label className="flex items-start gap-2.5 p-3 rounded-xl glass-subtle cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={alsoDeleteSent}
                     disabled={isDeleting}
                     onChange={(e) => setAlsoDeleteSent(e.target.checked)}
-                    className="mt-0.5 rounded border-[#DEC7CE] text-[#881337] focus:ring-[#881337] cursor-pointer"
+                    className="mt-0.5 rounded border-black/20 dark:border-white/20 text-[#881337] focus:ring-[#881337] cursor-pointer"
                   />
                   <span className="text-xs text-[#1C1014] dark:text-zinc-200 leading-snug">
                     Also permanently unsend my {ownSentCount} sent{' '}
@@ -143,12 +143,12 @@ export function DeleteChatModal({
               )}
             </div>
 
-            <div className="px-5 py-3.5 bg-[#FCF9FA] dark:bg-zinc-950 border-t border-[#E7D5DA] dark:border-zinc-800 flex items-center justify-end gap-2">
+            <div className="px-5 py-3.5 glass-bar border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-end gap-2">
               <button
                 type="button"
                 disabled={isDeleting}
                 onClick={onCancel}
-                className="px-4 py-2 min-h-[38px] rounded-xl text-xs font-semibold text-[#5C434B] dark:text-zinc-300 hover:bg-[#EFE2E6] dark:hover:bg-zinc-800 transition-colors cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 min-h-[38px] rounded-xl text-xs font-semibold text-[#5C434B] dark:text-zinc-300 glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>

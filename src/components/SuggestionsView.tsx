@@ -315,7 +315,7 @@ export function SuggestionsView({
         transition={{ duration: 0.25, ease: EASE_OUT_EXPO }}
         className="flex-1 overflow-y-auto px-4 sm:px-6 py-8 flex items-center justify-center"
       >
-        <div className="max-w-xl w-full bg-[#FCF9FA] dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-5 sm:p-8 space-y-5">
+        <div className="max-w-xl w-full glass-modal rounded-3xl p-5 sm:p-8 space-y-5">
           <div>
             <h2 className="font-serif text-xl sm:text-2xl font-semibold text-zinc-900 dark:text-white mb-1.5">
               Enable Suggestion Box &amp; Lost &amp; Found in Supabase
@@ -374,9 +374,9 @@ export function SuggestionsView({
   }
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden bg-[#F4EAEE] dark:bg-zinc-950">
-      {/* Facebook Community Left Sidebar: Search · Filters · Composer */}
-      <aside className="w-full lg:w-80 xl:w-[370px] lg:shrink-0 bg-white dark:bg-zinc-900 border-b lg:border-b-0 lg:border-r border-[#E7D5DA] dark:border-zinc-800 p-4 sm:p-5 space-y-4 lg:overflow-y-auto">
+    <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden bg-transparent">
+      {/* Left Sidebar: Search · Filters · Composer */}
+      <aside className="w-full lg:w-80 xl:w-[370px] lg:shrink-0 glass-bar lg:bg-white/55 dark:lg:bg-zinc-950/45 border-b lg:border-b-0 lg:border-r border-black/[0.06] dark:border-white/[0.08] p-4 sm:p-5 space-y-4 lg:overflow-y-auto">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-[#1C1014] dark:text-white">Ideas Box</h1>
@@ -389,7 +389,7 @@ export function SuggestionsView({
             onClick={onRefresh}
             disabled={isRefreshing}
             aria-label="Refresh suggestions"
-            className="w-10 h-10 rounded-full bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#ECDCE1] dark:hover:bg-zinc-700 text-[#4C0519] dark:text-white inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60 shrink-0"
+            className="w-10 h-10 rounded-full glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 text-[#4C0519] dark:text-white inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60 shrink-0"
           >
             <RefreshCw
               className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#881337] dark:text-rose-300' : ''}`}
@@ -409,7 +409,7 @@ export function SuggestionsView({
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search suggestions or keywords..."
             aria-label="Search suggestions"
-            className="w-full pl-9 pr-4 py-2.5 min-h-[42px] text-sm bg-[#F7EFF2] dark:bg-zinc-800 border border-transparent focus:border-[#881337] dark:focus:border-rose-400 focus:bg-white dark:focus:bg-zinc-800 focus:outline-none rounded-full text-[#1C1014] dark:text-white placeholder:text-[#7A6169] dark:placeholder:text-zinc-300"
+            className="w-full pl-9 pr-4 py-2.5 min-h-[42px] text-sm glass-input focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none rounded-full text-[#1C1014] dark:text-white placeholder:text-[#7A6169] dark:placeholder:text-zinc-300"
           />
         </div>
 
@@ -436,8 +436,8 @@ export function SuggestionsView({
                 onClick={() => onFilterChange(tab.id)}
                 className={`px-3 py-2 min-h-[40px] text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#881337] dark:text-rose-300'
-                    : 'bg-[#FCF9FA] dark:bg-zinc-800/50 text-[#5C434B] dark:text-zinc-100 hover:text-[#1C1014] dark:hover:text-white'
+                    ? 'bg-white/85 dark:bg-zinc-800/85 text-[#881337] dark:text-rose-300 shadow-xs'
+                    : 'glass-subtle text-[#5C434B] dark:text-zinc-100 hover:text-[#1C1014] dark:hover:text-white'
                 }`}
               >
                 <span className="lg:hidden">{tab.shortLabel}</span>
@@ -452,7 +452,7 @@ export function SuggestionsView({
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
-          className="pt-3 border-t border-[#F3E8EB] dark:border-zinc-800 space-y-3"
+          className="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] space-y-3"
         >
           <div className="flex items-center gap-2">
             <MessageSquarePlus className="w-5 h-5 text-[#881337] dark:text-rose-300" aria-hidden="true" />
@@ -471,7 +471,7 @@ export function SuggestionsView({
                     placeholder="e.g., Add more charging outlets in Study Hall"
                     aria-label="Suggestion title"
                     disabled={isSubmitting}
-                    className="w-full px-3.5 py-2.5 min-h-[44px] text-sm sm:text-[15px] font-medium bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-300 focus:bg-white dark:focus:bg-zinc-800 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] text-sm sm:text-[15px] font-medium glass-input rounded-xl text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-300 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
                   />
                 </div>
 
@@ -484,7 +484,7 @@ export function SuggestionsView({
                     onChange={(e) => setCategory(e.target.value as SuggestionCategory)}
                     aria-label="Suggestion category"
                     disabled={isSubmitting}
-                    className="w-full px-3.5 py-2.5 min-h-[44px] text-sm sm:text-[15px] bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-xl text-zinc-800 dark:text-white focus:bg-white dark:focus:bg-zinc-800 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none cursor-pointer"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] text-sm sm:text-[15px] glass-input rounded-xl text-zinc-800 dark:text-white focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none cursor-pointer"
                   >
                     {SUGGESTION_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -505,7 +505,7 @@ export function SuggestionsView({
                     placeholder="Describe your idea or feedback in detail..."
                     aria-label="Suggestion details"
                     disabled={isSubmitting}
-                    className="w-full px-3.5 py-2.5 text-sm sm:text-[15px] leading-relaxed bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-300 focus:bg-white dark:focus:bg-zinc-800 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none resize-none"
+                    className="w-full px-3.5 py-2.5 text-sm sm:text-[15px] leading-relaxed glass-input rounded-xl text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-300 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none resize-none"
                   />
                 </div>
               </div>
@@ -525,7 +525,7 @@ export function SuggestionsView({
                     return (
                       <div
                         key={sf.id}
-                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-[#E7D5DA] dark:border-zinc-700 bg-[#FCF9FA] dark:bg-zinc-800 text-xs sm:text-sm"
+                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl glass-subtle text-xs sm:text-sm"
                       >
                         <span className="truncate font-medium text-zinc-800 dark:text-white">
                           {isMedia ? (isVideo ? 'Video attached' : 'Photo attached') : sf.file.name}
@@ -549,13 +549,13 @@ export function SuggestionsView({
               {formError && (
                 <p
                   role="alert"
-                  className="text-xs sm:text-sm text-red-700 dark:text-red-200 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2"
+                  className="text-xs sm:text-sm text-red-700 dark:text-red-200 bg-red-50/90 dark:bg-red-950/60 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2"
                 >
                   {formError}
                 </p>
               )}
 
-              <div className="pt-2 border-t border-[#F3E8EB] dark:border-zinc-800 space-y-3">
+              <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] space-y-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <input
                     ref={imageInputRef}
@@ -584,7 +584,7 @@ export function SuggestionsView({
                     type="button"
                     onClick={() => imageInputRef.current?.click()}
                     disabled={isSubmitting || stagedFiles.length >= MAX_FEED_MEDIA_COUNT}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs sm:text-sm font-medium text-zinc-700 dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white bg-[#F8F1F3] dark:bg-zinc-800 hover:bg-[#F3E8EB] dark:hover:bg-zinc-700 rounded-lg transition-colors whitespace-nowrap cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs sm:text-sm font-medium text-zinc-700 dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl transition-colors whitespace-nowrap cursor-pointer disabled:opacity-50"
                   >
                     <ImagePlus className="w-4 h-4 text-[#881337] dark:text-rose-300" aria-hidden="true" />
                     <span>Photo</span>
@@ -594,7 +594,7 @@ export function SuggestionsView({
                     type="button"
                     onClick={() => docInputRef.current?.click()}
                     disabled={isSubmitting || stagedFiles.length >= MAX_FEED_MEDIA_COUNT}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs sm:text-sm font-medium text-zinc-700 dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white bg-[#F8F1F3] dark:bg-zinc-800 hover:bg-[#F3E8EB] dark:hover:bg-zinc-700 rounded-lg transition-colors whitespace-nowrap cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs sm:text-sm font-medium text-zinc-700 dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl transition-colors whitespace-nowrap cursor-pointer disabled:opacity-50"
                   >
                     <Paperclip className="w-4 h-4 text-[#881337] dark:text-rose-300" aria-hidden="true" />
                     <span>File</span>
@@ -627,7 +627,7 @@ export function SuggestionsView({
                   type="submit"
                   disabled={isSubmitting || !title.trim()}
                   whileTap={{ scale: 0.97 }}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm sm:text-[15px] font-semibold text-white bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 rounded-xl transition-all whitespace-nowrap cursor-pointer disabled:opacity-50"
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm sm:text-[15px] font-semibold text-white bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 rounded-xl transition-all whitespace-nowrap cursor-pointer disabled:opacity-50 shadow-xs"
                 >
                   {isSubmitting ? (
                     <>
@@ -650,7 +650,7 @@ export function SuggestionsView({
         {errorBanner && (
           <div
             role="alert"
-            className="flex items-start gap-2.5 px-4 py-3 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-900 rounded-xl text-sm text-red-700 dark:text-red-200"
+            className="flex items-start gap-2.5 px-4 py-3 bg-red-50/90 dark:bg-red-950/60 border border-red-200 dark:border-red-900 rounded-xl text-sm text-red-700 dark:text-red-200"
           >
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>{errorBanner}</span>
@@ -670,13 +670,13 @@ export function SuggestionsView({
                 {[0, 1, 2, 3].map((i) => (
                   <div
                     key={i}
-                    className="h-36 bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl animate-pulse"
+                    className="h-36 glass-surface rounded-2xl"
                   />
                 ))}
               </div>
             ) : filteredItems.length === 0 ? (
-              <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl px-6 py-14 text-center">
-                <div className="w-12 h-12 rounded-2xl bg-[#FAF5F6] dark:bg-rose-950/60 border border-[#E7D5DA] dark:border-rose-900 flex items-center justify-center mx-auto mb-4">
+              <div className="glass-surface rounded-2xl px-6 py-14 text-center">
+                <div className="w-12 h-12 rounded-2xl glass-subtle flex items-center justify-center mx-auto mb-4">
                   <MessageSquarePlus className="w-6 h-6 text-[#881337] dark:text-rose-300" aria-hidden="true" />
                 </div>
                 <h2 className="font-serif text-xl sm:text-2xl font-semibold text-zinc-900 dark:text-white mb-1.5">
@@ -709,7 +709,7 @@ export function SuggestionsView({
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.98 }}
                         transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-                        className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-4 sm:p-5 flex gap-3.5 sm:gap-4"
+                        className="glass-surface rounded-2xl p-4 sm:p-5 flex gap-3.5 sm:gap-4"
                       >
                         {/* Upvote Control */}
                         <button
@@ -718,10 +718,10 @@ export function SuggestionsView({
                           disabled={votingId === item.id}
                           aria-pressed={item.viewer_has_voted}
                           aria-label={item.viewer_has_voted ? 'Remove upvote' : 'Upvote suggestion'}
-                          className={`self-start min-w-[54px] min-h-[60px] px-2.5 py-2 rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-all shrink-0 cursor-pointer ${
+                          className={`self-start min-w-[54px] min-h-[60px] px-2.5 py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all shrink-0 cursor-pointer ${
                             item.viewer_has_voted
-                              ? 'bg-gradient-to-b from-[#580B1F] to-[#9F1239] border-[#881337] text-white'
-                              : 'bg-[#FCF9FA] dark:bg-zinc-800 border-[#E7D5DA] dark:border-zinc-700 text-zinc-700 dark:text-zinc-100 hover:border-[#881337]/50 dark:hover:border-rose-400 hover:text-[#4C0519] dark:hover:text-white'
+                              ? 'bg-gradient-to-b from-[#580B1F] to-[#9F1239] border border-[#881337] text-white shadow-xs'
+                              : 'glass-subtle text-zinc-700 dark:text-zinc-100 hover:border-[#881337]/50 dark:hover:border-rose-400 hover:text-[#4C0519] dark:hover:text-white'
                           }`}
                         >
                           <ArrowBigUp
@@ -808,10 +808,10 @@ export function SuggestionsView({
                                       })
                                     }
                                     aria-label={isSaved ? 'Remove from Saved Posts' : 'Save idea'}
-                                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] text-[13px] font-semibold rounded-lg border transition-colors cursor-pointer ${
+                                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] text-[13px] font-semibold rounded-xl transition-colors cursor-pointer ${
                                       isSaved
-                                        ? 'bg-[#4C0519] border-[#4C0519] text-white'
-                                        : 'bg-[#FCF9FA] dark:bg-zinc-800 border-[#E7D5DA] dark:border-zinc-700 text-[#5C434B] dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white'
+                                        ? 'bg-[#4C0519] border border-[#4C0519] text-white'
+                                        : 'glass-subtle text-[#5C434B] dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white'
                                     }`}
                                   >
                                     <Bookmark
@@ -829,7 +829,7 @@ export function SuggestionsView({
                                     type="button"
                                     onClick={() => handleToggleStatus(item)}
                                     title={item.status === 'done' ? 'Reopen suggestion' : 'Mark completed'}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] text-[13px] font-medium text-zinc-700 dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] text-[13px] font-medium text-zinc-700 dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white glass-subtle rounded-xl transition-colors whitespace-nowrap cursor-pointer"
                                   >
                                     <CheckCircle2 className="w-3.5 h-3.5 text-[#881337] dark:text-rose-300" aria-hidden="true" />
                                     <span>{item.status === 'done' ? 'Reopen' : 'Done'}</span>
@@ -887,7 +887,7 @@ export function SuggestionsView({
                                       src={att.url}
                                       alt={att.name}
                                       referrerPolicy="no-referrer"
-                                      className="max-h-64 w-full rounded-xl border border-[#E7D5DA] dark:border-zinc-700 object-cover"
+                                      className="max-h-64 w-full rounded-xl border border-black/10 dark:border-white/10 object-cover"
                                     />
                                   );
                                 }
@@ -895,7 +895,7 @@ export function SuggestionsView({
                                 return (
                                   <div
                                     key={`${item.id}-att-${idx}`}
-                                    className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[#E7D5DA] dark:border-zinc-700 bg-[#FCF9FA] dark:bg-zinc-800/80"
+                                    className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl glass-subtle"
                                   >
                                     <div className="flex items-center gap-2 min-w-0">
                                       <FileText className="w-4 h-4 text-[#881337] dark:text-rose-300 shrink-0" aria-hidden="true" />
@@ -908,7 +908,7 @@ export function SuggestionsView({
                                         href={att.url}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:text-white bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-700 rounded-md"
+                                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:text-white glass-subtle rounded-md"
                                       >
                                         <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                                         <span>Open</span>

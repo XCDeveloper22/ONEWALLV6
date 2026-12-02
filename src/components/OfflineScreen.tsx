@@ -33,17 +33,17 @@ export function OfflineScreen() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[80] bg-[#FCF9FA] dark:bg-zinc-950 text-[#1C1014] dark:text-zinc-100 flex items-center justify-center px-5 py-8"
+          className="fixed inset-0 z-[80] glass-canvas text-[#1C1014] dark:text-zinc-100 flex items-center justify-center px-5 py-8"
           role="alertdialog"
           aria-modal="true"
           aria-labelledby="offline-screen-title"
         >
-          <div className="max-w-md w-full bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-6 sm:p-8 shadow-xl text-center space-y-5">
+          <div className="max-w-md w-full glass-modal rounded-2xl p-6 sm:p-8 text-center space-y-5">
             <div className="flex justify-center">
               <OnewallLogo size="sm" />
             </div>
 
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-[#F7EFF2] dark:bg-rose-950/50 border border-[#E7D5DA] dark:border-rose-900/60 text-[#881337] dark:text-rose-400 flex items-center justify-center">
+            <div className="w-16 h-16 mx-auto rounded-2xl glass-subtle text-[#881337] dark:text-rose-400 flex items-center justify-center">
               <WifiOff className="w-8 h-8" aria-hidden="true" />
             </div>
 
@@ -82,7 +82,7 @@ export function OfflineScreen() {
               <button
                 type="button"
                 onClick={() => setDismissedToBar(true)}
-                className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#EFE2E6] dark:hover:bg-zinc-700 text-[#4C0519] dark:text-zinc-200 text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap"
+                className="w-full min-h-[42px] px-4 py-2 rounded-xl glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-[#4C0519] dark:text-zinc-200 text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap"
               >
                 Browse cached content offline
               </button>
@@ -98,7 +98,7 @@ export function OfflineScreen() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 16 }}
           transition={{ duration: 0.2 }}
-          className="fixed bottom-3 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-lg z-[75] px-4 py-2.5 rounded-2xl bg-[#4C0519] dark:bg-zinc-900 text-white border border-rose-300/30 dark:border-zinc-700 shadow-xl flex items-center justify-between gap-3"
+          className="fixed bottom-3 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-lg z-[75] px-4 py-2.5 rounded-2xl bg-[#4C0519]/85 dark:bg-zinc-900/85 backdrop-blur-xl text-white border border-white/15 shadow-xl flex items-center justify-between gap-3"
           role="status"
           aria-live="polite"
         >

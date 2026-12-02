@@ -12,7 +12,7 @@ export function ReviewerDocumentView({ material }: ReviewerDocumentViewProps) {
     return (
       <article className="space-y-6 print:space-y-4">
         {/* Summary Header */}
-        <header className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 space-y-3">
+        <header className="p-5 sm:p-6 rounded-2xl glass-surface space-y-3">
           <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
             <FileText className="w-4 h-4" aria-hidden="true" />
             <span>Study Summary · {material.style.replace(/-/g, ' ')}</span>
@@ -24,7 +24,7 @@ export function ReviewerDocumentView({ material }: ReviewerDocumentViewProps) {
             {material.overview}
           </p>
           {material.sourceCoverageNote && (
-            <p className="text-xs text-[#6F545D] dark:text-zinc-400 pt-2 border-t border-[#EFE2E6] dark:border-zinc-800">
+            <p className="text-xs text-[#6F545D] dark:text-zinc-400 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
               {material.sourceCoverageNote}
             </p>
           )}
@@ -49,7 +49,7 @@ export function ReviewerDocumentView({ material }: ReviewerDocumentViewProps) {
           {material.sections.map((section, idx) => (
             <section
               key={`${section.heading}-${idx}`}
-              className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 space-y-3.5"
+              className="p-5 sm:p-6 rounded-2xl glass-surface space-y-3.5"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="text-lg font-bold text-[#1C1014] dark:text-zinc-100">
@@ -84,7 +84,7 @@ export function ReviewerDocumentView({ material }: ReviewerDocumentViewProps) {
                   {section.keyTerms.map((item, tIdx) => (
                     <div
                       key={tIdx}
-                      className="p-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950/60 border border-[#EFE2E6] dark:border-zinc-800"
+                      className="p-3 rounded-xl glass-subtle"
                     >
                       <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
                         {item.term}
@@ -102,7 +102,7 @@ export function ReviewerDocumentView({ material }: ReviewerDocumentViewProps) {
 
         {/* Key Terms Glossary & Important Facts */}
         {material.keyTermsGlossary.length > 0 && (
-          <section className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 space-y-3">
+          <section className="p-5 sm:p-6 rounded-2xl glass-surface space-y-3">
             <h3 className="text-base font-bold text-[#1C1014] dark:text-zinc-100">
               Key Terms &amp; Definitions
             </h3>
@@ -110,7 +110,7 @@ export function ReviewerDocumentView({ material }: ReviewerDocumentViewProps) {
               {material.keyTermsGlossary.map((entry, idx) => (
                 <div
                   key={idx}
-                  className="p-3.5 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950/60 border border-[#EFE2E6] dark:border-zinc-800"
+                  className="p-3.5 rounded-xl glass-subtle"
                 >
                   <dt className="text-sm font-bold text-[#1C1014] dark:text-zinc-100">
                     {entry.term}
@@ -147,7 +147,7 @@ export function ReviewerDocumentView({ material }: ReviewerDocumentViewProps) {
   // Structured Study Reviewer
   return (
     <article className="space-y-6 print:space-y-4">
-      <header className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 space-y-3">
+      <header className="p-5 sm:p-6 rounded-2xl glass-surface space-y-3">
         <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
           <BookOpen className="w-4 h-4" aria-hidden="true" />
           <span>Comprehensive Study Reviewer · {material.mainTopics.length} Topic{material.mainTopics.length === 1 ? '' : 's'}</span>
@@ -159,7 +159,7 @@ export function ReviewerDocumentView({ material }: ReviewerDocumentViewProps) {
           {material.introduction}
         </p>
         {material.sourceCoverageNote && (
-          <p className="text-xs text-[#6F545D] dark:text-zinc-400 pt-2 border-t border-[#EFE2E6] dark:border-zinc-800">
+          <p className="text-xs text-[#6F545D] dark:text-zinc-400 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
             {material.sourceCoverageNote}
           </p>
         )}
@@ -183,7 +183,7 @@ export function ReviewerDocumentView({ material }: ReviewerDocumentViewProps) {
       {material.mainTopics.length > 2 && (
         <nav
           aria-label="Reviewer topic outline"
-          className="p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 print:hidden"
+          className="p-4 rounded-2xl glass-surface print:hidden"
         >
           <p className="text-xs font-bold uppercase tracking-wider text-[#6F545D] dark:text-zinc-400 mb-2">
             Topic Outline
@@ -193,7 +193,7 @@ export function ReviewerDocumentView({ material }: ReviewerDocumentViewProps) {
               <a
                 key={`toc-${idx}`}
                 href={`#reviewer-topic-${idx}`}
-                className="px-3 py-1.5 rounded-lg bg-[#FCF9FA] dark:bg-zinc-800 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 border border-[#E7D5DA] dark:border-zinc-700 text-xs font-medium text-[#1C1014] dark:text-zinc-200 transition-colors"
+                className="px-3 py-1.5 rounded-lg glass-subtle hover:border-emerald-500/40 text-xs font-medium text-[#1C1014] dark:text-zinc-200 transition-colors"
               >
                 {idx + 1}. {topic.topicTitle}
               </a>
@@ -208,9 +208,9 @@ export function ReviewerDocumentView({ material }: ReviewerDocumentViewProps) {
           <section
             id={`reviewer-topic-${idx}`}
             key={`${topic.topicTitle}-${idx}`}
-            className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 space-y-4 break-inside-avoid"
+            className="p-5 sm:p-6 rounded-2xl glass-surface space-y-4 break-inside-avoid"
           >
-            <div className="pb-3 border-b border-[#EFE2E6] dark:border-zinc-800 flex flex-wrap items-baseline justify-between gap-2">
+            <div className="pb-3 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="font-serif text-xl font-bold text-[#1C1014] dark:text-zinc-100">
                 {idx + 1}. {topic.topicTitle}
               </h3>
@@ -241,7 +241,7 @@ export function ReviewerDocumentView({ material }: ReviewerDocumentViewProps) {
                   {topic.keyConcepts.map((concept, cIdx) => (
                     <li
                       key={cIdx}
-                      className="flex items-start gap-2 p-2.5 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950/60 border border-[#EFE2E6] dark:border-zinc-800 text-sm text-[#1C1014] dark:text-zinc-200"
+                      className="flex items-start gap-2 p-2.5 rounded-xl glass-subtle text-sm text-[#1C1014] dark:text-zinc-200"
                     >
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
                       <span>{concept}</span>
@@ -261,7 +261,7 @@ export function ReviewerDocumentView({ material }: ReviewerDocumentViewProps) {
                   {topic.definitions.map((def, dIdx) => (
                     <div
                       key={dIdx}
-                      className="p-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950/60 border border-[#EFE2E6] dark:border-zinc-800"
+                      className="p-3 rounded-xl glass-subtle"
                     >
                       <dt className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
                         {def.term}
@@ -281,7 +281,7 @@ export function ReviewerDocumentView({ material }: ReviewerDocumentViewProps) {
                 {topic.classificationsOrLists.map((listBlock, lIdx) => (
                   <div
                     key={lIdx}
-                    className="p-3.5 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950/50 border border-[#EFE2E6] dark:border-zinc-800 space-y-1.5"
+                    className="p-3.5 rounded-xl glass-subtle space-y-1.5"
                   >
                     <h4 className="text-xs font-bold uppercase tracking-wider text-[#5C434B] dark:text-zinc-300">
                       {listBlock.title}
@@ -304,10 +304,10 @@ export function ReviewerDocumentView({ material }: ReviewerDocumentViewProps) {
                     <h4 className="text-xs font-bold uppercase tracking-wider text-[#6F545D] dark:text-zinc-400">
                       {table.title}
                     </h4>
-                    <div className="overflow-x-auto rounded-xl border border-[#E7D5DA] dark:border-zinc-800">
+                    <div className="overflow-x-auto rounded-xl border border-black/[0.08] dark:border-white/[0.09]">
                       <table className="w-full text-left border-collapse text-xs sm:text-sm">
                         <thead>
-                          <tr className="bg-[#FCF9FA] dark:bg-zinc-950 border-b border-[#E7D5DA] dark:border-zinc-800">
+                          <tr className="bg-black/[0.03] dark:bg-white/[0.04] border-b border-black/[0.08] dark:border-white/[0.09]">
                             {table.headers.map((header, hIdx) => (
                               <th
                                 key={hIdx}
@@ -318,9 +318,9 @@ export function ReviewerDocumentView({ material }: ReviewerDocumentViewProps) {
                             ))}
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#EFE2E6] dark:divide-zinc-800">
+                        <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
                           {table.rows.map((row, rIdx) => (
-                            <tr key={rIdx} className="bg-white dark:bg-zinc-900">
+                            <tr key={rIdx} className="bg-white/30 dark:bg-white/[0.02]">
                               {row.map((cell, cellIdx) => (
                                 <td
                                   key={cellIdx}
@@ -389,7 +389,7 @@ export function ReviewerDocumentView({ material }: ReviewerDocumentViewProps) {
             )}
 
             {/* Short Summary */}
-            <div className="pt-2 border-t border-[#EFE2E6] dark:border-zinc-800 text-xs sm:text-sm text-[#4A353C] dark:text-zinc-300">
+            <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] text-xs sm:text-sm text-[#4A353C] dark:text-zinc-300">
               <span className="font-bold text-[#1C1014] dark:text-zinc-100">Quick Recap: </span>
               {topic.shortSummary}
             </div>
@@ -399,7 +399,7 @@ export function ReviewerDocumentView({ material }: ReviewerDocumentViewProps) {
 
       {/* Overall Takeaways */}
       {material.overallKeyTakeaways.length > 0 && (
-        <section className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 space-y-3">
+        <section className="p-5 sm:p-6 rounded-2xl glass-surface space-y-3">
           <div className="flex items-center gap-2 text-base font-bold text-[#1C1014] dark:text-zinc-100">
             <ListChecks className="w-5 h-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
             <span>Overall Key Takeaways</span>

@@ -234,7 +234,7 @@ export function MemoryMatchGame({
   const totalPairs = cards.length / 2;
 
   return (
-    <div className="rounded-2xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-4 sm:p-6 shadow-xs">
+    <div className="rounded-2xl glass-surface p-4 sm:p-6">
       <div className="max-w-2xl mx-auto space-y-4">
         {/* Header HUD */}
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -245,7 +245,7 @@ export function MemoryMatchGame({
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <div className="px-3 py-1.5 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] text-center min-w-[66px]">
+            <div className="px-3 py-1.5 rounded-lg glass-subtle text-center min-w-[66px]">
               <div className="text-[10px] font-semibold text-[#65676B] dark:text-[#B0B3B8]">
                 Pairs
               </div>
@@ -253,7 +253,7 @@ export function MemoryMatchGame({
                 {matchedPairs}/{totalPairs}
               </div>
             </div>
-            <div className="px-3 py-1.5 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] text-center min-w-[66px]">
+            <div className="px-3 py-1.5 rounded-lg glass-subtle text-center min-w-[66px]">
               <div className="text-[10px] font-semibold text-[#65676B] dark:text-[#B0B3B8]">
                 Moves
               </div>
@@ -261,7 +261,7 @@ export function MemoryMatchGame({
                 {moves}
               </div>
             </div>
-            <div className="px-3 py-1.5 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] text-center min-w-[66px]">
+            <div className="px-3 py-1.5 rounded-lg glass-subtle text-center min-w-[66px]">
               <div className="text-[10px] font-semibold text-[#65676B] dark:text-[#B0B3B8]">
                 Time
               </div>
@@ -269,7 +269,7 @@ export function MemoryMatchGame({
                 {elapsedSec}s
               </div>
             </div>
-            <div className="px-3 py-1.5 rounded-lg bg-[#E7F3FF] dark:bg-[#263951] text-center min-w-[74px]">
+            <div className="px-3 py-1.5 rounded-lg bg-[#1877F2]/12 border border-[#1877F2]/25 backdrop-blur-sm text-center min-w-[74px]">
               <div className="text-[10px] font-semibold text-[#1877F2] dark:text-[#66A9FF] flex items-center justify-center gap-1">
                 <Trophy className="w-3 h-3" aria-hidden="true" />
                 Best
@@ -283,13 +283,13 @@ export function MemoryMatchGame({
 
         {/* Controls */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C]">
+          <div className="inline-flex items-center gap-1 p-1 rounded-lg glass-subtle">
             <button
               type="button"
               onClick={() => resetGame('4x4')}
               className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                 variant === '4x4'
-                  ? 'bg-white dark:bg-[#242526] text-[#1877F2] dark:text-[#66A9FF] shadow-xs'
+                  ? 'bg-white/85 dark:bg-white/15 text-[#1877F2] dark:text-[#66A9FF] shadow-xs backdrop-blur-sm'
                   : 'text-[#65676B] dark:text-[#B0B3B8] hover:text-[#1C1E21] dark:hover:text-white'
               }`}
             >
@@ -300,7 +300,7 @@ export function MemoryMatchGame({
               onClick={() => resetGame('6x4')}
               className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                 variant === '6x4'
-                  ? 'bg-white dark:bg-[#242526] text-[#1877F2] dark:text-[#66A9FF] shadow-xs'
+                  ? 'bg-white/85 dark:bg-white/15 text-[#1877F2] dark:text-[#66A9FF] shadow-xs backdrop-blur-sm'
                   : 'text-[#65676B] dark:text-[#B0B3B8] hover:text-[#1C1E21] dark:hover:text-white'
               }`}
             >
@@ -325,7 +325,7 @@ export function MemoryMatchGame({
                 gameAudio.setMuted(next);
               }}
               aria-label={muted ? 'Unmute sound' : 'Mute sound'}
-              className="min-h-[40px] px-3 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] text-xs font-semibold text-[#1C1E21] dark:text-[#E4E6EB] inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[40px] px-3 rounded-lg glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-xs font-semibold text-[#1C1E21] dark:text-[#E4E6EB] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
               <span>{muted ? 'Muted' : 'Sound'}</span>
@@ -334,7 +334,7 @@ export function MemoryMatchGame({
         </div>
 
         {/* Card Board */}
-        <div className="relative rounded-2xl bg-[#0F2747] p-3 sm:p-4">
+        <div className="relative rounded-2xl bg-[#0F2747]/85 backdrop-blur-xl border border-white/12 p-3 sm:p-4 shadow-md">
           <div
             className={`grid gap-2.5 ${
               variant === '6x4' ? 'grid-cols-4 sm:grid-cols-6' : 'grid-cols-4'
@@ -368,7 +368,7 @@ export function MemoryMatchGame({
           </div>
 
           {isComplete && (
-            <div className="mt-4 rounded-xl bg-white/95 dark:bg-zinc-900/95 p-4 flex flex-wrap items-center justify-between gap-3 shadow-md">
+            <div className="mt-4 rounded-xl glass-modal p-4 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-base font-bold text-[#1C1E21] dark:text-[#E4E6EB]">
                   Deck Cleared!

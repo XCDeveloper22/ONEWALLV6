@@ -310,7 +310,7 @@ export function EventsView({
               onClick={() => void loadEvents(true)}
               disabled={isRefreshing}
               aria-label="Refresh events"
-              className="min-h-[42px] min-w-[42px] rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 flex items-center justify-center cursor-pointer"
+              className="min-h-[42px] min-w-[42px] rounded-xl glass-subtle flex items-center justify-center cursor-pointer"
             >
               <RefreshCw
                 className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`}
@@ -342,8 +342,8 @@ export function EventsView({
                 onClick={() => setCategoryFilter(tab.id)}
                 className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
                   categoryFilter === tab.id
-                    ? 'bg-[#881337] text-white'
-                    : 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#5C434B] dark:text-zinc-300'
+                    ? 'bg-[#881337] text-white shadow-sm'
+                    : 'glass-subtle text-[#5C434B] dark:text-zinc-300'
                 }`}
               >
                 {tab.label}
@@ -360,8 +360,8 @@ export function EventsView({
               }}
               className={`min-h-[38px] px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                 viewMode === 'list'
-                  ? 'bg-[#4C0519] text-white'
-                  : 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#5C434B] dark:text-zinc-300'
+                  ? 'bg-[#4C0519] text-white shadow-sm'
+                  : 'glass-subtle text-[#5C434B] dark:text-zinc-300'
               }`}
             >
               <ListFilter className="w-3.5 h-3.5" aria-hidden="true" />
@@ -372,8 +372,8 @@ export function EventsView({
               onClick={() => setViewMode('calendar')}
               className={`min-h-[38px] px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                 viewMode === 'calendar'
-                  ? 'bg-[#4C0519] text-white'
-                  : 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#5C434B] dark:text-zinc-300'
+                  ? 'bg-[#4C0519] text-white shadow-sm'
+                  : 'glass-subtle text-[#5C434B] dark:text-zinc-300'
               }`}
             >
               <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />
@@ -396,7 +396,7 @@ export function EventsView({
                   <button
                     type="button"
                     onClick={() => setSelectedDayIso(null)}
-                    className="min-h-[34px] px-2.5 rounded-lg bg-[#F7EFF2] dark:bg-zinc-800 text-xs font-semibold text-[#881337] dark:text-rose-300 cursor-pointer"
+                    className="min-h-[34px] px-2.5 rounded-lg glass-subtle text-xs font-semibold text-[#881337] dark:text-rose-300 cursor-pointer"
                   >
                     Clear day ({selectedDayIso})
                   </button>
@@ -409,7 +409,7 @@ export function EventsView({
                     )
                   }
                   aria-label="Previous month"
-                  className="min-h-[36px] min-w-[36px] rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 flex items-center justify-center cursor-pointer"
+                  className="min-h-[36px] min-w-[36px] rounded-xl glass-subtle flex items-center justify-center cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -421,7 +421,7 @@ export function EventsView({
                     )
                   }
                   aria-label="Next month"
-                  className="min-h-[36px] min-w-[36px] rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 flex items-center justify-center cursor-pointer"
+                  className="min-h-[36px] min-w-[36px] rounded-xl glass-subtle flex items-center justify-center cursor-pointer"
                 >
                   <ChevronRight className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -452,10 +452,10 @@ export function EventsView({
                     }
                     className={`min-h-[68px] p-2 rounded-xl border text-left flex flex-col justify-between transition-colors cursor-pointer ${
                       isSelected
-                        ? 'bg-[#881337] text-white border-[#881337]'
+                        ? 'bg-[#881337] text-white border-[#881337] shadow-sm'
                         : hasEvents
-                          ? 'bg-[#FFF5F7] dark:bg-rose-950/25 border-[#DEC7CE] dark:border-rose-900/50 hover:border-[#881337]'
-                          : 'bg-[#FCF9FA] dark:bg-zinc-950 border-[#E7D5DA]/80 dark:border-zinc-800'
+                          ? 'bg-rose-50/70 dark:bg-rose-950/35 border-[#881337]/30 dark:border-rose-700/40 backdrop-blur-sm hover:border-[#881337]'
+                          : 'glass-subtle'
                     }`}
                   >
                     <span className="text-xs font-mono font-bold tabular-nums">{cell.dayNum}</span>
@@ -481,7 +481,7 @@ export function EventsView({
             {[0, 1].map((i) => (
               <div
                 key={i}
-                className="h-60 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 animate-pulse"
+                className="h-60 rounded-2xl glass-surface opacity-70"
               />
             ))}
           </div>
@@ -580,15 +580,15 @@ export function EventsView({
                     </div>
                   </div>
 
-                  <div className="px-5 pb-4 pt-2 border-t border-[#F3E8EB] dark:border-zinc-800 flex flex-wrap items-center gap-2">
+                  <div className="px-5 pb-4 pt-2 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => void handleRsvp(ev, 'going')}
                       className={`flex-1 min-h-[40px] px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                         info.myStatus === 'going'
-                          ? 'bg-[#881337] text-white'
-                          : 'bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#EFE2E6] text-[#1C1014] dark:text-zinc-200'
+                          ? 'bg-[#881337] text-white shadow-sm'
+                          : 'glass-subtle hover:bg-white/75 dark:hover:bg-zinc-800/70 text-[#1C1014] dark:text-zinc-200'
                       }`}
                     >
                       <Check className="w-3.5 h-3.5" aria-hidden="true" />
@@ -601,8 +601,8 @@ export function EventsView({
                       onClick={() => void handleRsvp(ev, 'interested')}
                       className={`flex-1 min-h-[40px] px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                         info.myStatus === 'interested'
-                          ? 'bg-amber-600 text-white'
-                          : 'bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#EFE2E6] text-[#1C1014] dark:text-zinc-200'
+                          ? 'bg-amber-600 text-white shadow-sm'
+                          : 'glass-subtle hover:bg-white/75 dark:hover:bg-zinc-800/70 text-[#1C1014] dark:text-zinc-200'
                       }`}
                     >
                       <Star className="w-3.5 h-3.5" aria-hidden="true" />
@@ -614,7 +614,7 @@ export function EventsView({
                       onClick={() => void handleSendReminder(ev)}
                       title="Send notification reminder"
                       aria-label="Send notification reminder"
-                      className="min-h-[40px] min-w-[40px] px-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-700 hover:border-[#881337] flex items-center justify-center cursor-pointer"
+                      className="min-h-[40px] min-w-[40px] px-2.5 rounded-xl glass-subtle hover:border-[#881337] flex items-center justify-center cursor-pointer"
                     >
                       <BellRing className="w-4 h-4 text-[#881337] dark:text-rose-300" aria-hidden="true" />
                     </button>
@@ -625,7 +625,7 @@ export function EventsView({
                         onClick={() => void onShareEventToFeed(ev)}
                         title="Share event to Feed"
                         aria-label="Share event to Feed"
-                        className="min-h-[40px] min-w-[40px] px-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-700 hover:border-[#881337] flex items-center justify-center cursor-pointer"
+                        className="min-h-[40px] min-w-[40px] px-2.5 rounded-xl glass-subtle hover:border-[#881337] flex items-center justify-center cursor-pointer"
                       >
                         <Share2 className="w-4 h-4 text-[#5C434B] dark:text-zinc-300" aria-hidden="true" />
                       </button>
@@ -641,7 +641,7 @@ export function EventsView({
       {/* Create Event Modal */}
       {isCreateOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Create Campus Event"
@@ -658,7 +658,7 @@ export function EventsView({
                 type="button"
                 onClick={() => setIsCreateOpen(false)}
                 aria-label="Close"
-                className="p-2 rounded-lg hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 cursor-pointer"
+                className="p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -673,7 +673,7 @@ export function EventsView({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Finals Night Study Session"
-                  className="w-full min-h-[42px] px-3.5 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-sm focus:outline-none focus:border-[#881337]"
+                  className="w-full min-h-[42px] px-3.5 rounded-xl glass-input text-sm focus:outline-none focus:border-[#881337]"
                 />
               </div>
 
@@ -683,7 +683,7 @@ export function EventsView({
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-sm"
+                    className="w-full min-h-[42px] px-3 rounded-xl glass-input text-sm"
                   >
                     {EVENT_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -700,7 +700,7 @@ export function EventsView({
                     required
                     value={startsAtLocal}
                     onChange={(e) => setStartsAtLocal(e.target.value)}
-                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-sm"
+                    className="w-full min-h-[42px] px-3 rounded-xl glass-input text-sm"
                   />
                 </div>
               </div>
@@ -715,10 +715,10 @@ export function EventsView({
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
                     placeholder={isOnline ? 'ONEWALL Live or Discord' : 'Main Library Room 204'}
-                    className="w-full min-h-[42px] px-3.5 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-sm"
+                    className="w-full min-h-[42px] px-3.5 rounded-xl glass-input text-sm"
                   />
                 </div>
-                <label className="min-h-[42px] px-3.5 rounded-xl bg-[#F7EFF2] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                <label className="min-h-[42px] px-3.5 rounded-xl glass-subtle flex items-center gap-2 text-xs font-semibold cursor-pointer">
                   <input
                     type="checkbox"
                     checked={isOnline}
@@ -736,7 +736,7 @@ export function EventsView({
                   onChange={(e) => setDescription(e.target.value)}
                   rows={3}
                   placeholder="Agenda, materials to bring, or organizer notes..."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-sm focus:outline-none focus:border-[#881337]"
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm focus:outline-none focus:border-[#881337]"
                 />
               </div>
 
@@ -763,7 +763,7 @@ export function EventsView({
               <button
                 type="button"
                 onClick={() => setIsCreateOpen(false)}
-                className="min-h-[42px] px-4 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 text-xs font-semibold cursor-pointer"
+                className="min-h-[42px] px-4 rounded-xl glass-subtle text-xs font-semibold cursor-pointer"
               >
                 Cancel
               </button>

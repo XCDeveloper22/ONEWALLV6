@@ -1508,11 +1508,11 @@ export function PrivateCallOverlay({
                   {(!peerPresence && ringStatus === 'ringing') && (
                     <>
                       <span className="absolute -inset-3 rounded-full border-2 border-emerald-400/45 animate-ping" />
-                      <span className="absolute -inset-6 rounded-full border border-white/15 animate-pulse" />
+                      <span className="absolute -inset-6 rounded-full border border-white/15" />
                     </>
                   )}
                   {peerPresence?.mic_enabled && (
-                    <span className="absolute -inset-2 rounded-full border-2 border-emerald-400/40 animate-pulse" />
+                    <span className="absolute -inset-2 rounded-full border-2 border-emerald-400/45 shadow-[0_0_20px_rgba(52,211,153,0.28)]" />
                   )}
                   {session.peer.avatar_url ? (
                     <img

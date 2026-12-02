@@ -2606,10 +2606,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     return (
       <div
         style={{ height: `${viewport.visualHeight}px` }}
-        className="w-full flex items-center justify-center p-6 bg-[#FCF9FA] dark:bg-zinc-950 text-[#1C1014] dark:text-zinc-100"
+        className="w-full flex items-center justify-center p-6 glass-canvas text-[#1C1014] dark:text-zinc-100"
       >
-        <div className="max-w-md w-full bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-3xl p-7 text-center shadow-lg space-y-4">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#881337]/10 dark:bg-rose-500/15 text-[#881337] dark:text-rose-400 flex items-center justify-center">
+        <div className="max-w-md w-full glass-modal rounded-3xl p-7 text-center space-y-4">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#881337]/12 dark:bg-rose-500/15 text-[#881337] dark:text-rose-400 flex items-center justify-center">
             <AlertTriangle className="w-7 h-7" aria-hidden="true" />
           </div>
           <div className="space-y-1.5">
@@ -2634,10 +2634,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     return (
       <div
         style={{ height: `${viewport.visualHeight}px` }}
-        className="w-full flex items-center justify-center p-6 bg-[#FCF9FA] dark:bg-zinc-950 text-[#1C1014] dark:text-zinc-100"
+        className="w-full flex items-center justify-center p-6 glass-canvas text-[#1C1014] dark:text-zinc-100"
       >
-        <div className="max-w-md w-full bg-white dark:bg-zinc-900 border border-red-200 dark:border-red-900/50 rounded-3xl p-7 text-center shadow-lg space-y-4">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center">
+        <div className="max-w-md w-full glass-modal border-red-500/25 rounded-3xl p-7 text-center space-y-4">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-red-500/12 dark:bg-red-500/15 text-red-600 dark:text-red-400 flex items-center justify-center">
             <Ban className="w-7 h-7" aria-hidden="true" />
           </div>
           <div className="space-y-1.5">
@@ -2895,8 +2895,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                             }}
                             className={`w-full min-h-[40px] px-3 py-2 rounded-xl flex items-center justify-between gap-2.5 text-[14px] transition-colors cursor-pointer ${
                               isItemActive
-                                ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold'
-                                : 'text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-medium'
+                                ? 'bg-emerald-500/12 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold'
+                                : 'text-zinc-700 dark:text-zinc-200 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] font-medium'
                             }`}
                           >
                             <span className="flex items-center gap-2.5 min-w-0">
@@ -3123,8 +3123,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       <main className="flex-1 min-w-0 min-h-0 flex flex-col w-full overflow-hidden print:overflow-visible">
           {isCurrentSpaceDisabled ? (
             <div className="flex-1 flex items-center justify-center p-6">
-              <div className="max-w-sm w-full bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-6 text-center space-y-3 shadow-xs">
-                <div className="w-12 h-12 mx-auto rounded-2xl bg-[#F7EFF2] dark:bg-zinc-800 text-[#881337] dark:text-rose-400 flex items-center justify-center">
+              <div className="max-w-sm w-full glass-surface rounded-2xl p-6 text-center space-y-3">
+                <div className="w-12 h-12 mx-auto rounded-2xl bg-[#881337]/12 dark:bg-rose-500/15 text-[#881337] dark:text-rose-400 flex items-center justify-center">
                   <AlertTriangle className="w-6 h-6" aria-hidden="true" />
                 </div>
                 <h2 className="font-serif text-lg font-bold text-[#1C1014] dark:text-zinc-100">
@@ -3166,7 +3166,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                       disabled={isRefreshingMessages || isRefreshingChat}
                       aria-label="Refresh conversations"
                       title="Refresh"
-                      className="w-9 h-9 flex items-center justify-center bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#EFE2E6] dark:hover:bg-zinc-700 text-[#1C1014] dark:text-zinc-100 rounded-full cursor-pointer disabled:opacity-60"
+                      className="w-9 h-9 flex items-center justify-center glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-[#1C1014] dark:text-zinc-100 rounded-full cursor-pointer disabled:opacity-60"
                     >
                       <RefreshCw
                         className={`w-4 h-4 ${
@@ -3186,7 +3186,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                       }}
                       aria-label="New message"
                       title="New message"
-                      className="w-9 h-9 flex items-center justify-center bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#EFE2E6] dark:hover:bg-zinc-700 text-[#881337] dark:text-rose-400 rounded-full transition-colors cursor-pointer"
+                      className="w-9 h-9 flex items-center justify-center glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-[#881337] dark:text-rose-400 rounded-full transition-colors cursor-pointer"
                     >
                       <MessageSquarePlus className="w-4.5 h-4.5" aria-hidden="true" />
                     </button>
@@ -3225,7 +3225,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                       className={`px-3 py-1.5 min-h-[32px] rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                         railFilter === filterTab.id
                           ? 'bg-[#881337] text-white'
-                          : 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#5C434B] dark:text-zinc-300 hover:bg-[#EFE2E6] dark:hover:bg-zinc-700'
+                          : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
                       }`}
                     >
                       {filterTab.label}
@@ -3286,12 +3286,12 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                   className={`w-full text-left px-2.5 py-2.5 min-h-[62px] rounded-xl transition-colors cursor-pointer flex items-center gap-3 ${
                     dmChannel === 'world'
                       ? 'bg-[#881337]/10 dark:bg-rose-500/15 ring-1 ring-[#881337]/20 dark:ring-rose-500/30'
-                      : 'hover:bg-[#F7EFF2] dark:hover:bg-zinc-900'
+                      : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
                   }`}
                 >
                   <div className="relative w-12 h-12 rounded-full bg-gradient-to-br from-[#580B1F] via-[#881337] to-[#9F1239] text-white flex items-center justify-center shrink-0">
                     <MessageCircle className="w-5 h-5" aria-hidden="true" />
-                    <span className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-emerald-500 ring-2 ring-[#FCF9FA] dark:ring-zinc-950" />
+                    <span className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-emerald-500 ring-2 ring-white/90 dark:ring-zinc-900" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
@@ -3328,12 +3328,12 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                     {[0, 1, 2, 3].map((row) => (
                       <div
                         key={row}
-                        className="h-[62px] rounded-xl bg-[#EFE2E6]/70 dark:bg-zinc-800/70 animate-pulse"
+                        className="h-[62px] rounded-xl glass-subtle opacity-65"
                       />
                     ))}
                   </div>
                 ) : dmConversations.length === 0 ? (
-                  <div className="px-3 py-5 mt-1 text-center bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl space-y-2">
+                  <div className="px-3 py-5 mt-1 text-center glass-surface rounded-xl space-y-2">
                     <p className="text-xs font-semibold text-[#1C1014] dark:text-zinc-100">
                       {visibleDirectMessages.length === 0
                         ? 'No direct chats yet'
@@ -3351,7 +3351,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                           setRailFilter('all');
                           setSearchQuery('');
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-[#F7EFF2] dark:bg-zinc-800 text-[#881337] dark:text-rose-400 text-xs font-semibold cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg glass-subtle text-[#881337] dark:text-rose-400 text-xs font-semibold cursor-pointer"
                       >
                         Show all chats
                       </button>
@@ -3373,7 +3373,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                           className={`relative group flex items-center gap-1 rounded-xl transition-colors ${
                             isSelected
                               ? 'bg-[#881337]/10 dark:bg-rose-500/15 ring-1 ring-[#881337]/20 dark:ring-rose-500/30'
-                              : 'hover:bg-[#F7EFF2] dark:hover:bg-zinc-900'
+                              : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
                           }`}
                         >
                           <button
@@ -3434,7 +3434,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                                 </div>
                               )}
                               {partner?.is_online && (
-                                <span className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-emerald-500 ring-2 ring-[#FCF9FA] dark:ring-zinc-950" />
+                                <span className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-emerald-500 ring-2 ring-white/90 dark:ring-zinc-900" />
                               )}
                             </div>
                             <div className="flex-1 min-w-0">
@@ -3506,8 +3506,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                             title="Chat options"
                             className={`mr-1.5 w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-opacity cursor-pointer ${
                               isRowMenuOpen
-                                ? 'opacity-100 bg-white dark:bg-zinc-800 text-[#881337] dark:text-rose-300 shadow-xs border border-[#E7D5DA] dark:border-zinc-700'
-                                : 'opacity-75 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 hover:bg-white dark:hover:bg-zinc-800 text-[#5C434B] dark:text-zinc-400'
+                                ? 'opacity-100 glass-subtle text-[#881337] dark:text-rose-300 shadow-xs'
+                                : 'opacity-75 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-[#5C434B] dark:text-zinc-400'
                             }`}
                           >
                             <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
@@ -3516,7 +3516,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                           {isRowMenuOpen && (
                             <div
                               onClick={(e) => e.stopPropagation()}
-                              className="absolute right-2 top-13 w-48 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 shadow-xl py-1.5 z-40"
+                              className="absolute right-2 top-13 w-48 rounded-2xl glass-modal py-1.5 z-40"
                             >
                               {conv.unreadCount > 0 && (
                                 <button
@@ -3545,7 +3545,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                                     void markConversationAsRead(user.id, conv.partnerId);
                                     void markDmNotificationsFromActorRead(user.id, conv.partnerId);
                                   }}
-                                  className="w-full px-3.5 py-2 text-left text-xs font-semibold text-[#1C1014] dark:text-zinc-100 hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 flex items-center gap-2.5 cursor-pointer"
+                                  className="w-full px-3.5 py-2 text-left text-xs font-semibold text-[#1C1014] dark:text-zinc-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center gap-2.5 cursor-pointer"
                                 >
                                   <CheckCheck className="w-3.5 h-3.5 text-[#881337] dark:text-rose-300" aria-hidden="true" />
                                   <span>Mark as read</span>
@@ -3563,7 +3563,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                                       : `Unmuted ${partnerName}`,
                                   });
                                 }}
-                                className="w-full px-3.5 py-2 text-left text-xs font-semibold text-[#1C1014] dark:text-zinc-100 hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 flex items-center gap-2.5 cursor-pointer"
+                                className="w-full px-3.5 py-2 text-left text-xs font-semibold text-[#1C1014] dark:text-zinc-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center gap-2.5 cursor-pointer"
                               >
                                 <VolumeX className="w-3.5 h-3.5 text-[#5C434B] dark:text-zinc-400" aria-hidden="true" />
                                 <span>{isMuted ? 'Unmute chat' : 'Mute chat'}</span>
@@ -3574,19 +3574,19 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                                   setChatRowMenuPartnerId(null);
                                   handleOpenProfile(conv.partnerId);
                                 }}
-                                className="w-full px-3.5 py-2 text-left text-xs font-semibold text-[#1C1014] dark:text-zinc-100 hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 flex items-center gap-2.5 cursor-pointer"
+                                className="w-full px-3.5 py-2 text-left text-xs font-semibold text-[#1C1014] dark:text-zinc-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center gap-2.5 cursor-pointer"
                               >
                                 <UserIcon className="w-3.5 h-3.5 text-[#881337] dark:text-rose-300" aria-hidden="true" />
                                 <span>View profile</span>
                               </button>
-                              <div className="my-1 border-t border-[#E7D5DA] dark:border-zinc-800" />
+                              <div className="my-1 border-t border-black/[0.06] dark:border-white/[0.08]" />
                               <button
                                 type="button"
                                 onClick={() => {
                                   setChatRowMenuPartnerId(null);
                                   setDeleteChatTargetPartnerId(conv.partnerId);
                                 }}
-                                className="w-full px-3.5 py-2 text-left text-xs font-semibold text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center gap-2.5 cursor-pointer"
+                                className="w-full px-3.5 py-2 text-left text-xs font-semibold text-red-700 dark:text-red-400 hover:bg-red-500/10 flex items-center gap-2.5 cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>Delete chat</span>
@@ -3618,7 +3618,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                           className={`w-full text-left px-2.5 py-2 min-h-[54px] rounded-xl transition-colors cursor-pointer flex items-center gap-3 ${
                             dmChannel === 'private' && selectedDmPartnerId === member.user_id
                               ? 'bg-[#881337]/10 dark:bg-rose-500/15 ring-1 ring-[#881337]/20 dark:ring-rose-500/30'
-                              : 'hover:bg-[#F7EFF2] dark:hover:bg-zinc-900'
+                              : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
                           }`}
                         >
                           <div className="relative shrink-0">
@@ -3627,7 +3627,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                                 src={member.avatar_url}
                                 alt={member.display_name}
                                 referrerPolicy="no-referrer"
-                                className="w-10 h-10 rounded-full object-cover border border-[#DEC7CE] dark:border-zinc-700"
+                                className="w-10 h-10 rounded-full object-cover border border-black/[0.08] dark:border-white/[0.12]"
                               />
                             ) : (
                               <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-xs font-bold flex items-center justify-center">
@@ -3635,7 +3635,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                               </div>
                             )}
                             {member.is_online && (
-                              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-[#FCF9FA] dark:ring-zinc-950" />
+                              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white/90 dark:ring-zinc-900" />
                             )}
                           </div>
                           <div className="min-w-0 flex-1">
@@ -3676,7 +3676,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             <section
               className={`${
                 showStageOnMobile ? 'flex' : 'hidden md:flex'
-              } flex-1 min-w-0 min-h-0 flex-col overflow-hidden bg-[#FCF9FA] dark:bg-zinc-950`}
+              } flex-1 min-w-0 min-h-0 flex-col overflow-hidden bg-transparent`}
               aria-label="Active conversation"
             >
               {dmChannel === 'world' ? (
@@ -4826,7 +4826,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                     type="button"
                     onClick={toggleTheme}
                     aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-                    className="min-h-[40px] px-2.5 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#EFE2E6] dark:hover:bg-zinc-700 text-[#1C1014] dark:text-zinc-100 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                    className="min-h-[40px] px-2.5 rounded-xl glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-[#1C1014] dark:text-zinc-100 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
                   >
                     {theme === 'dark' ? (
                       <>
@@ -4844,7 +4844,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                     type="button"
                     onClick={() => setIsRightDrawerOpen(false)}
                     aria-label="Close drawer"
-                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-[#5C434B] dark:text-zinc-400 hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 cursor-pointer"
+                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-[#5C434B] dark:text-zinc-400 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] cursor-pointer"
                   >
                     <X className="w-5 h-5" aria-hidden="true" />
                   </button>
@@ -4940,8 +4940,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                             }}
                             className={`w-full min-h-[44px] px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
                               active
-                                ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold'
-                                : 'text-[#1C1014] dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                                ? 'bg-emerald-500/12 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold'
+                                : 'text-[#1C1014] dark:text-zinc-200 hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
                             }`}
                           >
                             <span className="flex items-center gap-3 min-w-0">
@@ -4960,7 +4960,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                 </div>
 
                 {/* Account & Community Actions */}
-                <div className="pt-2 border-t border-[#E7D5DA] dark:border-zinc-800 space-y-1">
+                <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] space-y-1">
                   <p className="px-2 text-[11px] font-bold uppercase tracking-wider text-[#5C434B] dark:text-zinc-400">
                     Account & Controls
                   </p>
@@ -5026,7 +5026,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                       setIsRightDrawerOpen(false);
                       setIsAboutModalOpen(true);
                     }}
-                    className="w-full min-h-[44px] px-3 py-2 rounded-xl text-[#1C1014] dark:text-zinc-200 hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 flex items-center justify-between gap-2 text-sm font-medium cursor-pointer transition-colors"
+                    className="w-full min-h-[44px] px-3 py-2 rounded-xl text-[#1C1014] dark:text-zinc-200 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center justify-between gap-2 text-sm font-medium cursor-pointer transition-colors"
                   >
                     <span className="flex items-center gap-2.5">
                       <Info className="w-[18px] h-[18px]" aria-hidden="true" />
@@ -5041,7 +5041,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                       setIsRightDrawerOpen(false);
                       setIsSettingsModalOpen(true);
                     }}
-                    className="w-full min-h-[44px] px-3 py-2 rounded-xl text-[#1C1014] dark:text-zinc-200 hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 flex items-center justify-between gap-2 text-sm font-medium cursor-pointer transition-colors"
+                    className="w-full min-h-[44px] px-3 py-2 rounded-xl text-[#1C1014] dark:text-zinc-200 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center justify-between gap-2 text-sm font-medium cursor-pointer transition-colors"
                   >
                     <span className="flex items-center gap-2.5">
                       <Settings className="w-[18px] h-[18px]" aria-hidden="true" />
@@ -5119,7 +5119,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                     <img
                       src={toastNotification.actor_avatar}
                       alt=""
-                      className="w-11 h-11 rounded-full object-cover border border-[#E7D5DA] dark:border-zinc-700"
+                      className="w-11 h-11 rounded-full object-cover border border-black/[0.08] dark:border-white/[0.12]"
                     />
                   ) : (
                     <div className="w-11 h-11 rounded-full bg-[#881337] text-white flex items-center justify-center text-sm font-bold">
@@ -5216,7 +5216,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
 
                 <div className="relative mt-5">
                   <span className="absolute -inset-3 rounded-full border-2 border-emerald-400/50 animate-ping" />
-                  <span className="absolute -inset-5 rounded-full border border-emerald-400/25 animate-pulse" />
+                  <span className="absolute -inset-5 rounded-full border border-emerald-400/25" />
                   {incomingCall.caller_avatar ? (
                     <img
                       src={incomingCall.caller_avatar}
@@ -5304,13 +5304,13 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="absolute inset-0 z-50 bg-[#FCF9FA]/85 dark:bg-zinc-950/85 backdrop-blur-xs flex items-center justify-center"
+            className="absolute inset-0 z-50 glass-canvas/85 backdrop-blur-md flex items-center justify-center"
             aria-live="polite"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 6 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              className="inline-flex items-center gap-2.5 px-5 py-3 bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl text-sm font-medium text-[#1C1014] dark:text-zinc-100 shadow-xs"
+              className="inline-flex items-center gap-2.5 px-5 py-3 glass-modal rounded-xl text-sm font-medium text-[#1C1014] dark:text-zinc-100"
             >
               <Loader2 className="w-4 h-4 animate-spin text-[#881337] dark:text-rose-400" aria-hidden="true" />
               <span>Signing out...</span>

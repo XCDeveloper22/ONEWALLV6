@@ -217,7 +217,7 @@ function ChatImageAttachment({
         className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs ${
           isOwn
             ? 'bg-black/20 border-white/20 text-white/85'
-            : 'bg-[#F7EFF2] border-[#E7D5DA] text-[#5C434B]'
+            : 'glass-subtle text-[#5C434B] dark:text-zinc-300'
         }`}
       >
         <ImageIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -232,12 +232,12 @@ function ChatImageAttachment({
       onClick={onOpenFullScreen}
       aria-label={`View ${name || 'image'} full screen`}
       className={`group/img relative block w-full max-w-[280px] sm:max-w-[340px] rounded-2xl overflow-hidden border cursor-zoom-in text-left ${
-        isOwn ? 'border-white/20 bg-black/15' : 'border-[#E7D5DA] bg-[#F7EFF2]'
+        isOwn ? 'border-white/20 bg-black/15' : 'border-black/10 dark:border-white/10 bg-black/[0.04] dark:bg-white/[0.04]'
       } ${!loaded ? 'min-h-[120px] min-w-[180px]' : ''}`}
     >
       {!loaded && (
         <div
-          className={`absolute inset-0 animate-pulse ${isOwn ? 'bg-white/10' : 'bg-[#EFE2E6]'}`}
+          className={`absolute inset-0 ${isOwn ? 'bg-white/10' : 'bg-black/6 dark:bg-white/8'}`}
           aria-hidden="true"
         />
       )}
@@ -861,8 +861,8 @@ export function WorldChatView({
 
   if (setupReason !== null) {
     return (
-      <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-8 flex items-center justify-center bg-[#FCF9FA]">
-        <div className="max-w-xl w-full bg-white border border-[#E7D5DA] rounded-2xl p-5 sm:p-8 space-y-5 shadow-xs">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-8 flex items-center justify-center bg-transparent">
+        <div className="max-w-xl w-full glass-modal rounded-2xl p-5 sm:p-8 space-y-5">
           <div>
             <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#881337] uppercase tracking-wider mb-2">
               <Globe2 className="w-4 h-4" aria-hidden="true" />
@@ -875,7 +875,7 @@ export function WorldChatView({
             </h2>
             <p className="text-sm text-[#5C434B] leading-relaxed">
               Run this SQL once in your Supabase SQL Editor to create{' '}
-              <code className="font-mono text-xs bg-[#F7EFF2] px-1.5 py-0.5 rounded text-[#881337]">
+              <code className="font-mono text-xs glass-subtle px-1.5 py-0.5 rounded text-[#881337] dark:text-rose-300">
                 public.world_chat_messages
               </code>
               , live Realtime sync, verification badges, and photo uploads.
@@ -932,11 +932,11 @@ export function WorldChatView({
         }
       }}
       onDrop={handleDrop}
-      className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#FCF9FA] dark:bg-zinc-950 relative"
+      className="flex-1 min-h-0 flex flex-col overflow-hidden bg-transparent relative"
     >
       {isDragOver && (
-        <div className="absolute inset-3 z-30 rounded-2xl border-2 border-dashed border-[#881337] bg-[#881337]/10 backdrop-blur-[1px] flex items-center justify-center pointer-events-none">
-          <div className="px-5 py-3 rounded-xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-700 shadow-md text-sm font-semibold text-[#881337] dark:text-rose-300 flex items-center gap-2">
+        <div className="absolute inset-3 z-30 rounded-2xl border-2 border-dashed border-[#881337] bg-[#881337]/10 backdrop-blur-[2px] flex items-center justify-center pointer-events-none">
+          <div className="px-5 py-3 rounded-xl glass-modal text-sm font-semibold text-[#881337] dark:text-rose-300 flex items-center gap-2">
             <ImagePlus className="w-4 h-4" aria-hidden="true" />
             <span>Drop photo to attach to World Chat</span>
           </div>
@@ -944,21 +944,21 @@ export function WorldChatView({
       )}
 
       {/* Sleek Single-Row Header (~56px tall) */}
-      <div className="px-3 sm:px-4 h-[56px] bg-white dark:bg-zinc-900 border-b border-[#E7D5DA] dark:border-zinc-800 flex items-center justify-between gap-2 shrink-0 shadow-[0_1px_2px_rgba(28,16,20,0.03)]">
+      <div className="px-3 sm:px-4 h-[56px] glass-bar border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           {onBackToThreads && (
             <button
               type="button"
               onClick={onBackToThreads}
               aria-label="Back to chats"
-              className="md:hidden w-10 h-10 -ml-1 rounded-full text-[#881337] dark:text-rose-300 hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 flex items-center justify-center shrink-0 cursor-pointer"
+              className="md:hidden w-10 h-10 -ml-1 rounded-full text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center shrink-0 cursor-pointer"
             >
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
           )}
           <div className="relative w-9 h-9 rounded-full bg-gradient-to-br from-[#580B1F] via-[#881337] to-[#9F1239] text-white flex items-center justify-center shrink-0">
             <Globe2 className="w-4.5 h-4.5" aria-hidden="true" />
-            <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-zinc-900" />
+            <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white/80 dark:ring-zinc-900" />
           </div>
           <div className="min-w-0">
             <h1 className="text-[15px] font-bold text-[#1C1014] dark:text-zinc-100 truncate leading-tight">
@@ -980,7 +980,7 @@ export function WorldChatView({
             className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
               isSearchOpen || searchQuery || filterMode !== 'all'
                 ? 'bg-[#881337]/12 text-[#881337] dark:bg-rose-950/50 dark:text-rose-300'
-                : 'text-[#881337] dark:text-rose-300 hover:bg-[#F7EFF2] dark:hover:bg-zinc-800'
+                : 'text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10'
             }`}
           >
             <Search className="w-[18px] h-[18px]" aria-hidden="true" />
@@ -991,7 +991,7 @@ export function WorldChatView({
             onClick={onOpenOnlineUsers}
             title={`${onlineCount} active online`}
             aria-label="View online members"
-            className="h-10 px-2.5 rounded-full hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 text-[#881337] dark:text-rose-300 inline-flex items-center gap-1 text-xs font-semibold transition-colors cursor-pointer"
+            className="h-10 px-2.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300 inline-flex items-center gap-1 text-xs font-semibold transition-colors cursor-pointer"
           >
             <Users className="w-[17px] h-[17px]" aria-hidden="true" />
             <span className="tabular-nums">{onlineCount}</span>
@@ -1003,7 +1003,7 @@ export function WorldChatView({
               onClick={onOpenVerifyModal}
               title="Get Verified"
               aria-label="Get Verified"
-              className="w-10 h-10 rounded-full hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 text-[#881337] dark:text-rose-300 flex items-center justify-center cursor-pointer"
+              className="w-10 h-10 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300 flex items-center justify-center cursor-pointer"
             >
               <BadgeCheck className="w-[18px] h-[18px]" aria-hidden="true" />
             </button>
@@ -1015,7 +1015,7 @@ export function WorldChatView({
             disabled={isRefreshing}
             title="Refresh"
             aria-label="Refresh chat"
-            className="w-10 h-10 rounded-full hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 text-[#881337] dark:text-rose-300 flex items-center justify-center cursor-pointer disabled:opacity-60"
+            className="w-10 h-10 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300 flex items-center justify-center cursor-pointer disabled:opacity-60"
           >
             <RefreshCw
               className={`w-[17px] h-[17px] ${isRefreshing ? 'animate-spin' : ''}`}
@@ -1032,7 +1032,7 @@ export function WorldChatView({
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="overflow-hidden border-b border-[#E7D5DA] dark:border-zinc-800 bg-[#F7EFF2] dark:bg-zinc-900 shrink-0"
+            className="overflow-hidden border-b border-black/[0.06] dark:border-white/[0.08] glass-bar shrink-0"
           >
             <div className="px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1">
@@ -1052,7 +1052,7 @@ export function WorldChatView({
                       className={`px-3 py-1 text-xs font-semibold rounded-full transition-colors cursor-pointer ${
                         active
                           ? 'bg-gradient-to-r from-[#580B1F] to-[#881337] text-white'
-                          : 'bg-white dark:bg-zinc-800 text-[#5C434B] dark:text-zinc-300 border border-[#E7D5DA] dark:border-zinc-700 hover:text-[#1C1014]'
+                          : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014]'
                       }`}
                     >
                       {tab.label}
@@ -1072,7 +1072,7 @@ export function WorldChatView({
                     value={searchQuery}
                     onChange={(e) => onSearchChange(e.target.value)}
                     placeholder="Search in conversation..."
-                    className="w-full pl-8 pr-3 py-1 min-h-[32px] text-xs bg-white dark:bg-zinc-950 border border-[#DEC7CE] dark:border-zinc-700 focus:border-[#881337] focus:outline-none rounded-full text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400"
+                    className="w-full pl-8 pr-3 py-1 min-h-[32px] text-xs glass-input focus:border-[#881337] focus:outline-none rounded-full text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400"
                   />
                 </div>
               )}
@@ -1092,7 +1092,7 @@ export function WorldChatView({
       <div
         ref={scrollContainerRef}
         onScroll={handleScroll}
-        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain px-3 sm:px-5 py-3 bg-[#FCF9FA] dark:bg-zinc-950"
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain px-3 sm:px-5 py-3 bg-transparent"
       >
         {isLoading ? (
           <div className="h-full flex items-center justify-center">
@@ -1103,8 +1103,8 @@ export function WorldChatView({
           </div>
         ) : filteredMessages.length === 0 ? (
           <div className="h-full flex items-center justify-center py-8">
-            <div className="max-w-sm text-center space-y-2">
-              <div className="w-12 h-12 mx-auto rounded-full bg-[#F7EFF2] dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 text-[#881337] dark:text-rose-300 flex items-center justify-center">
+            <div className="max-w-sm text-center space-y-2 glass-surface rounded-2xl p-6">
+              <div className="w-12 h-12 mx-auto rounded-full glass-subtle text-[#881337] dark:text-rose-300 flex items-center justify-center">
                 <MessageCircle className="w-5 h-5" aria-hidden="true" />
               </div>
               <h2 className="font-serif text-base font-bold text-[#1C1014] dark:text-zinc-100">
@@ -1240,7 +1240,7 @@ export function WorldChatView({
                 >
                   {showDateDivider && (
                     <div className="flex items-center justify-center my-2.5">
-                      <span className="text-[11px] font-medium text-[#5C434B] dark:text-zinc-400 px-2.5 py-0.5 rounded-full bg-[#F7EFF2] dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800">
+                      <span className="text-[11px] font-medium text-[#5C434B] dark:text-zinc-400 px-2.5 py-0.5 rounded-full glass-subtle">
                         {formatDateDivider(msg.created_at)}
                       </span>
                     </div>
@@ -1362,7 +1362,7 @@ export function WorldChatView({
                         className={`absolute top-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center transition-colors ${
                           Math.abs(swipeOffset) >= 38
                             ? 'bg-[#881337] text-white'
-                            : 'bg-[#F3E9EC] dark:bg-zinc-800 text-[#5C434B] dark:text-zinc-300'
+                            : 'glass-subtle text-[#5C434B] dark:text-zinc-300'
                         } ${isOwn ? '-right-9' : '-left-9'}`}
                       >
                         <CornerUpLeft className="w-3.5 h-3.5" />
@@ -1425,7 +1425,7 @@ export function WorldChatView({
                           className={`w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
                             reactingMsgId === msg.id
                               ? 'bg-[#881337] text-white'
-                              : 'hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 text-[#5C434B] dark:text-zinc-400'
+                              : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#5C434B] dark:text-zinc-400'
                           }`}
                         >
                           <Smile className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1435,12 +1435,12 @@ export function WorldChatView({
                           onClick={triggerReplyToMsg}
                           title="Reply"
                           aria-label="Reply"
-                          className="w-7 h-7 rounded-full hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 text-[#5C434B] dark:text-zinc-400 flex items-center justify-center cursor-pointer"
+                          className="w-7 h-7 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#5C434B] dark:text-zinc-400 flex items-center justify-center cursor-pointer"
                         >
                           <CornerUpLeft className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
                         {confirmDeleteId === msg.id ? (
-                          <span className="inline-flex items-center gap-1 bg-white dark:bg-zinc-900 border border-[#DEC7CE] dark:border-zinc-700 rounded-full px-2 py-0.5 shadow-xs">
+                          <span className="inline-flex items-center gap-1 glass-modal rounded-full px-2 py-0.5">
                             <button
                               type="button"
                               onClick={() => void handleDelete(msg)}
@@ -1572,7 +1572,7 @@ export function WorldChatView({
                               ? isAnon
                                 ? 'px-3.5 py-2 bg-[#2D141B] text-white border border-[#F6DF8D]/25'
                                 : 'px-3.5 py-2 bg-gradient-to-br from-[#6B0F2B] via-[#881337] to-[#9F1239] text-white shadow-xs'
-                              : 'px-3.5 py-2.5 bg-[#F3E9EC] dark:bg-zinc-800 text-[#1C1014] dark:text-zinc-100 border border-[#E7D5DA]/70 dark:border-zinc-700'
+                              : 'px-3.5 py-2.5 glass-surface text-[#1C1014] dark:text-zinc-100'
                         } text-[15px] leading-[1.42] space-y-2 transition-all ${
                           isHighlighted ? 'ring-2 ring-[#881337] ring-offset-2' : ''
                         }`}
@@ -1693,7 +1693,7 @@ export function WorldChatView({
                           className={`w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
                             reactingMsgId === msg.id
                               ? 'bg-[#881337] text-white'
-                              : 'hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 text-[#5C434B] dark:text-zinc-400'
+                              : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#5C434B] dark:text-zinc-400'
                           }`}
                         >
                           <Smile className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1703,7 +1703,7 @@ export function WorldChatView({
                           onClick={triggerReplyToMsg}
                           title="Reply"
                           aria-label="Reply"
-                          className="w-7 h-7 rounded-full hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 text-[#5C434B] dark:text-zinc-400 flex items-center justify-center cursor-pointer"
+                          className="w-7 h-7 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#5C434B] dark:text-zinc-400 flex items-center justify-center cursor-pointer"
                         >
                           <CornerUpLeft className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
@@ -1719,7 +1719,7 @@ export function WorldChatView({
                             }}
                             title={`Mute ${shownName}`}
                             aria-label={`Mute ${shownName}`}
-                            className="w-7 h-7 rounded-full hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 text-[#5C434B] dark:text-zinc-400 flex items-center justify-center cursor-pointer"
+                            className="w-7 h-7 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#5C434B] dark:text-zinc-400 flex items-center justify-center cursor-pointer"
                           >
                             <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
@@ -1743,7 +1743,7 @@ export function WorldChatView({
                         </button>
                         {isOwner &&
                           (confirmDeleteId === msg.id ? (
-                            <span className="inline-flex items-center gap-1 bg-white dark:bg-zinc-900 border border-[#DEC7CE] dark:border-zinc-700 rounded-full px-2 py-0.5 shadow-xs">
+                            <span className="inline-flex items-center gap-1 glass-modal rounded-full px-2 py-0.5">
                               <button
                                 type="button"
                                 onClick={() => void handleDelete(msg)}
@@ -1802,7 +1802,7 @@ export function WorldChatView({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             onClick={() => scrollToBottom('smooth')}
-            className="absolute right-4 bottom-20 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-semibold text-[#881337] dark:text-rose-300 bg-white dark:bg-zinc-900 border border-[#DEC7CE] dark:border-zinc-700 rounded-full shadow-md cursor-pointer"
+            className="absolute right-4 bottom-20 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-semibold text-[#881337] dark:text-rose-300 glass-modal rounded-full cursor-pointer"
           >
             <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Latest</span>
@@ -1817,7 +1817,7 @@ export function WorldChatView({
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 4 }}
-            className="px-4 py-1.5 bg-white dark:bg-zinc-900 border-t border-[#F7EFF2] dark:border-zinc-800 text-[12.5px] text-[#5C434B] dark:text-zinc-400 flex items-center gap-2 shrink-0"
+            className="px-4 py-1.5 glass-bar border-t border-black/[0.06] dark:border-white/[0.08] text-[12.5px] text-[#5C434B] dark:text-zinc-400 flex items-center gap-2 shrink-0"
           >
             <span className="inline-flex items-center gap-0.5" aria-hidden="true">
               <span className="w-1.5 h-1.5 rounded-full bg-[#881337] dark:bg-rose-400 animate-bounce [animation-delay:-0.2s]" />
@@ -1836,7 +1836,7 @@ export function WorldChatView({
       </AnimatePresence>
 
       {/* Bottom Composer with Emoji Picker, Link Previews & Mentions */}
-      <div className="px-2.5 sm:px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-white dark:bg-zinc-900 border-t border-[#E7D5DA] dark:border-zinc-800 shrink-0">
+      <div className="px-2.5 sm:px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] glass-bar border-t border-black/[0.06] dark:border-white/[0.08] shrink-0">
         <div className="w-full space-y-1.5 relative">
           {activeMention && (
             <MentionSuggestionsPopover
@@ -1859,13 +1859,13 @@ export function WorldChatView({
           )}
 
           {showEmojiPicker && (
-            <div className="flex flex-wrap items-center gap-1 p-2 bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl">
+            <div className="flex flex-wrap items-center gap-1 p-2 glass-subtle rounded-xl">
               {WORLD_CHAT_EMOJIS.map((emoji) => (
                 <button
                   key={emoji}
                   type="button"
                   onClick={() => handleInsertEmoji(emoji)}
-                  className="w-8 h-8 rounded-lg hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 text-lg flex items-center justify-center cursor-pointer"
+                  className="w-8 h-8 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-lg flex items-center justify-center cursor-pointer"
                 >
                   {emoji}
                 </button>
@@ -1902,7 +1902,7 @@ export function WorldChatView({
           )}
 
           {stagedImage && (
-            <div className="inline-flex items-center gap-2.5 p-1.5 pr-2.5 bg-[#F7EFF2] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-xl max-w-full">
+            <div className="inline-flex items-center gap-2.5 p-1.5 pr-2.5 glass-subtle rounded-xl max-w-full">
               <img
                 src={stagedImage.previewUrl}
                 alt="Attachment preview"
@@ -1923,7 +1923,7 @@ export function WorldChatView({
                   setStagedImage(null);
                 }}
                 aria-label="Remove attachment"
-                className="w-7 h-7 flex items-center justify-center rounded-full text-[#5C434B] dark:text-zinc-400 hover:text-red-600 hover:bg-white dark:hover:bg-zinc-700 cursor-pointer"
+                className="w-7 h-7 flex items-center justify-center rounded-full text-[#5C434B] dark:text-zinc-400 hover:text-red-600 hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -1966,7 +1966,7 @@ export function WorldChatView({
               disabled={isSending || isChatLockedForUser}
               title="Attach image"
               aria-label="Attach image"
-              className="h-10 w-10 flex items-center justify-center hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 text-[#881337] dark:text-rose-300 rounded-full transition-colors shrink-0 cursor-pointer disabled:opacity-60"
+              className="h-10 w-10 flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300 rounded-full transition-colors shrink-0 cursor-pointer disabled:opacity-60"
             >
               <ImagePlus className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -1980,7 +1980,7 @@ export function WorldChatView({
               className={`h-10 w-10 flex items-center justify-center rounded-full shrink-0 cursor-pointer disabled:opacity-60 ${
                 showEmojiPicker
                   ? 'bg-[#881337]/12 text-[#881337] dark:bg-rose-950/50 dark:text-rose-300'
-                  : 'hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 text-[#881337] dark:text-rose-300'
+                  : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300'
               }`}
             >
               <Smile className="w-5 h-5" aria-hidden="true" />
@@ -2002,7 +2002,7 @@ export function WorldChatView({
                   : 'Message, paste a photo, or paste a link...'
               }
               aria-label="Message World Chat"
-              className="flex-1 min-w-0 min-h-[42px] max-h-[112px] leading-[1.42] resize-none px-3.5 py-2.5 text-[15px] bg-[#F7EFF2] dark:bg-zinc-800 border border-[#E7D5DA]/80 dark:border-zinc-700 focus:border-[#881337]/50 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none rounded-2xl text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400 disabled:opacity-60"
+              className="flex-1 min-w-0 min-h-[42px] max-h-[112px] leading-[1.42] resize-none px-3.5 py-2.5 text-[15px] glass-input focus:border-[#881337]/50 focus:outline-none rounded-2xl text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400 disabled:opacity-60"
             />
 
             <motion.button

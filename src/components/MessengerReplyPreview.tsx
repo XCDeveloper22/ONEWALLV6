@@ -37,13 +37,9 @@ export function MessengerReplyThread({
           onJumpToOriginal?.();
         }}
         title="Jump to original message"
-        className={`group/reply relative z-0 inline-flex items-center gap-2 max-w-[260px] sm:max-w-[340px] px-3 pt-2 pb-3 rounded-[18px] text-[12.5px] leading-snug text-left transition-all ${
+        className={`group/reply relative z-0 inline-flex items-center gap-2 max-w-[260px] sm:max-w-[340px] px-3 pt-2 pb-3 rounded-[18px] text-[12.5px] leading-snug text-left transition-all glass-subtle text-[#47333A] dark:text-zinc-300 ${
           onJumpToOriginal ? 'cursor-pointer hover:opacity-100 active:scale-[0.99]' : 'cursor-default'
-        } ${
-          isOwn
-            ? 'bg-[#EFE3E7]/90 dark:bg-zinc-800/85 text-[#47333A] dark:text-zinc-300 border border-[#E2CFD5]/70 dark:border-zinc-700/70'
-            : 'bg-[#F0E6EA]/90 dark:bg-zinc-800/80 text-[#47333A] dark:text-zinc-300 border border-[#E2CFD5]/70 dark:border-zinc-700/70'
-        } opacity-85`}
+        } opacity-90`}
       >
         {mediaThumbnailUrl ? (
           <img
@@ -77,7 +73,7 @@ export function MessengerReplyComposerBar({
   onCancel,
 }: MessengerReplyComposerBarProps) {
   return (
-    <div className="flex items-center justify-between gap-2.5 px-3 py-2 bg-[#F7EFF2] dark:bg-zinc-800/90 border border-[#DEC7CE] dark:border-zinc-700 rounded-2xl">
+    <div className="flex items-center justify-between gap-2.5 px-3 py-2 glass-subtle rounded-2xl">
       <div className="flex items-center gap-2.5 min-w-0 flex-1">
         <span
           className="w-1 self-stretch min-h-[28px] rounded-full bg-[#881337] dark:bg-rose-400 shrink-0"
@@ -88,7 +84,7 @@ export function MessengerReplyComposerBar({
             src={mediaThumbnailUrl}
             alt=""
             referrerPolicy="no-referrer"
-            className="w-9 h-9 rounded-lg object-cover shrink-0 border border-[#DEC7CE] dark:border-zinc-700"
+            className="w-9 h-9 rounded-lg object-cover shrink-0 border border-black/10 dark:border-white/10"
           />
         )}
         <div className="min-w-0 flex-1">

@@ -1205,7 +1205,7 @@ export function AdminControlModal({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 bg-[#1C1014]/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+          className="fixed inset-0 z-50 bg-[#1C1014]/65 backdrop-blur-md flex items-center justify-center p-3 sm:p-5"
           role="dialog"
           aria-modal="true"
           aria-label="ONEWALL Owner Control Center"
@@ -1216,10 +1216,10 @@ export function AdminControlModal({
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-5xl max-h-[92vh] bg-white dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-[#1C1014] dark:text-zinc-100"
+            className="w-full max-w-5xl max-h-[92vh] glass-modal rounded-3xl flex flex-col overflow-hidden text-[#1C1014] dark:text-zinc-100"
           >
             {/* Header */}
-            <div className="px-4 sm:px-6 py-4 bg-gradient-to-r from-[#3B0A18] via-[#6D102A] to-[#881337] text-white flex items-center justify-between gap-3 shrink-0">
+            <div className="px-4 sm:px-6 py-4 bg-gradient-to-r from-[#3B0A18]/95 via-[#6D102A]/95 to-[#881337]/95 backdrop-blur-md border-b border-white/15 text-white flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
                   <Crown className="w-5 h-5 text-[#F6DF8D]" aria-hidden="true" />
@@ -1240,10 +1240,10 @@ export function AdminControlModal({
                   onClick={() => setIsVoiceAssistantOpen(true)}
                   className="inline-flex items-center gap-2 px-3 sm:px-3.5 min-h-[38px] rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-300/40 text-emerald-100 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" aria-hidden="true" />
                   <Mic className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span className="hidden xs:inline">ONEWALL AI Voice</span>
-                  <span className="xs:hidden">AI Voice</span>
+                  <span className="hidden sm:inline">ONEWALL AI Voice</span>
+                  <span className="sm:hidden">AI Voice</span>
                 </button>
                 <button
                   type="button"
@@ -1257,7 +1257,7 @@ export function AdminControlModal({
             </div>
 
             {/* Primary Tabs */}
-            <div className="px-4 sm:px-6 py-2.5 bg-[#FCF9FA] dark:bg-zinc-900 border-b border-[#E7D5DA] dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <div className="px-4 sm:px-6 py-2.5 glass-bar border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2 shrink-0">
               <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Owner control tabs">
                 {(
                   [
@@ -1282,8 +1282,8 @@ export function AdminControlModal({
                       onClick={() => setActiveTab(tab.id)}
                       className={`px-3 py-2 min-h-[38px] text-xs font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
                         active
-                          ? 'bg-[#4C0519] text-white'
-                          : 'bg-white dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
+                          ? 'bg-[#4C0519] text-white shadow-xs'
+                          : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:bg-white/80 dark:hover:bg-white/10 hover:text-[#1C1014] dark:hover:text-white'
                       }`}
                     >
                       {tab.label}
@@ -1334,7 +1334,7 @@ export function AdminControlModal({
                             className={`px-2.5 py-1 rounded-full text-xs font-semibold capitalize cursor-pointer ${
                               reportFilter === status
                                 ? 'bg-[#881337] text-white'
-                                : 'bg-[#F7EFF2] dark:bg-zinc-900 text-[#5C434B] dark:text-zinc-300 border border-[#E7D5DA] dark:border-zinc-800'
+                                : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:bg-white/80 dark:hover:bg-white/10'
                             }`}
                           >
                             {status}
@@ -1350,7 +1350,7 @@ export function AdminControlModal({
                             clearResolvedReports(user.id, displayName);
                             showNotice('Cleared resolved and dismissed reports.');
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-white dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 text-[#5C434B] dark:text-zinc-300 hover:text-red-700 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold glass-subtle text-[#5C434B] dark:text-zinc-300 hover:text-red-700 dark:hover:text-red-300 cursor-pointer"
                         >
                           <Eraser className="w-3 h-3" aria-hidden="true" />
                           <span>Clear Resolved</span>
@@ -1360,7 +1360,7 @@ export function AdminControlModal({
                   </div>
 
                   {filteredReports.length === 0 ? (
-                    <div className="rounded-2xl border border-[#E7D5DA] dark:border-zinc-800 bg-[#FCF9FA] dark:bg-zinc-900 p-8 text-center space-y-2">
+                    <div className="rounded-2xl glass-surface p-8 text-center space-y-2">
                       <ShieldCheck className="w-8 h-8 mx-auto text-emerald-600 dark:text-emerald-400" />
                       <p className="text-sm font-bold">No reports in this queue</p>
                       <p className="text-xs text-[#5C434B] dark:text-zinc-400">
@@ -1372,20 +1372,20 @@ export function AdminControlModal({
                       {filteredReports.map((report) => (
                         <div
                           key={report.id}
-                          className="p-4 rounded-xl border border-[#E7D5DA] dark:border-zinc-800 bg-[#FCF9FA] dark:bg-zinc-900 space-y-2.5"
+                          className="p-4 rounded-2xl glass-surface space-y-2.5"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-2 text-xs">
-                              <span className="px-2 py-0.5 rounded-md font-bold uppercase bg-[#881337]/10 text-[#881337] dark:bg-rose-950/60 dark:text-rose-300">
+                              <span className="px-2 py-0.5 rounded-md font-bold uppercase bg-[#881337]/10 text-[#881337] dark:bg-rose-500/20 dark:text-rose-300">
                                 {report.targetType}
                               </span>
                               <span
                                 className={`px-2 py-0.5 rounded-md font-semibold capitalize ${
                                   report.status === 'pending'
-                                    ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300'
+                                    ? 'bg-amber-500/15 text-amber-900 dark:text-amber-300'
                                     : report.status === 'resolved'
-                                      ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300'
-                                      : 'bg-zinc-200 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-300'
+                                      ? 'bg-emerald-500/15 text-emerald-900 dark:text-emerald-300'
+                                      : 'glass-subtle text-zinc-800 dark:text-zinc-300'
                                 }`}
                               >
                                 {report.status}
@@ -1407,7 +1407,7 @@ export function AdminControlModal({
                               Reason: {report.reason}
                             </p>
                             {report.targetExcerpt && (
-                              <p className="px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-[#5C434B] dark:text-zinc-300 line-clamp-2">
+                              <p className="px-3 py-2 rounded-lg glass-subtle text-[#5C434B] dark:text-zinc-300 line-clamp-2">
                                 “{report.targetExcerpt}”
                               </p>
                             )}
@@ -1420,7 +1420,7 @@ export function AdminControlModal({
                                 updateReportStatus(report.id, 'reviewed', user.id, displayName);
                                 showNotice('Report marked reviewed.');
                               }}
-                              className="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 hover:bg-[#F7EFF2] cursor-pointer"
+                              className="px-2.5 py-1.5 text-xs font-semibold rounded-lg glass-subtle hover:bg-white/80 dark:hover:bg-white/10 cursor-pointer"
                             >
                               Mark Reviewed
                             </button>
@@ -1440,7 +1440,7 @@ export function AdminControlModal({
                                 updateReportStatus(report.id, 'dismissed', user.id, displayName);
                                 showNotice('Report dismissed.');
                               }}
-                              className="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 text-[#5C434B] dark:text-zinc-300 cursor-pointer"
+                              className="px-2.5 py-1.5 text-xs font-semibold rounded-lg glass-subtle hover:bg-white/80 dark:hover:bg-white/10 text-[#5C434B] dark:text-zinc-300 cursor-pointer"
                             >
                               Dismiss
                             </button>
@@ -1487,17 +1487,17 @@ export function AdminControlModal({
                 <div className="space-y-5">
                   <form
                     onSubmit={handlePublishOwnerAnnouncement}
-                    className="rounded-2xl border border-amber-300/80 bg-gradient-to-br from-amber-50/70 via-white to-rose-50/30 p-4 sm:p-5 space-y-4"
+                    className="rounded-2xl glass-surface border-amber-500/25 bg-gradient-to-br from-amber-500/10 via-white/60 to-rose-500/10 dark:from-amber-500/12 dark:via-zinc-900/70 dark:to-rose-500/10 p-4 sm:p-5 space-y-4"
                   >
                     <div className="flex items-center gap-2.5">
-                      <span className="w-9 h-9 rounded-xl bg-amber-100 border border-amber-300 text-amber-800 flex items-center justify-center shrink-0">
+                      <span className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-800 dark:text-amber-300 flex items-center justify-center shrink-0">
                         <Megaphone className="w-4 h-4" aria-hidden="true" />
                       </span>
                       <div>
-                        <h3 className="text-sm sm:text-base font-bold text-[#1C1014]">
+                        <h3 className="text-sm sm:text-base font-bold text-[#1C1014] dark:text-zinc-100">
                           Broadcast Official Owner Announcement
                         </h3>
-                        <p className="text-xs text-[#5C434B]">
+                        <p className="text-xs text-[#5C434B] dark:text-zinc-400">
                           Notifies every member on ONEWALL and highlights your post as an official Owner announcement.
                         </p>
                       </div>
@@ -1505,7 +1505,7 @@ export function AdminControlModal({
 
                     <div className="space-y-3">
                       <div>
-                        <label className="block text-xs font-semibold text-[#4C0519] mb-1">
+                        <label className="block text-xs font-semibold text-[#4C0519] dark:text-rose-300 mb-1">
                           Announcement Title
                         </label>
                         <input
@@ -1514,12 +1514,12 @@ export function AdminControlModal({
                           onChange={(e) => setAnnounceTitle(e.target.value)}
                           maxLength={100}
                           placeholder="e.g. Official ONEWALL Update"
-                          className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#DEC7CE] rounded-xl focus:border-[#881337] focus:outline-none"
+                          className="w-full px-3.5 py-2.5 text-sm glass-input rounded-xl focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none text-[#1C1014] dark:text-zinc-100 placeholder:text-[#7A626A] dark:placeholder:text-zinc-400"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-[#4C0519] mb-1">
+                        <label className="block text-xs font-semibold text-[#4C0519] dark:text-rose-300 mb-1">
                           Announcement Message
                         </label>
                         <textarea
@@ -1527,12 +1527,12 @@ export function AdminControlModal({
                           value={announceBody}
                           onChange={(e) => setAnnounceBody(e.target.value)}
                           placeholder="Write an official announcement for the entire ONEWALL community..."
-                          className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#DEC7CE] rounded-xl focus:border-[#881337] focus:outline-none resize-none"
+                          className="w-full px-3.5 py-2.5 text-sm glass-input rounded-xl focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none resize-none text-[#1C1014] dark:text-zinc-100 placeholder:text-[#7A626A] dark:placeholder:text-zinc-400"
                         />
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-                        <label className="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-[#E7D5DA] text-xs font-medium text-[#1C1014] cursor-pointer">
+                        <label className="flex items-center gap-2 p-2.5 rounded-xl glass-subtle text-xs font-medium text-[#1C1014] dark:text-zinc-100 cursor-pointer">
                           <input
                             type="checkbox"
                             checked={announcePostToFeed}
@@ -1541,7 +1541,7 @@ export function AdminControlModal({
                           />
                           <span>Highlight on Feed</span>
                         </label>
-                        <label className="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-[#E7D5DA] text-xs font-medium text-[#1C1014] cursor-pointer">
+                        <label className="flex items-center gap-2 p-2.5 rounded-xl glass-subtle text-xs font-medium text-[#1C1014] dark:text-zinc-100 cursor-pointer">
                           <input
                             type="checkbox"
                             checked={announcePinBanner}
@@ -1550,7 +1550,7 @@ export function AdminControlModal({
                           />
                           <span>Pin Site-Wide Banner</span>
                         </label>
-                        <label className="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-[#E7D5DA] text-xs font-medium text-[#1C1014] cursor-pointer">
+                        <label className="flex items-center gap-2 p-2.5 rounded-xl glass-subtle text-xs font-medium text-[#1C1014] dark:text-zinc-100 cursor-pointer">
                           <input
                             type="checkbox"
                             checked={announceSendWorldChat}
@@ -1583,23 +1583,23 @@ export function AdminControlModal({
                   </form>
 
                   {pinnedAnnouncement && (
-                    <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 flex flex-wrap items-start justify-between gap-3">
+                    <div className="rounded-2xl border border-amber-500/30 bg-amber-500/12 dark:bg-amber-400/12 backdrop-blur-xl p-4 flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
-                          <Pin className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />
+                        <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900 dark:text-amber-300">
+                          <Pin className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" aria-hidden="true" />
                           <span>Active Site-Wide Pinned Banner</span>
                         </div>
-                        <p className="text-sm font-bold text-[#1C1014] mt-1">
+                        <p className="text-sm font-bold text-[#1C1014] dark:text-zinc-100 mt-1">
                           {pinnedAnnouncement.title}
                         </p>
-                        <p className="text-xs text-[#5C434B] mt-0.5 whitespace-pre-wrap">
+                        <p className="text-xs text-[#5C434B] dark:text-zinc-300 mt-0.5 whitespace-pre-wrap">
                           {pinnedAnnouncement.body}
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => void handleClearPinnedBanner()}
-                        className="px-3 py-1.5 min-h-[36px] text-xs font-semibold text-red-700 bg-white border border-red-200 hover:bg-red-50 rounded-xl cursor-pointer shrink-0"
+                        className="px-3 py-1.5 min-h-[36px] text-xs font-semibold text-red-700 dark:text-red-300 glass-subtle border-red-500/25 hover:bg-red-500/15 rounded-xl cursor-pointer shrink-0"
                       >
                         Clear Banner
                       </button>
@@ -1611,7 +1611,7 @@ export function AdminControlModal({
               {activeTab === 'controls' && (
                 <div className="space-y-5">
                   {/* Maintenance Mode Control */}
-                  <div className="rounded-2xl border border-amber-300/80 dark:border-amber-800/70 bg-amber-50/50 dark:bg-amber-950/20 p-4 sm:p-5 space-y-3">
+                  <div className="rounded-2xl border border-amber-500/25 bg-amber-500/10 dark:bg-amber-400/10 backdrop-blur-xl p-4 sm:p-5 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-2">
                         <Power
@@ -1661,12 +1661,12 @@ export function AdminControlModal({
                       value={maintenanceDraftMsg}
                       onChange={(e) => setMaintenanceDraftMsg(e.target.value)}
                       placeholder="Maintenance banner message..."
-                      className="w-full px-3.5 py-2 text-xs bg-white dark:bg-zinc-900 border border-[#DEC7CE] dark:border-zinc-700 rounded-xl focus:border-[#881337] focus:outline-none"
+                      className="w-full px-3.5 py-2 text-xs glass-input rounded-xl focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
                     />
                   </div>
 
                   {/* Read-Only Community Mode */}
-                  <div className="rounded-2xl border border-[#E7D5DA] dark:border-zinc-800 bg-[#FCF9FA] dark:bg-zinc-900 p-4 sm:p-5 space-y-3">
+                  <div className="rounded-2xl glass-surface p-4 sm:p-5 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-2">
                         <Lock
@@ -1716,12 +1716,12 @@ export function AdminControlModal({
                       value={readOnlyDraftMsg}
                       onChange={(e) => setReadOnlyDraftMsg(e.target.value)}
                       placeholder="Read-only notice shown to members..."
-                      className="w-full px-3.5 py-2 text-xs bg-white dark:bg-zinc-950 border border-[#DEC7CE] dark:border-zinc-700 rounded-xl focus:border-[#881337] focus:outline-none"
+                      className="w-full px-3.5 py-2 text-xs glass-input rounded-xl focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
                     />
                   </div>
 
                   {/* Feature Controls */}
-                  <div className="rounded-2xl border border-[#E7D5DA] dark:border-zinc-800 bg-[#FCF9FA] dark:bg-zinc-900 p-4 sm:p-5 space-y-3">
+                  <div className="rounded-2xl glass-surface p-4 sm:p-5 space-y-3">
                     <div className="flex items-center gap-2">
                       <Sliders className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
                       <h3 className="text-sm sm:text-base font-bold">
@@ -1754,8 +1754,8 @@ export function AdminControlModal({
                             }}
                             className={`p-3 rounded-xl border text-left transition-colors cursor-pointer ${
                               enabled
-                                ? 'bg-white dark:bg-zinc-950 border-[#DEC7CE] dark:border-zinc-700'
-                                : 'bg-zinc-100 dark:bg-zinc-800/50 border-zinc-300 dark:border-zinc-800 opacity-75'
+                                ? 'glass-subtle hover:bg-white/80 dark:hover:bg-white/10'
+                                : 'bg-black/[0.04] dark:bg-white/[0.03] border-black/[0.06] dark:border-white/[0.06] opacity-65'
                             }`}
                           >
                             <p className="text-xs font-bold">{feat.label}</p>
@@ -1776,7 +1776,7 @@ export function AdminControlModal({
 
                   {/* World Chat Slow Mode & Keyword Auto-Filter */}
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div className="rounded-2xl border border-[#E7D5DA] dark:border-zinc-800 bg-[#FCF9FA] dark:bg-zinc-900 p-4 sm:p-5 space-y-3">
+                    <div className="rounded-2xl glass-surface p-4 sm:p-5 space-y-3">
                       <div className="flex items-center gap-2">
                         <Timer className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
                         <div>
@@ -1804,7 +1804,7 @@ export function AdminControlModal({
                               className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
                                 active
                                   ? 'bg-[#881337] text-white border-[#881337]'
-                                  : 'bg-white dark:bg-zinc-950 border-[#DEC7CE] dark:border-zinc-700 text-[#1C1014] dark:text-zinc-200 hover:border-[#881337]'
+                                  : 'glass-subtle text-[#1C1014] dark:text-zinc-200 hover:border-[#881337]'
                               }`}
                             >
                               {sec === 0 ? 'Off' : `${sec}s`}
@@ -1814,7 +1814,7 @@ export function AdminControlModal({
                       </div>
                     </div>
 
-                    <div className="rounded-2xl border border-[#E7D5DA] dark:border-zinc-800 bg-[#FCF9FA] dark:bg-zinc-900 p-4 sm:p-5 space-y-3">
+                    <div className="rounded-2xl glass-surface p-4 sm:p-5 space-y-3">
                       <div className="flex items-center gap-2">
                         <ShieldBan className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
                         <div>
@@ -1847,7 +1847,7 @@ export function AdminControlModal({
                           onChange={(e) => setBlockedWordInput(e.target.value)}
                           placeholder="Add keyword or phrase..."
                           maxLength={60}
-                          className="flex-1 min-w-0 px-3 py-2 text-xs bg-white dark:bg-zinc-950 border border-[#DEC7CE] dark:border-zinc-700 rounded-xl focus:border-[#881337] focus:outline-none"
+                          className="flex-1 min-w-0 px-3 py-2 text-xs glass-input rounded-xl focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
                         />
                         <button
                           type="submit"
@@ -1872,7 +1872,7 @@ export function AdminControlModal({
                                 showNotice(`Removed keyword "${word}".`);
                               }}
                               title="Click to remove"
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 text-[11px] font-semibold text-red-800 dark:text-red-300 hover:bg-red-100 cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-500/12 dark:bg-red-500/15 border border-red-500/25 text-[11px] font-semibold text-red-800 dark:text-red-300 hover:bg-red-500/20 cursor-pointer"
                             >
                               <span>{word}</span>
                               <X className="w-3 h-3" aria-hidden="true" />
@@ -1904,7 +1904,7 @@ export function AdminControlModal({
                       setAlertBody('');
                       showNotice('Live system alert pushed to active members.');
                     }}
-                    className="rounded-2xl border border-[#E7D5DA] dark:border-zinc-800 bg-[#FCF9FA] dark:bg-zinc-900 p-4 sm:p-5 space-y-3"
+                    className="rounded-2xl glass-surface p-4 sm:p-5 space-y-3"
                   >
                     <div className="flex items-center gap-2">
                       <div>
@@ -1923,12 +1923,12 @@ export function AdminControlModal({
                         onChange={(e) => setAlertTitle(e.target.value)}
                         maxLength={60}
                         placeholder="Alert title..."
-                        className="sm:col-span-2 px-3 py-2 text-xs bg-white dark:bg-zinc-950 border border-[#DEC7CE] dark:border-zinc-700 rounded-xl focus:border-[#881337] focus:outline-none"
+                        className="sm:col-span-2 px-3 py-2 text-xs glass-input rounded-xl focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
                       />
                       <select
                         value={alertTone}
                         onChange={(e) => setAlertTone(e.target.value as 'info' | 'warning' | 'error')}
-                        className="px-3 py-2 text-xs bg-white dark:bg-zinc-950 border border-[#DEC7CE] dark:border-zinc-700 rounded-xl focus:border-[#881337] focus:outline-none"
+                        className="px-3 py-2 text-xs glass-input rounded-xl focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
                       >
                         <option value="info">Info Notice</option>
                         <option value="warning">Warning Alert</option>
@@ -1942,7 +1942,7 @@ export function AdminControlModal({
                         onChange={(e) => setAlertBody(e.target.value)}
                         maxLength={220}
                         placeholder="Write a real-time alert message for online users..."
-                        className="flex-1 min-w-0 px-3 py-2 text-xs bg-white dark:bg-zinc-950 border border-[#DEC7CE] dark:border-zinc-700 rounded-xl focus:border-[#881337] focus:outline-none"
+                        className="flex-1 min-w-0 px-3 py-2 text-xs glass-input rounded-xl focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
                       />
                       <button
                         type="submit"
@@ -1955,7 +1955,7 @@ export function AdminControlModal({
                   </form>
 
                   {/* Quick Polls & Community Controls */}
-                  <div className="rounded-2xl border border-[#E7D5DA] dark:border-zinc-800 bg-[#FCF9FA] dark:bg-zinc-900 p-4 sm:p-5 space-y-3">
+                  <div className="rounded-2xl glass-surface p-4 sm:p-5 space-y-3">
                     <div className="flex items-center gap-2">
                       <ShieldCheck className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
                       <h3 className="text-sm sm:text-base font-bold">
@@ -1969,7 +1969,7 @@ export function AdminControlModal({
                         {polls.slice(0, 15).map((poll) => (
                           <div
                             key={poll.id}
-                            className="p-3 rounded-xl bg-white dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 flex items-center justify-between gap-2"
+                            className="p-3 rounded-xl glass-subtle flex items-center justify-between gap-2"
                           >
                             <div className="min-w-0 flex-1">
                               <p className="text-xs font-bold truncate">{poll.question}</p>
@@ -1991,7 +1991,7 @@ export function AdminControlModal({
                                   poll.question,
                                 )
                               }
-                              className="px-2.5 py-1.5 text-xs font-semibold text-[#4C0519] dark:text-zinc-200 bg-[#F7EFF2] dark:bg-zinc-800 rounded-lg cursor-pointer shrink-0"
+                              className="px-2.5 py-1.5 text-xs font-semibold text-[#4C0519] dark:text-zinc-200 glass-subtle hover:bg-white/80 dark:hover:bg-white/10 rounded-lg cursor-pointer shrink-0"
                             >
                               {poll.is_closed ? 'Reopen' : 'Close Poll'}
                             </button>
@@ -2036,7 +2036,7 @@ export function AdminControlModal({
                   </div>
 
                   {/* Platform Analytics */}
-                  <div className="rounded-2xl border border-[#E7D5DA] dark:border-zinc-800 bg-[#FCF9FA] dark:bg-zinc-900 p-4 sm:p-5 space-y-3">
+                  <div className="rounded-2xl glass-surface p-4 sm:p-5 space-y-3">
                     <div className="flex items-center gap-2">
                       <Activity className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
                       <h3 className="text-sm sm:text-base font-bold">Engagement &amp; Growth Analytics</h3>
@@ -2054,7 +2054,7 @@ export function AdminControlModal({
                       ].map((metric) => (
                         <div
                           key={metric.label}
-                          className="p-3 rounded-xl bg-white dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800"
+                          className="p-3 rounded-xl glass-subtle"
                         >
                           <p className="text-[11px] font-medium text-[#6B5058] dark:text-zinc-400">
                             {metric.label}
@@ -2082,7 +2082,7 @@ export function AdminControlModal({
                       return (
                         <div
                           key={stat.label}
-                          className="p-3.5 rounded-xl bg-[#FCF9FA] dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 flex items-center justify-between gap-2"
+                          className="p-3.5 rounded-xl glass-surface flex items-center justify-between gap-2"
                         >
                           <div className="min-w-0">
                             <p className="text-xs font-medium text-[#6B5058] dark:text-zinc-400 truncate">
@@ -2092,7 +2092,7 @@ export function AdminControlModal({
                               {stat.value}
                             </p>
                           </div>
-                          <span className="w-9 h-9 rounded-lg bg-[#F7EFF2] dark:bg-zinc-800 text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0">
+                          <span className="w-9 h-9 rounded-lg glass-subtle text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0">
                             <Icon className="w-4 h-4" aria-hidden="true" />
                           </span>
                         </div>
@@ -2101,7 +2101,7 @@ export function AdminControlModal({
                   </div>
 
                   {/* Audit Log */}
-                  <div className="rounded-2xl border border-[#E7D5DA] dark:border-zinc-800 bg-[#FCF9FA] dark:bg-zinc-900 p-4 sm:p-5 space-y-3">
+                  <div className="rounded-2xl glass-surface p-4 sm:p-5 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <History className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
@@ -2125,7 +2125,7 @@ export function AdminControlModal({
                               URL.revokeObjectURL(url);
                               showNotice('Exported audit log JSON.');
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold bg-white dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-lg hover:bg-[#F7EFF2] cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold glass-subtle rounded-lg hover:bg-white/80 dark:hover:bg-white/10 cursor-pointer"
                           >
                             <Download className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Export JSON</span>
@@ -2136,7 +2136,7 @@ export function AdminControlModal({
                               clearAuditLogs(user.id, displayName);
                               showNotice('Audit log cleared.');
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 bg-white dark:bg-zinc-800 border border-red-200 dark:border-red-900 rounded-lg hover:bg-red-50 cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 glass-subtle border-red-500/25 rounded-lg hover:bg-red-500/15 cursor-pointer"
                           >
                             <Eraser className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Clear Log</span>
@@ -2153,7 +2153,7 @@ export function AdminControlModal({
                         {governance.auditLogs.slice(0, 40).map((entry) => (
                           <div
                             key={entry.id}
-                            className="px-3 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-xs flex flex-wrap items-center justify-between gap-2"
+                            className="px-3 py-2 rounded-xl glass-subtle text-xs flex flex-wrap items-center justify-between gap-2"
                           >
                             <div className="min-w-0">
                               <span className="font-semibold">{entry.action}</span>
@@ -2173,7 +2173,7 @@ export function AdminControlModal({
                     )}
                   </div>
 
-                  <div className="rounded-2xl border border-[#E7D5DA] dark:border-zinc-800 bg-[#FCF9FA] dark:bg-zinc-900 p-4 sm:p-5 space-y-3.5">
+                  <div className="rounded-2xl glass-surface p-4 sm:p-5 space-y-3.5">
                     <div className="flex items-center gap-2.5">
                       <span className="w-9 h-9 rounded-xl bg-[#5865F2]/15 text-[#5865F2] flex items-center justify-center shrink-0">
                         <Radio className="w-4.5 h-4.5" aria-hidden="true" />
@@ -2198,7 +2198,7 @@ export function AdminControlModal({
                           value={discordWebhookInput}
                           onChange={(e) => setDiscordWebhookInput(e.target.value)}
                           placeholder="https://discord.com/api/webhooks/..."
-                          className="flex-1 min-w-0 px-3.5 py-2.5 text-xs font-mono bg-white dark:bg-zinc-950 border border-[#DEC7CE] dark:border-zinc-700 rounded-xl focus:border-[#881337] focus:outline-none text-[#1C1014] dark:text-zinc-100"
+                          className="flex-1 min-w-0 px-3.5 py-2.5 text-xs font-mono glass-input rounded-xl focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none text-[#1C1014] dark:text-zinc-100"
                         />
                         <button
                           type="button"
@@ -2249,7 +2249,7 @@ export function AdminControlModal({
                               }
                             })();
                           }}
-                          className="px-4 py-2.5 min-h-[38px] text-xs font-semibold text-[#1C1014] dark:text-zinc-100 bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#EFE2E6] dark:hover:bg-zinc-700 rounded-xl transition-colors cursor-pointer shrink-0 disabled:opacity-50 inline-flex items-center gap-1.5"
+                          className="px-4 py-2.5 min-h-[38px] text-xs font-semibold text-[#1C1014] dark:text-zinc-100 glass-subtle hover:bg-white/80 dark:hover:bg-white/10 rounded-xl transition-colors cursor-pointer shrink-0 disabled:opacity-50 inline-flex items-center gap-1.5"
                         >
                           {isTestingDiscordWebhook ? (
                             <>
@@ -2264,7 +2264,7 @@ export function AdminControlModal({
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-[#E7D5DA] dark:border-zinc-800 bg-[#FCF9FA] dark:bg-zinc-900 p-4 sm:p-5 space-y-3">
+                  <div className="rounded-2xl glass-surface p-4 sm:p-5 space-y-3">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
@@ -2274,7 +2274,7 @@ export function AdminControlModal({
                           </h3>
                         </div>
                         <p className="text-xs sm:text-sm text-[#5C434B] dark:text-zinc-400 mt-1 leading-relaxed">
-                          Sets the <code className="font-mono text-xs bg-white dark:bg-zinc-950 px-1.5 py-0.5 rounded border border-[#E7D5DA] dark:border-zinc-700">feed-media</code> storage bucket limit to{' '}
+                          Sets the <code className="font-mono text-xs glass-subtle px-1.5 py-0.5 rounded">feed-media</code> storage bucket limit to{' '}
                           <strong>5 GB (5,368,709,120 bytes)</strong> and grants full delete/update moderation and user verification permissions to{' '}
                           <strong>{OWNER_EMAIL}</strong>.
                         </p>
@@ -2299,7 +2299,7 @@ export function AdminControlModal({
                       </button>
                     </div>
 
-                    <pre className="p-4 bg-[#240912] text-rose-50 text-xs font-mono rounded-xl overflow-x-auto leading-relaxed max-h-72">
+                    <pre className="p-4 bg-[#240912]/90 backdrop-blur-md border border-white/10 text-rose-50 text-xs font-mono rounded-xl overflow-x-auto leading-relaxed max-h-72">
                       {ADMIN_MASTER_SQL}
                     </pre>
                   </div>
@@ -2319,7 +2319,7 @@ export function AdminControlModal({
                         value={memberQuery}
                         onChange={(e) => setMemberQuery(e.target.value)}
                         placeholder="Search members by name, @username, or campus..."
-                        className="w-full pl-10 pr-4 py-2.5 min-h-[42px] text-sm bg-[#F7EFF2] dark:bg-zinc-900 border border-transparent focus:border-[#881337] focus:bg-white dark:focus:bg-zinc-900 focus:outline-none rounded-full"
+                        className="w-full pl-10 pr-4 py-2.5 min-h-[42px] text-sm glass-input focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none rounded-full"
                       />
                     </div>
                     <input
@@ -2329,7 +2329,7 @@ export function AdminControlModal({
                       maxLength={120}
                       placeholder="Restriction / suspension reason..."
                       aria-label="Restriction or suspension reason"
-                      className="w-full px-4 py-2.5 min-h-[42px] text-xs bg-[#F7EFF2] dark:bg-zinc-900 border border-transparent focus:border-[#881337] focus:bg-white dark:focus:bg-zinc-900 focus:outline-none rounded-full"
+                      className="w-full px-4 py-2.5 min-h-[42px] text-xs glass-input focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none rounded-full"
                     />
                   </div>
 
@@ -2351,7 +2351,7 @@ export function AdminControlModal({
                         className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                           memberFilter === pill.id
                             ? 'bg-[#881337] text-white'
-                            : 'bg-[#F7EFF2] dark:bg-zinc-900 text-[#5C434B] dark:text-zinc-300 border border-[#E7D5DA] dark:border-zinc-800'
+                            : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:bg-white/80 dark:hover:bg-white/10'
                         }`}
                       >
                         {pill.label}
@@ -2377,7 +2377,7 @@ export function AdminControlModal({
                       return (
                         <div
                           key={member.user_id}
-                          className="p-3 rounded-xl border border-[#E7D5DA] dark:border-zinc-800 bg-[#FCF9FA] dark:bg-zinc-900 flex flex-wrap items-center justify-between gap-3"
+                          className="p-3 rounded-2xl glass-surface flex flex-wrap items-center justify-between gap-3"
                         >
                           <div className="flex items-center gap-3 min-w-0 flex-1">
                             <div className="relative shrink-0">
@@ -2386,7 +2386,7 @@ export function AdminControlModal({
                                   src={member.avatar_url}
                                   alt={member.display_name}
                                   referrerPolicy="no-referrer"
-                                  className="w-10 h-10 rounded-full object-cover border border-[#DEC7CE] dark:border-zinc-700"
+                                  className="w-10 h-10 rounded-full object-cover border border-black/[0.08] dark:border-white/[0.12]"
                                 />
                               ) : (
                                 <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-xs font-bold flex items-center justify-center">
@@ -2394,7 +2394,7 @@ export function AdminControlModal({
                                 </div>
                               )}
                               {member.is_online && (
-                                <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-zinc-900" />
+                                <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white/90 dark:ring-zinc-900" />
                               )}
                             </div>
 
@@ -2576,7 +2576,7 @@ export function AdminControlModal({
                                   onClose();
                                   onOpenDirectMessage(member.user_id);
                                 }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] text-xs font-semibold bg-white dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 hover:border-[#881337] rounded-lg cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] text-xs font-semibold glass-subtle hover:border-[#881337] rounded-lg cursor-pointer"
                               >
                                 <MessageSquare className="w-3 h-3" aria-hidden="true" />
                                 <span>DM</span>
@@ -2589,7 +2589,7 @@ export function AdminControlModal({
                                 onClose();
                                 onOpenProfile(member.user_id);
                               }}
-                              className="px-2.5 py-1.5 min-h-[34px] text-xs font-semibold bg-white dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 hover:border-[#881337] rounded-lg cursor-pointer"
+                              className="px-2.5 py-1.5 min-h-[34px] text-xs font-semibold glass-subtle hover:border-[#881337] rounded-lg cursor-pointer"
                             >
                               Profile
                             </button>
@@ -2604,7 +2604,7 @@ export function AdminControlModal({
               {activeTab === 'moderation' && (
                 <div className="space-y-4">
                   {/* Spam Detection Panel */}
-                  <div className="rounded-2xl border border-[#E7D5DA] dark:border-zinc-800 bg-[#FCF9FA] dark:bg-zinc-900 p-4 space-y-2.5">
+                  <div className="rounded-2xl glass-surface p-4 space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
@@ -2746,7 +2746,7 @@ export function AdminControlModal({
                         className={`px-3 py-1.5 min-h-[36px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                           modCategory === cat.id
                             ? 'bg-[#881337] text-white'
-                            : 'bg-[#F7EFF2] dark:bg-zinc-900 text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014]'
+                            : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
                         }`}
                       >
                         {cat.label}
@@ -2764,7 +2764,7 @@ export function AdminControlModal({
                       value={modQuery}
                       onChange={(e) => setModQuery(e.target.value)}
                       placeholder={`Filter ${filteredModerationCount} items in ${modCategory}...`}
-                      className="w-full pl-10 pr-4 py-2.5 min-h-[42px] text-sm bg-[#F7EFF2] dark:bg-zinc-900 border border-transparent focus:border-[#881337] focus:bg-white dark:focus:bg-zinc-900 focus:outline-none rounded-full text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400"
+                      className="w-full pl-10 pr-4 py-2.5 min-h-[42px] text-sm glass-input focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none rounded-full text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400"
                     />
                   </div>
 
@@ -2787,7 +2787,7 @@ export function AdminControlModal({
                           return (
                             <div
                               key={post.id}
-                              className="p-3.5 rounded-xl border border-[#E7D5DA] dark:border-zinc-800 bg-[#FCF9FA] dark:bg-zinc-900 flex flex-wrap items-start justify-between gap-3"
+                              className="p-3.5 rounded-2xl glass-surface flex flex-wrap items-start justify-between gap-3"
                             >
                               <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono text-[#6B5058] dark:text-zinc-400">
@@ -2839,7 +2839,7 @@ export function AdminControlModal({
                                     <button
                                       type="button"
                                       onClick={() => setConfirmKey(null)}
-                                      className="px-2.5 py-1.5 min-h-[34px] text-xs text-[#5C434B] dark:text-zinc-300 bg-white dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-lg cursor-pointer"
+                                      className="px-2.5 py-1.5 min-h-[34px] text-xs text-[#5C434B] dark:text-zinc-300 glass-subtle rounded-lg cursor-pointer"
                                     >
                                       Cancel
                                     </button>
@@ -2848,7 +2848,7 @@ export function AdminControlModal({
                                   <button
                                     type="button"
                                     onClick={() => setConfirmKey(key)}
-                                    className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[34px] text-xs font-semibold text-red-700 dark:text-red-400 bg-white dark:bg-zinc-800 border border-red-200 dark:border-red-900/60 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[34px] text-xs font-semibold text-red-700 dark:text-red-400 glass-subtle border-red-500/25 hover:bg-red-500/15 rounded-lg cursor-pointer"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                                     <span>Delete</span>
@@ -2876,11 +2876,11 @@ export function AdminControlModal({
                           return (
                             <div
                               key={item.id}
-                              className="p-3.5 rounded-xl border border-[#E7D5DA] bg-[#FCF9FA] flex flex-wrap items-start justify-between gap-3"
+                              className="p-3.5 rounded-2xl glass-surface flex flex-wrap items-start justify-between gap-3"
                             >
                               <div className="min-w-0 flex-1">
-                                <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono text-[#6B5058]">
-                                  <strong className="text-[#881337]">
+                                <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono text-[#6B5058] dark:text-zinc-400">
+                                  <strong className="text-[#881337] dark:text-rose-400">
                                     Confession #{item.displayNumber}
                                   </strong>
                                   <button
@@ -2889,7 +2889,7 @@ export function AdminControlModal({
                                       onClose();
                                       onOpenProfile(item.user_id);
                                     }}
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-950 font-semibold hover:bg-amber-200 cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-950 dark:text-amber-200 font-semibold hover:bg-amber-500/25 cursor-pointer"
                                     title="View real poster profile"
                                   >
                                     <span>Real poster: {realPoster.label}</span>
@@ -2898,7 +2898,7 @@ export function AdminControlModal({
                                     · {item.category} · {formatDateShort(item.created_at)}
                                   </span>
                                 </div>
-                                <p className="mt-1 text-sm text-[#1C1014] line-clamp-2 break-words">
+                                <p className="mt-1 text-sm text-[#1C1014] dark:text-zinc-200 line-clamp-2 break-words">
                                   {item.content || '[Photo confession]'}
                                 </p>
                               </div>
@@ -2925,7 +2925,7 @@ export function AdminControlModal({
                                     <button
                                       type="button"
                                       onClick={() => setConfirmKey(null)}
-                                      className="px-2.5 py-1.5 min-h-[34px] text-xs text-[#5C434B] bg-white border border-[#E7D5DA] rounded-lg cursor-pointer"
+                                      className="px-2.5 py-1.5 min-h-[34px] text-xs text-[#5C434B] dark:text-zinc-300 glass-subtle rounded-lg cursor-pointer"
                                     >
                                       Cancel
                                     </button>
@@ -2934,7 +2934,7 @@ export function AdminControlModal({
                                   <button
                                     type="button"
                                     onClick={() => setConfirmKey(key)}
-                                    className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[34px] text-xs font-semibold text-red-700 bg-white border border-red-200 hover:bg-red-50 rounded-lg cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[34px] text-xs font-semibold text-red-700 dark:text-red-400 glass-subtle border-red-500/25 hover:bg-red-500/15 rounded-lg cursor-pointer"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                                     <span>Delete</span>
@@ -2958,17 +2958,17 @@ export function AdminControlModal({
                           return (
                             <div
                               key={poll.id}
-                              className="p-3.5 rounded-xl border border-[#E7D5DA] bg-[#FCF9FA] flex flex-wrap items-start justify-between gap-3"
+                              className="p-3.5 rounded-2xl glass-surface flex flex-wrap items-start justify-between gap-3"
                             >
                               <div className="min-w-0 flex-1">
-                                <p className="text-xs font-mono text-[#6B5058]">
-                                  <strong className="text-[#1C1014]">
+                                <p className="text-xs font-mono text-[#6B5058] dark:text-zinc-400">
+                                  <strong className="text-[#1C1014] dark:text-zinc-100">
                                     {poll.creator_name || 'Member'}
                                   </strong>{' '}
                                   · {poll.category} · {poll.is_closed ? 'Closed' : 'Open'} ·{' '}
                                   {formatDateShort(poll.created_at)}
                                 </p>
-                                <p className="mt-1 text-sm font-semibold text-[#1C1014] line-clamp-2 break-words">
+                                <p className="mt-1 text-sm font-semibold text-[#1C1014] dark:text-zinc-200 line-clamp-2 break-words">
                                   {poll.question}
                                 </p>
                               </div>
@@ -2987,7 +2987,7 @@ export function AdminControlModal({
                                       poll.is_closed ? 'Poll reopened.' : 'Poll closed.',
                                     )
                                   }
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] text-xs font-semibold text-[#4C0519] bg-white border border-[#E7D5DA] hover:bg-[#F7EFF2] rounded-lg cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] text-xs font-semibold text-[#4C0519] dark:text-rose-200 glass-subtle hover:bg-white/80 dark:hover:bg-white/10 rounded-lg cursor-pointer"
                                 >
                                   {poll.is_closed ? (
                                     <Unlock className="w-3.5 h-3.5" aria-hidden="true" />
@@ -3018,7 +3018,7 @@ export function AdminControlModal({
                                     <button
                                       type="button"
                                       onClick={() => setConfirmKey(null)}
-                                      className="px-2.5 py-1.5 min-h-[34px] text-xs text-[#5C434B] bg-white border border-[#E7D5DA] rounded-lg cursor-pointer"
+                                      className="px-2.5 py-1.5 min-h-[34px] text-xs text-[#5C434B] dark:text-zinc-300 glass-subtle rounded-lg cursor-pointer"
                                     >
                                       Cancel
                                     </button>
@@ -3027,7 +3027,7 @@ export function AdminControlModal({
                                   <button
                                     type="button"
                                     onClick={() => setConfirmKey(key)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] text-xs font-semibold text-red-700 bg-white border border-red-200 hover:bg-red-50 rounded-lg cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] text-xs font-semibold text-red-700 dark:text-red-400 glass-subtle border-red-500/25 hover:bg-red-500/15 rounded-lg cursor-pointer"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                                     <span>Delete</span>
@@ -3051,18 +3051,18 @@ export function AdminControlModal({
                           return (
                             <div
                               key={item.id}
-                              className="p-3.5 rounded-xl border border-[#E7D5DA] bg-[#FCF9FA] flex flex-wrap items-start justify-between gap-3"
+                              className="p-3.5 rounded-2xl glass-surface flex flex-wrap items-start justify-between gap-3"
                             >
                               <div className="min-w-0 flex-1">
-                                <p className="text-xs font-mono text-[#6B5058]">
-                                  <strong className="text-[#1C1014]">
+                                <p className="text-xs font-mono text-[#6B5058] dark:text-zinc-400">
+                                  <strong className="text-[#1C1014] dark:text-zinc-100">
                                     {item.seller_name || 'Seller'}
                                   </strong>{' '}
                                   · {item.category} ·{' '}
                                   <span className="uppercase">{item.status}</span> ·{' '}
                                   {formatDateShort(item.created_at)}
                                 </p>
-                                <p className="mt-1 text-sm font-semibold text-[#1C1014] truncate">
+                                <p className="mt-1 text-sm font-semibold text-[#1C1014] dark:text-zinc-200 truncate">
                                   {item.title}
                                 </p>
                               </div>
@@ -3081,7 +3081,7 @@ export function AdminControlModal({
                                       'Listing status updated.',
                                     )
                                   }
-                                  className="px-2.5 py-1.5 min-h-[34px] text-xs font-semibold text-[#4C0519] bg-white border border-[#E7D5DA] hover:bg-[#F7EFF2] rounded-lg cursor-pointer"
+                                  className="px-2.5 py-1.5 min-h-[34px] text-xs font-semibold text-[#4C0519] dark:text-rose-200 glass-subtle hover:bg-white/80 dark:hover:bg-white/10 rounded-lg cursor-pointer"
                                 >
                                   {item.status === 'sold' ? 'Mark Available' : 'Mark Sold'}
                                 </button>
@@ -3106,7 +3106,7 @@ export function AdminControlModal({
                                     <button
                                       type="button"
                                       onClick={() => setConfirmKey(null)}
-                                      className="px-2.5 py-1.5 min-h-[34px] text-xs text-[#5C434B] bg-white border border-[#E7D5DA] rounded-lg cursor-pointer"
+                                      className="px-2.5 py-1.5 min-h-[34px] text-xs text-[#5C434B] dark:text-zinc-300 glass-subtle rounded-lg cursor-pointer"
                                     >
                                       Cancel
                                     </button>
@@ -3115,7 +3115,7 @@ export function AdminControlModal({
                                   <button
                                     type="button"
                                     onClick={() => setConfirmKey(key)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] text-xs font-semibold text-red-700 bg-white border border-red-200 hover:bg-red-50 rounded-lg cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] text-xs font-semibold text-red-700 dark:text-red-400 glass-subtle border-red-500/25 hover:bg-red-500/15 rounded-lg cursor-pointer"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                                     <span>Delete</span>
@@ -3144,11 +3144,11 @@ export function AdminControlModal({
                           return (
                             <div
                               key={item.id}
-                              className="p-3.5 rounded-xl border border-[#E7D5DA] bg-[#FCF9FA] flex flex-wrap items-start justify-between gap-3"
+                              className="p-3.5 rounded-2xl glass-surface flex flex-wrap items-start justify-between gap-3"
                             >
                               <div className="min-w-0 flex-1">
-                                <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono text-[#6B5058]">
-                                  <strong className="text-[#1C1014]">
+                                <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono text-[#6B5058] dark:text-zinc-400">
+                                  <strong className="text-[#1C1014] dark:text-zinc-100">
                                     {item.is_anonymous ? 'Anonymous' : item.author_name || 'Member'}
                                   </strong>
                                   {item.is_anonymous && (
@@ -3158,7 +3158,7 @@ export function AdminControlModal({
                                         onClose();
                                         onOpenProfile(item.user_id);
                                       }}
-                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-950 font-semibold hover:bg-amber-200 cursor-pointer"
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-950 dark:text-amber-200 font-semibold hover:bg-amber-500/25 cursor-pointer"
                                       title="View real poster profile"
                                     >
                                       <span>Real poster: {realPoster.label}</span>
@@ -3168,7 +3168,7 @@ export function AdminControlModal({
                                     · {item.category} · {item.vote_count} votes
                                   </span>
                                 </div>
-                                <p className="mt-1 text-sm font-semibold text-[#1C1014] truncate">
+                                <p className="mt-1 text-sm font-semibold text-[#1C1014] dark:text-zinc-200 truncate">
                                   {item.title}
                                 </p>
                               </div>
@@ -3194,7 +3194,7 @@ export function AdminControlModal({
                                     <button
                                       type="button"
                                       onClick={() => setConfirmKey(null)}
-                                      className="px-2.5 py-1.5 min-h-[34px] text-xs text-[#5C434B] bg-white border border-[#E7D5DA] rounded-lg cursor-pointer"
+                                      className="px-2.5 py-1.5 min-h-[34px] text-xs text-[#5C434B] dark:text-zinc-300 glass-subtle rounded-lg cursor-pointer"
                                     >
                                       Cancel
                                     </button>
@@ -3203,7 +3203,7 @@ export function AdminControlModal({
                                   <button
                                     type="button"
                                     onClick={() => setConfirmKey(key)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] text-xs font-semibold text-red-700 bg-white border border-red-200 hover:bg-red-50 rounded-lg cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] text-xs font-semibold text-red-700 dark:text-red-400 glass-subtle border-red-500/25 hover:bg-red-500/15 rounded-lg cursor-pointer"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                                     <span>Delete</span>
@@ -3227,16 +3227,16 @@ export function AdminControlModal({
                           return (
                             <div
                               key={item.id}
-                              className="p-3.5 rounded-xl border border-[#E7D5DA] bg-[#FCF9FA] flex flex-wrap items-start justify-between gap-3"
+                              className="p-3.5 rounded-2xl glass-surface flex flex-wrap items-start justify-between gap-3"
                             >
                               <div className="min-w-0 flex-1">
-                                <p className="text-xs font-mono text-[#6B5058]">
-                                  <strong className="text-[#1C1014]">
+                                <p className="text-xs font-mono text-[#6B5058] dark:text-zinc-400">
+                                  <strong className="text-[#1C1014] dark:text-zinc-100">
                                     {item.author_name || 'Member'}
                                   </strong>{' '}
                                   · {item.report_type.toUpperCase()} · {item.status}
                                 </p>
-                                <p className="mt-1 text-sm font-semibold text-[#1C1014] truncate">
+                                <p className="mt-1 text-sm font-semibold text-[#1C1014] dark:text-zinc-200 truncate">
                                   {item.title}
                                 </p>
                               </div>
@@ -3262,7 +3262,7 @@ export function AdminControlModal({
                                     <button
                                       type="button"
                                       onClick={() => setConfirmKey(null)}
-                                      className="px-2.5 py-1.5 min-h-[34px] text-xs text-[#5C434B] bg-white border border-[#E7D5DA] rounded-lg cursor-pointer"
+                                      className="px-2.5 py-1.5 min-h-[34px] text-xs text-[#5C434B] dark:text-zinc-300 glass-subtle rounded-lg cursor-pointer"
                                     >
                                       Cancel
                                     </button>
@@ -3271,7 +3271,7 @@ export function AdminControlModal({
                                   <button
                                     type="button"
                                     onClick={() => setConfirmKey(key)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] text-xs font-semibold text-red-700 bg-white border border-red-200 hover:bg-red-50 rounded-lg cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] text-xs font-semibold text-red-700 dark:text-red-400 glass-subtle border-red-500/25 hover:bg-red-500/15 rounded-lg cursor-pointer"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                                     <span>Delete</span>
@@ -3302,11 +3302,11 @@ export function AdminControlModal({
                           return (
                             <div
                               key={msg.id}
-                              className="p-3.5 rounded-xl border border-[#E7D5DA] bg-[#FCF9FA] flex flex-wrap items-start justify-between gap-3"
+                              className="p-3.5 rounded-2xl glass-surface flex flex-wrap items-start justify-between gap-3"
                             >
                               <div className="min-w-0 flex-1">
-                                <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono text-[#6B5058]">
-                                  <strong className="text-[#1C1014]">
+                                <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono text-[#6B5058] dark:text-zinc-400">
+                                  <strong className="text-[#1C1014] dark:text-zinc-100">
                                     {isAnon ? 'Anonymous' : msg.author_name || 'Member'}
                                   </strong>
                                   {isAnon && (
@@ -3316,7 +3316,7 @@ export function AdminControlModal({
                                         onClose();
                                         onOpenProfile(msg.user_id);
                                       }}
-                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-950 font-semibold hover:bg-amber-200 cursor-pointer"
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-950 dark:text-amber-200 font-semibold hover:bg-amber-500/25 cursor-pointer"
                                       title="View real poster profile"
                                     >
                                       <span>Real poster: {realPoster.label}</span>
@@ -3324,7 +3324,7 @@ export function AdminControlModal({
                                   )}
                                   <span>· {formatDateShort(msg.created_at)}</span>
                                 </div>
-                                <p className="mt-1 text-sm text-[#1C1014] line-clamp-2 break-words">
+                                <p className="mt-1 text-sm text-[#1C1014] dark:text-zinc-200 line-clamp-2 break-words">
                                   {msg.body || '[Photo message]'}
                                 </p>
                               </div>
@@ -3350,7 +3350,7 @@ export function AdminControlModal({
                                     <button
                                       type="button"
                                       onClick={() => setConfirmKey(null)}
-                                      className="px-2.5 py-1.5 min-h-[34px] text-xs text-[#5C434B] bg-white border border-[#E7D5DA] rounded-lg cursor-pointer"
+                                      className="px-2.5 py-1.5 min-h-[34px] text-xs text-[#5C434B] dark:text-zinc-300 glass-subtle rounded-lg cursor-pointer"
                                     >
                                       Cancel
                                     </button>
@@ -3359,7 +3359,7 @@ export function AdminControlModal({
                                   <button
                                     type="button"
                                     onClick={() => setConfirmKey(key)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] text-xs font-semibold text-red-700 bg-white border border-red-200 hover:bg-red-50 rounded-lg cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] text-xs font-semibold text-red-700 dark:text-red-400 glass-subtle border-red-500/25 hover:bg-red-500/15 rounded-lg cursor-pointer"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                                     <span>Delete</span>
@@ -3390,7 +3390,7 @@ export function AdminControlModal({
                           return (
                             <div
                               key={comment.id}
-                              className="p-3.5 rounded-xl border border-[#E7D5DA] dark:border-zinc-800 bg-[#FCF9FA] dark:bg-zinc-900 flex flex-wrap items-start justify-between gap-3"
+                              className="p-3.5 rounded-2xl glass-surface flex flex-wrap items-start justify-between gap-3"
                             >
                               <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono text-[#6B5058] dark:text-zinc-400">
@@ -3404,7 +3404,7 @@ export function AdminControlModal({
                                         onClose();
                                         onOpenProfile(comment.user_id);
                                       }}
-                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 text-amber-950 dark:text-amber-200 font-semibold hover:bg-amber-200 cursor-pointer"
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-950 dark:text-amber-200 font-semibold hover:bg-amber-500/25 cursor-pointer"
                                       title="View real poster profile"
                                     >
                                       <span>Real poster: {realPoster.label}</span>
@@ -3440,7 +3440,7 @@ export function AdminControlModal({
                                     <button
                                       type="button"
                                       onClick={() => setConfirmKey(null)}
-                                      className="px-2.5 py-1.5 min-h-[34px] text-xs text-[#5C434B] dark:text-zinc-300 bg-white dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-lg cursor-pointer"
+                                      className="px-2.5 py-1.5 min-h-[34px] text-xs text-[#5C434B] dark:text-zinc-300 glass-subtle rounded-lg cursor-pointer"
                                     >
                                       Cancel
                                     </button>
@@ -3449,7 +3449,7 @@ export function AdminControlModal({
                                   <button
                                     type="button"
                                     onClick={() => setConfirmKey(key)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] text-xs font-semibold text-red-700 dark:text-red-400 bg-white dark:bg-zinc-800 border border-red-200 dark:border-red-900/60 hover:bg-red-50 rounded-lg cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] text-xs font-semibold text-red-700 dark:text-red-400 glass-subtle border-red-500/25 hover:bg-red-500/15 rounded-lg cursor-pointer"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                                     <span>Delete</span>

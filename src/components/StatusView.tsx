@@ -102,14 +102,14 @@ export function StatusView({ onBackToLogin }: StatusViewProps) {
   return (
     <div
       style={{ height: `${viewport.visualHeight}px` }}
-      className="w-full overflow-y-auto overscroll-y-contain bg-[#FCF9FA] dark:bg-zinc-950 text-[#1C1014] dark:text-zinc-100 flex flex-col selection:bg-[#881337]/15 selection:text-[#4C0519] pb-safe"
+      className="w-full overflow-y-auto overscroll-y-contain glass-canvas text-[#1C1014] dark:text-zinc-100 flex flex-col selection:bg-[#881337]/15 selection:text-[#4C0519] pb-safe"
     >
       {/* Header */}
-      <header className="sticky top-0 z-30 shrink-0 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-b border-[#E7D5DA] dark:border-zinc-800 px-3.5 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-2.5 sm:gap-4">
+      <header className="sticky top-0 z-30 shrink-0 glass-bar border-b border-black/[0.06] dark:border-white/[0.08] px-3.5 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-2.5 sm:gap-4">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <OnewallLogo size="sm" showWordmark={true} />
-          <span className="hidden xs:inline-flex sm:inline-flex text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/80 items-center gap-1.5 whitespace-nowrap">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
+          <span className="hidden sm:inline-flex text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/12 backdrop-blur-sm text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 items-center gap-1.5 whitespace-nowrap">
+            <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" />
             <span>Operational</span>
           </span>
         </div>
@@ -118,7 +118,7 @@ export function StatusView({ onBackToLogin }: StatusViewProps) {
             type="button"
             onClick={() => void checkServices()}
             disabled={isChecking}
-            className="min-h-[38px] px-3 sm:px-3.5 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#EFE2E6] dark:hover:bg-zinc-700 text-[#4C0519] dark:text-rose-300 border border-[#E7D5DA] dark:border-zinc-700 text-xs font-semibold inline-flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
+            className="min-h-[38px] px-3 sm:px-3.5 rounded-xl glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-[#4C0519] dark:text-rose-300 text-xs font-semibold inline-flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isChecking ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span>{isChecking ? 'Checking...' : 'Refresh'}</span>
@@ -153,7 +153,7 @@ export function StatusView({ onBackToLogin }: StatusViewProps) {
         </div>
 
         {/* Status Banner */}
-        <div className="p-5 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/70 flex items-start sm:items-center justify-between gap-4">
+        <div className="p-5 rounded-2xl bg-emerald-500/12 backdrop-blur-xl border border-emerald-500/25 flex items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <CheckCircle2 className="w-6 h-6 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
             <div>
@@ -165,7 +165,7 @@ export function StatusView({ onBackToLogin }: StatusViewProps) {
               </p>
             </div>
           </div>
-          <span className="hidden sm:inline-block px-3 py-1 bg-emerald-200/70 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200 font-mono text-xs font-bold rounded-lg shrink-0">
+          <span className="hidden sm:inline-block px-3 py-1 bg-emerald-500/15 text-emerald-900 dark:text-emerald-200 border border-emerald-500/25 font-mono text-xs font-bold rounded-lg shrink-0">
             100% Uptime Today
           </span>
         </div>
@@ -175,9 +175,9 @@ export function StatusView({ onBackToLogin }: StatusViewProps) {
           <h2 className="font-serif text-lg font-bold text-[#1C1014] dark:text-zinc-100 px-1">
             Component Availability
           </h2>
-          <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl overflow-hidden shadow-xs divide-y divide-[#F3E8EB] dark:divide-zinc-800">
+          <div className="glass-surface rounded-2xl overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.08]">
             {services.map((svc) => (
-              <div key={svc.name} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#FCF9FA]/50 dark:hover:bg-zinc-800/40 transition-colors">
+              <div key={svc.name} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors">
                 <div className="flex items-start gap-3 min-w-0">
                   <span className={`w-3 h-3 rounded-full mt-1 shrink-0 ${
                     svc.status === 'operational' ? 'bg-emerald-500' : 'bg-amber-500'
@@ -215,7 +215,7 @@ export function StatusView({ onBackToLogin }: StatusViewProps) {
         </div>
 
         {/* 90-Day Uptime Graph Card */}
-        <div className="p-5 sm:p-6 bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl shadow-xs space-y-4">
+        <div className="p-5 sm:p-6 glass-surface rounded-2xl space-y-4">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
               <h3 className="font-serif text-base font-bold text-[#1C1014] dark:text-zinc-100">

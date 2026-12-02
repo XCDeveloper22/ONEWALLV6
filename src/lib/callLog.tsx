@@ -148,7 +148,7 @@ export function CallLogCard({
                 : 'bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300'
               : isOwnBubble
                 ? 'bg-white/20 text-white'
-                : 'bg-[#F7EFF2] dark:bg-zinc-900 text-[#881337] dark:text-rose-300 border border-[#E7D5DA] dark:border-zinc-700'
+                : 'glass-subtle text-[#881337] dark:text-rose-300'
           }`}
         >
           {isMissed ? (
@@ -190,7 +190,7 @@ export function CallLogCard({
           className={`w-full min-h-[34px] px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
             isOwnBubble
               ? 'bg-white/20 hover:bg-white/30 text-white'
-              : 'bg-white dark:bg-zinc-900 hover:bg-[#FCF9FA] dark:hover:bg-zinc-800 text-[#1C1014] dark:text-zinc-100 border border-[#E7D5DA] dark:border-zinc-700'
+              : 'glass-subtle hover:bg-black/5 dark:hover:bg-white/10 text-[#1C1014] dark:text-zinc-100'
           }`}
         >
           {log.withVideo ? (

@@ -243,7 +243,7 @@ export function NotificationsPopover({
                             : 'bg-rose-500/[0.07] dark:bg-rose-500/[0.12]'
                         }`}
                       >
-                        <div className="w-9 h-9 rounded-full bg-[#F7EFF2] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 flex items-center justify-center shrink-0 mt-0.5">
+                        <div className="w-9 h-9 rounded-full glass-subtle flex items-center justify-center shrink-0 mt-0.5">
                           <NotificationTypeIcon type={item.type} />
                         </div>
 

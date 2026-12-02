@@ -28,7 +28,7 @@ export function ReviewerSetupCard({ reason, onRetry }: ReviewerSetupCardProps) {
       animate={{ opacity: 1, y: 0 }}
       className="flex-1 overflow-y-auto px-4 sm:px-6 py-8 flex items-center justify-center"
     >
-      <div className="max-w-2xl w-full bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-5 sm:p-8 space-y-5 shadow-xs">
+      <div className="max-w-2xl w-full glass-modal rounded-2xl p-5 sm:p-8 space-y-5">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
             <Database className="w-5 h-5" aria-hidden="true" />

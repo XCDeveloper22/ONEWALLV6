@@ -550,15 +550,15 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
     const isBookmarked = bookmarks.includes(activeGameMeta.id);
 
     return (
-      <div className="flex-1 min-h-0 overflow-y-auto bg-[#F0F2F5] dark:bg-[#18191A] text-[#1C1E21] dark:text-[#E4E6EB]">
+      <div className="flex-1 min-h-0 overflow-y-auto bg-transparent text-[#1C1E21] dark:text-[#E4E6EB]">
         <div className="max-w-5xl mx-auto px-3.5 sm:px-6 py-4 sm:py-5 space-y-4 pb-12">
           {/* Classic Facebook Canvas Header */}
-          <div className="rounded-xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+          <div className="rounded-xl glass-bar px-4 py-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setActiveGame('hub')}
-                className="min-h-[40px] px-3.5 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] text-xs font-semibold text-[#1C1E21] dark:text-[#E4E6EB] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                className="min-h-[40px] px-3.5 rounded-lg glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-xs font-semibold text-[#1C1E21] dark:text-[#E4E6EB] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               >
                 <ArrowLeft className="w-4 h-4" aria-hidden="true" />
                 <span>All Games</span>
@@ -590,7 +590,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                         tetrisLaunchConfig.mode === 'multiplayer' ? 'solo' : 'multiplayer',
                     })
                   }
-                  className="min-h-[40px] px-3.5 rounded-lg bg-[#E7F3FF] dark:bg-[#263951] hover:bg-[#DBE7F2] dark:hover:bg-[#2F4766] text-[#1877F2] dark:text-[#66A9FF] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+                  className="min-h-[40px] px-3.5 rounded-lg bg-[#1877F2]/12 hover:bg-[#1877F2]/20 border border-[#1877F2]/25 text-[#1877F2] dark:text-[#66A9FF] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors backdrop-blur-sm"
                 >
                   <Swords className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>
@@ -605,8 +605,8 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                 onClick={() => toggleBookmark(activeGameMeta.id)}
                 className={`min-h-[40px] px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
                   isBookmarked
-                    ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#66A9FF]'
-                    : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#1C1E21] dark:text-[#E4E6EB] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50]'
+                    ? 'bg-[#1877F2]/12 border border-[#1877F2]/25 text-[#1877F2] dark:text-[#66A9FF] backdrop-blur-sm'
+                    : 'glass-subtle text-[#1C1E21] dark:text-[#E4E6EB] hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
                 }`}
               >
                 <Bookmark
@@ -620,7 +620,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
 
           <Suspense
             fallback={
-              <div className="rounded-2xl bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] p-12 text-center text-sm font-medium text-[#65676B] dark:text-[#B0B3B8]">
+              <div className="rounded-2xl glass-surface p-12 text-center text-sm font-medium text-[#65676B] dark:text-[#B0B3B8]">
                 Loading {activeGameMeta.title}...
               </div>
             }
@@ -693,7 +693,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
             <button
               type="button"
               onClick={() => void handleCopyInvite()}
-              className="min-h-[38px] px-3 rounded-lg bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] text-xs font-semibold text-[#1C1E21] dark:text-[#E4E6EB] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              className="min-h-[38px] px-3 rounded-lg glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-xs font-semibold text-[#1C1E21] dark:text-[#E4E6EB] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
             >
               {copiedInvite ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
               <span>{copiedInvite ? 'Copied' : 'Invite'}</span>
@@ -711,14 +711,14 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
               }}
               placeholder="Search games..."
               aria-label="Search games"
-              className="w-full min-h-[40px] pl-10 pr-9 rounded-full bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] text-sm text-[#1C1E21] dark:text-[#E4E6EB] placeholder-[#65676B] dark:placeholder-[#B0B3B8] focus:outline-none focus:border-[#1877F2]"
+              className="w-full min-h-[40px] pl-10 pr-9 rounded-full glass-input text-sm text-[#1C1E21] dark:text-[#E4E6EB] placeholder-[#65676B] dark:placeholder-[#B0B3B8] focus:outline-none focus:border-[#1877F2]"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
                 aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] flex items-center justify-center cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full hover:bg-black/[0.06] dark:hover:bg-white/[0.08] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -741,7 +741,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                 className={`min-h-[38px] px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                   section === tab.id
                     ? 'bg-[#1877F2] text-white'
-                    : 'bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] text-[#1C1E21] dark:text-[#E4E6EB]'
+                    : 'glass-subtle text-[#1C1E21] dark:text-[#E4E6EB]'
                 }`}
               >
                 {tab.label}
@@ -781,14 +781,14 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                   }}
                   placeholder="Search games..."
                   aria-label="Search games"
-                  className="w-full min-h-[38px] pl-9 pr-8 rounded-full bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[13px] text-[#1C1E21] dark:text-[#E4E6EB] placeholder-[#65676B] dark:placeholder-[#B0B3B8] focus:outline-none focus:ring-2 focus:ring-[#1877F2]/40"
+                  className="w-full min-h-[38px] pl-9 pr-8 rounded-full glass-input text-[13px] text-[#1C1E21] dark:text-[#E4E6EB] placeholder-[#65676B] dark:placeholder-[#B0B3B8] focus:outline-none focus:ring-2 focus:ring-[#1877F2]/40"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
                     aria-label="Clear search"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] flex items-center justify-center cursor-pointer"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full hover:bg-black/[0.06] dark:hover:bg-white/[0.08] flex items-center justify-center cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -815,8 +815,8 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                     onClick={() => setSection(item.id)}
                     className={`w-full min-h-[40px] px-2.5 rounded-lg flex items-center justify-between gap-2 text-[14px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                       active
-                        ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#66A9FF]'
-                        : 'text-[#1C1E21] dark:text-[#E4E6EB] hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C]'
+                        ? 'bg-[#1877F2]/12 border border-[#1877F2]/20 text-[#1877F2] dark:text-[#66A9FF]'
+                        : 'text-[#1C1E21] dark:text-[#E4E6EB] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
                     }`}
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
@@ -824,7 +824,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                         className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
                           active
                             ? 'bg-[#1877F2] text-white'
-                            : 'bg-[#E4E6EB] dark:bg-[#3A3B3C] text-[#1C1E21] dark:text-[#E4E6EB]'
+                            : 'bg-black/[0.06] dark:bg-white/[0.08] text-[#1C1E21] dark:text-[#E4E6EB]'
                         }`}
                       >
                         <Icon className="w-4 h-4" aria-hidden="true" />
@@ -841,7 +841,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
               })}
             </nav>
 
-            <hr className="border-[#E4E6EB] dark:border-[#3A3B3C]" />
+            <hr className="border-black/[0.06] dark:border-white/[0.08]" />
 
             {/* Categories */}
             <div className="space-y-1">
@@ -866,8 +866,8 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                     }}
                     className={`w-full min-h-[36px] px-2.5 rounded-lg flex items-center justify-between gap-2 text-[13px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
                       isSelected
-                        ? 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#1877F2] dark:text-[#66A9FF] font-semibold'
-                        : 'text-[#1C1E21] dark:text-[#E4E6EB] hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C]'
+                        ? 'bg-[#1877F2]/12 text-[#1877F2] dark:text-[#66A9FF] font-semibold'
+                        : 'text-[#1C1E21] dark:text-[#E4E6EB] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
                     }`}
                   >
                     <span className="truncate">{cat.label}</span>
@@ -879,7 +879,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
               })}
             </div>
 
-            <hr className="border-[#E4E6EB] dark:border-[#3A3B3C]" />
+            <hr className="border-black/[0.06] dark:border-white/[0.08]" />
 
             {/* Classic Facebook Bookmarks Shortcuts */}
             <div className="space-y-1.5">
@@ -907,7 +907,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                       key={game.id}
                       type="button"
                       onClick={() => launchGame(game.id)}
-                      className="w-full min-h-[38px] px-2 rounded-lg flex items-center gap-2.5 text-left hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C] cursor-pointer transition-colors"
+                      className="w-full min-h-[38px] px-2 rounded-lg flex items-center gap-2.5 text-left hover:bg-black/[0.04] dark:hover:bg-white/[0.06] cursor-pointer transition-colors"
                     >
                       <span
                         className={`w-7 h-7 rounded-lg ${game.iconBg} flex items-center justify-center shrink-0`}
@@ -1087,7 +1087,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                             <button
                               type="button"
                               onClick={() => launchGame(game.id)}
-                              className="min-h-[36px] px-3.5 rounded-lg bg-[#E7F3FF] dark:bg-[#263951] hover:bg-[#DBE7F2] dark:hover:bg-[#2F4766] text-[#1877F2] dark:text-[#66A9FF] text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                              className="min-h-[36px] px-3.5 rounded-lg bg-[#1877F2]/12 hover:bg-[#1877F2]/20 border border-[#1877F2]/20 text-[#1877F2] dark:text-[#66A9FF] text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                             >
                               Play
                             </button>
@@ -1123,8 +1123,8 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                           onClick={() => setCategory(cat.id)}
                           className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                             category === cat.id
-                              ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#66A9FF]'
-                              : 'bg-white dark:bg-[#242526] border border-[#DADDE1] dark:border-[#3A3B3C] text-[#65676B] dark:text-[#B0B3B8]'
+                              ? 'bg-[#1877F2]/12 border border-[#1877F2]/25 text-[#1877F2] dark:text-[#66A9FF]'
+                              : 'glass-subtle text-[#65676B] dark:text-[#B0B3B8]'
                           }`}
                         >
                           {cat.label}
@@ -1204,8 +1204,8 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                                     }
                                     className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
                                       isBookmarked
-                                        ? 'bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#66A9FF]'
-                                        : 'text-[#65676B] dark:text-[#B0B3B8] hover:bg-[#F0F2F5] dark:hover:bg-[#3A3B3C]'
+                                        ? 'bg-[#1877F2]/12 text-[#1877F2] dark:text-[#66A9FF]'
+                                        : 'text-[#65676B] dark:text-[#B0B3B8] hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
                                     }`}
                                   >
                                     <Bookmark
@@ -1234,7 +1234,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                                 <button
                                   type="button"
                                   onClick={() => launchGame(game.id)}
-                                  className="flex-1 min-h-[40px] px-4 rounded-lg bg-[#E7F3FF] dark:bg-[#263951] hover:bg-[#DBE7F2] dark:hover:bg-[#2F4766] text-[#1877F2] dark:text-[#66A9FF] text-xs font-bold whitespace-nowrap cursor-pointer transition-colors"
+                                  className="flex-1 min-h-[40px] px-4 rounded-lg bg-[#1877F2]/12 hover:bg-[#1877F2]/20 border border-[#1877F2]/20 text-[#1877F2] dark:text-[#66A9FF] text-xs font-bold whitespace-nowrap cursor-pointer transition-colors"
                                 >
                                   Play
                                 </button>
@@ -1244,7 +1244,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                                     onClick={() =>
                                       launchGame('tetris', { tetrisMode: 'multiplayer' })
                                     }
-                                    className="min-h-[40px] px-3 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] text-[#1C1E21] dark:text-[#E4E6EB] text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors"
+                                    className="min-h-[40px] px-3 rounded-lg glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-[#1C1E21] dark:text-[#E4E6EB] text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors"
                                   >
                                     Rooms
                                   </button>
@@ -1343,7 +1343,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                                 type="button"
                                 onClick={() => toggleBookmark(game.id)}
                                 aria-label={`Remove ${game.title} bookmark`}
-                                className="w-9 h-9 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] text-[#65676B] dark:text-[#B0B3B8] flex items-center justify-center cursor-pointer"
+                                className="w-9 h-9 rounded-lg glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-[#65676B] dark:text-[#B0B3B8] flex items-center justify-center cursor-pointer transition-colors"
                               >
                                 <X className="w-4 h-4" />
                               </button>
@@ -1357,12 +1357,12 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
 
                 {/* Personal Best Summary Table */}
                 <div className="glass-surface rounded-2xl overflow-hidden shadow-xs">
-                  <div className="px-4 py-3 border-b border-[#E4E6EB] dark:border-[#3A3B3C]">
+                  <div className="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08]">
                     <h3 className="text-sm font-bold text-[#1C1E21] dark:text-[#E4E6EB]">
                       Personal High Scores
                     </h3>
                   </div>
-                  <div className="divide-y divide-[#E4E6EB] dark:divide-[#3A3B3C]">
+                  <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
                     {GAME_CATALOG.map((game) => {
                       const Icon = game.icon;
                       const best = localBests[game.id];
@@ -1393,7 +1393,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                             <button
                               type="button"
                               onClick={() => launchGame(game.id)}
-                              className="min-h-[34px] px-3 rounded-lg bg-[#E7F3FF] dark:bg-[#263951] hover:bg-[#DBE7F2] text-[#1877F2] dark:text-[#66A9FF] text-xs font-semibold cursor-pointer"
+                              className="min-h-[34px] px-3 rounded-lg bg-[#1877F2]/12 hover:bg-[#1877F2]/20 text-[#1877F2] dark:text-[#66A9FF] text-xs font-semibold cursor-pointer transition-colors"
                             >
                               Play
                             </button>
@@ -1423,7 +1423,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                       type="button"
                       onClick={() => void refreshStats()}
                       disabled={isRefreshingRooms}
-                      className="min-h-[40px] px-3.5 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] text-xs font-semibold text-[#1C1E21] dark:text-[#E4E6EB] inline-flex items-center gap-1.5 cursor-pointer"
+                      className="min-h-[40px] px-3.5 rounded-lg glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-xs font-semibold text-[#1C1E21] dark:text-[#E4E6EB] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                     >
                       <RefreshCw
                         className={`w-3.5 h-3.5 ${isRefreshingRooms ? 'animate-spin' : ''}`}
@@ -1514,7 +1514,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                     <button
                       type="button"
                       onClick={() => void refreshStats()}
-                      className="min-h-[36px] px-3 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="min-h-[36px] px-3 rounded-lg glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
                       <span>Refresh</span>
@@ -1530,7 +1530,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                         className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                           fullLeaderboardKey === tab.key
                             ? 'bg-[#1877F2] text-white'
-                            : 'bg-[#F0F2F5] dark:bg-[#3A3B3C] text-[#65676B] dark:text-[#B0B3B8] hover:text-[#1C1E21] dark:hover:text-white'
+                            : 'glass-subtle text-[#65676B] dark:text-[#B0B3B8] hover:text-[#1C1E21] dark:hover:text-white'
                         }`}
                       >
                         {tab.shortLabel}
@@ -1540,7 +1540,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                 </div>
 
                 <div className="glass-surface rounded-2xl overflow-hidden shadow-xs">
-                  <div className="px-4 py-3 border-b border-[#E4E6EB] dark:border-[#3A3B3C] flex items-center justify-between">
+                  <div className="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
                     <h3 className="text-sm font-bold text-[#1C1E21] dark:text-[#E4E6EB] flex items-center gap-2">
                       <Trophy className="w-4 h-4 text-amber-500" aria-hidden="true" />
                       <span>{fullLeaderboardConfig.title}</span>
@@ -1560,11 +1560,11 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                       </p>
                     </div>
                   ) : (
-                    <div className="divide-y divide-[#E4E6EB] dark:divide-[#3A3B3C]">
+                    <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
                       {leaderboards[fullLeaderboardKey].map((entry, idx) => (
                         <div
                           key={entry.userId}
-                          className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-[#F7F8FA] dark:hover:bg-[#3A3B3C]/40 transition-colors"
+                          className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <span
@@ -1632,7 +1632,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
               <button
                 type="button"
                 onClick={() => void handleCopyInvite()}
-                className="w-full min-h-[36px] px-3 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C] hover:bg-[#E4E6EB] dark:hover:bg-[#4E4F50] text-xs font-semibold text-[#1C1E21] dark:text-[#E4E6EB] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                className="w-full min-h-[36px] px-3 rounded-lg glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-xs font-semibold text-[#1C1E21] dark:text-[#E4E6EB] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
               >
                 {copiedInvite ? (
                   <>
@@ -1672,7 +1672,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                   <button
                     type="button"
                     onClick={() => launchGame('tetris', { tetrisMode: 'multiplayer' })}
-                    className="w-full min-h-[36px] rounded-lg bg-[#E7F3FF] dark:bg-[#263951] hover:bg-[#DBE7F2] dark:hover:bg-[#2F4766] text-[#1877F2] dark:text-[#66A9FF] text-xs font-bold cursor-pointer transition-colors"
+                    className="w-full min-h-[36px] rounded-lg bg-[#1877F2]/12 hover:bg-[#1877F2]/20 border border-[#1877F2]/20 text-[#1877F2] dark:text-[#66A9FF] text-xs font-bold cursor-pointer transition-colors"
                   >
                     Create Multiplayer Room
                   </button>
@@ -1700,7 +1700,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                             roomCode: room.code,
                           })
                         }
-                        className="min-h-[30px] px-2.5 rounded-md bg-[#E7F3FF] dark:bg-[#263951] text-[#1877F2] dark:text-[#66A9FF] text-[11px] font-bold shrink-0 cursor-pointer"
+                        className="min-h-[30px] px-2.5 rounded-md bg-[#1877F2]/12 text-[#1877F2] dark:text-[#66A9FF] text-[11px] font-bold shrink-0 cursor-pointer"
                       >
                         Join
                       </button>
@@ -1726,7 +1726,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                 </button>
               </div>
 
-              <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#F0F2F5] dark:bg-[#3A3B3C]">
+              <div className="grid grid-cols-3 gap-1 p-1 rounded-lg glass-subtle">
                 {(
                   [
                     { key: 'tetris_solo', label: 'Tetris' },
@@ -1740,7 +1740,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                     onClick={() => setRailLeaderboardKey(tab.key)}
                     className={`py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors ${
                       railLeaderboardKey === tab.key
-                        ? 'bg-white dark:bg-[#242526] text-[#1877F2] dark:text-[#66A9FF] shadow-xs'
+                        ? 'bg-white/85 dark:bg-white/15 text-[#1877F2] dark:text-[#66A9FF] shadow-xs backdrop-blur-sm'
                         : 'text-[#65676B] dark:text-[#B0B3B8]'
                     }`}
                   >

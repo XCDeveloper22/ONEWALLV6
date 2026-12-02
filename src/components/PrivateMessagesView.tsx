@@ -698,7 +698,7 @@ export function PrivateMessagesView({
 
   if (!selectedPartnerId) {
     return (
-      <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-5 bg-[#FCF9FA] dark:bg-zinc-950">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-5 bg-transparent">
         <div className="max-w-3xl mx-auto space-y-4">
           <div className="flex items-center gap-3">
             {onBackToThreads && (
@@ -706,7 +706,7 @@ export function PrivateMessagesView({
                 type="button"
                 onClick={onBackToThreads}
                 aria-label="Back to Chats"
-                className="md:hidden w-10 h-10 rounded-full bg-[#F7EFF2] dark:bg-zinc-900 text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0 cursor-pointer"
+                className="md:hidden w-10 h-10 rounded-full glass-subtle text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0 cursor-pointer"
               >
                 <ArrowLeft className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -731,7 +731,7 @@ export function PrivateMessagesView({
               value={memberPickerQuery}
               onChange={(e) => setMemberPickerQuery(e.target.value)}
               placeholder="To: Search people by name or @username..."
-              className="w-full pl-10 pr-4 py-2 min-h-[42px] text-sm bg-[#F7EFF2] dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 focus:border-[#881337] focus:bg-white dark:focus:bg-zinc-900 rounded-full focus:outline-none text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400"
+              className="w-full pl-10 pr-4 py-2 min-h-[42px] text-sm glass-input focus:border-[#881337] rounded-full focus:outline-none text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400"
             />
           </div>
 
@@ -739,12 +739,12 @@ export function PrivateMessagesView({
             <button
               type="button"
               onClick={onOpenWorldChat}
-              className="w-full flex items-center justify-between gap-3 p-3.5 bg-[#F7EFF2] dark:bg-zinc-900 hover:bg-[#EFE2E6] dark:hover:bg-zinc-800 border border-[#DEC7CE] dark:border-zinc-800 rounded-2xl text-left transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between gap-3 p-3.5 glass-surface hover:border-[#881337]/30 rounded-2xl text-left transition-all cursor-pointer"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="relative w-11 h-11 rounded-full bg-gradient-to-br from-[#580B1F] via-[#881337] to-[#9F1239] text-white flex items-center justify-center shrink-0">
                   <MessageCircle className="w-5 h-5" aria-hidden="true" />
-                  <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-[#F7EFF2] dark:ring-zinc-900" />
+                  <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white/80 dark:ring-zinc-900" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
@@ -772,7 +772,7 @@ export function PrivateMessagesView({
           )}
 
           {otherMembers.length === 0 ? (
-            <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-8 text-center text-sm text-[#5C434B] dark:text-zinc-400">
+            <div className="glass-surface rounded-2xl p-8 text-center text-sm text-[#5C434B] dark:text-zinc-400">
               No members match your search.
             </div>
           ) : (
@@ -791,7 +791,7 @@ export function PrivateMessagesView({
                     key={member.user_id}
                     type="button"
                     onClick={() => onSelectPartner(member.user_id)}
-                    className="flex items-center gap-3 p-3 bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 rounded-2xl text-left transition-colors cursor-pointer"
+                    className="flex items-center gap-3 p-3 glass-surface hover:border-[#881337]/30 rounded-2xl text-left transition-all cursor-pointer"
                   >
                     <div className="relative shrink-0">
                       {member.avatar_url ? (
@@ -868,25 +868,25 @@ export function PrivateMessagesView({
         }
       }}
       onDrop={handleDrop}
-      className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#FCF9FA] dark:bg-zinc-950 relative"
+      className="flex-1 min-h-0 flex flex-col overflow-hidden bg-transparent relative"
     >
       {isDragOver && (
-        <div className="absolute inset-3 z-30 rounded-2xl border-2 border-dashed border-[#881337] bg-[#881337]/10 backdrop-blur-[1px] flex items-center justify-center pointer-events-none">
-          <div className="px-5 py-3 rounded-xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-700 shadow-md text-sm font-semibold text-[#881337] dark:text-rose-300 flex items-center gap-2">
+        <div className="absolute inset-3 z-30 rounded-2xl border-2 border-dashed border-[#881337] bg-[#881337]/10 backdrop-blur-[2px] flex items-center justify-center pointer-events-none">
+          <div className="px-5 py-3 rounded-xl glass-modal text-sm font-semibold text-[#881337] dark:text-rose-300 flex items-center gap-2">
             <ImagePlus className="w-4 h-4" aria-hidden="true" />
             <span>Drop photo to send in Messenger</span>
           </div>
         </div>
       )}
       {/* Structured Conversation Header with Call & Options Controls */}
-      <div className="px-2.5 sm:px-4 min-h-[56px] py-1.5 bg-white dark:bg-zinc-900 border-b border-[#E7D5DA] dark:border-zinc-800 flex items-center justify-between gap-2 shrink-0 shadow-[0_1px_2px_rgba(28,16,20,0.03)]">
+      <div className="px-2.5 sm:px-4 min-h-[56px] py-1.5 glass-bar border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0 flex-1">
           {onBackToThreads && (
             <button
               type="button"
               onClick={onBackToThreads}
               aria-label="Back to chats"
-              className="md:hidden w-9 h-9 -ml-0.5 rounded-full text-[#881337] dark:text-rose-300 hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 flex items-center justify-center shrink-0 cursor-pointer"
+              className="md:hidden w-9 h-9 -ml-0.5 rounded-full text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center shrink-0 cursor-pointer"
             >
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -975,7 +975,7 @@ export function PrivateMessagesView({
                 }
                 title={`Audio call ${partnerName}`}
                 aria-label={`Audio call ${partnerName}`}
-                className="w-10 h-10 rounded-full text-[#881337] dark:text-rose-300 hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-10 h-10 rounded-full text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
               >
                 <Phone className="w-[18px] h-[18px]" aria-hidden="true" />
               </button>
@@ -1002,7 +1002,7 @@ export function PrivateMessagesView({
                 }
                 title={`Video call ${partnerName}`}
                 aria-label={`Video call ${partnerName}`}
-                className="w-10 h-10 rounded-full text-[#881337] dark:text-rose-300 hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-10 h-10 rounded-full text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
               >
                 <Video className="w-[19px] h-[19px]" aria-hidden="true" />
               </button>
@@ -1015,20 +1015,20 @@ export function PrivateMessagesView({
             title="Chat options"
             aria-label="Conversation options"
             aria-expanded={showOptionsMenu}
-            className="w-10 h-10 rounded-full text-[#881337] dark:text-rose-300 hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-10 h-10 rounded-full text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
           >
             <MoreVertical className="w-[18px] h-[18px]" aria-hidden="true" />
           </button>
 
           {showOptionsMenu && (
-            <div className="absolute right-0 top-12 w-56 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 shadow-xl py-1.5 z-40">
+            <div className="absolute right-0 top-12 w-56 rounded-2xl glass-modal py-1.5 z-40">
               <button
                 type="button"
                 onClick={() => {
                   setShowOptionsMenu(false);
                   onOpenProfile(selectedPartnerId);
                 }}
-                className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-[#1C1014] dark:text-zinc-100 hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 flex items-center gap-2.5 cursor-pointer"
+                className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-[#1C1014] dark:text-zinc-100 hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-2.5 cursor-pointer"
               >
                 <UserIcon className="w-4 h-4 text-[#881337] dark:text-rose-300" aria-hidden="true" />
                 <span>View Profile</span>
@@ -1039,7 +1039,7 @@ export function PrivateMessagesView({
                   setShowOptionsMenu(false);
                   setShowInChatSearch((prev) => !prev);
                 }}
-                className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-[#1C1014] dark:text-zinc-100 hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 flex items-center gap-2.5 cursor-pointer"
+                className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-[#1C1014] dark:text-zinc-100 hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-2.5 cursor-pointer"
               >
                 <Search className="w-4 h-4 text-[#881337] dark:text-rose-300" aria-hidden="true" />
                 <span>Search in Chat</span>
@@ -1054,7 +1054,7 @@ export function PrivateMessagesView({
                     title: muted ? `Muted ${partnerName}` : `Unmuted ${partnerName}`,
                   });
                 }}
-                className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-[#1C1014] dark:text-zinc-100 hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 flex items-center gap-2.5 cursor-pointer"
+                className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-[#1C1014] dark:text-zinc-100 hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-2.5 cursor-pointer"
               >
                 <VolumeX className="w-4 h-4 text-[#5C434B] dark:text-zinc-400" aria-hidden="true" />
                 <span>{isPartnerMuted ? 'Unmute Conversation' : 'Mute Conversation'}</span>
@@ -1066,13 +1066,13 @@ export function PrivateMessagesView({
                     setShowOptionsMenu(false);
                     onRequestDeleteChat(selectedPartnerId);
                   }}
-                  className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center gap-2.5 cursor-pointer"
+                  className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-red-700 dark:text-red-400 hover:bg-red-500/10 flex items-center gap-2.5 cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" aria-hidden="true" />
                   <span>Delete Chat</span>
                 </button>
               )}
-              <div className="my-1 border-t border-[#E7D5DA] dark:border-zinc-800" />
+              <div className="my-1 border-t border-black/[0.06] dark:border-white/[0.08]" />
               <button
                 type="button"
                 onClick={() => {
@@ -1120,7 +1120,7 @@ export function PrivateMessagesView({
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="overflow-hidden border-b border-[#E7D5DA] dark:border-zinc-800 bg-[#F7EFF2] dark:bg-zinc-900 shrink-0"
+            className="overflow-hidden border-b border-black/[0.06] dark:border-white/[0.08] glass-bar shrink-0"
           >
             <div className="px-3 sm:px-4 py-2 flex items-center gap-2">
               <div className="relative flex-1">
@@ -1130,7 +1130,7 @@ export function PrivateMessagesView({
                   value={inChatQuery}
                   onChange={(e) => setInChatQuery(e.target.value)}
                   placeholder={`Search messages with ${partnerName}...`}
-                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-zinc-950 border border-[#DEC7CE] dark:border-zinc-700 rounded-full focus:outline-none focus:border-[#881337] text-[#1C1014] dark:text-zinc-100"
+                  className="w-full pl-8 pr-3 py-1.5 text-xs glass-input rounded-full focus:outline-none focus:border-[#881337] text-[#1C1014] dark:text-zinc-100"
                 />
               </div>
               <button
@@ -1159,7 +1159,7 @@ export function PrivateMessagesView({
       <div
         ref={scrollRef}
         onScroll={handleScroll}
-        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain px-3 sm:px-5 py-3 bg-[#FCF9FA] dark:bg-zinc-950"
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain px-3 sm:px-5 py-3 bg-transparent"
       >
         {isLoading ? (
           <div className="h-full flex items-center justify-center text-sm text-[#5C434B] dark:text-zinc-400 gap-2">
@@ -1286,7 +1286,7 @@ export function PrivateMessagesView({
                 >
                   {showDateDivider && (
                     <div className="flex items-center justify-center my-2.5">
-                      <span className="text-[11px] font-medium text-[#5C434B] dark:text-zinc-400 px-2.5 py-0.5 rounded-full bg-[#F7EFF2] dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800">
+                      <span className="text-[11px] font-medium text-[#5C434B] dark:text-zinc-400 px-2.5 py-0.5 rounded-full glass-subtle">
                         {formatDateDivider(msg.created_at)}
                       </span>
                     </div>
@@ -1365,7 +1365,7 @@ export function PrivateMessagesView({
                         className={`absolute top-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center transition-colors ${
                           Math.abs(swipeOffset) >= 38
                             ? 'bg-[#881337] text-white'
-                            : 'bg-[#F3E9EC] dark:bg-zinc-800 text-[#5C434B] dark:text-zinc-300'
+                            : 'glass-subtle text-[#5C434B] dark:text-zinc-300'
                         } ${isOwn ? '-right-9' : '-left-9'}`}
                       >
                         <CornerUpLeft className="w-3.5 h-3.5" />
@@ -1413,7 +1413,7 @@ export function PrivateMessagesView({
                           className={`w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
                             reactingMsgId === msg.id
                               ? 'bg-[#881337] text-white'
-                              : 'hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 text-[#5C434B] dark:text-zinc-400'
+                              : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#5C434B] dark:text-zinc-400'
                           }`}
                         >
                           <Smile className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1423,12 +1423,12 @@ export function PrivateMessagesView({
                           onClick={triggerReplyToMsg}
                           title="Reply"
                           aria-label="Reply"
-                          className="w-7 h-7 rounded-full hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 text-[#5C434B] dark:text-zinc-400 flex items-center justify-center cursor-pointer"
+                          className="w-7 h-7 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#5C434B] dark:text-zinc-400 flex items-center justify-center cursor-pointer"
                         >
                           <CornerUpLeft className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
                         {confirmDeleteId === msg.id ? (
-                          <span className="inline-flex items-center gap-1 bg-white dark:bg-zinc-900 border border-[#DEC7CE] dark:border-zinc-700 rounded-full px-2 py-0.5 shadow-xs">
+                          <span className="inline-flex items-center gap-1 glass-modal rounded-full px-2 py-0.5">
                             <button
                               type="button"
                               onClick={() => void handleDelete(msg)}
@@ -1551,7 +1551,7 @@ export function PrivateMessagesView({
                             ? 'p-1.5 bg-transparent'
                             : isOwn
                               ? 'px-3.5 py-2 bg-gradient-to-br from-[#6B0F2B] via-[#881337] to-[#9F1239] text-white shadow-xs'
-                              : 'px-3.5 py-2 bg-[#F3E9EC] dark:bg-zinc-800 text-[#1C1014] dark:text-zinc-100 border border-[#E7D5DA]/70 dark:border-zinc-700'
+                              : 'px-3.5 py-2 glass-surface text-[#1C1014] dark:text-zinc-100'
                         } text-[15px] leading-[1.42] space-y-2 transition-all ${
                           isHighlighted ? 'ring-2 ring-[#881337] ring-offset-2' : ''
                         }`}
@@ -1689,7 +1689,7 @@ export function PrivateMessagesView({
                           className={`w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
                             reactingMsgId === msg.id
                               ? 'bg-[#881337] text-white'
-                              : 'hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 text-[#5C434B] dark:text-zinc-400'
+                              : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#5C434B] dark:text-zinc-400'
                           }`}
                         >
                           <Smile className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1699,7 +1699,7 @@ export function PrivateMessagesView({
                           onClick={triggerReplyToMsg}
                           title="Reply"
                           aria-label="Reply"
-                          className="w-7 h-7 rounded-full hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 text-[#5C434B] dark:text-zinc-400 flex items-center justify-center cursor-pointer"
+                          className="w-7 h-7 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#5C434B] dark:text-zinc-400 flex items-center justify-center cursor-pointer"
                         >
                           <CornerUpLeft className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
@@ -1767,7 +1767,7 @@ export function PrivateMessagesView({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             onClick={() => scrollToBottom('smooth')}
-            className="absolute right-4 bottom-20 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#881337] dark:text-rose-300 bg-white dark:bg-zinc-900 border border-[#DEC7CE] dark:border-zinc-700 rounded-full shadow-md cursor-pointer"
+            className="absolute right-4 bottom-20 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#881337] dark:text-rose-300 glass-modal rounded-full cursor-pointer"
           >
             <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Latest</span>
@@ -1777,7 +1777,7 @@ export function PrivateMessagesView({
 
       {/* Bottom Composer with Attachment, Emoji Picker, Link Previews & Mentions */}
       {isPartnerBlocked ? (
-        <div className="px-4 py-3 bg-white dark:bg-zinc-900 border-t border-[#E7D5DA] dark:border-zinc-800 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-4 py-3 glass-bar border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
           <p className="text-xs text-[#5C434B] dark:text-zinc-400">
             You blocked {partnerName}. Unblock to continue messaging.
           </p>
@@ -1793,13 +1793,13 @@ export function PrivateMessagesView({
           </button>
         </div>
       ) : isReadOnlyLocked ? (
-        <div className="px-4 py-3 bg-amber-50 dark:bg-amber-950/35 border-t border-amber-200 dark:border-amber-800/70 flex items-center justify-center shrink-0">
+        <div className="px-4 py-3 bg-amber-50/90 dark:bg-amber-950/35 backdrop-blur-md border-t border-amber-200 dark:border-amber-800/70 flex items-center justify-center shrink-0">
           <p className="text-xs font-medium text-amber-900 dark:text-amber-200 text-center">
             {readOnlyMode?.message || 'Community is currently in read-only mode.'}
           </p>
         </div>
       ) : (
-        <div className="px-2.5 sm:px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-white dark:bg-zinc-900 border-t border-[#E7D5DA] dark:border-zinc-800 shrink-0 space-y-1.5 relative">
+        <div className="px-2.5 sm:px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] glass-bar border-t border-black/[0.06] dark:border-white/[0.08] shrink-0 space-y-1.5 relative">
           {activeMention && (
             <MentionSuggestionsPopover
               query={activeMention.query}
@@ -1821,13 +1821,13 @@ export function PrivateMessagesView({
           )}
 
           {showEmojiPicker && (
-            <div className="flex flex-wrap items-center gap-1 p-2 bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl">
+            <div className="flex flex-wrap items-center gap-1 p-2 glass-subtle rounded-xl">
               {DM_EMOJIS.map((emoji) => (
                 <button
                   key={emoji}
                   type="button"
                   onClick={() => handleInsertEmoji(emoji)}
-                  className="w-8 h-8 rounded-lg hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 text-lg flex items-center justify-center cursor-pointer"
+                  className="w-8 h-8 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-lg flex items-center justify-center cursor-pointer"
                 >
                   {emoji}
                 </button>
@@ -1864,7 +1864,7 @@ export function PrivateMessagesView({
           )}
 
           {stagedImage && (
-            <div className="inline-flex items-center gap-2.5 p-1.5 pr-2.5 bg-[#F7EFF2] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-xl">
+            <div className="inline-flex items-center gap-2.5 p-1.5 pr-2.5 glass-subtle rounded-xl">
               <img
                 src={stagedImage.previewUrl}
                 alt="Photo attachment preview"
@@ -1909,7 +1909,7 @@ export function PrivateMessagesView({
               onClick={() => fileInputRef.current?.click()}
               disabled={isSending}
               aria-label="Attach image"
-              className="h-10 w-10 flex items-center justify-center hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 text-[#881337] dark:text-rose-300 rounded-full shrink-0 cursor-pointer"
+              className="h-10 w-10 flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300 rounded-full shrink-0 cursor-pointer"
             >
               <ImagePlus className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -1922,7 +1922,7 @@ export function PrivateMessagesView({
               className={`h-10 w-10 flex items-center justify-center rounded-full shrink-0 cursor-pointer ${
                 showEmojiPicker
                   ? 'bg-[#881337]/12 text-[#881337] dark:bg-rose-950/50 dark:text-rose-300'
-                  : 'hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 text-[#881337] dark:text-rose-300'
+                  : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300'
               }`}
             >
               <Smile className="w-5 h-5" aria-hidden="true" />
@@ -1943,7 +1943,7 @@ export function PrivateMessagesView({
                 }
               }}
               placeholder="Message, paste a photo, or paste a link..."
-              className="flex-1 min-w-0 min-h-[42px] max-h-[112px] leading-[1.42] resize-none px-3.5 py-2.5 text-[15px] bg-[#F7EFF2] dark:bg-zinc-800 border border-[#E7D5DA]/80 dark:border-zinc-700 focus:border-[#881337]/50 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none rounded-2xl text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400"
+              className="flex-1 min-w-0 min-h-[42px] max-h-[112px] leading-[1.42] resize-none px-3.5 py-2.5 text-[15px] glass-input focus:border-[#881337]/50 focus:outline-none rounded-2xl text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400"
             />
 
             <button

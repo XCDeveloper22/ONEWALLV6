@@ -80,17 +80,17 @@ function OnewallProfilePreviewCard({
   if (loading) {
     return (
       <div
-        className={`relative rounded-xl border p-3 flex items-center gap-3 animate-pulse min-w-[220px] max-w-full ${
+        className={`relative rounded-xl border p-3 flex items-center gap-3 min-w-[220px] max-w-full ${
           darkSurface
-            ? 'bg-black/20 border-white/15'
-            : 'bg-zinc-50 border-[#E7D5DA] dark:bg-zinc-900/80 dark:border-zinc-800'
+            ? 'bg-black/25 backdrop-blur-md border-white/15'
+            : 'glass-subtle'
         }`}
       >
-        <div className="w-12 h-12 rounded-full bg-zinc-300/40 dark:bg-zinc-700/60 shrink-0" />
+        <div className="w-12 h-12 rounded-full bg-black/8 dark:bg-white/10 shrink-0" />
         <div className="flex-1 min-w-0 space-y-1.5">
-          <div className="h-3.5 w-28 rounded bg-zinc-300/50 dark:bg-zinc-700/60" />
-          <div className="h-3 w-20 rounded bg-zinc-300/40 dark:bg-zinc-700/50" />
-          <div className="h-2.5 w-3/4 rounded bg-zinc-300/40 dark:bg-zinc-700/50" />
+          <div className="h-3.5 w-28 rounded bg-black/10 dark:bg-white/12" />
+          <div className="h-3 w-20 rounded bg-black/8 dark:bg-white/10" />
+          <div className="h-2.5 w-3/4 rounded bg-black/8 dark:bg-white/10" />
         </div>
       </div>
     );
@@ -105,8 +105,8 @@ function OnewallProfilePreviewCard({
       <div
         className={`relative group rounded-xl border overflow-hidden transition-colors min-w-[210px] max-w-full ${
           darkSurface
-            ? 'bg-black/25 border-white/15 hover:border-white/30 text-white'
-            : 'bg-white border-[#E7D5DA] hover:border-[#DEC7CE] text-[#1C1014] dark:bg-zinc-900 dark:border-zinc-800 dark:hover:border-zinc-700 dark:text-zinc-100'
+            ? 'bg-black/25 backdrop-blur-md border-white/15 hover:border-white/30 text-white'
+            : 'glass-surface hover:border-[#881337]/30 text-[#1C1014] dark:text-zinc-100'
         }`}
       >
         {onDismiss && (
@@ -133,7 +133,7 @@ function OnewallProfilePreviewCard({
             className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
               darkSurface
                 ? 'bg-white/15 text-white/80'
-                : 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#881337] dark:text-rose-300'
+                : 'glass-subtle text-[#881337] dark:text-rose-300'
             }`}
           >
             <UserIcon className="w-5 h-5" aria-hidden="true" />
@@ -167,8 +167,8 @@ function OnewallProfilePreviewCard({
     <div
       className={`relative group rounded-2xl border overflow-hidden transition-all min-w-[230px] max-w-full ${
         darkSurface
-          ? 'bg-black/25 border-white/20 hover:border-white/35 text-white shadow-xs'
-          : 'bg-white border-[#E7D5DA] hover:border-[#881337]/40 text-[#1C1014] dark:bg-zinc-900 dark:border-zinc-800 dark:hover:border-rose-500/40 dark:text-zinc-100 shadow-xs'
+          ? 'bg-black/25 backdrop-blur-md border-white/20 hover:border-white/35 text-white shadow-xs'
+          : 'glass-surface hover:border-[#881337]/35 text-[#1C1014] dark:text-zinc-100'
       }`}
     >
       {onDismiss && (
@@ -282,7 +282,7 @@ function OnewallProfilePreviewCard({
             className={`mt-2.5 pt-2 border-t flex items-center justify-between gap-2 text-[11px] ${
               darkSurface
                 ? 'border-white/15 text-white/75'
-                : 'border-[#F0E2E7] dark:border-zinc-800 text-[#65676B] dark:text-zinc-400'
+                : 'border-black/[0.06] dark:border-white/[0.08] text-[#65676B] dark:text-zinc-400'
             }`}
           >
             <span className="inline-flex items-center gap-1.5 font-semibold tracking-wide uppercase truncate">
@@ -372,16 +372,16 @@ function StandardLinkPreviewCard({
   if (loading) {
     return (
       <div
-        className={`relative rounded-xl border p-2.5 flex items-center gap-3 animate-pulse ${
+        className={`relative rounded-xl border p-2.5 flex items-center gap-3 ${
           darkSurface
-            ? 'bg-zinc-900/70 border-zinc-700/80'
-            : 'bg-zinc-50 border-zinc-200 dark:bg-zinc-900/70 dark:border-zinc-800'
+            ? 'bg-black/25 backdrop-blur-md border-white/15'
+            : 'glass-subtle'
         }`}
       >
-        <div className="w-12 h-12 rounded-lg bg-zinc-300/40 dark:bg-zinc-700/60 shrink-0" />
+        <div className="w-12 h-12 rounded-lg bg-black/8 dark:bg-white/10 shrink-0" />
         <div className="flex-1 min-w-0 space-y-1.5">
-          <div className="h-3 w-24 rounded bg-zinc-300/50 dark:bg-zinc-700/60" />
-          <div className="h-3.5 w-3/4 rounded bg-zinc-300/50 dark:bg-zinc-700/60" />
+          <div className="h-3 w-24 rounded bg-black/10 dark:bg-white/12" />
+          <div className="h-3.5 w-3/4 rounded bg-black/8 dark:bg-white/10" />
         </div>
       </div>
     );
@@ -393,8 +393,8 @@ function StandardLinkPreviewCard({
       <div
         className={`relative group flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs transition-colors ${
           darkSurface
-            ? 'bg-white/10 border-white/15 text-zinc-100 hover:bg-white/15'
-            : 'bg-[#F7EFF2]/75 border-[#E7D5DA] text-[#1C1014] hover:bg-[#F7EFF2] dark:bg-zinc-900 dark:border-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-800/90'
+            ? 'bg-white/10 backdrop-blur-md border-white/15 text-zinc-100 hover:bg-white/15'
+            : 'glass-subtle text-[#1C1014] dark:text-zinc-100 hover:bg-black/5 dark:hover:bg-white/10'
         }`}
       >
         <a
@@ -429,8 +429,8 @@ function StandardLinkPreviewCard({
     <div
       className={`relative group rounded-xl border overflow-hidden transition-colors ${
         darkSurface
-          ? 'bg-black/25 border-white/15 hover:border-white/30 text-white'
-          : 'bg-white border-[#E7D5DA] hover:border-[#DEC7CE] text-[#1C1014] dark:bg-zinc-900 dark:border-zinc-800 dark:hover:border-zinc-700 dark:text-zinc-100'
+          ? 'bg-black/25 backdrop-blur-md border-white/15 hover:border-white/30 text-white'
+          : 'glass-surface hover:border-[#881337]/30 text-[#1C1014] dark:text-zinc-100'
       }`}
     >
       {onDismiss && (

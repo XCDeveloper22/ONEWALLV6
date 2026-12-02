@@ -382,9 +382,9 @@ export function PollsView({
   }
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden bg-[#F4EAEE] dark:bg-zinc-950">
-      {/* Facebook Left Sidebar */}
-      <aside className="w-full lg:w-80 xl:w-[340px] lg:shrink-0 bg-white dark:bg-zinc-900 border-b lg:border-b-0 lg:border-r border-[#E7D5DA] dark:border-zinc-800 p-4 sm:p-5 space-y-4 lg:overflow-y-auto">
+    <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden bg-transparent">
+      {/* Left Sidebar */}
+      <aside className="w-full lg:w-80 xl:w-[340px] lg:shrink-0 glass-bar lg:bg-white/55 dark:lg:bg-zinc-950/45 border-b lg:border-b-0 lg:border-r border-black/[0.06] dark:border-white/[0.08] p-4 sm:p-5 space-y-4 lg:overflow-y-auto">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-[#1C1014] dark:text-white">Polls &amp; Votes</h1>
@@ -397,7 +397,7 @@ export function PollsView({
             onClick={onRefresh}
             disabled={isRefreshing}
             aria-label="Refresh polls"
-            className="w-10 h-10 rounded-full bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#ECDCE1] dark:hover:bg-zinc-700 text-[#4C0519] dark:text-white inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60 shrink-0"
+            className="w-10 h-10 rounded-full glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 text-[#4C0519] dark:text-white inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60 shrink-0"
           >
             <RefreshCw
               className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#881337] dark:text-rose-300' : ''}`}
@@ -417,7 +417,7 @@ export function PollsView({
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search polls or choices..."
             aria-label="Search polls"
-            className="w-full pl-9 pr-4 py-2.5 min-h-[42px] text-sm bg-[#F7EFF2] dark:bg-zinc-800 border border-transparent focus:border-[#881337] dark:focus:border-rose-400 focus:bg-white dark:focus:bg-zinc-800 focus:outline-none rounded-full text-[#1C1014] dark:text-white placeholder:text-[#7A6169] dark:placeholder:text-zinc-300"
+            className="w-full pl-9 pr-4 py-2.5 min-h-[42px] text-sm glass-input focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none rounded-full text-[#1C1014] dark:text-white placeholder:text-[#7A6169] dark:placeholder:text-zinc-300"
           />
         </div>
 
@@ -441,7 +441,7 @@ export function PollsView({
 
         {/* Filter Rows */}
         <div
-          className="grid grid-cols-3 lg:grid-cols-1 gap-1 pt-2 border-t border-[#F3E8EB] dark:border-zinc-800"
+          className="grid grid-cols-3 lg:grid-cols-1 gap-1 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]"
           role="tablist"
           aria-label="Filter polls"
         >
@@ -465,8 +465,8 @@ export function PollsView({
                 onClick={() => setFilterMode(tab.id)}
                 className={`px-3 py-2 min-h-[40px] rounded-xl flex items-center justify-center lg:justify-between gap-2 text-xs lg:text-sm font-semibold transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#881337] dark:text-rose-300'
-                    : 'text-[#2D141B] dark:text-zinc-100 hover:bg-[#FCF9FA] dark:hover:bg-zinc-800/70'
+                    ? 'bg-white/80 dark:bg-zinc-800/80 text-[#881337] dark:text-rose-300 shadow-xs'
+                    : 'text-[#2D141B] dark:text-zinc-100 hover:bg-white/55 dark:hover:bg-white/[0.06]'
                 }`}
               >
                 <span className="truncate">{tab.label}</span>
@@ -479,11 +479,11 @@ export function PollsView({
         </div>
 
         {!cloudReady && (
-          <div className="pt-2 border-t border-[#F3E8EB] dark:border-zinc-800">
+          <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
             <button
               type="button"
               onClick={() => setShowSqlModal(true)}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-[#881337] dark:text-rose-200 bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#ECDCE1] dark:hover:bg-zinc-700 rounded-xl transition-colors cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-[#881337] dark:text-rose-200 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl transition-colors cursor-pointer"
             >
               <Database className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Enable Multi-User Cloud SQL</span>
@@ -505,9 +505,9 @@ export function PollsView({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
-                className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-4 sm:p-6 space-y-4 shadow-[0_1px_2px_rgba(28,16,20,0.06)]"
+                className="glass-surface rounded-2xl p-4 sm:p-6 space-y-4"
               >
-                <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#F3E8EB] dark:border-zinc-800">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
                   <div className="flex items-center gap-2">
                     <BarChart3 className="w-5 h-5 text-[#881337] dark:text-rose-300" aria-hidden="true" />
                     <h2 className="text-base font-bold text-[#1C1014] dark:text-white">Create Community Poll</h2>
@@ -516,7 +516,7 @@ export function PollsView({
                     value={category}
                     onChange={(e) => setCategory(e.target.value as PollCategory)}
                     aria-label="Poll category"
-                    className="px-3 py-1.5 min-h-[38px] text-xs sm:text-sm font-semibold bg-[#F7EFF2] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-lg text-[#4C0519] dark:text-white focus:outline-none cursor-pointer"
+                    className="px-3 py-1.5 min-h-[38px] text-xs sm:text-sm font-semibold glass-input rounded-xl text-[#4C0519] dark:text-white focus:outline-none cursor-pointer"
                   >
                     {POLL_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -537,7 +537,7 @@ export function PollsView({
                       onChange={(e) => setQuestion(e.target.value.slice(0, POLL_QUESTION_MAX))}
                       placeholder="Ask the community something (e.g., Where should we host this Friday's hangout?)"
                       disabled={isSubmitting}
-                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm sm:text-[15px] font-medium bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-xl text-[#1C1014] dark:text-white placeholder:text-[#8E737B] dark:placeholder:text-zinc-300 focus:bg-white dark:focus:bg-zinc-800 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
+                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm sm:text-[15px] font-medium glass-input rounded-xl text-[#1C1014] dark:text-white placeholder:text-[#8E737B] dark:placeholder:text-zinc-300 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
                     />
                   </div>
 
@@ -551,7 +551,7 @@ export function PollsView({
                       rows={2}
                       placeholder="Add extra survey instructions or context..."
                       disabled={isSubmitting}
-                      className="w-full px-3.5 py-2 text-sm bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-xl text-[#1C1014] dark:text-white placeholder:text-[#8E737B] dark:placeholder:text-zinc-300 focus:bg-white dark:focus:bg-zinc-800 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none resize-none"
+                      className="w-full px-3.5 py-2 text-sm glass-input rounded-xl text-[#1C1014] dark:text-white placeholder:text-[#8E737B] dark:placeholder:text-zinc-300 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none resize-none"
                     />
                   </div>
 
@@ -561,13 +561,13 @@ export function PollsView({
                       <span className="block text-xs font-semibold text-[#5C434B] dark:text-zinc-200 mb-1.5">
                         Selection Mode
                       </span>
-                      <div className="grid grid-cols-2 gap-1 p-1 bg-[#F3E8EB] dark:bg-zinc-800 rounded-xl">
+                      <div className="grid grid-cols-2 gap-1 p-1 glass-subtle rounded-xl">
                         <button
                           type="button"
                           onClick={() => setAllowMultiple(false)}
                           className={`py-2 px-3 min-h-[40px] text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                             !allowMultiple
-                              ? 'bg-white dark:bg-zinc-900 text-[#881337] dark:text-rose-300 shadow-xs'
+                              ? 'bg-white/90 dark:bg-zinc-900/85 text-[#881337] dark:text-rose-300 shadow-xs'
                               : 'text-[#5C434B] dark:text-zinc-200 hover:text-[#1C1014] dark:hover:text-white'
                           }`}
                         >
@@ -578,7 +578,7 @@ export function PollsView({
                           onClick={() => setAllowMultiple(true)}
                           className={`py-2 px-3 min-h-[40px] text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                             allowMultiple
-                              ? 'bg-white dark:bg-zinc-900 text-[#881337] dark:text-rose-300 shadow-xs'
+                              ? 'bg-white/90 dark:bg-zinc-900/85 text-[#881337] dark:text-rose-300 shadow-xs'
                               : 'text-[#5C434B] dark:text-zinc-200 hover:text-[#1C1014] dark:hover:text-white'
                           }`}
                         >
@@ -595,7 +595,7 @@ export function PollsView({
                         value={deadlinePreset}
                         onChange={(e) => setDeadlinePreset(e.target.value as DeadlinePreset)}
                         aria-label="Voting deadline"
-                        className="w-full px-3 py-2 min-h-[44px] text-xs sm:text-sm font-semibold bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-xl text-[#1C1014] dark:text-white focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none cursor-pointer"
+                        className="w-full px-3 py-2 min-h-[44px] text-xs sm:text-sm font-semibold glass-input rounded-xl text-[#1C1014] dark:text-white focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none cursor-pointer"
                       >
                         <option value="none">No deadline (open until closed)</option>
                         <option value="24h">Closes in 24 hours</option>
@@ -615,7 +615,7 @@ export function PollsView({
                         type="datetime-local"
                         value={customDeadline}
                         onChange={(e) => setCustomDeadline(e.target.value)}
-                        className="w-full sm:w-auto px-3.5 py-2 min-h-[42px] text-sm font-mono bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-xl text-[#1C1014] dark:text-white focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
+                        className="w-full sm:w-auto px-3.5 py-2 min-h-[42px] text-sm font-mono glass-input rounded-xl text-[#1C1014] dark:text-white focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
                       />
                     </div>
                   )}
@@ -652,7 +652,7 @@ export function PollsView({
                           placeholder={`Option ${idx + 1}`}
                           aria-label={`Option ${idx + 1}`}
                           disabled={isSubmitting}
-                          className="flex-1 px-3.5 py-2 min-h-[42px] text-sm bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-xl text-[#1C1014] dark:text-white placeholder:text-[#8E737B] dark:placeholder:text-zinc-300 focus:bg-white dark:focus:bg-zinc-800 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
+                          className="flex-1 px-3.5 py-2 min-h-[42px] text-sm glass-input rounded-xl text-[#1C1014] dark:text-white placeholder:text-[#8E737B] dark:placeholder:text-zinc-300 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
                         />
                         {optionInputs.length > 2 && (
                           <button
@@ -661,7 +661,7 @@ export function PollsView({
                               setOptionInputs((prev) => prev.filter((_, i) => i !== idx))
                             }
                             aria-label={`Remove option ${idx + 1}`}
-                            className="w-10 h-10 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-red-50 dark:hover:bg-red-950/50 text-[#5C434B] dark:text-zinc-200 hover:text-red-700 dark:hover:text-red-300 flex items-center justify-center cursor-pointer"
+                            className="w-10 h-10 rounded-xl glass-subtle hover:bg-red-50/80 dark:hover:bg-red-950/50 text-[#5C434B] dark:text-zinc-200 hover:text-red-700 dark:hover:text-red-300 flex items-center justify-center cursor-pointer"
                           >
                             <X className="w-4 h-4" aria-hidden="true" />
                           </button>
@@ -674,17 +674,17 @@ export function PollsView({
                 {formError && (
                   <p
                     role="alert"
-                    className="text-xs sm:text-sm text-red-700 dark:text-red-200 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2"
+                    className="text-xs sm:text-sm text-red-700 dark:text-red-200 bg-red-50/90 dark:bg-red-950/60 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2"
                   >
                     {formError}
                   </p>
                 )}
 
-                <div className="pt-2 border-t border-[#F3E8EB] dark:border-zinc-800 flex justify-end gap-2">
+                <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] flex justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => setIsComposerOpen(false)}
-                    className="px-4 py-2 min-h-[42px] text-sm font-semibold text-[#5C434B] dark:text-zinc-200 bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#ECDCE1] dark:hover:bg-zinc-700 rounded-xl cursor-pointer"
+                    className="px-4 py-2 min-h-[42px] text-sm font-semibold text-[#5C434B] dark:text-zinc-200 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -716,13 +716,13 @@ export function PollsView({
               {[0, 1, 2].map((i) => (
                 <div
                   key={i}
-                  className="h-52 bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl animate-pulse"
+                  className="h-52 glass-surface rounded-2xl"
                 />
               ))}
             </div>
           ) : filteredPolls.length === 0 ? (
-            <div className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl px-6 py-14 text-center shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
-              <div className="w-12 h-12 rounded-full bg-[#FFF1F2] dark:bg-rose-950/60 border border-[#FECDD3] dark:border-rose-900 flex items-center justify-center mx-auto mb-4">
+            <div className="glass-surface rounded-2xl px-6 py-14 text-center">
+              <div className="w-12 h-12 rounded-full bg-[#FFF1F2]/80 dark:bg-rose-950/60 border border-[#FECDD3]/80 dark:border-rose-900 flex items-center justify-center mx-auto mb-4">
                 <BarChart3 className="w-6 h-6 text-[#881337] dark:text-rose-300" aria-hidden="true" />
               </div>
               <h2 className="text-xl font-bold text-[#1C1014] dark:text-white mb-1.5">
@@ -772,10 +772,10 @@ export function PollsView({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.98 }}
                     transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-                    className={`bg-white dark:bg-zinc-900 border rounded-xl p-4 sm:p-5 space-y-4 shadow-[0_1px_2px_rgba(28,16,20,0.06)] ${
+                    className={`glass-surface rounded-2xl p-4 sm:p-5 space-y-4 ${
                       selectedPollId === poll.id
-                        ? 'border-[#881337] dark:border-rose-400 ring-2 ring-[#881337]/15 dark:ring-rose-500/25'
-                        : 'border-[#E7D5DA] dark:border-zinc-800'
+                        ? 'ring-2 ring-[#881337]/30 dark:ring-rose-500/35'
+                        : ''
                     }`}
                   >
                     {/* Header */}
@@ -790,7 +790,7 @@ export function PollsView({
                             src={poll.creator_avatar}
                             alt={poll.creator_name}
                             referrerPolicy="no-referrer"
-                            className="w-10 h-10 rounded-full object-cover border border-[#E7D5DA] dark:border-zinc-700 shrink-0"
+                            className="w-10 h-10 rounded-full object-cover border border-black/10 dark:border-white/15 shrink-0"
                           />
                         ) : (
                           <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-xs font-bold flex items-center justify-center shrink-0">
@@ -856,7 +856,7 @@ export function PollsView({
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteId(null)}
-                                className="px-2 py-1 text-xs text-[#5C434B] dark:text-zinc-200 bg-[#F7EFF2] dark:bg-zinc-800 rounded-lg cursor-pointer"
+                                className="px-2 py-1 text-xs text-[#5C434B] dark:text-zinc-200 glass-subtle rounded-lg cursor-pointer"
                               >
                                 Cancel
                               </button>
@@ -909,8 +909,8 @@ export function PollsView({
                               closed ? 'cursor-default' : 'cursor-pointer'
                             } ${
                               selected
-                                ? 'border-[#881337] dark:border-rose-400 bg-[#FFF1F2]/60 dark:bg-rose-950/35'
-                                : 'border-[#E7D5DA] dark:border-zinc-700 bg-[#FCF9FA] dark:bg-zinc-800/70 hover:border-[#C7A6B0] dark:hover:border-zinc-500'
+                                ? 'border-[#881337] dark:border-rose-400 bg-[#FFF1F2]/70 dark:bg-rose-950/35'
+                                : 'glass-subtle hover:border-[#C7A6B0] dark:hover:border-zinc-500'
                             }`}
                           >
                             {/* Progress fill */}
@@ -920,7 +920,7 @@ export function PollsView({
                                   ? 'bg-[#881337]/15 dark:bg-rose-500/25'
                                   : isLeader && closed
                                     ? 'bg-[#4C0519]/10 dark:bg-rose-400/20'
-                                    : 'bg-[#E7D5DA]/45 dark:bg-zinc-700/60'
+                                    : 'bg-black/[0.05] dark:bg-white/[0.08]'
                               }`}
                               style={{ width: `${pct}%` }}
                               aria-hidden="true"
@@ -934,7 +934,7 @@ export function PollsView({
                                   } ${
                                     selected
                                       ? 'bg-[#881337] border-[#881337] text-white'
-                                      : 'bg-white dark:bg-zinc-900 border-[#C7A6B0] dark:border-zinc-500'
+                                      : 'bg-white/75 dark:bg-zinc-900/75 border-[#C7A6B0] dark:border-zinc-500'
                                   }`}
                                 >
                                   {selected && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
@@ -963,7 +963,7 @@ export function PollsView({
                     </div>
 
                     {/* Footer: Total Votes + Share + Close + Save */}
-                    <div className="pt-3 border-t border-[#F3E8EB] dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+                    <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
                       <span className="text-[13px] font-mono text-[#6B5058] dark:text-zinc-200 tabular-nums">
                         {uniqueVoters} {uniqueVoters === 1 ? 'voter' : 'voters'} · {totalSelections}{' '}
                         {totalSelections === 1 ? 'vote' : 'votes'}
@@ -973,7 +973,7 @@ export function PollsView({
                         <button
                           type="button"
                           onClick={() => void handleCopyPollLink(poll)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-[13px] font-semibold text-[#5C434B] dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-lg transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-[13px] font-semibold text-[#5C434B] dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white glass-subtle rounded-xl transition-colors cursor-pointer"
                         >
                           {copiedPollId === poll.id ? (
                             <>
@@ -992,7 +992,7 @@ export function PollsView({
                           type="button"
                           disabled={sharingToFeedId === poll.id}
                           onClick={() => void handlePostPollToFeed(poll)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-[13px] font-semibold text-[#5C434B] dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-lg transition-colors cursor-pointer disabled:opacity-60"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-[13px] font-semibold text-[#5C434B] dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white glass-subtle rounded-xl transition-colors cursor-pointer disabled:opacity-60"
                         >
                           {sharedToFeedPollId === poll.id ? (
                             <>
@@ -1011,7 +1011,7 @@ export function PollsView({
                           <button
                             type="button"
                             onClick={() => void handleToggleClosed(poll)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-[13px] font-semibold text-[#5C434B] dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-lg transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-[13px] font-semibold text-[#5C434B] dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white glass-subtle rounded-xl transition-colors cursor-pointer"
                           >
                             {poll.is_closed ? (
                               <>
@@ -1040,10 +1040,10 @@ export function PollsView({
                             })
                           }
                           aria-label={isSaved ? 'Unsave poll' : 'Save poll'}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] text-[13px] font-semibold rounded-lg border transition-colors cursor-pointer ${
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] text-[13px] font-semibold rounded-xl transition-colors cursor-pointer ${
                             isSaved
-                              ? 'bg-[#4C0519] border-[#4C0519] text-white'
-                              : 'bg-[#FCF9FA] dark:bg-zinc-800 border-[#E7D5DA] dark:border-zinc-700 text-[#5C434B] dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white'
+                              ? 'bg-[#4C0519] border border-[#4C0519] text-white'
+                              : 'glass-subtle text-[#5C434B] dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white'
                           }`}
                         >
                           <Bookmark
@@ -1070,14 +1070,14 @@ export function PollsView({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setShowSqlModal(false)}
-            className="fixed inset-0 z-50 bg-zinc-950/60 flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"
             aria-label="Supabase Cloud Sync SQL"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="max-w-xl w-full bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-5 sm:p-6 space-y-4 shadow-xl"
+              className="max-w-xl w-full glass-modal rounded-3xl p-5 sm:p-6 space-y-4"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>

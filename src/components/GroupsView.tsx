@@ -547,7 +547,7 @@ export function GroupsView({
                   onClick={() => void handleJoinOrLeave(selectedGroup)}
                   className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-colors ${
                     isSelectedGroupMember
-                      ? 'bg-[#F7EFF2] dark:bg-zinc-800 border border-[#DEC7CE] dark:border-zinc-700 text-[#4C0519] dark:text-rose-200 hover:bg-[#EFE2E6]'
+                      ? 'glass-subtle hover:bg-white/75 dark:hover:bg-zinc-800/70 text-[#4C0519] dark:text-rose-200'
                       : 'bg-[#881337] hover:bg-[#6D102A] text-white'
                   }`}
                 >
@@ -566,7 +566,7 @@ export function GroupsView({
               </div>
 
               {/* Inner Navigation Tabs */}
-              <div className="px-4 sm:px-5 pb-3 border-t border-[#F3E8EB] dark:border-zinc-800 pt-3 flex items-center gap-2 overflow-x-auto">
+              <div className="px-4 sm:px-5 pb-3 border-t border-black/[0.06] dark:border-white/[0.08] pt-3 flex items-center gap-2 overflow-x-auto">
                 {(
                   [
                     { id: 'feed', label: `Feed (${posts.length})`, icon: FileText },
@@ -584,8 +584,8 @@ export function GroupsView({
                       onClick={() => setInnerTab(tab.id)}
                       className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors tabular-nums ${
                         active
-                          ? 'bg-[#881337] text-white'
-                          : 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
+                          ? 'bg-[#881337] text-white shadow-sm'
+                          : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
                       }`}
                     >
                       <Icon className="w-3.5 h-3.5" aria-hidden="true" />
@@ -626,7 +626,7 @@ export function GroupsView({
                         ? `Share a question, recap, or study announcement in ${selectedGroup.name}...`
                         : 'Join this group or post a public circle note...'
                     }
-                    className="w-full rounded-xl bg-[#F7EFF2] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#881337]"
+                    className="w-full rounded-xl glass-input px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#881337]"
                   />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <input
@@ -634,14 +634,14 @@ export function GroupsView({
                       value={postAttachTitle}
                       onChange={(e) => setPostAttachTitle(e.target.value)}
                       placeholder="Optional resource title (e.g. Midterm Syllabus)"
-                      className="min-h-[40px] px-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-xs focus:outline-none focus:border-[#881337]"
+                      className="min-h-[40px] px-3 rounded-xl glass-input text-xs focus:outline-none focus:border-[#881337]"
                     />
                     <input
                       type="url"
                       value={postAttachUrl}
                       onChange={(e) => setPostAttachUrl(e.target.value)}
                       placeholder="Optional https:// link"
-                      className="min-h-[40px] px-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-xs focus:outline-none focus:border-[#881337]"
+                      className="min-h-[40px] px-3 rounded-xl glass-input text-xs focus:outline-none focus:border-[#881337]"
                     />
                   </div>
                   <div className="flex justify-end">
@@ -717,7 +717,7 @@ export function GroupsView({
                         <p className="text-sm leading-relaxed whitespace-pre-wrap">{post.body}</p>
 
                         {(post.attachment_title || cleanAttachment) && (
-                          <div className="p-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 flex items-center justify-between gap-3">
+                          <div className="p-3 rounded-xl glass-subtle flex items-center justify-between gap-3">
                             <div className="flex items-center gap-2 min-w-0">
                               <Link2 className="w-4 h-4 text-[#881337] dark:text-rose-400 shrink-0" aria-hidden="true" />
                               <span className="text-xs font-semibold truncate">
@@ -789,7 +789,7 @@ export function GroupsView({
                               );
                             }
                           }}
-                          className="w-full min-h-[40px] px-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-xs"
+                          className="w-full min-h-[40px] px-3 rounded-xl glass-input text-xs"
                         >
                           <option value="">-- Choose a saved AI Reviewer --</option>
                           {savedReviewers.map((rev) => (
@@ -809,7 +809,7 @@ export function GroupsView({
                             e.target.value as GroupSharedMaterialRecord['material_type'],
                           )
                         }
-                        className="min-h-[40px] px-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-xs font-semibold"
+                        className="min-h-[40px] px-3 rounded-xl glass-input text-xs font-semibold"
                       >
                         <option value="reviewer">AI Reviewer</option>
                         <option value="notes">Lecture Notes</option>
@@ -822,7 +822,7 @@ export function GroupsView({
                         value={materialTitle}
                         onChange={(e) => setMaterialTitle(e.target.value)}
                         placeholder="Material title *"
-                        className="sm:col-span-2 min-h-[40px] px-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-sm focus:outline-none focus:border-[#881337]"
+                        className="sm:col-span-2 min-h-[40px] px-3 rounded-xl glass-input text-sm focus:outline-none focus:border-[#881337]"
                       />
                     </div>
 
@@ -831,7 +831,7 @@ export function GroupsView({
                       onChange={(e) => setMaterialSummary(e.target.value)}
                       rows={3}
                       placeholder="Key concepts, exam pointers, or study notes summary..."
-                      className="w-full px-3 py-2.5 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-sm focus:outline-none focus:border-[#881337]"
+                      className="w-full px-3 py-2.5 rounded-xl glass-input text-sm focus:outline-none focus:border-[#881337]"
                     />
 
                     <input
@@ -839,14 +839,14 @@ export function GroupsView({
                       value={materialUrl}
                       onChange={(e) => setMaterialUrl(e.target.value)}
                       placeholder="Optional https:// Google Drive / Docs / Quizlet URL"
-                      className="w-full min-h-[40px] px-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-xs focus:outline-none focus:border-[#881337]"
+                      className="w-full min-h-[40px] px-3 rounded-xl glass-input text-xs focus:outline-none focus:border-[#881337]"
                     />
 
                     <div className="flex justify-end gap-2">
                       <button
                         type="button"
                         onClick={() => setIsShareMaterialOpen(false)}
-                        className="min-h-[40px] px-3.5 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 text-xs font-semibold cursor-pointer"
+                        className="min-h-[40px] px-3.5 rounded-xl glass-subtle text-xs font-semibold cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -903,7 +903,7 @@ export function GroupsView({
                             )}
                           </div>
 
-                          <div className="pt-2 border-t border-[#F3E8EB] dark:border-zinc-800 flex items-center justify-between gap-2 text-xs">
+                          <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2 text-xs">
                             <span className="text-[#6B5058] dark:text-zinc-400 truncate">
                               Shared by {mat.sharer_name}
                             </span>
@@ -928,7 +928,7 @@ export function GroupsView({
             ) : innerTab === 'chat' ? (
               /* Group Chat Tab */
               <div className="glass-surface rounded-2xl overflow-hidden flex flex-col h-[500px]">
-                <div className="px-4 py-3 border-b border-[#F3E8EB] dark:border-zinc-800 flex items-center justify-between">
+                <div className="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#5C434B] dark:text-zinc-300">
                     {selectedGroup.name} · Circle Chat
                   </span>
@@ -966,8 +966,8 @@ export function GroupsView({
                           <div
                             className={`max-w-[82%] px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed ${
                               isMine
-                                ? 'bg-[#881337] text-white'
-                                : 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#1C1014] dark:text-zinc-100'
+                                ? 'bg-[#881337] text-white shadow-sm'
+                                : 'glass-subtle text-[#1C1014] dark:text-zinc-100'
                             }`}
                           >
                             {msg.body}
@@ -980,14 +980,14 @@ export function GroupsView({
 
                 <form
                   onSubmit={handleSendChat}
-                  className="p-3 border-t border-[#F3E8EB] dark:border-zinc-800 flex items-center gap-2"
+                  className="p-3 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center gap-2"
                 >
                   <input
                     type="text"
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}
                     placeholder={`Message ${selectedGroup.name}...`}
-                    className="flex-1 min-h-[42px] px-3.5 rounded-xl bg-[#F7EFF2] dark:bg-zinc-950 border border-transparent focus:border-[#881337] text-sm focus:outline-none"
+                    className="flex-1 min-h-[42px] px-3.5 rounded-xl glass-input focus:border-[#881337] text-sm focus:outline-none"
                   />
                   <button
                     type="submit"
@@ -1010,7 +1010,7 @@ export function GroupsView({
                     return (
                       <div
                         key={m.id}
-                        className="p-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 flex items-center justify-between gap-3"
+                        className="p-3 rounded-xl glass-subtle flex items-center justify-between gap-3"
                       >
                         <button
                           type="button"
@@ -1022,7 +1022,7 @@ export function GroupsView({
                               src={avatar}
                               alt={name}
                               referrerPolicy="no-referrer"
-                              className="w-10 h-10 rounded-full object-cover border border-[#DEC7CE]"
+                              className="w-10 h-10 rounded-full object-cover border border-black/[0.08] dark:border-white/[0.1]"
                             />
                           ) : (
                             <span className="w-10 h-10 rounded-full bg-[#881337] text-white text-xs font-bold flex items-center justify-center">
@@ -1042,7 +1042,7 @@ export function GroupsView({
                             type="button"
                             onClick={() => onStartPrivateMessage(m.user_id)}
                             aria-label={`Message ${name}`}
-                            className="min-h-[38px] px-3 rounded-xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-700 text-xs font-semibold hover:border-[#881337] cursor-pointer"
+                            className="min-h-[38px] px-3 rounded-xl glass-subtle text-xs font-semibold hover:border-[#881337] cursor-pointer"
                           >
                             Message
                           </button>
@@ -1071,7 +1071,7 @@ export function GroupsView({
                   <button
                     type="button"
                     onClick={() => setShowSqlModal(true)}
-                    className="min-h-[42px] px-3 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[42px] px-3 rounded-xl glass-subtle text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Database className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
                     <span>SQL Setup</span>
@@ -1101,14 +1101,14 @@ export function GroupsView({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search groups, classes, or topics..."
-                    className="w-full min-h-[42px] pl-10 pr-3 rounded-xl bg-[#F7EFF2] dark:bg-zinc-950 border border-transparent focus:border-[#881337] text-sm focus:outline-none"
+                    className="w-full min-h-[42px] pl-10 pr-3 rounded-xl glass-input focus:border-[#881337] text-sm focus:outline-none"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={() => void loadGroups(true)}
                   disabled={isRefreshing}
-                  className="min-h-[42px] px-4 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-h-[42px] px-4 rounded-xl glass-subtle text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <RefreshCw
                     className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`}
@@ -1130,8 +1130,8 @@ export function GroupsView({
                     onClick={() => setFilter(tab.id)}
                     className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
                       filter === tab.id
-                        ? 'bg-[#881337] text-white'
-                        : 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014]'
+                        ? 'bg-[#881337] text-white shadow-sm'
+                        : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014]'
                     }`}
                   >
                     {tab.label}
@@ -1145,7 +1145,7 @@ export function GroupsView({
                 {[0, 1, 2].map((i) => (
                   <div
                     key={i}
-                    className="h-56 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 animate-pulse"
+                    className="h-56 rounded-2xl glass-surface opacity-70"
                   />
                 ))}
               </div>
@@ -1213,7 +1213,7 @@ export function GroupsView({
                             setSelectedGroupId(group.id);
                             setInnerTab('feed');
                           }}
-                          className="flex-1 min-h-[40px] px-3 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#EFE2E6] text-xs font-semibold cursor-pointer"
+                          className="flex-1 min-h-[40px] px-3 rounded-xl glass-subtle hover:bg-white/75 dark:hover:bg-zinc-800/70 text-xs font-semibold cursor-pointer"
                         >
                           Open Circle
                         </button>
@@ -1242,7 +1242,7 @@ export function GroupsView({
       {/* Create Group Modal */}
       {isCreateOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Create Study Circle"
@@ -1259,7 +1259,7 @@ export function GroupsView({
                 type="button"
                 onClick={() => setIsCreateOpen(false)}
                 aria-label="Close"
-                className="p-2 rounded-lg hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 cursor-pointer"
+                className="p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -1274,7 +1274,7 @@ export function GroupsView({
                   value={newGroupName}
                   onChange={(e) => setNewGroupName(e.target.value)}
                   placeholder="e.g. CS 101 Midterm Prep"
-                  className="w-full min-h-[42px] px-3.5 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-sm focus:outline-none focus:border-[#881337]"
+                  className="w-full min-h-[42px] px-3.5 rounded-xl glass-input text-sm focus:outline-none focus:border-[#881337]"
                 />
               </div>
 
@@ -1284,7 +1284,7 @@ export function GroupsView({
                   <select
                     value={newGroupTopic}
                     onChange={(e) => setNewGroupTopic(e.target.value)}
-                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-sm"
+                    className="w-full min-h-[42px] px-3 rounded-xl glass-input text-sm"
                   >
                     {GROUP_TOPICS.map((topic) => (
                       <option key={topic} value={topic}>
@@ -1299,7 +1299,7 @@ export function GroupsView({
                   <select
                     value={newGroupVisibility}
                     onChange={(e) => setNewGroupVisibility(e.target.value as GroupVisibility)}
-                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-sm"
+                    className="w-full min-h-[42px] px-3 rounded-xl glass-input text-sm"
                   >
                     <option value="public">Public (Anyone can view)</option>
                     <option value="private">Private (Members only feed)</option>
@@ -1314,7 +1314,7 @@ export function GroupsView({
                   onChange={(e) => setNewGroupDesc(e.target.value)}
                   rows={3}
                   placeholder="What does this group study or organize?"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800 text-sm focus:outline-none focus:border-[#881337]"
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm focus:outline-none focus:border-[#881337]"
                 />
               </div>
 
@@ -1341,7 +1341,7 @@ export function GroupsView({
               <button
                 type="button"
                 onClick={() => setIsCreateOpen(false)}
-                className="min-h-[42px] px-4 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 text-xs font-semibold cursor-pointer"
+                className="min-h-[42px] px-4 rounded-xl glass-subtle text-xs font-semibold cursor-pointer"
               >
                 Cancel
               </button>
@@ -1360,7 +1360,7 @@ export function GroupsView({
       {/* SQL Modal */}
       {showSqlModal && (
         <div
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setShowSqlModal(false)}
         >
           <div
@@ -1372,7 +1372,7 @@ export function GroupsView({
               <button
                 type="button"
                 onClick={() => setShowSqlModal(false)}
-                className="p-2 rounded-lg hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 cursor-pointer"
+                className="p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>

@@ -125,7 +125,7 @@ export function SpotifyProfileCard({
     return (
       <section
         aria-label={`${targetName} Spotify listening activity`}
-        className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-4 sm:p-5 space-y-3 shadow-[0_1px_2px_rgba(28,16,20,0.05)]"
+        className="glass-surface rounded-2xl p-4 sm:p-5 space-y-3"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
@@ -172,7 +172,7 @@ export function SpotifyProfileCard({
 
         {activeTrack.durationMs > 0 && (
           <div className="space-y-1">
-            <div className="h-1.5 w-full rounded-full bg-[#F3E8EB] dark:bg-zinc-800 overflow-hidden">
+            <div className="h-1.5 w-full rounded-full bg-black/8 dark:bg-white/10 overflow-hidden">
               <div
                 className="h-full rounded-full bg-[#1DB954] transition-[width] duration-700 ease-linear"
                 style={{ width: `${pct}%` }}
@@ -222,7 +222,7 @@ export function SpotifyProfileCard({
     return (
       <section
         aria-label="Your Spotify listening activity"
-        className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-4 sm:p-5 space-y-3 shadow-[0_1px_2px_rgba(28,16,20,0.05)]"
+        className="glass-surface rounded-2xl p-4 sm:p-5 space-y-3"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
@@ -239,7 +239,7 @@ export function SpotifyProfileCard({
                 onClick={onOpenSettings}
                 aria-label="Manage Spotify settings"
                 title="Manage Spotify settings"
-                className="w-7 h-7 rounded-lg hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 text-[#6B5058] dark:text-zinc-400 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-7 h-7 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-[#6B5058] dark:text-zinc-400 flex items-center justify-center transition-colors cursor-pointer"
               >
                 <Settings className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -282,7 +282,7 @@ export function SpotifyProfileCard({
 
         {activeTrack.durationMs > 0 && (
           <div className="space-y-1">
-            <div className="h-1.5 w-full rounded-full bg-[#F3E8EB] dark:bg-zinc-800 overflow-hidden">
+            <div className="h-1.5 w-full rounded-full bg-black/8 dark:bg-white/10 overflow-hidden">
               <div
                 className="h-full rounded-full bg-[#1DB954] transition-[width] duration-700 ease-linear"
                 style={{ width: `${pct}%` }}
@@ -296,7 +296,7 @@ export function SpotifyProfileCard({
         )}
 
         {isHiddenFromProfile && (
-          <p className="text-[11px] text-[#6B5058] dark:text-zinc-400 bg-[#F7EFF2] dark:bg-zinc-800/80 px-2.5 py-1.5 rounded-lg">
+          <p className="text-[11px] text-[#6B5058] dark:text-zinc-400 glass-subtle px-2.5 py-1.5 rounded-lg">
             Hidden from visitors based on your Spotify privacy toggles.
           </p>
         )}
@@ -320,7 +320,7 @@ export function SpotifyProfileCard({
   return (
     <section
       aria-label="Spotify connection"
-      className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-xl p-4 sm:p-5 space-y-3 shadow-[0_1px_2px_rgba(28,16,20,0.05)]"
+      className="glass-surface rounded-2xl p-4 sm:p-5 space-y-3"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -358,7 +358,7 @@ export function SpotifyProfileCard({
             <button
               type="button"
               onClick={onOpenSettings}
-              className="w-full min-h-[38px] px-3.5 py-2 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#ECDCE1] dark:hover:bg-zinc-700 text-[#4C0519] dark:text-zinc-100 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="w-full min-h-[38px] px-3.5 py-2 rounded-xl glass-subtle hover:bg-black/5 dark:hover:bg-white/10 text-[#4C0519] dark:text-zinc-100 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
               <Settings className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Manage Spotify Settings</span>
@@ -392,7 +392,7 @@ export function SpotifyProfileCard({
               <button
                 type="button"
                 onClick={onOpenSettings}
-                className="min-h-[40px] px-3 py-2 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#ECDCE1] dark:hover:bg-zinc-700 text-[#4C0519] dark:text-zinc-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="min-h-[40px] px-3 py-2 rounded-xl glass-subtle hover:bg-black/5 dark:hover:bg-white/10 text-[#4C0519] dark:text-zinc-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Settings className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Settings</span>
@@ -450,14 +450,14 @@ export function SpotifyMessengerStrip({
   );
 
   return (
-    <div className="px-3 sm:px-4 py-1.5 bg-emerald-50/85 dark:bg-emerald-950/30 border-b border-emerald-200/80 dark:border-emerald-900/60 shrink-0">
+    <div className="px-3 sm:px-4 py-1.5 bg-emerald-500/10 dark:bg-emerald-500/15 backdrop-blur-md border-b border-emerald-500/25 shrink-0">
       {safeUrl ? (
         <a
           href={safeUrl}
           target="_blank"
           rel="noopener noreferrer"
           title={`Open ${track.trackName} on Spotify`}
-          className="block rounded-lg hover:bg-emerald-100/70 dark:hover:bg-emerald-900/30 px-1.5 py-0.5 -mx-1.5 transition-colors"
+          className="block rounded-lg hover:bg-emerald-500/15 dark:hover:bg-emerald-500/20 px-1.5 py-0.5 -mx-1.5 transition-colors"
         >
           {content}
         </a>
@@ -488,7 +488,7 @@ export function SpotifyOnlineRowBadge({
         rel="noopener noreferrer"
         onClick={(e) => e.stopPropagation()}
         title={`Listening on Spotify: ${label}`}
-        className="mt-1 inline-flex items-start gap-1.5 max-w-full px-2 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/45 border border-emerald-200/80 dark:border-emerald-800/70 text-[11px] font-medium text-[#11632D] dark:text-[#4ADE80] hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors"
+        className="mt-1 inline-flex items-start gap-1.5 max-w-full px-2 py-1 rounded-md bg-emerald-500/12 dark:bg-emerald-500/18 backdrop-blur-sm border border-emerald-500/25 text-[11px] font-medium text-[#11632D] dark:text-[#4ADE80] hover:bg-emerald-500/20 transition-colors"
       >
         <SpotifyIcon className="w-3 h-3 mt-0.5 text-[#1DB954] shrink-0" />
         <span className="break-words leading-snug text-left">{label}</span>
@@ -499,7 +499,7 @@ export function SpotifyOnlineRowBadge({
   return (
     <div
       title={`Listening on Spotify: ${label}`}
-      className="mt-1 inline-flex items-start gap-1.5 max-w-full px-2 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/45 border border-emerald-200/80 dark:border-emerald-800/70 text-[11px] font-medium text-[#11632D] dark:text-[#4ADE80]"
+      className="mt-1 inline-flex items-start gap-1.5 max-w-full px-2 py-1 rounded-md bg-emerald-500/12 dark:bg-emerald-500/18 backdrop-blur-sm border border-emerald-500/25 text-[11px] font-medium text-[#11632D] dark:text-[#4ADE80]"
     >
       <SpotifyIcon className="w-3 h-3 mt-0.5 text-[#1DB954] shrink-0" />
       <span className="break-words leading-snug text-left">{label}</span>

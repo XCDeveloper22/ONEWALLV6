@@ -444,7 +444,7 @@ export function MarketplaceView({
         transition={{ duration: 0.25, ease: EASE_OUT_EXPO }}
         className="flex-1 overflow-y-auto px-4 sm:px-6 py-8 flex items-center justify-center"
       >
-        <div className="max-w-xl w-full bg-[#FCF9FA] dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-5 sm:p-8 space-y-5">
+        <div className="max-w-xl w-full glass-modal rounded-3xl p-5 sm:p-8 space-y-5">
           <div>
             <h2 className="font-serif text-xl sm:text-2xl font-semibold text-[#1C1014] dark:text-white mb-1.5">
               {setupReason === 'permission_denied'
@@ -501,9 +501,9 @@ export function MarketplaceView({
   }
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden bg-[#F4EAEE] dark:bg-zinc-950">
-      {/* Facebook Marketplace Left Sidebar */}
-      <aside className="w-full lg:w-80 xl:w-[340px] lg:shrink-0 bg-white dark:bg-zinc-900 border-b lg:border-b-0 lg:border-r border-[#E7D5DA] dark:border-zinc-800 p-4 sm:p-5 space-y-4 lg:overflow-y-auto">
+    <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden bg-transparent">
+      {/* Left Sidebar */}
+      <aside className="w-full lg:w-80 xl:w-[340px] lg:shrink-0 glass-bar lg:bg-white/55 dark:lg:bg-zinc-950/45 border-b lg:border-b-0 lg:border-r border-black/[0.06] dark:border-white/[0.08] p-4 sm:p-5 space-y-4 lg:overflow-y-auto">
         <div className="flex items-center justify-between gap-2">
           <h1 className="text-2xl font-bold tracking-tight text-[#1C1014] dark:text-white">Marketplace</h1>
           <div className="flex items-center gap-1.5">
@@ -511,7 +511,7 @@ export function MarketplaceView({
               <button
                 type="button"
                 onClick={onOpenVerifyModal}
-                className="px-3 py-1.5 min-h-[38px] text-xs font-semibold text-sky-700 dark:text-sky-200 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 dark:hover:bg-sky-900/60 border border-sky-200 dark:border-sky-800 rounded-full transition-colors whitespace-nowrap cursor-pointer"
+                className="px-3 py-1.5 min-h-[38px] text-xs font-semibold text-sky-700 dark:text-sky-200 bg-sky-50/80 dark:bg-sky-950/60 hover:bg-sky-100/80 dark:hover:bg-sky-900/60 border border-sky-200/80 dark:border-sky-800/80 backdrop-blur-md rounded-full transition-colors whitespace-nowrap cursor-pointer"
               >
                 Verify
               </button>
@@ -521,7 +521,7 @@ export function MarketplaceView({
               onClick={onRefresh}
               disabled={isRefreshing}
               aria-label="Refresh marketplace"
-              className="w-10 h-10 rounded-full bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#ECDCE1] dark:hover:bg-zinc-700 text-[#4C0519] dark:text-white inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60 shrink-0"
+              className="w-10 h-10 rounded-full glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 text-[#4C0519] dark:text-white inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60 shrink-0"
             >
               <RefreshCw
                 className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#881337] dark:text-rose-300' : ''}`}
@@ -543,7 +543,7 @@ export function MarketplaceView({
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search Marketplace..."
             aria-label="Search marketplace listings"
-            className="w-full pl-9 pr-4 py-2.5 min-h-[42px] text-sm bg-[#F7EFF2] dark:bg-zinc-800 border border-transparent focus:border-[#881337] dark:focus:border-rose-400 focus:bg-white dark:focus:bg-zinc-800 focus:outline-none rounded-full text-[#1C1014] dark:text-white placeholder:text-[#7A6169] dark:placeholder:text-zinc-300"
+            className="w-full pl-9 pr-4 py-2.5 min-h-[42px] text-sm glass-input focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none rounded-full text-[#1C1014] dark:text-white placeholder:text-[#7A6169] dark:placeholder:text-zinc-300"
           />
         </div>
 
@@ -569,7 +569,7 @@ export function MarketplaceView({
 
         {/* Status Navigation Menu */}
         <div
-          className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-1 gap-1 pt-1 border-t border-[#F3E8EB] dark:border-zinc-800"
+          className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-1 gap-1 pt-1 border-t border-black/[0.06] dark:border-white/[0.08]"
           role="tablist"
           aria-label="Filter marketplace status"
         >
@@ -592,8 +592,8 @@ export function MarketplaceView({
                 onClick={() => onFilterChange(tab.id)}
                 className={`px-2.5 lg:px-3 py-2 min-h-[40px] rounded-xl flex items-center justify-center lg:justify-between gap-2 text-xs lg:text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'bg-[#F7EFF2] dark:bg-zinc-800 text-[#881337] dark:text-rose-300'
-                    : 'text-[#2D141B] dark:text-zinc-100 hover:bg-[#FCF9FA] dark:hover:bg-zinc-800/70'
+                    ? 'bg-white/80 dark:bg-zinc-800/80 text-[#881337] dark:text-rose-300 shadow-xs'
+                    : 'text-[#2D141B] dark:text-zinc-100 hover:bg-white/55 dark:hover:bg-white/[0.06]'
                 }`}
               >
                 <span className="lg:hidden">{tab.shortLabel}</span>
@@ -609,7 +609,7 @@ export function MarketplaceView({
         </div>
 
         {/* Categories List */}
-        <div className="pt-2 border-t border-[#F3E8EB] dark:border-zinc-800 space-y-2">
+        <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] space-y-2">
           <p className="hidden lg:block px-1 text-xs font-bold uppercase tracking-wide text-[#6B5058] dark:text-zinc-200">
             Categories
           </p>
@@ -623,8 +623,8 @@ export function MarketplaceView({
                   onClick={() => setSelectedCategory(cat)}
                   className={`px-3 py-2 min-h-[38px] text-xs lg:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 text-left cursor-pointer ${
                     active
-                      ? 'bg-[#4C0519] text-white'
-                      : 'bg-[#F7EFF2] dark:bg-zinc-800 lg:bg-transparent dark:lg:bg-transparent text-[#5C434B] dark:text-zinc-100 hover:bg-[#FCF9FA] dark:hover:bg-zinc-800 hover:text-[#1C1014] dark:hover:text-white'
+                      ? 'bg-[#4C0519] text-white shadow-xs'
+                      : 'glass-subtle lg:bg-transparent lg:border-transparent lg:shadow-none text-[#5C434B] dark:text-zinc-100 hover:bg-white/55 dark:hover:bg-white/[0.06] hover:text-[#1C1014] dark:hover:text-white'
                   }`}
                 >
                   {cat}
@@ -657,7 +657,7 @@ export function MarketplaceView({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
-              className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl p-4 sm:p-6 space-y-4"
+              className="glass-surface rounded-2xl p-4 sm:p-6 space-y-4"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -687,7 +687,7 @@ export function MarketplaceView({
                     onChange={(e) => setTitle(e.target.value.slice(0, MARKETPLACE_TITLE_MAX))}
                     placeholder="e.g. Calculus Textbook 8th Ed., Mechanical Keyboard, Math Tutoring"
                     disabled={isSubmitting}
-                    className="w-full px-3.5 py-2.5 min-h-[42px] text-sm bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-lg text-[#1C1014] dark:text-white placeholder:text-[#A38A92] dark:placeholder:text-zinc-300 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
+                    className="w-full px-3.5 py-2.5 min-h-[42px] text-sm glass-input rounded-xl text-[#1C1014] dark:text-white placeholder:text-[#A38A92] dark:placeholder:text-zinc-300 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
                   />
                 </div>
 
@@ -701,7 +701,7 @@ export function MarketplaceView({
                       onChange={(e) => setCurrency(e.target.value === 'USD' ? 'USD' : 'PHP')}
                       disabled={isSubmitting}
                       aria-label="Currency"
-                      className="px-2.5 py-2.5 min-h-[42px] text-sm font-mono bg-[#F7EFF2] dark:bg-zinc-800 border border-r-0 border-[#E7D5DA] dark:border-zinc-700 rounded-l-lg text-[#4C0519] dark:text-white font-semibold focus:outline-none cursor-pointer"
+                      className="px-2.5 py-2.5 min-h-[42px] text-sm font-mono glass-subtle border-r-0 rounded-l-xl text-[#4C0519] dark:text-white font-semibold focus:outline-none cursor-pointer"
                     >
                       <option value="PHP">₱</option>
                       <option value="USD">$</option>
@@ -714,7 +714,7 @@ export function MarketplaceView({
                       onChange={(e) => setPriceInput(e.target.value)}
                       placeholder="0"
                       disabled={isSubmitting}
-                      className="w-full px-3 py-2.5 min-h-[42px] text-sm font-mono tabular-nums bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-r-lg text-[#1C1014] dark:text-white placeholder:text-[#A38A92] dark:placeholder:text-zinc-300 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
+                      className="w-full px-3 py-2.5 min-h-[42px] text-sm font-mono tabular-nums glass-input rounded-r-xl text-[#1C1014] dark:text-white placeholder:text-[#A38A92] dark:placeholder:text-zinc-300 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -729,7 +729,7 @@ export function MarketplaceView({
                     value={category}
                     onChange={(e) => setCategory(e.target.value as MarketplaceCategory)}
                     disabled={isSubmitting}
-                    className="w-full px-3 py-2.5 min-h-[42px] text-sm bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-lg text-[#1C1014] dark:text-white focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none cursor-pointer"
+                    className="w-full px-3 py-2.5 min-h-[42px] text-sm glass-input rounded-xl text-[#1C1014] dark:text-white focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none cursor-pointer"
                   >
                     {MARKETPLACE_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -747,7 +747,7 @@ export function MarketplaceView({
                     value={condition}
                     onChange={(e) => setCondition(e.target.value as MarketplaceCondition)}
                     disabled={isSubmitting}
-                    className="w-full px-3 py-2.5 min-h-[42px] text-sm bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-lg text-[#1C1014] dark:text-white focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none cursor-pointer"
+                    className="w-full px-3 py-2.5 min-h-[42px] text-sm glass-input rounded-xl text-[#1C1014] dark:text-white focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none cursor-pointer"
                   >
                     {MARKETPLACE_CONDITIONS.map((cond) => (
                       <option key={cond} value={cond}>
@@ -769,7 +769,7 @@ export function MarketplaceView({
                     }
                     placeholder="e.g. Main Gate, Library Lobby"
                     disabled={isSubmitting}
-                    className="w-full px-3 py-2.5 min-h-[42px] text-sm bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-lg text-[#1C1014] dark:text-white placeholder:text-[#A38A92] dark:placeholder:text-zinc-300 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
+                    className="w-full px-3 py-2.5 min-h-[42px] text-sm glass-input rounded-xl text-[#1C1014] dark:text-white placeholder:text-[#A38A92] dark:placeholder:text-zinc-300 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
                   />
                 </div>
 
@@ -785,7 +785,7 @@ export function MarketplaceView({
                     }
                     placeholder="FB Messenger, Phone, or Handle"
                     disabled={isSubmitting}
-                    className="w-full px-3 py-2.5 min-h-[42px] text-sm bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-lg text-[#1C1014] dark:text-white placeholder:text-[#A38A92] dark:placeholder:text-zinc-300 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
+                    className="w-full px-3 py-2.5 min-h-[42px] text-sm glass-input rounded-xl text-[#1C1014] dark:text-white placeholder:text-[#A38A92] dark:placeholder:text-zinc-300 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
                   />
                 </div>
               </div>
@@ -797,7 +797,7 @@ export function MarketplaceView({
                   rows={2}
                   placeholder="Describe condition, specs, payment options (GCash / Cash on Meetup), or bundle deals..."
                   disabled={isSubmitting}
-                  className="w-full resize-none text-sm leading-relaxed text-[#1C1014] dark:text-white placeholder:text-[#A38A92] dark:placeholder:text-zinc-300 bg-[#FCF9FA] dark:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 rounded-xl px-3.5 py-2.5 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
+                  className="w-full resize-none text-sm leading-relaxed text-[#1C1014] dark:text-white placeholder:text-[#A38A92] dark:placeholder:text-zinc-300 glass-input rounded-xl px-3.5 py-2.5 focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none"
                 />
               </div>
 
@@ -806,7 +806,7 @@ export function MarketplaceView({
                   {photos.map((p) => (
                     <div
                       key={p.id}
-                      className="relative aspect-square rounded-lg overflow-hidden border border-[#E7D5DA] dark:border-zinc-700 bg-[#F7EFF2] dark:bg-zinc-800"
+                      className="relative aspect-square rounded-lg overflow-hidden border border-black/10 dark:border-white/10 bg-black/[0.04] dark:bg-white/[0.04]"
                     >
                       <img
                         src={p.previewUrl}
@@ -855,7 +855,7 @@ export function MarketplaceView({
                     type="button"
                     onClick={() => photoInputRef.current?.click()}
                     disabled={isSubmitting || photos.length >= MAX_FEED_MEDIA_COUNT}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs font-medium text-[#4C0519] dark:text-zinc-100 bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#ECDCE1] dark:hover:bg-zinc-700 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs font-medium text-[#4C0519] dark:text-zinc-100 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                   >
                     <ImagePlus className="w-4 h-4 text-[#881337] dark:text-rose-300" aria-hidden="true" />
                     <span>Add photos ({photos.length}/{MAX_FEED_MEDIA_COUNT})</span>
@@ -909,13 +909,13 @@ export function MarketplaceView({
             {[0, 1, 2, 3, 4, 5, 6, 7].map((idx) => (
               <div
                 key={idx}
-                className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl overflow-hidden"
+                className="glass-surface rounded-2xl overflow-hidden"
               >
-                <div className="aspect-[4/3] bg-[#F7EFF2] dark:bg-zinc-800 animate-pulse" />
+                <div className="aspect-[4/3] bg-black/[0.04] dark:bg-white/[0.04]" />
                 <div className="p-4 space-y-2">
-                  <div className="h-3 w-24 bg-[#F3E8EB] dark:bg-zinc-800 rounded animate-pulse" />
-                  <div className="h-4 w-3/4 bg-[#ECDCE1] dark:bg-zinc-700 rounded animate-pulse" />
-                  <div className="h-4 w-16 bg-[#F3E8EB] dark:bg-zinc-800 rounded animate-pulse" />
+                  <div className="h-3 w-24 bg-black/[0.06] dark:bg-white/[0.07] rounded" />
+                  <div className="h-4 w-3/4 bg-black/[0.08] dark:bg-white/[0.09] rounded" />
+                  <div className="h-4 w-16 bg-black/[0.06] dark:bg-white/[0.07] rounded" />
                 </div>
               </div>
             ))}
@@ -925,9 +925,9 @@ export function MarketplaceView({
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
-            className="bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl px-6 py-14 text-center"
+            className="glass-surface rounded-2xl px-6 py-14 text-center"
           >
-            <div className="w-12 h-12 rounded-2xl bg-[#FFF1F2] dark:bg-rose-950/60 border border-[#FECDD3] dark:border-rose-900 flex items-center justify-center mx-auto mb-4">
+            <div className="w-12 h-12 rounded-2xl bg-[#FFF1F2]/80 dark:bg-rose-950/60 border border-[#FECDD3]/80 dark:border-rose-900 flex items-center justify-center mx-auto mb-4">
               <ShoppingBag className="w-6 h-6 text-[#881337] dark:text-rose-300" aria-hidden="true" />
             </div>
             <h2 className="font-serif text-xl sm:text-2xl font-semibold text-[#1C1014] dark:text-white mb-1.5">
@@ -977,10 +977,10 @@ export function MarketplaceView({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.97 }}
                     transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-                    className="group bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 hover:border-[#C7A6B0] dark:hover:border-zinc-600 rounded-2xl overflow-hidden flex flex-col transition-all hover:-translate-y-0.5"
+                    className="group glass-surface hover:border-[#C7A6B0]/80 dark:hover:border-white/20 rounded-2xl overflow-hidden flex flex-col transition-all hover:-translate-y-0.5"
                   >
                     {/* Product Photo (65-75% visual focus, neutral backdrop) */}
-                    <div className="relative aspect-[4/3] bg-[#F7EFF2] dark:bg-zinc-800 overflow-hidden">
+                    <div className="relative aspect-[4/3] bg-black/[0.04] dark:bg-white/[0.04] overflow-hidden">
                       <button
                         type="button"
                         onClick={() => {
@@ -1022,7 +1022,7 @@ export function MarketplaceView({
                         type="button"
                         onClick={() => toggleSaved(item.id)}
                         aria-label={isSaved ? 'Remove from saved items' : 'Save item'}
-                        className="absolute top-2.5 right-2.5 w-10 h-10 rounded-full bg-white/95 dark:bg-zinc-900/90 hover:bg-white dark:hover:bg-zinc-800 border border-[#E7D5DA] dark:border-zinc-700 flex items-center justify-center transition-colors shadow-xs cursor-pointer"
+                        className="absolute top-2.5 right-2.5 w-10 h-10 rounded-full glass-subtle hover:bg-white/90 dark:hover:bg-zinc-800/90 flex items-center justify-center transition-colors shadow-xs cursor-pointer"
                       >
                         <Bookmark
                           className={`w-4 h-4 ${
@@ -1061,7 +1061,7 @@ export function MarketplaceView({
                         </h3>
                       </div>
 
-                      <div className="pt-2.5 border-t border-[#F7EFF2] dark:border-zinc-800 flex items-center justify-between gap-2">
+                      <div className="pt-2.5 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
                         <span className="text-lg font-mono font-bold tabular-nums text-[#4C0519] dark:text-rose-300">
                           {formatPrice(item.price, item.currency)}
                         </span>
@@ -1100,7 +1100,7 @@ export function MarketplaceView({
               setDetailItemId(null);
               onSelectItem(null);
             }}
-            className="fixed inset-0 z-50 bg-[#1C1014]/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+            className="fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
             role="dialog"
             aria-modal="true"
             aria-label={detailItem.title}
@@ -1111,9 +1111,9 @@ export function MarketplaceView({
               exit={{ opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl shadow-xl"
+              className="w-full max-w-2xl max-h-[90vh] overflow-y-auto glass-modal rounded-3xl"
             >
-              <div className="sticky top-0 z-10 px-5 py-3.5 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xs border-b border-[#E7D5DA] dark:border-zinc-800 flex items-center justify-between gap-3">
+              <div className="sticky top-0 z-10 px-5 py-3.5 glass-bar border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2 min-w-0 text-xs font-mono text-[#6B5058] dark:text-zinc-200">
                   <span>{detailItem.category}</span>
                   <span aria-hidden="true">·</span>
@@ -1139,7 +1139,7 @@ export function MarketplaceView({
                     onSelectItem(null);
                   }}
                   aria-label="Close listing details"
-                  className="w-9 h-9 rounded-lg hover:bg-[#F7EFF2] dark:hover:bg-zinc-800 text-[#5C434B] dark:text-zinc-200 flex items-center justify-center cursor-pointer"
+                  className="w-9 h-9 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-[#5C434B] dark:text-zinc-200 flex items-center justify-center cursor-pointer"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -1148,7 +1148,7 @@ export function MarketplaceView({
               <div className="p-5 sm:p-6 space-y-5">
                 {detailItem.media.length > 0 && (
                   <div className="space-y-2.5">
-                    <div className="aspect-[16/10] rounded-xl overflow-hidden border border-[#E7D5DA] dark:border-zinc-700 bg-[#F7EFF2] dark:bg-zinc-800">
+                    <div className="aspect-[16/10] rounded-xl overflow-hidden border border-black/10 dark:border-white/10 bg-black/[0.04] dark:bg-white/[0.04]">
                       <img
                         src={detailItem.media[detailImageIndex]?.url || detailItem.media[0].url}
                         alt={detailItem.title}
@@ -1166,7 +1166,7 @@ export function MarketplaceView({
                             className={`w-16 h-12 rounded-lg overflow-hidden border shrink-0 cursor-pointer ${
                               idx === detailImageIndex
                                 ? 'border-[#881337] dark:border-rose-400 ring-2 ring-[#881337]/20 dark:ring-rose-500/30'
-                                : 'border-[#E7D5DA] dark:border-zinc-700 opacity-75 hover:opacity-100'
+                                : 'border-black/10 dark:border-white/10 opacity-75 hover:opacity-100'
                             }`}
                           >
                             <img
@@ -1230,7 +1230,7 @@ export function MarketplaceView({
                   />
                 )}
 
-                <div className="p-4 rounded-xl bg-[#FCF9FA] dark:bg-zinc-800/80 border border-[#E7D5DA] dark:border-zinc-700 space-y-2 text-[14px]">
+                <div className="p-4 rounded-xl glass-subtle space-y-2 text-[14px]">
                   {detailItem.pickup_location && (
                     <div className="flex items-center gap-2 text-[#2D141B] dark:text-zinc-100">
                       <MapPin className="w-4 h-4 text-[#881337] dark:text-rose-300 shrink-0" aria-hidden="true" />
@@ -1246,7 +1246,7 @@ export function MarketplaceView({
                       <button
                         type="button"
                         onClick={() => handleCopyContact(detailItem.id, detailItem.contact_info)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#4C0519] dark:text-white bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-700 rounded-lg cursor-pointer shrink-0"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#4C0519] dark:text-white glass-subtle rounded-lg cursor-pointer shrink-0"
                       >
                         {copiedContactId === detailItem.id ? (
                           <>
@@ -1269,11 +1269,11 @@ export function MarketplaceView({
                 </div>
 
                 {/* Actions */}
-                <div className="pt-2 border-t border-[#F3E8EB] dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2.5">
+                <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2.5">
                   <button
                     type="button"
                     onClick={() => toggleSaved(detailItem.id)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-[13px] font-medium text-[#4C0519] dark:text-white bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#ECDCE1] dark:hover:bg-zinc-700 rounded-lg cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-[13px] font-medium text-[#4C0519] dark:text-white glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl cursor-pointer"
                   >
                     <Bookmark
                       className={`w-3.5 h-3.5 ${
@@ -1291,10 +1291,10 @@ export function MarketplaceView({
                           key={statusOption}
                           type="button"
                           onClick={() => handleStatusChange(detailItem, statusOption)}
-                          className={`px-3 py-1.5 min-h-[38px] text-xs font-medium rounded-lg border capitalize cursor-pointer ${
+                          className={`px-3 py-1.5 min-h-[38px] text-xs font-medium rounded-xl capitalize cursor-pointer ${
                             detailItem.status === statusOption
-                              ? 'bg-[#4C0519] border-[#4C0519] text-white'
-                              : 'bg-white dark:bg-zinc-800 border-[#E7D5DA] dark:border-zinc-700 text-[#5C434B] dark:text-zinc-100 hover:text-[#1C1014] dark:hover:text-white'
+                              ? 'bg-[#4C0519] border border-[#4C0519] text-white'
+                              : 'glass-subtle text-[#5C434B] dark:text-zinc-100 hover:text-[#1C1014] dark:hover:text-white'
                           }`}
                         >
                           {statusOption}

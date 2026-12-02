@@ -33,7 +33,7 @@ export function PWAInstallButton({ variant = 'header', className = '' }: PWAInst
 
   const guideModal = showGuideModal ? (
     <div
-      className="fixed inset-0 z-[75] bg-[#1C1014]/65 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-[75] bg-black/45 backdrop-blur-md flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="pwa-install-guide-title"
@@ -41,7 +41,7 @@ export function PWAInstallButton({ variant = 'header', className = '' }: PWAInst
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm bg-white dark:bg-zinc-900 border border-[#E7D5DA] dark:border-zinc-800 rounded-2xl shadow-2xl overflow-hidden text-[#1C1014] dark:text-zinc-100"
+        className="w-full max-w-sm glass-modal rounded-2xl overflow-hidden text-[#1C1014] dark:text-zinc-100"
       >
         <div className="px-5 py-4 bg-gradient-to-r from-[#4C0519] via-[#7B1113] to-[#9F1239] text-white flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -67,13 +67,13 @@ export function PWAInstallButton({ variant = 'header', className = '' }: PWAInst
                 Install ONEWALL directly onto your iPhone or iPad home screen for a full-screen app experience:
               </p>
               <ol className="space-y-2.5 text-xs sm:text-sm">
-                <li className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800">
+                <li className="flex items-start gap-2.5 p-2.5 rounded-xl glass-subtle">
                   <Share className="w-4 h-4 text-[#881337] dark:text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
                   <span>
                     Tap the <strong>Share</strong> icon in Safari&apos;s toolbar.
                   </span>
                 </li>
-                <li className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#FCF9FA] dark:bg-zinc-950 border border-[#E7D5DA] dark:border-zinc-800">
+                <li className="flex items-start gap-2.5 p-2.5 rounded-xl glass-subtle">
                   <PlusSquare className="w-4 h-4 text-[#881337] dark:text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
                   <span>
                     Scroll down and select <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.
@@ -102,9 +102,9 @@ export function PWAInstallButton({ variant = 'header', className = '' }: PWAInst
   if (variant === 'settings') {
     return (
       <>
-        <div className={`flex items-center justify-between gap-3 pt-2 border-t border-[#F3E8EB] dark:border-zinc-800 ${className}`}>
+        <div className={`flex items-center justify-between gap-3 pt-2 border-t border-black/[0.06] dark:border-white/[0.08] ${className}`}>
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-9 h-9 rounded-full bg-[#F7EFF2] dark:bg-zinc-800 text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0">
+            <span className="w-9 h-9 rounded-full glass-subtle text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0">
               {isInstalled ? (
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
               ) : (
@@ -152,7 +152,7 @@ export function PWAInstallButton({ variant = 'header', className = '' }: PWAInst
           type="button"
           onClick={() => void handleClick()}
           disabled={isInstalling}
-          className={`w-full min-h-[44px] px-3 py-2 rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#EFE2E6] dark:hover:bg-zinc-700 text-[#881337] dark:text-rose-300 flex items-center justify-between gap-2 text-sm font-semibold cursor-pointer transition-colors disabled:opacity-60 ${className}`}
+          className={`w-full min-h-[44px] px-3 py-2 rounded-xl glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-[#881337] dark:text-rose-300 flex items-center justify-between gap-2 text-sm font-semibold cursor-pointer transition-colors disabled:opacity-60 ${className}`}
         >
           <span className="flex items-center gap-2.5 min-w-0">
             {isInstalling ? (
@@ -175,7 +175,7 @@ export function PWAInstallButton({ variant = 'header', className = '' }: PWAInst
           type="button"
           onClick={() => void handleClick()}
           disabled={isInstalling}
-          className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-[#F7EFF2] dark:bg-zinc-800 hover:bg-[#EFE2E6] dark:hover:bg-zinc-700 text-[#4C0519] dark:text-rose-300 border border-[#E7D5DA] dark:border-zinc-700 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60 ${className}`}
+          className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-[#4C0519] dark:text-rose-300 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60 ${className}`}
         >
           {isInstalling ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden="true" />
@@ -198,7 +198,7 @@ export function PWAInstallButton({ variant = 'header', className = '' }: PWAInst
         disabled={isInstalling}
         title="Install ONEWALL App"
         aria-label="Install ONEWALL App"
-        className={`h-9 px-2.5 rounded-full bg-zinc-50 dark:bg-zinc-800 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 text-zinc-700 dark:text-zinc-200 hover:text-emerald-700 dark:hover:text-emerald-300 border border-zinc-200 dark:border-zinc-700 hover:border-emerald-200 dark:hover:border-emerald-700/60 inline-flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60 ${className}`}
+        className={`h-9 px-2.5 rounded-full glass-subtle hover:bg-emerald-500/12 text-zinc-700 dark:text-zinc-200 hover:text-emerald-700 dark:hover:text-emerald-300 hover:border-emerald-500/30 inline-flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60 ${className}`}
       >
         {isInstalling ? (
           <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />

@@ -224,17 +224,17 @@ export function LoginView({ initialError = null }: LoginViewProps) {
           )}
         </AnimatePresence>
 
-        <div className="w-full mt-6 pt-4 border-t border-[#E7D5DA] flex items-center justify-center gap-4 flex-wrap">
+        <div className="w-full mt-6 pt-4 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-center gap-4 flex-wrap">
           <button
             type="button"
             onClick={() => setIsAboutOpen(true)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5C434B] hover:text-[#1C1014] hover:underline underline-offset-4 cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
           >
             <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>About OneWall</span>
           </button>
 
-          <span className="text-[#DEC7CE]" aria-hidden="true">•</span>
+          <span className="text-black/20 dark:text-white/25" aria-hidden="true">•</span>
 
           <a
             href={DISCORD_SERVER_URL}
