@@ -3,8 +3,11 @@ import {
   AlertCircle,
   Award,
   Ban,
+  BookOpen,
+  Calendar,
   Camera,
   Check,
+  Compass,
   Copy,
   Crown,
   Database,
@@ -13,7 +16,9 @@ import {
   FileText,
   Flag,
   Flame,
+  Gamepad2,
   Globe2,
+  Heart,
   HeartHandshake,
   HelpCircle,
   History,
@@ -23,13 +28,16 @@ import {
   Lock,
   MapPin,
   MessageSquare,
+  PenLine,
   PhoneCall,
   Search,
   Send,
   Settings,
   Share2,
+  ShoppingBag,
   Sparkles,
   Trash2,
+  Trophy,
   Upload,
   UserCheck,
   UserPlus,
@@ -43,14 +51,16 @@ import { getWebsiteCoverUrl, sanitizeWebsiteAvatarUrl } from '../lib/identity';
 import {
   answerQaQuestion,
   buildAchievementBadges,
+  computeMilestoneLevelSummary,
   createProfileWallPost,
   deleteProfileWallPost,
   deleteQaQuestion,
+  EMPTY_USER_BADGE_METRICS,
   fetchProfileQaData,
   fetchProfileWallPosts,
-  fetchUserBadgeMetrics,
   recordAndGetDailyStreak,
   sendAnonymousQaQuestion,
+  subscribeToRealtimeBadgeMetrics,
   updateProfileQaSettings,
 } from '../services/communityPlusService';
 import { createFeedPost, uploadFeedMediaFiles, validateFeedFile } from '../services/feedService';
@@ -59,9 +69,14 @@ import { fetchOnewallProfileByIdentifier } from '../services/profilePreviewServi
 import { createUserStory } from '../services/storiesService';
 import type { VerificationMap } from '../services/verificationService';
 import type {
+  AchievementBadgeCategory,
+  AchievementBadgeIconKey,
+  AchievementBadgeItem,
+  AchievementBadgeTier,
   ProfileQaQuestionRecord,
   ProfileQaSettingsRecord,
   ProfileWallPostRecord,
+  UserBadgeMetrics,
 } from '../types/communityPlus';
 import type { UserStoryRecord } from '../types/stories';
 import {
@@ -77,6 +92,8 @@ import { type FeedPostRecord, isStoryPost } from '../types/feed';
 import type { OnlineUserPresence } from '../types/presence';
 import {
   type BannerTone,
+  type FeedCommentRecord,
+  type FeedReactionRecord,
   NAME_CHANGE_COOLDOWN_DAYS,
   PROFILE_BIO_MAX,
   PROFILE_DISPLAY_NAME_MAX,
@@ -127,6 +144,9 @@ interface ProfileViewProps {
   developerUserIds?: string[];
   follows: UserFollowRecord[];
   feedPosts: FeedPostRecord[];
+  feedComments?: FeedCommentRecord[];
+  feedReactions?: FeedReactionRecord[];
+  stories?: UserStoryRecord[];
   onlineUsers: OnlineUserPresence[];
   selectedUserId: string | null;
   setupReason: SocialSetupReason | null;
@@ -201,6 +221,9 @@ export function ProfileView({
   developerUserIds = [],
   follows,
   feedPosts,
+  feedComments = [],
+  feedReactions = [],
+  stories = [],
   selectedUserId,
   setupReason,
   errorBanner,
@@ -371,14 +394,10 @@ export function ProfileView({
   const [isPostingWall, setIsPostingWall] = useState(false);
 
   const [streakDays, setStreakDays] = useState(1);
-  const [badgeMetrics, setBadgeMetrics] = useState({
-    lostFoundCount: 0,
-    reviewerCount: 0,
-    tetrisBest: 0,
-    groupsCount: 0,
-    eventsCount: 0,
-    tutoringCount: 0,
-  });
+  const [badgeMetrics, setBadgeMetrics] = useState<UserBadgeMetrics>(EMPTY_USER_BADGE_METRICS);
+  const [badgeStatusFilter, setBadgeStatusFilter] = useState<'all' | 'unlocked' | 'in-progress'>('all');
+  const [badgeCategoryFilter, setBadgeCategoryFilter] = useState<'all' | AchievementBadgeCategory>('all');
+  const badgesSectionRef = useRef<HTMLDivElement>(null);
 
   const [qaSettings, setQaSettings] = useState<ProfileQaSettingsRecord>({
     user_id: activeProfile.user_id,
@@ -629,8 +648,10 @@ export function ProfileView({
     const streak = recordAndGetDailyStreak(activeProfile.user_id);
     setStreakDays(streak);
 
-    void fetchUserBadgeMetrics(activeProfile.user_id).then((metrics) => {
-      if (active) setBadgeMetrics(metrics);
+    const unsubMetrics = subscribeToRealtimeBadgeMetrics(activeProfile.user_id, (metrics) => {
+      if (!active) return;
+      setBadgeMetrics(metrics);
+      setStreakDays(recordAndGetDailyStreak(activeProfile.user_id));
     });
 
     void fetchProfileWallPosts(activeProfile.user_id)
@@ -654,27 +675,82 @@ export function ProfileView({
 
     return () => {
       active = false;
+      unsubMetrics();
     };
   }, [activeProfile.user_id, user.id]);
+
+  const userCommentsCount = useMemo(
+    () =>
+      feedComments.filter(
+        (c) => c.user_id === activeProfile.user_id && !c.is_anonymous,
+      ).length,
+    [feedComments, activeProfile.user_id],
+  );
+
+  const userReactionsCount = useMemo(
+    () => feedReactions.filter((r) => r.user_id === activeProfile.user_id).length,
+    [feedReactions, activeProfile.user_id],
+  );
+
+  const userStoriesCount = useMemo(
+    () => stories.filter((s) => s.user_id === activeProfile.user_id).length,
+    [stories, activeProfile.user_id],
+  );
 
   const achievementBadges = useMemo(
     () =>
       buildAchievementBadges({
         feedPostsCount: userPublicPosts.length,
-        lostFoundCount: badgeMetrics.lostFoundCount,
-        reviewerCount: badgeMetrics.reviewerCount,
-        tetrisBest: badgeMetrics.tetrisBest,
         streakDays,
-        groupsCount: badgeMetrics.groupsCount,
-        tutoringCount: badgeMetrics.tutoringCount,
+        metrics: badgeMetrics,
+        followersCount: followerIds.size,
+        followingCount: followingIds.size,
+        commentsCount: userCommentsCount,
+        reactionsCount: userReactionsCount,
+        storiesCount: userStoriesCount,
       }),
-    [userPublicPosts.length, badgeMetrics, streakDays],
+    [
+      userPublicPosts.length,
+      streakDays,
+      badgeMetrics,
+      followerIds.size,
+      followingIds.size,
+      userCommentsCount,
+      userReactionsCount,
+      userStoriesCount,
+    ],
   );
 
   const unlockedBadgesCount = useMemo(
     () => achievementBadges.filter((b) => b.unlocked).length,
     [achievementBadges],
   );
+
+  const milestoneSummary = useMemo(
+    () => computeMilestoneLevelSummary(achievementBadges),
+    [achievementBadges],
+  );
+
+  const closestMilestones = useMemo(() => {
+    return achievementBadges
+      .filter((b) => !b.unlocked)
+      .map((b) => ({
+        badge: b,
+        pct: b.progressCurrent / Math.max(1, b.progressTarget),
+      }))
+      .sort((a, b) => b.pct - a.pct || a.badge.xp - b.badge.xp)
+      .slice(0, 3)
+      .map((item) => item.badge);
+  }, [achievementBadges]);
+
+  const filteredBadges = useMemo(() => {
+    return achievementBadges.filter((b) => {
+      if (badgeStatusFilter === 'unlocked' && !b.unlocked) return false;
+      if (badgeStatusFilter === 'in-progress' && b.unlocked) return false;
+      if (badgeCategoryFilter !== 'all' && b.category !== badgeCategoryFilter) return false;
+      return true;
+    });
+  }, [achievementBadges, badgeStatusFilter, badgeCategoryFilter]);
 
   const canWriteOnWall = !isProfileBlocked && (isOwnProfile || isMutualWithViewer);
 
@@ -1314,6 +1390,31 @@ export function ProfileView({
                       </>
                     )}
                   </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRightTab('badges');
+                        badgesSectionRef.current?.scrollIntoView({
+                          behavior: 'smooth',
+                          block: 'start',
+                        });
+                      }}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 text-xs font-semibold text-[#1C1014] dark:text-zinc-100 cursor-pointer transition-colors"
+                    >
+                      <Trophy className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
+                      <span>
+                        Lv. {milestoneSummary.level} · {milestoneSummary.rankTitle}
+                      </span>
+                      <span className="text-[#881337] dark:text-rose-300 font-mono tabular-nums">
+                        ({unlockedBadgesCount}/{achievementBadges.length})
+                      </span>
+                    </button>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg glass-subtle text-xs font-mono font-semibold text-amber-700 dark:text-amber-300 tabular-nums">
+                      <Flame className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
+                      <span>{streakDays}d streak</span>
+                    </span>
+                  </div>
                 </div>
               </div>
 
@@ -1924,7 +2025,7 @@ export function ProfileView({
         </div>
 
         {/* Right Column: Timeline, Profile Wall, Badges & Streaks, Anonymous Q&A */}
-        <div className="lg:col-span-7 space-y-4">
+        <div ref={badgesSectionRef} className="lg:col-span-7 space-y-4">
           {/* Section Tabs + Streak / Badge Summary */}
           <div className="glass-surface rounded-2xl p-3 sm:p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2111,79 +2212,324 @@ export function ProfileView({
           ) : rightTab === 'badges' ? (
             /* ======================== ACHIEVEMENT BADGES & STREAKS TAB ======================== */
             <div className="space-y-4">
-              <div className="glass-surface rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
-                    <Flame className="w-6 h-6" aria-hidden="true" />
+              {/* Hero Rank, XP Progress, Streak & Live Sync Header */}
+              <div className="glass-surface rounded-2xl p-5 space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-[#881337] text-white flex items-center justify-center shrink-0 shadow-sm">
+                      <Trophy className="w-6 h-6" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-serif text-lg font-bold">
+                          Lv. {milestoneSummary.level} · {milestoneSummary.rankTitle}
+                        </h3>
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-500/12 border border-emerald-500/25 text-[11px] font-mono font-semibold text-emerald-700 dark:text-emerald-300">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                          <span>Real-Time Sync</span>
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#5C434B] dark:text-zinc-400 mt-0.5 tabular-nums">
+                        Unlocked {unlockedBadgesCount} of {achievementBadges.length} milestones ·{' '}
+                        <span className="font-semibold text-[#881337] dark:text-rose-300">
+                          {milestoneSummary.totalXp.toLocaleString()} XP
+                        </span>{' '}
+                        · {streakDays}-Day Activity Streak
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="font-serif text-lg font-bold">
-                      {streakDays}-Day Activity Streak
-                    </h3>
-                    <p className="text-xs text-[#5C434B] dark:text-zinc-400">
-                      Unlocked {unlockedBadgesCount} of {achievementBadges.length} ONEWALL milestone badges
-                    </p>
+
+                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl glass-subtle text-xs font-mono font-semibold text-amber-700 dark:text-amber-300 tabular-nums shrink-0">
+                    <Flame className="w-4 h-4 text-amber-500" aria-hidden="true" />
+                    <span>{streakDays}d streak</span>
                   </div>
                 </div>
-                <span className="text-xs font-mono font-semibold text-[#881337] dark:text-rose-300 tabular-nums">
-                  Tetris Best: {badgeMetrics.tetrisBest} pts
-                </span>
+
+                {/* Level XP Progress Bar */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] font-mono text-[#6B5058] dark:text-zinc-400 tabular-nums">
+                    <span>Level {milestoneSummary.level} Progress</span>
+                    <span>
+                      {milestoneSummary.currentLevelXp}/{milestoneSummary.nextLevelXp} XP to Lv.{' '}
+                      {milestoneSummary.level + 1}
+                    </span>
+                  </div>
+                  <div className="h-2 w-full rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#881337] via-rose-500 to-amber-500 transition-all duration-500"
+                      style={{ width: `${milestoneSummary.progressPct}%` }}
+                    />
+                  </div>
+                </div>
+
+                {/* Live Arcade High Scores Strip */}
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
+                  {[
+                    { label: 'Tetris', value: badgeMetrics.tetrisBest },
+                    { label: 'Stickman', value: badgeMetrics.stickmanBest },
+                    { label: '2048', value: badgeMetrics.puzzle2048Best },
+                    { label: 'Snake', value: badgeMetrics.snakeBest },
+                    { label: 'Memory', value: badgeMetrics.memoryBest },
+                  ].map((g) => (
+                    <div
+                      key={g.label}
+                      className="px-2.5 py-2 rounded-xl glass-subtle flex flex-col gap-0.5"
+                    >
+                      <span className="text-[10px] font-mono uppercase tracking-wide text-[#6B5058] dark:text-zinc-400">
+                        {g.label}
+                      </span>
+                      <span className="text-xs font-mono font-bold text-[#1C1014] dark:text-zinc-100 tabular-nums">
+                        {g.value.toLocaleString()} pts
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {achievementBadges.map((badge) => {
-                  const pct = Math.min(
-                    100,
-                    Math.round((badge.progressCurrent / Math.max(1, badge.progressTarget)) * 100),
-                  );
-                  return (
-                    <div
-                      key={badge.id}
-                      className={`p-4 rounded-xl border space-y-2.5 ${
-                        badge.unlocked
-                          ? 'glass-surface border-[#881337]/40 dark:border-rose-500/40'
-                          : 'glass-subtle opacity-85'
+              {/* Next Closest Milestones ("Almost There") */}
+              {closestMilestones.length > 0 && (
+                <div className="glass-surface rounded-2xl p-4 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#881337] dark:text-rose-300">
+                      <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Next Closest Milestones</span>
+                    </span>
+                    <span className="text-[11px] font-mono text-[#6B5058] dark:text-zinc-400">
+                      Updates live
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    {closestMilestones.map((badge) => {
+                      const pct = Math.min(
+                        100,
+                        Math.round(
+                          (badge.progressCurrent / Math.max(1, badge.progressTarget)) * 100,
+                        ),
+                      );
+                      return (
+                        <div
+                          key={`next-${badge.id}`}
+                          className="p-3 rounded-xl glass-subtle space-y-2"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-xs font-bold truncate">{badge.title}</p>
+                            <span className="text-[10px] font-mono font-semibold text-[#881337] dark:text-rose-300 shrink-0">
+                              +{badge.xp} XP
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-[#881337] transition-all duration-500"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <p className="text-[11px] font-mono text-[#6B5058] dark:text-zinc-400 tabular-nums">
+                            {badge.progressCurrent}/{badge.progressTarget} {badge.unitLabel} ({pct}%)
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Status & Category Filter Bar */}
+              <div className="glass-surface rounded-2xl p-3 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    {(
+                      [
+                        { id: 'all', label: `All (${achievementBadges.length})` },
+                        { id: 'unlocked', label: `Unlocked (${unlockedBadgesCount})` },
+                        {
+                          id: 'in-progress',
+                          label: `In Progress (${achievementBadges.length - unlockedBadgesCount})`,
+                        },
+                      ] as const
+                    ).map((statusTab) => (
+                      <button
+                        key={statusTab.id}
+                        type="button"
+                        onClick={() => setBadgeStatusFilter(statusTab.id)}
+                        className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors tabular-nums ${
+                          badgeStatusFilter === statusTab.id
+                            ? 'bg-[#881337] text-white'
+                            : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
+                        }`}
+                      >
+                        {statusTab.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                  {(
+                    ['all', 'Community', 'Social', 'Study', 'Arcade', 'Market', 'Streak'] as const
+                  ).map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setBadgeCategoryFilter(cat)}
+                      className={`min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                        badgeCategoryFilter === cat
+                          ? 'bg-black/85 text-white dark:bg-white dark:text-zinc-950'
+                          : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2.5">
-                          <span
-                            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                              badge.unlocked
-                                ? 'bg-[#881337] text-white'
-                                : 'glass-subtle text-[#8E737B] dark:text-zinc-400'
-                            }`}
-                          >
-                            <Award className="w-4 h-4" aria-hidden="true" />
-                          </span>
-                          <div>
-                            <p className="text-sm font-bold">{badge.title}</p>
-                            <p className="text-[11px] font-mono uppercase text-[#6B5058] dark:text-zinc-400">
-                              {badge.category} · {badge.unlocked ? 'Unlocked' : 'In Progress'}
-                            </p>
+                      {cat === 'all' ? 'All Categories' : cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Tiered Milestone Badges Grid */}
+              {filteredBadges.length === 0 ? (
+                <div className="glass-surface rounded-2xl p-6 text-center text-sm text-[#5C434B] dark:text-zinc-400">
+                  No milestones match this filter yet.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {filteredBadges.map((badge: AchievementBadgeItem) => {
+                    const pct = Math.min(
+                      100,
+                      Math.round(
+                        (badge.progressCurrent / Math.max(1, badge.progressTarget)) * 100,
+                      ),
+                    );
+                    const tierStyles: Record<
+                      AchievementBadgeTier,
+                      { chip: string; icon: string; ring: string; label: string }
+                    > = {
+                      bronze: {
+                        chip: 'bg-amber-500/12 text-amber-800 dark:text-amber-300 border-amber-500/25',
+                        icon: 'bg-gradient-to-br from-amber-600 to-orange-700 text-white',
+                        ring: 'border-amber-500/35 dark:border-amber-400/30',
+                        label: 'Bronze',
+                      },
+                      silver: {
+                        chip: 'bg-slate-500/12 text-slate-700 dark:text-slate-200 border-slate-400/30',
+                        icon: 'bg-gradient-to-br from-slate-500 to-zinc-700 text-white',
+                        ring: 'border-slate-400/45 dark:border-slate-300/30',
+                        label: 'Silver',
+                      },
+                      gold: {
+                        chip: 'bg-yellow-500/15 text-amber-800 dark:text-yellow-300 border-yellow-500/35',
+                        icon: 'bg-gradient-to-br from-yellow-500 to-amber-600 text-white',
+                        ring: 'border-yellow-500/45 dark:border-yellow-400/40',
+                        label: 'Gold',
+                      },
+                      platinum: {
+                        chip: 'bg-fuchsia-500/14 text-fuchsia-800 dark:text-fuchsia-300 border-fuchsia-500/30',
+                        icon: 'bg-gradient-to-br from-indigo-600 via-[#881337] to-fuchsia-600 text-white',
+                        ring: 'border-fuchsia-500/45 dark:border-fuchsia-400/40',
+                        label: 'Platinum',
+                      },
+                    };
+                    const tStyle = tierStyles[badge.tier];
+
+                    const renderIcon = (key: AchievementBadgeIconKey) => {
+                      switch (key) {
+                        case 'flame':
+                          return <Flame className="w-4 h-4" aria-hidden="true" />;
+                        case 'message':
+                          return <MessageSquare className="w-4 h-4" aria-hidden="true" />;
+                        case 'users':
+                          return <Users className="w-4 h-4" aria-hidden="true" />;
+                        case 'heart':
+                          return <Heart className="w-4 h-4" aria-hidden="true" />;
+                        case 'book':
+                          return <BookOpen className="w-4 h-4" aria-hidden="true" />;
+                        case 'gamepad':
+                          return <Gamepad2 className="w-4 h-4" aria-hidden="true" />;
+                        case 'trophy':
+                          return <Trophy className="w-4 h-4" aria-hidden="true" />;
+                        case 'bag':
+                          return <ShoppingBag className="w-4 h-4" aria-hidden="true" />;
+                        case 'calendar':
+                          return <Calendar className="w-4 h-4" aria-hidden="true" />;
+                        case 'sparkles':
+                          return <Sparkles className="w-4 h-4" aria-hidden="true" />;
+                        case 'compass':
+                          return <Compass className="w-4 h-4" aria-hidden="true" />;
+                        case 'help':
+                          return <HelpCircle className="w-4 h-4" aria-hidden="true" />;
+                        case 'camera':
+                          return <Camera className="w-4 h-4" aria-hidden="true" />;
+                        case 'crown':
+                          return <Crown className="w-4 h-4" aria-hidden="true" />;
+                        case 'pen':
+                          return <PenLine className="w-4 h-4" aria-hidden="true" />;
+                        default:
+                          return <Award className="w-4 h-4" aria-hidden="true" />;
+                      }
+                    };
+
+                    return (
+                      <div
+                        key={badge.id}
+                        className={`p-4 rounded-xl border space-y-2.5 transition-all ${
+                          badge.unlocked
+                            ? `glass-surface ${tStyle.ring}`
+                            : 'glass-subtle opacity-85'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                                badge.unlocked
+                                  ? tStyle.icon
+                                  : 'glass-subtle text-[#8E737B] dark:text-zinc-400'
+                              }`}
+                            >
+                              {renderIcon(badge.iconKey)}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold truncate">{badge.title}</p>
+                              <p className="text-[11px] font-mono uppercase text-[#6B5058] dark:text-zinc-400">
+                                {badge.category} · {badge.unlocked ? 'Unlocked' : 'In Progress'}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1 shrink-0">
+                            <span
+                              className={`px-2 py-0.5 rounded-md border text-[10px] font-mono font-semibold ${tStyle.chip}`}
+                            >
+                              {tStyle.label}
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded-md glass-subtle text-[10px] font-mono font-bold text-[#881337] dark:text-rose-300 tabular-nums">
+                              +{badge.xp}
+                            </span>
+                          </div>
+                        </div>
+
+                        <p className="text-xs text-[#5C434B] dark:text-zinc-400 leading-relaxed">
+                          {badge.description}
+                        </p>
+
+                        <div className="space-y-1">
+                          <div className="h-1.5 w-full rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all duration-500 ${
+                                badge.unlocked ? 'bg-emerald-600' : 'bg-[#881337]'
+                              }`}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <div className="flex items-center justify-between text-[11px] font-mono text-[#6B5058] dark:text-zinc-400 tabular-nums">
+                            <span>{pct}%</span>
+                            <span>
+                              {badge.progressCurrent}/{badge.progressTarget} {badge.unitLabel}
+                            </span>
                           </div>
                         </div>
                       </div>
-                      <p className="text-xs text-[#5C434B] dark:text-zinc-400">
-                        {badge.description}
-                      </p>
-                      <div className="space-y-1">
-                        <div className="h-1.5 w-full rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${
-                              badge.unlocked ? 'bg-emerald-600' : 'bg-[#881337]'
-                            }`}
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                        <p className="text-[11px] font-mono text-[#6B5058] dark:text-zinc-400 tabular-nums text-right">
-                          {badge.progressCurrent}/{badge.progressTarget} {badge.unitLabel}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           ) : rightTab === 'ama' ? (
             /* ======================== ANONYMOUS Q&A INBOX (AMA) TAB ======================== */

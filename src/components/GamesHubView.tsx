@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { emitBadgeMetricsUpdated } from '../services/communityPlusService';
 
 const Game2048 = lazy(() =>
   import('./games/Game2048').then((m) => ({ default: m.Game2048 })),
@@ -358,6 +359,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
       snake: readLocalBest('onewall_snake_best_', user.id),
       memory: readLocalBest('onewall_memory_best_', user.id),
     });
+    emitBadgeMetricsUpdated(user.id);
   }, [user.id]);
 
   const refreshStats = useCallback(async () => {
@@ -477,6 +479,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
           }),
         });
         void refreshStats();
+        emitBadgeMetricsUpdated(user.id);
       } catch {
         // Ignore leaderboard sync error
       }

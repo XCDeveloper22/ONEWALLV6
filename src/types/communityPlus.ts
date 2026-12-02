@@ -171,13 +171,84 @@ export interface ProfileQaQuestionRecord {
   created_at: string;
 }
 
+export type AchievementBadgeCategory =
+  | 'Community'
+  | 'Social'
+  | 'Study'
+  | 'Arcade'
+  | 'Market'
+  | 'Streak';
+
+export type AchievementBadgeTier = 'bronze' | 'silver' | 'gold' | 'platinum';
+
+export type AchievementBadgeIconKey =
+  | 'award'
+  | 'flame'
+  | 'message'
+  | 'users'
+  | 'heart'
+  | 'book'
+  | 'gamepad'
+  | 'trophy'
+  | 'bag'
+  | 'calendar'
+  | 'sparkles'
+  | 'compass'
+  | 'help'
+  | 'camera'
+  | 'crown'
+  | 'pen';
+
 export interface AchievementBadgeItem {
   id: string;
   title: string;
   description: string;
-  category: 'Community' | 'Study' | 'Arcade' | 'Streak';
+  category: AchievementBadgeCategory;
+  tier: AchievementBadgeTier;
+  xp: number;
+  iconKey: AchievementBadgeIconKey;
   unlocked: boolean;
   progressCurrent: number;
   progressTarget: number;
   unitLabel: string;
+}
+
+export interface UserBadgeMetrics {
+  lostFoundCount: number;
+  reviewerCount: number;
+  worldChatCount: number;
+  suggestionsCount: number;
+  pollsCount: number;
+  confessionsCount: number;
+  marketplaceCount: number;
+  notesCount: number;
+  wallPostsWrittenCount: number;
+  amaAnsweredCount: number;
+  groupsCount: number;
+  eventsCount: number;
+  tutoringCount: number;
+  tetrisBest: number;
+  stickmanBest: number;
+  puzzle2048Best: number;
+  snakeBest: number;
+  memoryBest: number;
+  gamesPlayedCount: number;
+  feedPostsCount?: number;
+  followersCount?: number;
+  followingCount?: number;
+  commentsCount?: number;
+  reactionsCount?: number;
+  storiesCount?: number;
+  updatedAt: string;
+}
+
+export interface MilestoneLevelSummary {
+  level: number;
+  rankTitle: string;
+  totalXp: number;
+  currentLevelXp: number;
+  nextLevelXp: number;
+  progressPct: number;
+  unlockedCount: number;
+  totalCount: number;
 }

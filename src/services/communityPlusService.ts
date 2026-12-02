@@ -8,6 +8,7 @@ import type {
   GroupPostRecord,
   GroupSharedMaterialRecord,
   GroupVisibility,
+  MilestoneLevelSummary,
   ProfileQaQuestionRecord,
   ProfileQaSettingsRecord,
   ProfileWallPostRecord,
@@ -16,6 +17,7 @@ import type {
   TutoringListingRecord,
   TutoringListingType,
   TutoringReviewRecord,
+  UserBadgeMetrics,
 } from '../types/communityPlus';
 import { createNotification } from './socialService';
 
@@ -309,6 +311,21 @@ function readLocal<T>(key: string, fallback: T): T {
   }
 }
 
+export const BADGE_METRICS_UPDATED_EVENT = 'onewall:badge-metrics-updated';
+
+export function emitBadgeMetricsUpdated(userId?: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.dispatchEvent(
+      new CustomEvent(BADGE_METRICS_UPDATED_EVENT, {
+        detail: { userId: userId || '' },
+      }),
+    );
+  } catch {
+    // Ignore event dispatch failure
+  }
+}
+
 function writeLocal<T>(key: string, value: T): void {
   if (typeof window === 'undefined') return;
   try {
@@ -474,11 +491,13 @@ export async function joinStudyGroup(input: {
         joined_at: now,
       };
       writeLocal(LOCAL_KEYS.groupMembers, [localMember, ...prev]);
+      emitBadgeMetricsUpdated(input.userId);
       return localMember;
     }
     throw new Error(error.message);
   }
 
+  emitBadgeMetricsUpdated(input.userId);
   return data as StudyGroupMemberRecord;
 }
 
@@ -498,6 +517,7 @@ export async function leaveStudyGroup(groupId: string, userId: string): Promise<
     LOCAL_KEYS.groupMembers,
     prev.filter((m) => !(m.group_id === groupId && m.user_id === userId)),
   );
+  emitBadgeMetricsUpdated(userId);
 }
 
 export async function deleteStudyGroup(groupId: string): Promise<void> {
@@ -879,6 +899,7 @@ export async function setEventRsvp(input: {
     });
   }
 
+  emitBadgeMetricsUpdated(input.userId);
   return saved;
 }
 
@@ -1016,6 +1037,7 @@ export async function createProfileWallPost(input: {
     });
   }
 
+  emitBadgeMetricsUpdated(input.authorId);
   return saved;
 }
 
@@ -1201,9 +1223,11 @@ export async function answerQaQuestion(input: {
       return updatedItem;
     });
     writeLocal(LOCAL_KEYS.qaQuestions, next);
+    emitBadgeMetricsUpdated(input.targetUserId);
     return updatedItem;
   }
 
+  emitBadgeMetricsUpdated(input.targetUserId);
   return (data as ProfileQaQuestionRecord | null) ?? null;
 }
 
@@ -1303,8 +1327,10 @@ export async function createTutoringListing(input: {
       localItem,
       ...readLocal<TutoringListingRecord[]>(LOCAL_KEYS.tutoring, []),
     ]);
+    emitBadgeMetricsUpdated(input.userId);
     return localItem;
   }
+  emitBadgeMetricsUpdated(input.userId);
   return data as TutoringListingRecord;
 }
 
@@ -1370,6 +1396,7 @@ export function recordAndGetDailyStreak(userId: string): number {
   const saved = readLocal<{ lastDate: string; streak: number } | null>(key, null);
   if (!saved) {
     writeLocal(key, { lastDate: today, streak: 1 });
+    emitBadgeMetricsUpdated(userId);
     return 1;
   }
   if (saved.lastDate === today) {
@@ -1378,50 +1405,161 @@ export function recordAndGetDailyStreak(userId: string): number {
   if (saved.lastDate === yesterday) {
     const next = Math.max(1, saved.streak) + 1;
     writeLocal(key, { lastDate: today, streak: next });
+    emitBadgeMetricsUpdated(userId);
     return next;
   }
   writeLocal(key, { lastDate: today, streak: 1 });
+  emitBadgeMetricsUpdated(userId);
   return 1;
 }
 
-export async function fetchUserBadgeMetrics(userId: string): Promise<{
-  lostFoundCount: number;
-  reviewerCount: number;
-  tetrisBest: number;
-  groupsCount: number;
-  eventsCount: number;
-  tutoringCount: number;
-}> {
-  let lostFoundCount = 0;
-  let reviewerCount = 0;
-  let tetrisBest = 0;
+export const EMPTY_USER_BADGE_METRICS: UserBadgeMetrics = {
+  lostFoundCount: 0,
+  reviewerCount: 0,
+  worldChatCount: 0,
+  suggestionsCount: 0,
+  pollsCount: 0,
+  confessionsCount: 0,
+  marketplaceCount: 0,
+  notesCount: 0,
+  wallPostsWrittenCount: 0,
+  amaAnsweredCount: 0,
+  groupsCount: 0,
+  eventsCount: 0,
+  tutoringCount: 0,
+  tetrisBest: 0,
+  stickmanBest: 0,
+  puzzle2048Best: 0,
+  snakeBest: 0,
+  memoryBest: 0,
+  gamesPlayedCount: 0,
+  updatedAt: '',
+};
 
+async function safeHeadCount(
+  table: string,
+  column: string,
+  userId: string,
+  extraNotNullColumn?: string,
+): Promise<number> {
   try {
-    const [lfRes, revRes] = await Promise.all([
-      supabase
-        .from('lost_found_items')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', userId),
-      supabase
-        .from('ai_reviewer_materials')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', userId),
-    ]);
-    lostFoundCount = lfRes.count ?? 0;
-    reviewerCount = revRes.count ?? 0;
+    let query = supabase
+      .from(table)
+      .select('id', { count: 'exact', head: true })
+      .eq(column, userId);
+    if (extraNotNullColumn) {
+      query = query.not(extraNotNullColumn, 'is', null);
+    }
+    const res = await query;
+    return res.error ? 0 : res.count ?? 0;
   } catch {
-    // Ignore optional count failures
+    return 0;
   }
+}
+
+export async function fetchUserBadgeMetrics(userId: string): Promise<UserBadgeMetrics> {
+  if (!userId) {
+    return { ...EMPTY_USER_BADGE_METRICS, updatedAt: new Date().toISOString() };
+  }
+
+  const [
+    lostFoundCount,
+    reviewerCount,
+    worldChatCount,
+    suggestionsCount,
+    pollsCreatedCount,
+    pollVotesCount,
+    confessionsCount,
+    marketplaceCount,
+    notesCount,
+    wallPostsWrittenCount,
+    amaAnsweredCount,
+    remoteGroupsCount,
+    remoteEventsCount,
+    remoteTutoringCount,
+    remotePostsCount,
+    remoteFollowersCount,
+    remoteFollowingCount,
+    remoteCommentsCount,
+    remoteReactionsCount,
+    remoteStoriesCount,
+  ] = await Promise.all([
+    safeHeadCount('lost_found_items', 'user_id', userId),
+    safeHeadCount('ai_reviewer_materials', 'user_id', userId),
+    safeHeadCount('world_chat_messages', 'user_id', userId),
+    safeHeadCount('suggestions', 'user_id', userId),
+    safeHeadCount('polls', 'user_id', userId),
+    safeHeadCount('poll_votes', 'user_id', userId),
+    safeHeadCount('confessions', 'user_id', userId),
+    safeHeadCount('marketplace_items', 'user_id', userId),
+    safeHeadCount('notes', 'user_id', userId),
+    safeHeadCount('profile_wall_posts', 'author_id', userId),
+    safeHeadCount('profile_qa_questions', 'target_user_id', userId, 'answered_at'),
+    safeHeadCount('study_group_members', 'user_id', userId),
+    safeHeadCount('event_rsvps', 'user_id', userId),
+    safeHeadCount('tutoring_listings', 'user_id', userId),
+    safeHeadCount('feed_posts', 'user_id', userId),
+    safeHeadCount('user_follows', 'following_id', userId),
+    safeHeadCount('user_follows', 'follower_id', userId),
+    safeHeadCount('feed_comments', 'user_id', userId),
+    safeHeadCount('feed_reactions', 'user_id', userId),
+    safeHeadCount('user_stories', 'user_id', userId),
+  ]);
+
+  let tetrisBest = 0;
+  let stickmanBest = 0;
+  let puzzle2048Best = 0;
+  let snakeBest = 0;
+  let memoryBest = 0;
 
   if (typeof window !== 'undefined') {
     try {
-      const localTetris = Number(
-        window.localStorage.getItem(`onewall_tetris_best_${userId}`) || 0,
+      tetrisBest = Math.max(
+        0,
+        Number(window.localStorage.getItem(`onewall_tetris_best_${userId}`) || 0),
       );
-      tetrisBest = Math.max(0, localTetris);
+      stickmanBest = Math.max(
+        0,
+        Number(window.localStorage.getItem(`onewall_stickman_best_${userId}`) || 0),
+      );
+      puzzle2048Best = Math.max(
+        0,
+        Number(window.localStorage.getItem(`onewall_2048_best_${userId}`) || 0),
+      );
+      snakeBest = Math.max(
+        0,
+        Number(window.localStorage.getItem(`onewall_snake_best_${userId}`) || 0),
+      );
+      memoryBest = Math.max(
+        0,
+        Number(window.localStorage.getItem(`onewall_memory_best_${userId}`) || 0),
+      );
     } catch {
-      tetrisBest = 0;
+      // Ignore storage errors
     }
+  }
+
+  try {
+    const lbRes = await fetch('/api/games/leaderboard');
+    if (lbRes.ok) {
+      const payload = (await lbRes.json()) as {
+        leaderboards?: Record<string, Array<{ userId: string; score: number }>>;
+      };
+      const lbs = payload.leaderboards ?? {};
+      const readUserScore = (key: string) =>
+        lbs[key]?.find((entry) => entry.userId === userId)?.score ?? 0;
+      tetrisBest = Math.max(
+        tetrisBest,
+        readUserScore('tetris_solo'),
+        readUserScore('tetris_multi'),
+      );
+      stickmanBest = Math.max(stickmanBest, readUserScore('stickman_run'));
+      puzzle2048Best = Math.max(puzzle2048Best, readUserScore('puzzle_2048'));
+      snakeBest = Math.max(snakeBest, readUserScore('retro_snake'));
+      memoryBest = Math.max(memoryBest, readUserScore('memory_flip'));
+    }
+  } catch {
+    // Ignore optional arcade leaderboard fetch errors
   }
 
   const localMembers = readLocal<StudyGroupMemberRecord[]>(LOCAL_KEYS.groupMembers, []).filter(
@@ -1433,89 +1571,739 @@ export async function fetchUserBadgeMetrics(userId: string): Promise<{
   const localTutoring = readLocal<TutoringListingRecord[]>(LOCAL_KEYS.tutoring, []).filter(
     (t) => t.user_id === userId,
   );
+  const localWallWritten = readLocal<ProfileWallPostRecord[]>(LOCAL_KEYS.wallPosts, []).filter(
+    (w) => w.author_id === userId,
+  );
+  const localQaAnswered = readLocal<ProfileQaQuestionRecord[]>(LOCAL_KEYS.qaQuestions, []).filter(
+    (q) => q.target_user_id === userId && Boolean(q.answered_at),
+  );
+
+  const gamesPlayedCount = [
+    tetrisBest,
+    stickmanBest,
+    puzzle2048Best,
+    snakeBest,
+    memoryBest,
+  ].filter((score) => score > 0).length;
 
   return {
     lostFoundCount,
     reviewerCount,
+    worldChatCount,
+    suggestionsCount,
+    pollsCount: Math.max(pollsCreatedCount, pollsCreatedCount + (pollVotesCount > 0 ? 1 : 0)),
+    confessionsCount,
+    marketplaceCount,
+    notesCount,
+    wallPostsWrittenCount: Math.max(wallPostsWrittenCount, localWallWritten.length),
+    amaAnsweredCount: Math.max(amaAnsweredCount, localQaAnswered.length),
+    groupsCount: Math.max(remoteGroupsCount, localMembers.length),
+    eventsCount: Math.max(remoteEventsCount, localRsvps.length),
+    tutoringCount: Math.max(remoteTutoringCount, localTutoring.length),
     tetrisBest,
-    groupsCount: localMembers.length,
-    eventsCount: localRsvps.length,
-    tutoringCount: localTutoring.length,
+    stickmanBest,
+    puzzle2048Best,
+    snakeBest,
+    memoryBest,
+    gamesPlayedCount,
+    feedPostsCount: remotePostsCount,
+    followersCount: remoteFollowersCount,
+    followingCount: remoteFollowingCount,
+    commentsCount: remoteCommentsCount,
+    reactionsCount: remoteReactionsCount,
+    storiesCount: remoteStoriesCount,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+const REALTIME_MILESTONE_TABLES = [
+  'feed_posts',
+  'feed_comments',
+  'feed_reactions',
+  'user_follows',
+  'world_chat_messages',
+  'lost_found_items',
+  'ai_reviewer_materials',
+  'marketplace_items',
+  'suggestions',
+  'polls',
+  'poll_votes',
+  'confessions',
+  'notes',
+  'user_stories',
+  'study_group_members',
+  'event_rsvps',
+  'profile_wall_posts',
+  'profile_qa_questions',
+  'tutoring_listings',
+] as const;
+
+export function subscribeToRealtimeBadgeMetrics(
+  userId: string,
+  onMetrics: (metrics: UserBadgeMetrics) => void,
+): () => void {
+  if (!userId) return () => {};
+  let active = true;
+  let debounceTimer: number | null = null;
+
+  const refresh = () => {
+    void fetchUserBadgeMetrics(userId).then((metrics) => {
+      if (active) onMetrics(metrics);
+    });
+  };
+
+  const scheduleRefresh = () => {
+    if (debounceTimer !== null) {
+      window.clearTimeout(debounceTimer);
+    }
+    debounceTimer = window.setTimeout(() => {
+      debounceTimer = null;
+      refresh();
+    }, 240);
+  };
+
+  refresh();
+
+  let channel = supabase.channel(`onewall-milestones-rt-${userId}-${Date.now()}`);
+  for (const table of REALTIME_MILESTONE_TABLES) {
+    channel = channel.on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table },
+      () => {
+        scheduleRefresh();
+      },
+    );
+  }
+  channel.subscribe();
+
+  const handleCustomUpdate = (e: Event) => {
+    const detail = (e as CustomEvent<{ userId?: string }>).detail;
+    if (!detail?.userId || detail.userId === userId) {
+      scheduleRefresh();
+    }
+  };
+
+  const handleStorageUpdate = (e: StorageEvent) => {
+    if (!e.key || e.key.startsWith('onewall_')) {
+      scheduleRefresh();
+    }
+  };
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener(BADGE_METRICS_UPDATED_EVENT, handleCustomUpdate);
+    window.addEventListener('storage', handleStorageUpdate);
+  }
+
+  return () => {
+    active = false;
+    if (debounceTimer !== null) {
+      window.clearTimeout(debounceTimer);
+    }
+    if (typeof window !== 'undefined') {
+      window.removeEventListener(BADGE_METRICS_UPDATED_EVENT, handleCustomUpdate);
+      window.removeEventListener('storage', handleStorageUpdate);
+    }
+    void supabase.removeChannel(channel);
   };
 }
 
 export function buildAchievementBadges(params: {
   feedPostsCount: number;
-  lostFoundCount: number;
-  reviewerCount: number;
-  tetrisBest: number;
   streakDays: number;
-  groupsCount: number;
-  tutoringCount: number;
+  metrics: UserBadgeMetrics;
+  followersCount?: number;
+  followingCount?: number;
+  commentsCount?: number;
+  reactionsCount?: number;
+  storiesCount?: number;
 }): AchievementBadgeItem[] {
+  const m = params.metrics;
+  const posts = Math.max(params.feedPostsCount, m.feedPostsCount ?? 0);
+  const followers = Math.max(params.followersCount ?? 0, m.followersCount ?? 0);
+  const following = Math.max(params.followingCount ?? 0, m.followingCount ?? 0);
+  const comments = Math.max(params.commentsCount ?? 0, m.commentsCount ?? 0);
+  const reactions = Math.max(params.reactionsCount ?? 0, m.reactionsCount ?? 0);
+  const stories = Math.max(params.storiesCount ?? 0, m.storiesCount ?? 0);
+  const studyTotal = m.reviewerCount + m.groupsCount + m.tutoringCount;
+  const maxArcadeScore = Math.max(
+    m.tetrisBest,
+    m.stickmanBest,
+    m.puzzle2048Best,
+    m.snakeBest,
+    m.memoryBest,
+  );
+  const allAroundActivity =
+    (posts > 0 ? 1 : 0) +
+    (m.worldChatCount > 0 ? 1 : 0) +
+    (studyTotal > 0 ? 1 : 0) +
+    (m.gamesPlayedCount > 0 ? 1 : 0) +
+    (m.lostFoundCount + m.marketplaceCount + m.eventsCount > 0 ? 1 : 0);
+
   return [
+    // ---- COMMUNITY ----
     {
       id: 'first_voice',
       title: 'First Voice',
-      description: 'Published your first post on the ONEWALL Feed.',
+      description: 'Publish your very first post on the ONEWALL Feed.',
       category: 'Community',
-      unlocked: params.feedPostsCount >= 1,
-      progressCurrent: Math.min(1, params.feedPostsCount),
+      tier: 'bronze',
+      xp: 25,
+      iconKey: 'sparkles',
+      unlocked: posts >= 1,
+      progressCurrent: Math.min(1, posts),
       progressTarget: 1,
       unitLabel: 'post',
     },
     {
       id: 'active_contributor',
       title: 'Wall Regular',
-      description: 'Shared 5 or more posts with the ONEWALL community.',
+      description: 'Share 5 or more posts with the ONEWALL community.',
       category: 'Community',
-      unlocked: params.feedPostsCount >= 5,
-      progressCurrent: Math.min(5, params.feedPostsCount),
+      tier: 'silver',
+      xp: 60,
+      iconKey: 'award',
+      unlocked: posts >= 5,
+      progressCurrent: Math.min(5, posts),
       progressTarget: 5,
       unitLabel: 'posts',
     },
     {
+      id: 'feed_chronicler',
+      title: 'Wall Chronicler',
+      description: 'Reach 15 public posts shared across the community feed.',
+      category: 'Community',
+      tier: 'gold',
+      xp: 140,
+      iconKey: 'crown',
+      unlocked: posts >= 15,
+      progressCurrent: Math.min(15, posts),
+      progressTarget: 15,
+      unitLabel: 'posts',
+    },
+    {
+      id: 'world_chatter',
+      title: 'World Chatter',
+      description: 'Send 5 messages in ONEWALL World Chat.',
+      category: 'Community',
+      tier: 'bronze',
+      xp: 30,
+      iconKey: 'message',
+      unlocked: m.worldChatCount >= 5,
+      progressCurrent: Math.min(5, m.worldChatCount),
+      progressTarget: 5,
+      unitLabel: 'msgs',
+    },
+    {
+      id: 'town_crier',
+      title: 'Town Crier',
+      description: 'Send 25 messages keeping World Chat lively and active.',
+      category: 'Community',
+      tier: 'silver',
+      xp: 80,
+      iconKey: 'message',
+      unlocked: m.worldChatCount >= 25,
+      progressCurrent: Math.min(25, m.worldChatCount),
+      progressTarget: 25,
+      unitLabel: 'msgs',
+    },
+    {
+      id: 'world_chat_vip',
+      title: 'Global Broadcaster',
+      description: 'Send 75 messages in ONEWALL World Chat.',
+      category: 'Community',
+      tier: 'gold',
+      xp: 160,
+      iconKey: 'crown',
+      unlocked: m.worldChatCount >= 75,
+      progressCurrent: Math.min(75, m.worldChatCount),
+      progressTarget: 75,
+      unitLabel: 'msgs',
+    },
+    {
       id: 'lost_found_helper',
       title: 'Campus Helper',
-      description: 'Posted or helped reunite an item in Lost & Found.',
+      description: 'Post or help reunite an item in Lost & Found.',
       category: 'Community',
-      unlocked: params.lostFoundCount >= 1,
-      progressCurrent: Math.min(1, params.lostFoundCount),
+      tier: 'bronze',
+      xp: 40,
+      iconKey: 'compass',
+      unlocked: m.lostFoundCount >= 1,
+      progressCurrent: Math.min(1, m.lostFoundCount),
       progressTarget: 1,
       unitLabel: 'report',
     },
     {
+      id: 'reunion_hero',
+      title: 'Good Samaritan',
+      description: 'Submit 3 Lost & Found reports for the community.',
+      category: 'Community',
+      tier: 'gold',
+      xp: 110,
+      iconKey: 'compass',
+      unlocked: m.lostFoundCount >= 3,
+      progressCurrent: Math.min(3, m.lostFoundCount),
+      progressTarget: 3,
+      unitLabel: 'reports',
+    },
+    {
+      id: 'voice_of_campus',
+      title: 'Idea Igniter',
+      description: 'Drop at least 1 feature or campus idea in Suggestions.',
+      category: 'Community',
+      tier: 'bronze',
+      xp: 35,
+      iconKey: 'sparkles',
+      unlocked: m.suggestionsCount >= 1,
+      progressCurrent: Math.min(1, m.suggestionsCount),
+      progressTarget: 1,
+      unitLabel: 'idea',
+    },
+    {
+      id: 'poll_pioneer',
+      title: 'Poll Maker',
+      description: 'Create a community poll or cast votes in live polls.',
+      category: 'Community',
+      tier: 'bronze',
+      xp: 35,
+      iconKey: 'award',
+      unlocked: m.pollsCount >= 1,
+      progressCurrent: Math.min(1, m.pollsCount),
+      progressTarget: 1,
+      unitLabel: 'poll',
+    },
+    {
+      id: 'secret_keeper',
+      title: 'Midnight Whisper',
+      description: 'Share an anonymous story on Confessions.',
+      category: 'Community',
+      tier: 'silver',
+      xp: 50,
+      iconKey: 'message',
+      unlocked: m.confessionsCount >= 1,
+      progressCurrent: Math.min(1, m.confessionsCount),
+      progressTarget: 1,
+      unitLabel: 'confession',
+    },
+    {
+      id: 'all_rounder',
+      title: 'ONEWALL Explorer',
+      description: 'Stay active across 4+ areas: Feed, World Chat, Study, Arcade, or Campus.',
+      category: 'Community',
+      tier: 'platinum',
+      xp: 200,
+      iconKey: 'crown',
+      unlocked: allAroundActivity >= 4,
+      progressCurrent: Math.min(4, allAroundActivity),
+      progressTarget: 4,
+      unitLabel: 'hubs',
+    },
+
+    // ---- SOCIAL ----
+    {
+      id: 'circle_starter',
+      title: 'Friendly Face',
+      description: 'Follow 3 members to start building your circle.',
+      category: 'Social',
+      tier: 'bronze',
+      xp: 25,
+      iconKey: 'users',
+      unlocked: following >= 3,
+      progressCurrent: Math.min(3, following),
+      progressTarget: 3,
+      unitLabel: 'following',
+    },
+    {
+      id: 'campus_connector',
+      title: 'Campus Connector',
+      description: 'Grow your audience to 5 followers on ONEWALL.',
+      category: 'Social',
+      tier: 'silver',
+      xp: 75,
+      iconKey: 'users',
+      unlocked: followers >= 5,
+      progressCurrent: Math.min(5, followers),
+      progressTarget: 5,
+      unitLabel: 'followers',
+    },
+    {
+      id: 'community_magnet',
+      title: 'Community Magnet',
+      description: 'Reach 15 followers on your ONEWALL profile.',
+      category: 'Social',
+      tier: 'gold',
+      xp: 160,
+      iconKey: 'crown',
+      unlocked: followers >= 15,
+      progressCurrent: Math.min(15, followers),
+      progressTarget: 15,
+      unitLabel: 'followers',
+    },
+    {
+      id: 'hype_reactor',
+      title: 'Positive Vibes',
+      description: 'Send 10 reactions across community Feed posts.',
+      category: 'Social',
+      tier: 'bronze',
+      xp: 30,
+      iconKey: 'heart',
+      unlocked: reactions >= 10,
+      progressCurrent: Math.min(10, reactions),
+      progressTarget: 10,
+      unitLabel: 'reactions',
+    },
+    {
+      id: 'conversation_starter',
+      title: 'Hype Builder',
+      description: 'Leave 5 thoughtful comments on Feed posts.',
+      category: 'Social',
+      tier: 'bronze',
+      xp: 35,
+      iconKey: 'message',
+      unlocked: comments >= 5,
+      progressCurrent: Math.min(5, comments),
+      progressTarget: 5,
+      unitLabel: 'comments',
+    },
+    {
+      id: 'wall_scribe',
+      title: 'Wall Scribe',
+      description: 'Sign 2 mutual friends’ Profile Walls.',
+      category: 'Social',
+      tier: 'silver',
+      xp: 55,
+      iconKey: 'pen',
+      unlocked: m.wallPostsWrittenCount >= 2,
+      progressCurrent: Math.min(2, m.wallPostsWrittenCount),
+      progressTarget: 2,
+      unitLabel: 'notes',
+    },
+    {
+      id: 'storyteller',
+      title: 'Storyteller',
+      description: 'Share an ephemeral 24-hour Story on ONEWALL.',
+      category: 'Social',
+      tier: 'bronze',
+      xp: 40,
+      iconKey: 'camera',
+      unlocked: stories >= 1,
+      progressCurrent: Math.min(1, stories),
+      progressTarget: 1,
+      unitLabel: 'story',
+    },
+    {
+      id: 'ama_host',
+      title: 'Open Book',
+      description: 'Answer 2 anonymous questions from your AMA Inbox.',
+      category: 'Social',
+      tier: 'silver',
+      xp: 65,
+      iconKey: 'help',
+      unlocked: m.amaAnsweredCount >= 2,
+      progressCurrent: Math.min(2, m.amaAnsweredCount),
+      progressTarget: 2,
+      unitLabel: 'answers',
+    },
+
+    // ---- STUDY ----
+    {
       id: 'study_scholar',
       title: 'Study Scholar',
-      description: 'Created study materials in AI Reviewer or shared a Study Circle.',
+      description: 'Create an AI Reviewer guide, join a Study Circle, or post tutoring help.',
       category: 'Study',
-      unlocked: params.reviewerCount + params.groupsCount + params.tutoringCount >= 1,
-      progressCurrent: Math.min(
-        1,
-        params.reviewerCount + params.groupsCount + params.tutoringCount,
-      ),
+      tier: 'bronze',
+      xp: 35,
+      iconKey: 'book',
+      unlocked: studyTotal >= 1,
+      progressCurrent: Math.min(1, studyTotal),
       progressTarget: 1,
       unitLabel: 'item',
     },
     {
+      id: 'deck_master',
+      title: 'Reviewer Master',
+      description: 'Generate 3 study materials inside AI Reviewer.',
+      category: 'Study',
+      tier: 'gold',
+      xp: 110,
+      iconKey: 'book',
+      unlocked: m.reviewerCount >= 3,
+      progressCurrent: Math.min(3, m.reviewerCount),
+      progressTarget: 3,
+      unitLabel: 'guides',
+    },
+    {
+      id: 'circle_builder',
+      title: 'Circle Builder',
+      description: 'Join or create 2 Study Circles to collaborate with classmates.',
+      category: 'Study',
+      tier: 'silver',
+      xp: 60,
+      iconKey: 'users',
+      unlocked: m.groupsCount >= 2,
+      progressCurrent: Math.min(2, m.groupsCount),
+      progressTarget: 2,
+      unitLabel: 'circles',
+    },
+    {
+      id: 'note_taker',
+      title: 'Note Keeper',
+      description: 'Save 3 personal notes in your ONEWALL Notes workspace.',
+      category: 'Study',
+      tier: 'silver',
+      xp: 55,
+      iconKey: 'pen',
+      unlocked: m.notesCount >= 3,
+      progressCurrent: Math.min(3, m.notesCount),
+      progressTarget: 3,
+      unitLabel: 'notes',
+    },
+    {
+      id: 'campus_mentor',
+      title: 'Peer Mentor',
+      description: 'Publish 2 listings on the Peer Tutoring & Notes Exchange board.',
+      category: 'Study',
+      tier: 'gold',
+      xp: 105,
+      iconKey: 'award',
+      unlocked: m.tutoringCount >= 2,
+      progressCurrent: Math.min(2, m.tutoringCount),
+      progressTarget: 2,
+      unitLabel: 'listings',
+    },
+
+    // ---- ARCADE ----
+    {
+      id: 'arcade_rookie',
+      title: 'Arcade Explorer',
+      description: 'Set a personal high score in 2 different ONEWALL mini-games.',
+      category: 'Arcade',
+      tier: 'bronze',
+      xp: 30,
+      iconKey: 'gamepad',
+      unlocked: m.gamesPlayedCount >= 2,
+      progressCurrent: Math.min(2, m.gamesPlayedCount),
+      progressTarget: 2,
+      unitLabel: 'games',
+    },
+    {
+      id: 'arcade_pentathlete',
+      title: 'Arcade Completionist',
+      description: 'Record a score in all 5 ONEWALL mini-games.',
+      category: 'Arcade',
+      tier: 'gold',
+      xp: 150,
+      iconKey: 'trophy',
+      unlocked: m.gamesPlayedCount >= 5,
+      progressCurrent: Math.min(5, m.gamesPlayedCount),
+      progressTarget: 5,
+      unitLabel: 'games',
+    },
+    {
+      id: 'tetris_ace',
+      title: 'Tetris Challenger',
+      description: 'Score 500+ points in ONEWALL Tetris Arena.',
+      category: 'Arcade',
+      tier: 'silver',
+      xp: 70,
+      iconKey: 'gamepad',
+      unlocked: m.tetrisBest >= 500,
+      progressCurrent: Math.min(500, m.tetrisBest),
+      progressTarget: 500,
+      unitLabel: 'pts',
+    },
+    {
+      id: 'tetris_grandmaster',
+      title: 'Tetris Grandmaster',
+      description: 'Achieve 2,500+ points in ONEWALL Tetris Arena.',
+      category: 'Arcade',
+      tier: 'platinum',
+      xp: 220,
+      iconKey: 'trophy',
+      unlocked: m.tetrisBest >= 2500,
+      progressCurrent: Math.min(2500, m.tetrisBest),
+      progressTarget: 2500,
+      unitLabel: 'pts',
+    },
+    {
+      id: 'runner_sprinter',
+      title: 'Rooftop Sprinter',
+      description: 'Score 500+ points in Stickman Running.',
+      category: 'Arcade',
+      tier: 'silver',
+      xp: 70,
+      iconKey: 'gamepad',
+      unlocked: m.stickmanBest >= 500,
+      progressCurrent: Math.min(500, m.stickmanBest),
+      progressTarget: 500,
+      unitLabel: 'pts',
+    },
+    {
+      id: 'puzzle_2048_pro',
+      title: '2048 Tactician',
+      description: 'Reach 2,048+ points in 2048 Classic.',
+      category: 'Arcade',
+      tier: 'gold',
+      xp: 120,
+      iconKey: 'trophy',
+      unlocked: m.puzzle2048Best >= 2048,
+      progressCurrent: Math.min(2048, m.puzzle2048Best),
+      progressTarget: 2048,
+      unitLabel: 'pts',
+    },
+    {
+      id: 'snake_legend',
+      title: 'Neon Viper',
+      description: 'Score 150+ points in Retro Snake.',
+      category: 'Arcade',
+      tier: 'silver',
+      xp: 70,
+      iconKey: 'gamepad',
+      unlocked: m.snakeBest >= 150,
+      progressCurrent: Math.min(150, m.snakeBest),
+      progressTarget: 150,
+      unitLabel: 'pts',
+    },
+    {
+      id: 'memory_savant',
+      title: 'Memory Savant',
+      description: 'Score 300+ points in Memory Flip.',
+      category: 'Arcade',
+      tier: 'silver',
+      xp: 70,
+      iconKey: 'sparkles',
+      unlocked: m.memoryBest >= 300,
+      progressCurrent: Math.min(300, m.memoryBest),
+      progressTarget: 300,
+      unitLabel: 'pts',
+    },
+    {
+      id: 'high_score_titan',
+      title: 'Arcade Titan',
+      description: 'Break 3,000 points in any ONEWALL Arcade title.',
+      category: 'Arcade',
+      tier: 'platinum',
+      xp: 200,
+      iconKey: 'crown',
+      unlocked: maxArcadeScore >= 3000,
+      progressCurrent: Math.min(3000, maxArcadeScore),
+      progressTarget: 3000,
+      unitLabel: 'pts',
+    },
+
+    // ---- MARKET & EVENTS ----
+    {
+      id: 'campus_merchant',
+      title: 'Campus Merchant',
+      description: 'List your first item or service in ONEWALL Marketplace.',
+      category: 'Market',
+      tier: 'bronze',
+      xp: 45,
+      iconKey: 'bag',
+      unlocked: m.marketplaceCount >= 1,
+      progressCurrent: Math.min(1, m.marketplaceCount),
+      progressTarget: 1,
+      unitLabel: 'listing',
+    },
+    {
+      id: 'power_seller',
+      title: 'Trusted Vendor',
+      description: 'Publish 4 listings on the ONEWALL Marketplace.',
+      category: 'Market',
+      tier: 'gold',
+      xp: 115,
+      iconKey: 'bag',
+      unlocked: m.marketplaceCount >= 4,
+      progressCurrent: Math.min(4, m.marketplaceCount),
+      progressTarget: 4,
+      unitLabel: 'listings',
+    },
+    {
+      id: 'event_goer',
+      title: 'Event Goer',
+      description: 'RSVP Going or Interested to 2 campus events.',
+      category: 'Market',
+      tier: 'silver',
+      xp: 55,
+      iconKey: 'calendar',
+      unlocked: m.eventsCount >= 2,
+      progressCurrent: Math.min(2, m.eventsCount),
+      progressTarget: 2,
+      unitLabel: 'RSVPs',
+    },
+
+    // ---- STREAK ----
+    {
       id: 'streak_keeper',
       title: 'Streak Keeper',
-      description: 'Visited ONEWALL for 3 consecutive days.',
+      description: 'Visit ONEWALL for 3 consecutive days.',
       category: 'Streak',
+      tier: 'bronze',
+      xp: 40,
+      iconKey: 'flame',
       unlocked: params.streakDays >= 3,
       progressCurrent: Math.min(3, params.streakDays),
       progressTarget: 3,
       unitLabel: 'days',
     },
     {
-      id: 'tetris_ace',
-      title: 'Tetris Challenger',
-      description: 'Scored 500+ points in ONEWALL Tetris Arena.',
-      category: 'Arcade',
-      unlocked: params.tetrisBest >= 500,
-      progressCurrent: Math.min(500, params.tetrisBest),
-      progressTarget: 500,
-      unitLabel: 'pts',
+      id: 'week_warrior',
+      title: 'Week Warrior',
+      description: 'Keep your daily ONEWALL activity streak alive for 7 days.',
+      category: 'Streak',
+      tier: 'silver',
+      xp: 95,
+      iconKey: 'flame',
+      unlocked: params.streakDays >= 7,
+      progressCurrent: Math.min(7, params.streakDays),
+      progressTarget: 7,
+      unitLabel: 'days',
+    },
+    {
+      id: 'monthly_devotee',
+      title: 'Unstoppable Flame',
+      description: 'Reach an extraordinary 30-day ONEWALL activity streak.',
+      category: 'Streak',
+      tier: 'platinum',
+      xp: 260,
+      iconKey: 'crown',
+      unlocked: params.streakDays >= 30,
+      progressCurrent: Math.min(30, params.streakDays),
+      progressTarget: 30,
+      unitLabel: 'days',
     },
   ];
+}
+
+const RANK_TITLES: ReadonlyArray<{ minLevel: number; title: string }> = [
+  { minLevel: 10, title: 'ONEWALL Legend' },
+  { minLevel: 8, title: 'Grandmaster' },
+  { minLevel: 6, title: 'Campus Champion' },
+  { minLevel: 4, title: 'Trailblazer' },
+  { minLevel: 2, title: 'Active Member' },
+  { minLevel: 1, title: 'Newcomer' },
+];
+
+export function computeMilestoneLevelSummary(
+  badges: AchievementBadgeItem[],
+): MilestoneLevelSummary {
+  const unlocked = badges.filter((b) => b.unlocked);
+  const totalXp = unlocked.reduce((sum, b) => sum + b.xp, 0);
+  const xpPerLevel = 150;
+  const level = Math.floor(totalXp / xpPerLevel) + 1;
+  const currentLevelXp = totalXp % xpPerLevel;
+  const nextLevelXp = xpPerLevel;
+  const progressPct = Math.min(100, Math.round((currentLevelXp / nextLevelXp) * 100));
+  const rankTitle =
+    RANK_TITLES.find((r) => level >= r.minLevel)?.title ?? 'Newcomer';
+
+  return {
+    level,
+    rankTitle,
+    totalXp,
+    currentLevelXp,
+    nextLevelXp,
+    progressPct,
+    unlockedCount: unlocked.length,
+    totalCount: badges.length,
+  };
 }

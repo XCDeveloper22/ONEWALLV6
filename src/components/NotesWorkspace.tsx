@@ -187,7 +187,7 @@ import type {
   SavedItemRecord,
   SaveItemInput,
 } from '../types/features';
-import type { FeedFilterMode, FeedPostRecord } from '../types/feed';
+import { type FeedFilterMode, type FeedPostRecord, isStoryPost } from '../types/feed';
 import type { LiveStreamRecord } from '../types/livestream';
 import type { MarketplaceFilterMode, MarketplaceItemRecord } from '../types/marketplace';
 import type {
@@ -205,8 +205,15 @@ import type {
   UserFollowRecord,
   UserProfileRecord,
 } from '../types/social';
-import { recordAndGetDailyStreak, syncUpcomingEventReminders } from '../services/communityPlusService';
-import type { CampusEventRecord } from '../types/communityPlus';
+import {
+  buildAchievementBadges,
+  emitBadgeMetricsUpdated,
+  EMPTY_USER_BADGE_METRICS,
+  recordAndGetDailyStreak,
+  subscribeToRealtimeBadgeMetrics,
+  syncUpcomingEventReminders,
+} from '../services/communityPlusService';
+import type { CampusEventRecord, UserBadgeMetrics } from '../types/communityPlus';
 import { AdminControlModal } from './AdminControlModal';
 import { AiAssistantModal } from './AiAssistantModal';
 import { ConfessionsView } from './ConfessionsView';
@@ -368,6 +375,13 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   );
   const [toastNotification, setToastNotification] = useState<NotificationRecord | null>(null);
   const [followsHydrated, setFollowsHydrated] = useState(false);
+  const [selfBadgeMetrics, setSelfBadgeMetrics] = useState<UserBadgeMetrics>(
+    EMPTY_USER_BADGE_METRICS,
+  );
+  const [selfStreakDays, setSelfStreakDays] = useState<number>(() =>
+    recordAndGetDailyStreak(user.id),
+  );
+  const [selfBadgeHydrated, setSelfBadgeHydrated] = useState(false);
 
   const [isLoadingChat, setIsLoadingChat] = useState(true);
   const [isLoadingMessages, setIsLoadingMessages] = useState(true);
@@ -498,6 +512,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   latestUserRef.current = user;
   const knownNotificationIdsRef = useRef<Set<string>>(new Set());
   const notificationsHydratedRef = useRef(false);
+  const knownUnlockedBadgesRef = useRef<Set<string> | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const autoFollowedOwnerRef = useRef<string | null>(null);
   const activeDmContextRef = useRef<{
@@ -647,6 +662,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   useEffect(() => {
     knownNotificationIdsRef.current = new Set();
     notificationsHydratedRef.current = false;
+    knownUnlockedBadgesRef.current = null;
+    setSelfBadgeHydrated(false);
+    setSelfBadgeMetrics(EMPTY_USER_BADGE_METRICS);
+    setSelfStreakDays(recordAndGetDailyStreak(user.id));
     setToastNotification(null);
     setFollowsHydrated(false);
     autoFollowedOwnerRef.current = null;
@@ -962,7 +981,13 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       setStories(items);
     });
 
-    recordAndGetDailyStreak(user.id);
+    setSelfStreakDays(recordAndGetDailyStreak(user.id));
+    const unsubSelfBadges = subscribeToRealtimeBadgeMetrics(user.id, (metrics) => {
+      setSelfBadgeMetrics(metrics);
+      setSelfBadgeHydrated(true);
+      setSelfStreakDays(recordAndGetDailyStreak(user.id));
+    });
+
     const metaName =
       typeof user.user_metadata?.full_name === 'string' && user.user_metadata.full_name.trim()
         ? user.user_metadata.full_name.trim()
@@ -987,6 +1012,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       unsubPolls();
       unsubSaved();
       unsubStories();
+      unsubSelfBadges();
     };
   }, [
     user.id,
@@ -1008,6 +1034,137 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   useEffect(() => {
     void syncCurrentUserProfile(latestUserRef.current, isVerified);
   }, [user.id, isVerified]);
+
+  const ownRealtimeActivityKey = useMemo(() => {
+    const ownChat = chatMessages.filter((m) => m.user_id === user.id).length;
+    const ownLostFound = lostFoundItems.filter((item) => item.user_id === user.id).length;
+    const ownMarketplace = marketplaceItems.filter((item) => item.user_id === user.id).length;
+    const ownSuggestions = suggestions.filter((item) => item.user_id === user.id).length;
+    const ownConfessions = confessions.filter((item) => item.user_id === user.id).length;
+    const ownPolls = polls.filter((item) => item.user_id === user.id).length;
+    const ownPollVotes = pollVotes.filter((v) => v.user_id === user.id).length;
+    return `${ownChat}:${ownLostFound}:${ownMarketplace}:${ownSuggestions}:${ownConfessions}:${ownPolls}:${ownPollVotes}`;
+  }, [
+    user.id,
+    chatMessages,
+    lostFoundItems,
+    marketplaceItems,
+    suggestions,
+    confessions,
+    polls,
+    pollVotes,
+  ]);
+
+  useEffect(() => {
+    if (!selfBadgeHydrated) return;
+    emitBadgeMetricsUpdated(user.id);
+  }, [ownRealtimeActivityKey, selfBadgeHydrated, user.id]);
+
+  const selfAchievementBadges = useMemo(() => {
+    const ownPublicPostsCount = feedPosts.filter(
+      (p) => p.user_id === user.id && !p.is_anonymous && !isStoryPost(p),
+    ).length;
+    const ownFollowersCount = follows.filter((f) => f.following_id === user.id).length;
+    const ownFollowingCount = follows.filter((f) => f.follower_id === user.id).length;
+    const ownCommentsCount = feedComments.filter(
+      (c) => c.user_id === user.id && !c.is_anonymous,
+    ).length;
+    const ownReactionsCount = feedReactions.filter((r) => r.user_id === user.id).length;
+    const ownStoriesCount = stories.filter((s) => s.user_id === user.id).length;
+
+    return buildAchievementBadges({
+      feedPostsCount: ownPublicPostsCount,
+      streakDays: selfStreakDays,
+      metrics: selfBadgeMetrics,
+      followersCount: ownFollowersCount,
+      followingCount: ownFollowingCount,
+      commentsCount: ownCommentsCount,
+      reactionsCount: ownReactionsCount,
+      storiesCount: ownStoriesCount,
+    });
+  }, [
+    user.id,
+    feedPosts,
+    follows,
+    feedComments,
+    feedReactions,
+    stories,
+    selfStreakDays,
+    selfBadgeMetrics,
+  ]);
+
+  useEffect(() => {
+    if (!selfBadgeHydrated) return;
+    const storageKey = `onewall_known_unlocked_badges_v1_${user.id}`;
+    const unlockedBadges = selfAchievementBadges.filter((b) => b.unlocked);
+
+    if (knownUnlockedBadgesRef.current === null) {
+      let seeded = false;
+      if (typeof window !== 'undefined') {
+        try {
+          const raw = window.localStorage.getItem(storageKey);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              knownUnlockedBadgesRef.current = new Set(
+                parsed.filter((id): id is string => typeof id === 'string'),
+              );
+              seeded = true;
+            }
+          }
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      if (!seeded) {
+        const initialSet = new Set(unlockedBadges.map((b) => b.id));
+        knownUnlockedBadgesRef.current = initialSet;
+        if (typeof window !== 'undefined') {
+          try {
+            window.localStorage.setItem(storageKey, JSON.stringify([...initialSet]));
+          } catch {
+            // Ignore storage errors
+          }
+        }
+        return;
+      }
+    }
+
+    const knownSet = knownUnlockedBadgesRef.current;
+    if (!knownSet) return;
+    const newlyUnlocked = unlockedBadges.filter((b) => !knownSet.has(b.id));
+    if (newlyUnlocked.length === 0) return;
+
+    for (const badge of newlyUnlocked) {
+      knownSet.add(badge.id);
+    }
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify([...knownSet]));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
+    playFacebookNotificationSound();
+    const visibleToasts = newlyUnlocked.slice(0, 3);
+    for (const badge of visibleToasts) {
+      showToast({
+        type: 'success',
+        title: `Milestone Unlocked: ${badge.title}`,
+        message: `+${badge.xp} XP · ${badge.tier.toUpperCase()} · ${badge.description}`,
+        durationMs: 5200,
+      });
+    }
+    if (newlyUnlocked.length > 3) {
+      showToast({
+        type: 'success',
+        title: `+${newlyUnlocked.length - 3} more milestones unlocked!`,
+        message: 'Open your Profile Badges tab to inspect your rank and XP.',
+        durationMs: 5200,
+      });
+    }
+  }, [selfAchievementBadges, selfBadgeHydrated, showToast, user.id]);
 
   const updatePinnedAnnouncement = useCallback((banner: PinnedAnnouncementBanner | null) => {
     setPinnedAnnouncement(banner);
@@ -3810,6 +3967,9 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             developerUserIds={governance.developerUserIds}
             follows={follows}
             feedPosts={feedPosts}
+            feedComments={feedComments}
+            feedReactions={feedReactions}
+            stories={stories}
             onlineUsers={onlineUsers}
             selectedUserId={selectedProfileUserId}
             setupReason={socialSetupReason}
