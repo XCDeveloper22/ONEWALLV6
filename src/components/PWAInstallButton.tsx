@@ -1,6 +1,7 @@
 import { CheckCircle2, Download, Loader2, PlusSquare, Share, Smartphone, X } from 'lucide-react';
 import { useState } from 'react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import { useViewport } from '../hooks/useViewport';
 
 interface PWAInstallButtonProps {
   variant?: 'header' | 'drawer' | 'settings' | 'login';
@@ -9,7 +10,20 @@ interface PWAInstallButtonProps {
 
 export function PWAInstallButton({ variant = 'header', className = '' }: PWAInstallButtonProps) {
   const { isInstallable, isInstalled, isIOS, isInstalling, install } = usePWAInstall();
+  const viewport = useViewport();
   const [showGuideModal, setShowGuideModal] = useState(false);
+
+  const isMobilePlatform =
+    typeof navigator !== 'undefined' &&
+    (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+      navigator.userAgent || '',
+    ) ||
+      (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1));
+
+  // Hide web PWA install prompts on desktop browsers and desktop/tablet viewports
+  if (variant === 'header' || viewport.isDesktop || viewport.width >= 768 || !isMobilePlatform) {
+    return null;
+  }
 
   if (isInstalled && variant !== 'settings') {
     return null;

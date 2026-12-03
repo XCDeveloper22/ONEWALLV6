@@ -233,7 +233,6 @@ import { PollsView } from './PollsView';
 import { PrivateCallOverlay, type PrivateCallSession } from './PrivateCallOverlay';
 import { PrivateMessagesView } from './PrivateMessagesView';
 import { ProfileView, type ResolvedMemberProfile } from './ProfileView';
-import { PWAInstallButton } from './PWAInstallButton';
 import { UserBadges } from './RoleBadge';
 import { AiHubView } from './AiHubView';
 import { GamesHubView } from './GamesHubView';
@@ -3093,9 +3092,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             )}
           </nav>
 
-          {/* Right Zone: Install App, Android APK, Admin/Verify, Messages, Notifications, Profile, Main Menu */}
+          {/* Right Zone: Android APK, Admin/Verify, Messages, Notifications, Profile, Main Menu */}
           <div className="flex items-center gap-1.5 shrink-0">
-            <PWAInstallButton variant="header" />
             <AndroidApkDownloadButton variant="header" />
 
             {isOwner && (
@@ -5251,7 +5249,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                     <ChevronRight className="w-4 h-4 text-[#8B6F78] dark:text-zinc-500" aria-hidden="true" />
                   </button>
 
-                  <PWAInstallButton variant="drawer" />
                   <AndroidApkDownloadButton variant="drawer" />
 
                   <a
