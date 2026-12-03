@@ -1,10 +1,7 @@
 import type { User } from '@supabase/supabase-js';
 import {
-  AlertCircle,
   BadgeCheck,
   Ban,
-  Check,
-  Copy,
   ExternalLink,
   Eye,
   EyeOff,
@@ -21,7 +18,6 @@ import {
   Settings,
   Shield,
   Sun,
-  Unlink,
   UserIcon,
   Volume2,
   VolumeX,
@@ -37,16 +33,13 @@ import {
   useThemeMode,
   useUserSafety,
 } from '../services/moderationService';
-import { isSafeSpotifyUrl, SPOTIFY_SETUP_SQL } from '../services/spotifyService';
 import { supabase } from '../supabaseClient';
-import type { SpotifySelfStatus, SpotifyVisibilitySettings } from '../types/spotify';
 import { AndroidApkDownloadButton } from './AndroidApkDownloadButton';
 import { DiscordIcon } from './DiscordIcon';
 import { type LegalAndAboutTab, LegalPagesModal } from './LegalPagesModal';
 import type { ResolvedMemberProfile } from './ProfileView';
 import { PWAInstallButton } from './PWAInstallButton';
 import { UserBadges } from './RoleBadge';
-import { SpotifyEqualizer, SpotifyIcon } from './SpotifyIcon';
 import { useToast } from './ToastProvider';
 
 interface SettingsModalProps {
@@ -60,16 +53,6 @@ interface SettingsModalProps {
   soundMuted: boolean;
   isSigningOut: boolean;
   membersMap?: Record<string, ResolvedMemberProfile>;
-  spotifyStatus?: SpotifySelfStatus | null;
-  isSpotifyLoading?: boolean;
-  isSpotifyBusy?: boolean;
-  spotifyError?: string | null;
-  onConnectSpotify?: () => Promise<{ ok: boolean; error?: string }>;
-  onDisconnectSpotify?: () => Promise<SpotifySelfStatus | null>;
-  onRefreshSpotify?: (force?: boolean) => Promise<SpotifySelfStatus | null>;
-  onUpdateSpotifySettings?: (
-    patch: Partial<SpotifyVisibilitySettings>,
-  ) => Promise<SpotifySelfStatus | null>;
   onToggleSound: () => void;
   onOpenProfile: () => void;
   onOpenVerifyModal: () => void;
@@ -101,14 +84,6 @@ export function SettingsModal({
   soundMuted,
   isSigningOut,
   membersMap,
-  spotifyStatus = null,
-  isSpotifyLoading = false,
-  isSpotifyBusy = false,
-  spotifyError = null,
-  onConnectSpotify,
-  onDisconnectSpotify,
-  onRefreshSpotify,
-  onUpdateSpotifySettings,
   onToggleSound,
   onOpenProfile,
   onOpenVerifyModal,
@@ -122,32 +97,12 @@ export function SettingsModal({
   const [isRefreshingSession, setIsRefreshingSession] = useState(false);
   const [isSigningOutGlobal, setIsSigningOutGlobal] = useState(false);
   const [legalModalTab, setLegalModalTab] = useState<LegalAndAboutTab | null>(null);
-  const [spotifyActionError, setSpotifyActionError] = useState<string | null>(null);
-  const [copiedSpotifySql, setCopiedSpotifySql] = useState(false);
-  const [copiedSpotifyCallback, setCopiedSpotifyCallback] = useState(false);
-
-  const spotifyCallbackUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/api/spotify/callback`
-      : '/api/spotify/callback';
 
   const cleanAvatar = sanitizeWebsiteAvatarUrl(avatarUrl, user);
   const providerLabel =
     typeof user.app_metadata?.provider === 'string' && user.app_metadata.provider
       ? user.app_metadata.provider.toUpperCase()
       : 'GOOGLE';
-
-  const wasOpenRef = useRef(false);
-  useEffect(() => {
-    if (isOpen && !wasOpenRef.current) {
-      wasOpenRef.current = true;
-      if ((!spotifyStatus || spotifyError) && onRefreshSpotify) {
-        void onRefreshSpotify(false);
-      }
-    } else if (!isOpen) {
-      wasOpenRef.current = false;
-    }
-  }, [isOpen, spotifyStatus, spotifyError, onRefreshSpotify]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -167,107 +122,8 @@ export function SettingsModal({
   useEffect(() => {
     if (!isOpen) {
       setLegalModalTab(null);
-      setSpotifyActionError(null);
-      setCopiedSpotifySql(false);
-    } else {
-      void onRefreshSpotify?.(false);
     }
-  }, [isOpen, onRefreshSpotify]);
-
-  async function handleSpotifyConnectClick() {
-    if (!onConnectSpotify || isSpotifyBusy) return;
-    setSpotifyActionError(null);
-    const result = await onConnectSpotify();
-    if (result.ok) {
-      showToast({
-        type: 'success',
-        title: 'Spotify connected',
-        message: 'Your listening activity can now sync with ONEWALL.',
-      });
-    } else if (result.error) {
-      setSpotifyActionError(result.error);
-      showToast({
-        type: 'error',
-        title: 'Spotify connection incomplete',
-        message: result.error,
-      });
-    }
-  }
-
-  async function handleSpotifyDisconnectClick() {
-    if (!onDisconnectSpotify || isSpotifyBusy) return;
-    setSpotifyActionError(null);
-    try {
-      await onDisconnectSpotify();
-      showToast({
-        type: 'info',
-        title: 'Spotify disconnected',
-        message: 'Your Spotify session has been removed from ONEWALL.',
-      });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to disconnect Spotify.';
-      setSpotifyActionError(msg);
-      showToast({ type: 'error', title: 'Disconnect failed', message: msg });
-    }
-  }
-
-  async function handleSpotifyToggle(
-    key: keyof SpotifyVisibilitySettings,
-    label: string,
-    nextValue: boolean,
-  ) {
-    if (!onUpdateSpotifySettings || isSpotifyBusy) return;
-    setSpotifyActionError(null);
-    try {
-      await onUpdateSpotifySettings({ [key]: nextValue });
-      showToast({
-        type: 'info',
-        title: `${label} ${nextValue ? 'enabled' : 'disabled'}`,
-      });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Could not save Spotify preference.';
-      setSpotifyActionError(msg);
-      showToast({ type: 'error', title: 'Update failed', message: msg });
-    }
-  }
-
-  async function handleCopySpotifySql() {
-    try {
-      await navigator.clipboard.writeText(SPOTIFY_SETUP_SQL);
-      setCopiedSpotifySql(true);
-      showToast({
-        type: 'success',
-        title: 'Copied Spotify SQL',
-        message: 'Paste into Supabase Dashboard -> SQL Editor and run once.',
-      });
-      window.setTimeout(() => setCopiedSpotifySql(false), 2500);
-    } catch {
-      showToast({
-        type: 'error',
-        title: 'Clipboard blocked',
-        message: 'Open supabase_spotify.sql in your project files to copy the SQL.',
-      });
-    }
-  }
-
-  async function handleCopySpotifyCallback() {
-    try {
-      await navigator.clipboard.writeText(spotifyCallbackUrl);
-      setCopiedSpotifyCallback(true);
-      showToast({
-        type: 'success',
-        title: 'Copied Redirect URI',
-        message: 'Add this URL under Redirect URIs in your Spotify Developer Dashboard.',
-      });
-      window.setTimeout(() => setCopiedSpotifyCallback(false), 2500);
-    } catch {
-      showToast({
-        type: 'error',
-        title: 'Clipboard blocked',
-        message: spotifyCallbackUrl,
-      });
-    }
-  }
+  }, [isOpen]);
 
   async function handleRefreshSession() {
     if (isRefreshingSession) return;
@@ -671,340 +527,6 @@ export function SettingsModal({
                       {safety.privacy.anonymousByDefault ? 'On' : 'Off'}
                     </button>
                   </div>
-                </section>
-
-                {/* Spotify Integration */}
-                <section className="p-4 glass-surface rounded-2xl space-y-3.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <SpotifyIcon className="w-4 h-4 text-[#1DB954] shrink-0" />
-                      <span className="text-xs font-mono font-semibold uppercase tracking-wider text-[#6B5058] dark:text-zinc-400">
-                        Spotify Integration
-                      </span>
-                    </div>
-                    {isSpotifyLoading && !spotifyStatus ? (
-                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md glass-subtle text-[#5C434B] dark:text-zinc-300 inline-flex items-center gap-1">
-                        <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
-                        <span>Checking...</span>
-                      </span>
-                    ) : spotifyStatus ? (
-                      <span
-                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-md backdrop-blur-md ${
-                          spotifyStatus.connectionStatus === 'connected'
-                            ? 'bg-emerald-500/12 dark:bg-emerald-400/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25'
-                            : spotifyStatus.connectionStatus === 'revoked' ||
-                                spotifyStatus.connectionStatus === 'expired' ||
-                                spotifyStatus.connectionStatus === 'error'
-                              ? 'bg-amber-500/12 dark:bg-amber-400/15 text-amber-800 dark:text-amber-300 border border-amber-500/25'
-                              : !spotifyStatus.tableReady || !spotifyStatus.configured
-                                ? 'bg-amber-500/12 dark:bg-amber-400/15 text-amber-800 dark:text-amber-300 border border-amber-500/25'
-                                : 'glass-subtle text-[#5C434B] dark:text-zinc-300'
-                        }`}
-                      >
-                        {spotifyStatus.connectionStatus === 'connected'
-                          ? 'Connected'
-                          : spotifyStatus.connectionStatus === 'revoked' ||
-                              spotifyStatus.connectionStatus === 'expired' ||
-                              spotifyStatus.connectionStatus === 'error'
-                            ? 'Reconnect Needed'
-                            : !spotifyStatus.tableReady || !spotifyStatus.configured
-                              ? 'Setup Needed'
-                              : 'Not Connected'}
-                      </span>
-                    ) : (
-                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-red-500/12 dark:bg-red-400/15 text-red-700 dark:text-red-300 border border-red-500/25 backdrop-blur-md">
-                        Unavailable
-                      </span>
-                    )}
-                  </div>
-
-                  {!spotifyStatus && !isSpotifyLoading && spotifyError && (
-                    <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/35 border border-red-200 dark:border-red-900/70 text-xs text-red-800 dark:text-red-300 space-y-2">
-                      <div className="flex items-start gap-2">
-                        <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                        <span className="leading-relaxed">{spotifyError}</span>
-                      </div>
-                      {onRefreshSpotify && (
-                        <button
-                          type="button"
-                          onClick={() => void onRefreshSpotify(false)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 border border-red-300/60 dark:border-red-700/60 font-semibold text-red-700 dark:text-red-300 cursor-pointer"
-                        >
-                          <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Retry</span>
-                        </button>
-                      )}
-                    </div>
-                  )}
-
-                  {spotifyStatus && !spotifyStatus.tableReady && (
-                    <div className="p-3 rounded-xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 space-y-2 text-xs text-amber-950 dark:text-amber-200">
-                      <div className="flex items-start gap-2">
-                        <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-700 dark:text-amber-400" aria-hidden="true" />
-                        <p className="leading-relaxed">
-                          The <code className="font-mono font-semibold">spotify_connections</code> table is not created in Supabase yet. Run <code className="font-mono">supabase_spotify.sql</code> in Supabase SQL Editor first.
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => void handleCopySpotifySql()}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 border border-amber-300/60 dark:border-amber-700/60 font-semibold text-amber-900 dark:text-amber-200 cursor-pointer"
-                        >
-                          {copiedSpotifySql ? (
-                            <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-                          ) : (
-                            <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                          )}
-                          <span>{copiedSpotifySql ? 'Copied SQL' : 'Copy Setup SQL'}</span>
-                        </button>
-                        {onRefreshSpotify && (
-                          <button
-                            type="button"
-                            onClick={() => void onRefreshSpotify(false)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 border border-amber-300/60 dark:border-amber-700/60 font-semibold text-amber-900 dark:text-amber-200 cursor-pointer"
-                          >
-                            <RefreshCw className={`w-3.5 h-3.5 ${isSpotifyLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
-                            <span>Check Again</span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {spotifyStatus && !spotifyStatus.configured && (
-                    <div className="p-3 rounded-xl glass-subtle text-xs text-[#5C434B] dark:text-zinc-300 space-y-2.5">
-                      <div className="space-y-1">
-                        <p className="font-semibold text-[#1C1014] dark:text-zinc-100">
-                          Spotify server secrets needed
-                        </p>
-                        <p className="leading-relaxed break-words">
-                          Add <code className="font-mono">{spotifyStatus.missingSetup.join(', ') || 'SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, SUPABASE_SERVICE_ROLE_KEY'}</code> in AI Studio Secrets (then restart/refresh the app) or deploy the <code className="font-mono">spotify-activity</code> Supabase Edge Function with those secrets.
-                        </p>
-                      </div>
-
-                      <div className="p-2 rounded-lg glass-input flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          <span className="block text-[10px] font-mono uppercase tracking-wider text-[#6B5058] dark:text-zinc-400">
-                            Spotify Redirect URI
-                          </span>
-                          <code className="block text-[11px] font-mono text-[#1C1014] dark:text-zinc-200 truncate">
-                            {spotifyCallbackUrl}
-                          </code>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => void handleCopySpotifyCallback()}
-                          className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg glass-subtle hover:bg-white/80 dark:hover:bg-white/10 font-semibold text-[#4C0519] dark:text-zinc-200 cursor-pointer"
-                        >
-                          {copiedSpotifyCallback ? (
-                            <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-                          ) : (
-                            <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                          )}
-                          <span>{copiedSpotifyCallback ? 'Copied' : 'Copy'}</span>
-                        </button>
-                      </div>
-
-                      {onRefreshSpotify && (
-                        <button
-                          type="button"
-                          onClick={() => void onRefreshSpotify(false)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg glass-subtle hover:bg-white/80 dark:hover:bg-white/10 font-semibold text-[#4C0519] dark:text-zinc-200 cursor-pointer"
-                        >
-                          <RefreshCw className={`w-3.5 h-3.5 ${isSpotifyLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
-                          <span>Check Again</span>
-                        </button>
-                      )}
-                    </div>
-                  )}
-
-                  {(spotifyActionError || spotifyStatus?.lastError) && (
-                    <div className="p-2.5 rounded-xl bg-red-50 dark:bg-red-950/35 border border-red-200 dark:border-red-900/70 text-xs text-red-800 dark:text-red-300 flex items-start gap-2">
-                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                      <span className="break-words">{spotifyActionError || spotifyStatus?.lastError}</span>
-                    </div>
-                  )}
-
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold break-words leading-snug">
-                        {spotifyStatus?.connectionStatus === 'connected'
-                          ? spotifyStatus.spotifyDisplayName ||
-                            spotifyStatus.spotifyUserId ||
-                            'Spotify Account Linked'
-                          : 'Connect your Spotify account'}
-                      </p>
-                      <p className="text-xs text-[#6B5058] dark:text-zinc-400">
-                        {spotifyStatus?.connectionStatus === 'connected'
-                          ? 'Reads only currently playing track & playback state.'
-                          : 'Show what you are playing on Profile, Online list, and Messenger.'}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      {spotifyStatus?.connectionStatus === 'connected' ? (
-                        <>
-                          {onRefreshSpotify && (
-                            <button
-                              type="button"
-                              onClick={() => void onRefreshSpotify(true)}
-                              disabled={isSpotifyBusy}
-                              title="Sync currently playing track"
-                              aria-label="Sync currently playing track"
-                              className="w-9 h-9 rounded-xl glass-subtle hover:bg-white/80 dark:hover:bg-white/10 text-[#4C0519] dark:text-zinc-200 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-55"
-                            >
-                              <RefreshCw
-                                className={`w-4 h-4 ${isSpotifyBusy ? 'animate-spin' : ''}`}
-                                aria-hidden="true"
-                              />
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => void handleSpotifyDisconnectClick()}
-                            disabled={isSpotifyBusy || !onDisconnectSpotify}
-                            className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-red-500/12 dark:bg-red-500/15 hover:bg-red-500/20 backdrop-blur-md border border-red-500/25 text-red-700 dark:text-red-300 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer disabled:opacity-55"
-                          >
-                            {isSpotifyBusy ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                            ) : (
-                              <Unlink className="w-3.5 h-3.5" aria-hidden="true" />
-                            )}
-                            <span>Disconnect Spotify</span>
-                          </button>
-                        </>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (!spotifyStatus && onRefreshSpotify) {
-                              void onRefreshSpotify(false);
-                              return;
-                            }
-                            void handleSpotifyConnectClick();
-                          }}
-                          disabled={
-                            isSpotifyBusy ||
-                            (isSpotifyLoading && !spotifyStatus) ||
-                            !onConnectSpotify ||
-                            Boolean(spotifyStatus && (!spotifyStatus.configured || !spotifyStatus.tableReady))
-                          }
-                          className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#1DB954] hover:bg-[#1AA34A] text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed"
-                        >
-                          {isSpotifyBusy || (isSpotifyLoading && !spotifyStatus) ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                          ) : (
-                            <SpotifyIcon className="w-3.5 h-3.5 text-white shrink-0" />
-                          )}
-                          <span>
-                            {!spotifyStatus && isSpotifyLoading
-                              ? 'Checking...'
-                              : !spotifyStatus
-                                ? 'Retry Connection'
-                                : spotifyStatus.connectionStatus === 'revoked' ||
-                                    spotifyStatus.connectionStatus === 'expired' ||
-                                    spotifyStatus.connectionStatus === 'error'
-                                  ? 'Reconnect Spotify'
-                                  : 'Connect Spotify'}
-                          </span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {spotifyStatus?.connectionStatus === 'connected' && spotifyStatus.activity && (
-                    <div className="p-2.5 rounded-xl bg-emerald-50/75 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-900/60 flex items-center justify-between gap-2.5">
-                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <SpotifyEqualizer />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-bold text-[#1C1014] dark:text-zinc-100 break-words leading-snug">
-                            {spotifyStatus.activity.trackName}
-                          </p>
-                          <p className="text-[11px] text-[#5C434B] dark:text-zinc-400 break-words leading-snug">
-                            {spotifyStatus.activity.artistName}
-                          </p>
-                        </div>
-                      </div>
-                      {isSafeSpotifyUrl(spotifyStatus.activity.trackUrl) && (
-                        <a
-                          href={spotifyStatus.activity.trackUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label="Open current track on Spotify"
-                          className="p-1.5 rounded-lg text-emerald-700 dark:text-[#4ADE80] hover:bg-emerald-100 dark:hover:bg-emerald-900/40 shrink-0"
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                        </a>
-                      )}
-                    </div>
-                  )}
-
-                  {spotifyStatus && spotifyStatus.tableReady && (
-                    <div className="space-y-2.5 pt-2.5 border-t border-black/[0.08] dark:border-white/[0.10]">
-                      {(
-                        [
-                          {
-                            key: 'showListeningActivity',
-                            label: 'Show listening activity',
-                            desc: 'Master switch to share what you are playing',
-                            value: spotifyStatus.settings.showListeningActivity,
-                            disabled: false,
-                          },
-                          {
-                            key: 'displayOnProfile',
-                            label: 'Display on profile',
-                            desc: 'Show Spotify listening card on your ONEWALL profile',
-                            value: spotifyStatus.settings.displayOnProfile,
-                            disabled: !spotifyStatus.settings.showListeningActivity,
-                          },
-                          {
-                            key: 'displayInOnlineList',
-                            label: 'Display in online list',
-                            desc: 'Show Spotify icon & track beside your name in Online',
-                            value: spotifyStatus.settings.displayInOnlineList,
-                            disabled: !spotifyStatus.settings.showListeningActivity,
-                          },
-                          {
-                            key: 'displayInMessenger',
-                            label: 'Display in Messenger',
-                            desc: 'Show live track banner inside private conversations',
-                            value: spotifyStatus.settings.displayInMessenger,
-                            disabled: !spotifyStatus.settings.showListeningActivity,
-                          },
-                        ] as const
-                      ).map((toggle) => (
-                        <div
-                          key={toggle.key}
-                          className={`flex items-center justify-between gap-3 ${
-                            toggle.disabled ? 'opacity-55' : ''
-                          }`}
-                        >
-                          <div className="min-w-0">
-                            <p className="text-sm font-semibold">{toggle.label}</p>
-                            <p className="text-xs text-[#6B5058] dark:text-zinc-400">
-                              {toggle.desc}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            disabled={isSpotifyBusy || toggle.disabled || !onUpdateSpotifySettings}
-                            onClick={() =>
-                              void handleSpotifyToggle(toggle.key, toggle.label, !toggle.value)
-                            }
-                            aria-pressed={toggle.value}
-                              className={`px-3.5 py-1.5 min-h-[36px] text-xs font-semibold rounded-xl border transition-colors cursor-pointer shrink-0 disabled:cursor-not-allowed ${
-                              toggle.value && !toggle.disabled
-                                ? 'bg-[#1DB954] border-[#1DB954] text-white hover:bg-[#1AA34A]'
-                                : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:bg-white/80 dark:hover:bg-white/10'
-                            }`}
-                          >
-                            {toggle.value ? 'On' : 'Off'}
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
                 </section>
 
                 {/* Blocked & Muted Accounts */}

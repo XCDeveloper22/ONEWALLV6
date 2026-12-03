@@ -23,10 +23,8 @@ import type {
   WorkspaceSection,
 } from '../types/presence';
 import type { BannerTone, UserFollowRecord } from '../types/social';
-import type { SpotifyPublicActivity } from '../types/spotify';
 import type { ResolvedMemberProfile } from './ProfileView';
 import { UserBadges } from './RoleBadge';
-import { SpotifyOnlineRowBadge } from './SpotifyActivityCard';
 
 const CARD_BANNER_GRADIENTS: Record<BannerTone, string> = {
   maroon: 'from-[#4C0519] via-[#7F1D1D] to-[#9F1239]',
@@ -50,8 +48,6 @@ interface OnlineUsersViewProps {
   filterMode: OnlineUsersFilterMode;
   searchQuery: string;
   selectedUserId: string | null;
-  spotifyActivities?: Record<string, SpotifyPublicActivity>;
-  hideOwnSpotifyInOnline?: boolean;
   onSearchChange: (value: string) => void;
   onFilterChange: (mode: OnlineUsersFilterMode) => void;
   onSelectUser: (userId: string) => void;
@@ -235,8 +231,6 @@ export function OnlineUsersView({
   filterMode,
   searchQuery,
   selectedUserId,
-  spotifyActivities,
-  hideOwnSpotifyInOnline = false,
   onSearchChange,
   onFilterChange,
   onSelectUser,
@@ -733,10 +727,6 @@ export function OnlineUsersView({
                             subtitleText
                           )}
                         </p>
-
-                        {!(isSelf && hideOwnSpotifyInOnline) && (
-                          <SpotifyOnlineRowBadge activity={spotifyActivities?.[person.user_id]} />
-                        )}
                       </div>
                     </div>
 
@@ -965,10 +955,6 @@ export function OnlineUsersView({
                               subtitleText
                             )}
                           </p>
-
-                          {!(isSelf && hideOwnSpotifyInOnline) && (
-                            <SpotifyOnlineRowBadge activity={spotifyActivities?.[person.user_id]} />
-                          )}
                         </div>
 
                         <div

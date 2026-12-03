@@ -18,6 +18,16 @@ export interface UserStoryRecord {
   expires_at: string;
 }
 
+export interface StoryViewRecord {
+  story_id: string;
+  viewer_id: string;
+  viewer_name: string;
+  viewer_avatar: string;
+  viewer_is_owner: boolean;
+  viewer_is_verified: boolean;
+  viewed_at: string;
+}
+
 export interface StoryAuthorGroup {
   user_id: string;
   author_name: string;

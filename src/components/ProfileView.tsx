@@ -96,10 +96,6 @@ import {
   type UserFollowRecord,
   type UserProfileRecord,
 } from '../types/social';
-import type {
-  SpotifyPublicActivity,
-  SpotifySelfStatus,
-} from '../types/spotify';
 import { ExpandableText } from './ExpandableText';
 import {
   MilestoneOriginalBadgeIcon,
@@ -110,7 +106,7 @@ import { ReportModal, type ReportTargetRequest } from './ReportModal';
 import { RichTextWithMentions } from './RichTextWithMentions';
 import { UserBadges } from './RoleBadge';
 import { SocialSetupCard } from './SocialSetupCard';
-import { SpotifyProfileCard } from './SpotifyActivityCard';
+import { StoryArchiveModal } from './StoryArchiveModal';
 import { useToast } from './ToastProvider';
 
 export interface ResolvedMemberProfile {
@@ -150,11 +146,6 @@ interface ProfileViewProps {
   selectedUserId: string | null;
   setupReason: SocialSetupReason | null;
   errorBanner: string | null;
-  spotifySelfStatus?: SpotifySelfStatus | null;
-  spotifyActivities?: Record<string, SpotifyPublicActivity>;
-  isSpotifyConnecting?: boolean;
-  onConnectSpotify?: () => void;
-  onRefreshSpotifyProfile?: (userId: string) => void;
   onSelectUser: (userId: string) => void;
   onStartPrivateMessage: (userId: string) => void;
   onStartPrivateCall?: (member: ResolvedMemberProfile, withVideo: boolean) => void;
@@ -165,6 +156,7 @@ interface ProfileViewProps {
   onFollowChanged: () => void;
   onPostCreated?: (post: FeedPostRecord) => void;
   onStoryCreated?: (story: UserStoryRecord) => void;
+  onStoryDeleted?: (storyId: string) => void;
   onRetrySetup: () => void;
   onServiceError: (err: unknown) => void;
 }
@@ -226,11 +218,6 @@ export function ProfileView({
   selectedUserId,
   setupReason,
   errorBanner,
-  spotifySelfStatus = null,
-  spotifyActivities,
-  isSpotifyConnecting = false,
-  onConnectSpotify,
-  onRefreshSpotifyProfile,
   onSelectUser,
   onStartPrivateMessage,
   onStartPrivateCall,
@@ -241,6 +228,7 @@ export function ProfileView({
   onFollowChanged,
   onPostCreated,
   onStoryCreated,
+  onStoryDeleted,
   onRetrySetup,
   onServiceError,
 }: ProfileViewProps) {
@@ -323,11 +311,6 @@ export function ProfileView({
   const isProfileBlocked = !isOwnProfile && safety.blockedUserIds.includes(activeProfile.user_id);
   const isProfileMuted = !isOwnProfile && safety.mutedUserIds.includes(activeProfile.user_id);
 
-  useEffect(() => {
-    if (!isOwnProfile && activeProfile.user_id && !isProfileBlocked) {
-      onRefreshSpotifyProfile?.(activeProfile.user_id);
-    }
-  }, [isOwnProfile, activeProfile.user_id, isProfileBlocked, onRefreshSpotifyProfile]);
   const resolvedAvatarUrl = sanitizeWebsiteAvatarUrl(
     activeProfile.avatar_url,
     isOwnProfile ? user : null,
@@ -358,6 +341,7 @@ export function ProfileView({
   const [memberSearch, setMemberSearch] = useState('');
   const [directoryTab, setDirectoryTab] = useState<'friends' | 'followers' | 'following'>('friends');
   const [isEditing, setIsEditing] = useState(false);
+  const [isStoryArchiveOpen, setIsStoryArchiveOpen] = useState(false);
 
   const [editName, setEditName] = useState(activeProfile.display_name);
   const [editUsername, setEditUsername] = useState(activeProfile.username);
@@ -1448,6 +1432,14 @@ export function ProfileView({
                     </button>
                     <button
                       type="button"
+                      onClick={() => setIsStoryArchiveOpen(true)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] text-sm font-semibold text-[#4C0519] dark:text-rose-300 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <History className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
+                      <span>Story Archive</span>
+                    </button>
+                    <button
+                      type="button"
                       onClick={onOpenSettings}
                       className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] text-sm font-semibold text-[#4C0519] dark:text-zinc-100 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
@@ -1824,18 +1816,6 @@ export function ProfileView({
               )
             )}
           </div>
-
-          {!isProfileBlocked && (
-            <SpotifyProfileCard
-              isOwnProfile={isOwnProfile}
-              targetName={activeProfile.display_name}
-              selfStatus={isOwnProfile ? spotifySelfStatus : null}
-              publicActivity={!isOwnProfile ? spotifyActivities?.[activeProfile.user_id] : null}
-              isConnecting={isSpotifyConnecting}
-              onConnect={onConnectSpotify}
-              onOpenSettings={onOpenSettings}
-            />
-          )}
 
           {/* Friends & Following Directory Card */}
           <div
@@ -3148,6 +3128,23 @@ export function ProfileView({
         reporterName={displayName}
         onClose={() => setReportTarget(null)}
       />
+
+      {isOwnProfile && (
+        <StoryArchiveModal
+          isOpen={isStoryArchiveOpen}
+          onClose={() => setIsStoryArchiveOpen(false)}
+          user={user}
+          displayName={displayName}
+          avatarUrl={avatarUrl}
+          isOwner={isOwner}
+          isVerified={isVerified}
+          verificationMap={verificationMap}
+          developerUserIds={developerUserIds}
+          onOpenProfile={onSelectUser}
+          onStoryCreated={onStoryCreated}
+          onStoryDeleted={onStoryDeleted}
+        />
+      )}
     </div>
   );
 }

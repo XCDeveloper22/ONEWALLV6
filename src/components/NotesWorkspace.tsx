@@ -158,10 +158,6 @@ import {
   syncCurrentUserProfile,
   unfollowUser,
 } from '../services/socialService';
-import {
-  useSpotifyActivities,
-  useSpotifySelfStatus,
-} from '../services/spotifyService';
 import { subscribeToStories } from '../services/storiesService';
 import {
   subscribeToVerifications,
@@ -169,7 +165,6 @@ import {
   type VerificationMap,
 } from '../services/verificationService';
 import type { UserStoryRecord } from '../types/stories';
-import type { SpotifySurface } from '../types/spotify';
 import { supabase } from '../supabaseClient';
 import type { ChatFilterMode, WorldChatMessage } from '../types/chat';
 import type {
@@ -1635,78 +1630,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     );
     return matched?.user_id ?? selectedProfileParam;
   }, [selectedProfileParam, membersMap, user.id]);
-
-  const {
-    status: spotifySelfStatus,
-    isLoading: isSpotifyLoading,
-    isMutating: isSpotifyBusy,
-    error: spotifyStatusError,
-    refresh: refreshSpotifySelf,
-    connect: connectSpotifyRaw,
-    disconnect: disconnectSpotify,
-    updateSettings: updateSpotifySettings,
-  } = useSpotifySelfStatus(user.id);
-
-  const activeSpotifySurface: SpotifySurface = useMemo(() => {
-    if (spaceMode === 'online') return 'online';
-    if (spaceMode === 'messages' && dmChannel === 'private') return 'messenger';
-    if (spaceMode === 'profile') return 'profile';
-    return 'all';
-  }, [spaceMode, dmChannel]);
-
-  const trackedSpotifyUserIds = useMemo(() => {
-    const ids = new Set<string>();
-    if (spaceMode === 'online') {
-      for (const person of onlineUsers.slice(0, 35)) {
-        if (person.user_id) ids.add(person.user_id);
-      }
-    }
-    if (spaceMode === 'messages' && dmChannel === 'private' && selectedDmPartnerId) {
-      ids.add(selectedDmPartnerId);
-    }
-    if (spaceMode === 'profile' && selectedProfileUserId && selectedProfileUserId !== user.id) {
-      ids.add(selectedProfileUserId);
-    }
-    return Array.from(ids);
-  }, [
-    spaceMode,
-    dmChannel,
-    onlineUsers,
-    selectedDmPartnerId,
-    selectedProfileUserId,
-    user.id,
-  ]);
-
-  const {
-    activities: spotifyActivities,
-    refreshActivities: refreshSpotifyActivities,
-  } = useSpotifyActivities(trackedSpotifyUserIds, activeSpotifySurface);
-
-  const handleConnectSpotify = useCallback(async () => {
-    const result = await connectSpotifyRaw();
-    if (result.ok) {
-      showToast({
-        type: 'success',
-        title: 'Spotify connected',
-        message: 'Your Spotify listening activity can now appear on ONEWALL.',
-      });
-    } else if (result.error) {
-      showToast({
-        type: 'error',
-        title: 'Spotify connection failed',
-        message: result.error,
-      });
-    }
-    return result;
-  }, [connectSpotifyRaw, showToast]);
-
-  const handleRefreshSpotifyProfile = useCallback(
-    (targetUserId: string) => {
-      if (!targetUserId || targetUserId === user.id) return;
-      void refreshSpotifyActivities([targetUserId]);
-    },
-    [refreshSpotifyActivities, user.id],
-  );
 
   useEffect(() => {
     const resolvedSection: WorkspaceSection =
@@ -4013,11 +3936,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                   worldChatOnlineCount={onlineUsers.length}
                   unreadWorldChatCount={unreadChatCount}
                   worldChatPreview={latestChatPreview}
-                  partnerSpotifyActivity={
-                    selectedDmPartnerId
-                      ? spotifyActivities[selectedDmPartnerId] ?? null
-                      : null
-                  }
                 />
               )}
             </section>
@@ -4043,11 +3961,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             selectedUserId={selectedProfileUserId}
             setupReason={socialSetupReason}
             errorBanner={socialErrorBanner}
-            spotifySelfStatus={spotifySelfStatus}
-            spotifyActivities={spotifyActivities}
-            isSpotifyConnecting={isSpotifyBusy}
-            onConnectSpotify={() => void handleConnectSpotify()}
-            onRefreshSpotifyProfile={handleRefreshSpotifyProfile}
             onSelectUser={(uid) => handleOpenProfile(uid)}
             onStartPrivateMessage={handleStartPrivateMessage}
             onStartPrivateCall={handleStartPrivateCall}
@@ -4063,6 +3976,9 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             }}
             onStoryCreated={(created) => {
               setStories((prev) => [created, ...prev.filter((s) => s.id !== created.id)]);
+            }}
+            onStoryDeleted={(storyId) => {
+              setStories((prev) => prev.filter((s) => s.id !== storyId));
             }}
             onRetrySetup={handleRetrySocialSetup}
             onServiceError={handleSocialServiceError}
@@ -4524,12 +4440,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             filterMode={onlineFilterMode}
             searchQuery={searchQuery}
             selectedUserId={selectedOnlineUserId}
-            spotifyActivities={spotifyActivities}
-            hideOwnSpotifyInOnline={Boolean(
-              spotifySelfStatus &&
-                (!spotifySelfStatus.settings.showListeningActivity ||
-                  !spotifySelfStatus.settings.displayInOnlineList),
-            )}
             onFilterChange={setOnlineFilterMode}
             onSearchChange={setSearchQuery}
             onSelectUser={(uid) => setSelectedOnlineUserId(uid)}
@@ -4822,14 +4732,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
         soundMuted={notificationSoundMuted}
         isSigningOut={isSigningOut}
         membersMap={membersMap}
-        spotifyStatus={spotifySelfStatus}
-        isSpotifyLoading={isSpotifyLoading}
-        isSpotifyBusy={isSpotifyBusy}
-        spotifyError={spotifyStatusError}
-        onConnectSpotify={connectSpotifyRaw}
-        onDisconnectSpotify={disconnectSpotify}
-        onRefreshSpotify={refreshSpotifySelf}
-        onUpdateSpotifySettings={updateSpotifySettings}
         onToggleSound={() => {
           const next = !notificationSoundMuted;
           setNotificationSoundMuted(next);

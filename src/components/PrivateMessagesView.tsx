@@ -67,7 +67,6 @@ import {
 } from '../services/socialService';
 import type { VerificationMap } from '../services/verificationService';
 import { type DirectMessageRecord, type UserFollowRecord } from '../types/social';
-import type { SpotifyPublicActivity } from '../types/spotify';
 import { ExpandableText } from './ExpandableText';
 import { LinkPreviewCard } from './LinkPreviewCard';
 import { MessageReactionPicker, MessageReactionPills } from './MessageReactions';
@@ -84,8 +83,6 @@ import {
 } from './RichTextWithMentions';
 import { UserBadges } from './RoleBadge';
 import { SocialSetupCard } from './SocialSetupCard';
-import { SpotifyMessengerStrip } from './SpotifyActivityCard';
-import { SpotifyIcon } from './SpotifyIcon';
 import { useToast } from './ToastProvider';
 
 interface PrivateMessagesViewProps {
@@ -117,7 +114,6 @@ interface PrivateMessagesViewProps {
   worldChatOnlineCount?: number;
   unreadWorldChatCount?: number;
   worldChatPreview?: string;
-  partnerSpotifyActivity?: SpotifyPublicActivity | null;
 }
 
 const DM_EMOJIS = ['😀', '😂', '❤️', '🔥', '👍', '🎉', '🙌', '🤔', '😢', '👏', '💯'];
@@ -198,7 +194,6 @@ export function PrivateMessagesView({
   worldChatOnlineCount = 0,
   unreadWorldChatCount = 0,
   worldChatPreview,
-  partnerSpotifyActivity = null,
 }: PrivateMessagesViewProps) {
   const viewport = useViewport();
   const { showToast } = useToast();
@@ -927,9 +922,6 @@ export function PrivateMessagesView({
                 {isPartnerMuted && (
                   <VolumeX className="w-3.5 h-3.5 text-[#7A626A] dark:text-zinc-400 shrink-0" aria-label="Muted" />
                 )}
-                {!isPartnerBlocked && partnerSpotifyActivity?.isListening && (
-                  <SpotifyIcon className="w-3.5 h-3.5 text-[#1DB954] shrink-0" />
-                )}
               </div>
               <p className="text-[12.5px] sm:text-[13px] font-medium text-[#5C434B] dark:text-zinc-400 truncate leading-tight">
                 {isPartnerBlocked
@@ -1109,9 +1101,6 @@ export function PrivateMessagesView({
           )}
         </div>
       </div>
-
-      {/* Optional Partner Spotify Listening Activity Strip */}
-      {!isPartnerBlocked && <SpotifyMessengerStrip activity={partnerSpotifyActivity} />}
 
       {/* Collapsible In-Chat Search Strip */}
       <AnimatePresence>
