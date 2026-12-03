@@ -370,6 +370,9 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   const [desktopHeaderWidth, setDesktopHeaderWidth] = useState<number>(() =>
     typeof window !== 'undefined' ? window.innerWidth : 1440,
   );
+  const [desktopNavWidth, setDesktopNavWidth] = useState<number>(() =>
+    typeof window !== 'undefined' ? Math.max(220, window.innerWidth - 620) : 680,
+  );
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [notificationSoundMuted, setNotificationSoundMutedState] = useState<boolean>(() =>
     isNotificationSoundMuted(),
@@ -532,27 +535,40 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   const activePrivateCallRef = useRef(activePrivateCall);
   activePrivateCallRef.current = activePrivateCall;
   const desktopHeaderRef = useRef<HTMLDivElement | null>(null);
+  const desktopNavRef = useRef<HTMLElement | null>(null);
   const navMoreRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const el = desktopHeaderRef.current;
+    const headerEl = desktopHeaderRef.current;
+    const navEl = desktopNavRef.current;
     const syncWidth = () => {
-      if (el && el.clientWidth > 0) {
-        setDesktopHeaderWidth(el.clientWidth);
+      if (headerEl && headerEl.clientWidth > 0) {
+        setDesktopHeaderWidth(headerEl.clientWidth);
       } else if (typeof window !== 'undefined') {
         setDesktopHeaderWidth(window.innerWidth);
+      }
+      if (navEl && navEl.clientWidth > 0) {
+        setDesktopNavWidth(navEl.clientWidth);
+      } else if (typeof window !== 'undefined') {
+        setDesktopNavWidth(Math.max(220, window.innerWidth - 620));
       }
     };
     syncWidth();
     let observer: ResizeObserver | null = null;
-    if (el && typeof ResizeObserver !== 'undefined') {
+    if (typeof ResizeObserver !== 'undefined') {
       observer = new ResizeObserver((entries) => {
-        const entry = entries[0];
-        if (entry && entry.contentRect.width > 0) {
-          setDesktopHeaderWidth(Math.round(entry.contentRect.width));
+        for (const entry of entries) {
+          if (entry.contentRect.width <= 0) continue;
+          const nextWidth = Math.round(entry.contentRect.width);
+          if (entry.target === headerEl) {
+            setDesktopHeaderWidth(nextWidth);
+          } else if (entry.target === navEl) {
+            setDesktopNavWidth(nextWidth);
+          }
         }
       });
-      observer.observe(el);
+      if (headerEl) observer.observe(headerEl);
+      if (navEl) observer.observe(navEl);
     }
     window.addEventListener('resize', syncWidth);
     return () => {
@@ -2688,14 +2704,37 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     { id: 'games', label: 'Games', mobileLabel: 'Games', tier: 'secondary' },
   ].filter((tab) => isFeatureEnabledForViewer(tab.id as SpaceMode));
 
-  const showAllDesktopTabsInline = desktopHeaderWidth >= 1860;
   const showDesktopNavLabels = desktopHeaderWidth >= 1160;
-  const visibleDesktopTabs = showAllDesktopTabsInline
-    ? facebookNavTabs
-    : facebookNavTabs.filter((tab) => tab.tier === 'primary');
-  const overflowDesktopTabs = showAllDesktopTabsInline
-    ? []
-    : facebookNavTabs.filter((tab) => tab.tier === 'secondary');
+  const estimateDesktopTabWidth = (tab: (typeof facebookNavTabs)[number]): number => {
+    const badgeExtra = tab.id === 'online' && onlineUsers.length > 0 ? 32 : 0;
+    if (!showDesktopNavLabels) {
+      return 50 + badgeExtra;
+    }
+    return 62 + Math.ceil(tab.label.length * 8.6) + badgeExtra;
+  };
+  const desktopTabWidths = facebookNavTabs.map((tab) => estimateDesktopTabWidth(tab));
+  const totalDesktopTabsWidth = desktopTabWidths.reduce((sum, w) => sum + w, 0);
+  const effectiveDesktopNavBudget = Math.max(200, desktopNavWidth - 24);
+  const desktopMoreTabWidth = showDesktopNavLabels ? 104 : 68;
+
+  let visibleDesktopTabCount = facebookNavTabs.length;
+  if (totalDesktopTabsWidth > effectiveDesktopNavBudget) {
+    let usedWidth = 0;
+    visibleDesktopTabCount = 0;
+    for (let i = 0; i < facebookNavTabs.length; i += 1) {
+      const w = desktopTabWidths[i];
+      if (usedWidth + w <= effectiveDesktopNavBudget - desktopMoreTabWidth) {
+        usedWidth += w;
+        visibleDesktopTabCount += 1;
+      } else {
+        break;
+      }
+    }
+    visibleDesktopTabCount = Math.max(Math.min(2, facebookNavTabs.length), visibleDesktopTabCount);
+  }
+
+  const visibleDesktopTabs = facebookNavTabs.slice(0, visibleDesktopTabCount);
+  const overflowDesktopTabs = facebookNavTabs.slice(visibleDesktopTabCount);
   const isOverflowTabActive = overflowDesktopTabs.some((tab) => tab.id === spaceMode);
 
   const isMobileMoreActive =
@@ -2928,7 +2967,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
         {/* Desktop & Tablet Bar: Responsive Flexbox with Zero Horizontal Scrollbar & Dynamic More Dropdown */}
         <div
           ref={desktopHeaderRef}
-          className="hidden md:flex h-14 px-3 lg:px-4 items-center justify-between gap-2 lg:gap-3 w-full max-w-full min-w-0"
+          className="hidden md:flex h-14 px-3 lg:px-4 items-center justify-between gap-3 lg:gap-4 w-full max-w-full min-w-0"
         >
           <button
             type="button"
@@ -2936,14 +2975,15 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               setIsNavMoreOpen(false);
               void handleSwitchSpace('feed');
             }}
-            className="flex items-center shrink-0 rounded-xl py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 cursor-pointer"
+            className="h-10 flex items-center shrink-0 rounded-xl px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 cursor-pointer"
             aria-label="Go to ONEWALL Feed"
           >
             <OnewallLogo size="sm" />
           </button>
 
           <nav
-            className="flex items-center justify-center gap-0.5 lg:gap-1 h-full min-w-0 flex-1"
+            ref={desktopNavRef}
+            className="flex items-center justify-center gap-0.5 lg:gap-1 h-full min-w-0 flex-1 px-2"
             role="tablist"
             aria-label="ONEWALL workspace sections"
           >
