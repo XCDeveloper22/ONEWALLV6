@@ -56,6 +56,7 @@ import { DISCORD_SERVER_URL } from '../lib/identity';
 import { copyPictureToClipboard } from '../lib/imageClipboard';
 import {
   AnonymousPixelAvatar,
+  getStoredAnonNickname,
   hasConfiguredAnonNickname,
   useAnonymousNickname,
 } from '../lib/pixelAvatar';
@@ -742,7 +743,7 @@ export function FeedView({
 
   const ensureAnonNicknameThen = (callback: (nickname: string) => void) => {
     if (hasConfiguredAnonNickname(user.id, user)) {
-      callback(anonNickname);
+      callback(getStoredAnonNickname(user.id, user) || anonNickname);
       return;
     }
     setAnonModalState({
@@ -750,6 +751,13 @@ export function FeedView({
       isFirstTime: true,
       onSavedCallback: callback,
     });
+  };
+
+  const resolveAnonDisplayLabel = (rawName: string, isOwnItem: boolean): string => {
+    const trimmed = rawName.trim();
+    if (trimmed && trimmed !== 'Anonymous') return trimmed;
+    const stored = getStoredAnonNickname(user.id, user) || anonNickname;
+    return isOwnItem && stored ? stored : 'Anonymous';
   };
 
   // Auto-open anonymous dashboard if selectedPostId points to an anonymous post
@@ -1075,7 +1083,7 @@ export function FeedView({
             ext: m.ext,
             authorName:
               post.is_anonymous || post.author_name === 'Anonymous'
-                ? post.author_name.trim() || 'Anonymous'
+                ? resolveAnonDisplayLabel(post.author_name, post.user_id === user.id)
                 : post.author_name || 'Member',
           });
           if (docs.length >= 5) return docs;
@@ -1083,7 +1091,7 @@ export function FeedView({
       }
     }
     return docs;
-  }, [activeSpacePosts]);
+  }, [activeSpacePosts, anonNickname, user.id]);
 
   const filteredPosts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -1380,6 +1388,28 @@ export function FeedView({
       return;
     }
 
+    if (isAnonSpace && !hasConfiguredAnonNickname(user.id, user)) {
+      setAnonModalState({
+        open: true,
+        isFirstTime: true,
+        onSavedCallback: (savedNick) => {
+          void executePublishPost(savedNick);
+        },
+      });
+      return;
+    }
+
+    await executePublishPost();
+  }
+
+  async function executePublishPost(overrideAnonName?: string) {
+    if (isPublishing) return;
+    const cleanCaption = caption.trim();
+    if (!cleanCaption && attachments.length === 0) {
+      setComposerError('Write something or attach a picture, video, or document to post.');
+      return;
+    }
+
     setIsPublishing(true);
     setComposerError(null);
 
@@ -1408,19 +1438,12 @@ export function FeedView({
       }
 
       const postingAnonymously = isAnonSpace;
-      if (postingAnonymously && !hasConfiguredAnonNickname(user.id, user)) {
-        setIsPublishing(false);
-        setUploadProgressText(null);
-        setAnonModalState({
-          open: true,
-          isFirstTime: true,
-        });
-        return;
-      }
+      const anonAuthor =
+        overrideAnonName || getStoredAnonNickname(user.id, user) || anonNickname || 'Anonymous';
 
       const created = await createFeedPost({
         userId: user.id,
-        authorName: postingAnonymously ? anonNickname || 'Anonymous' : displayName,
+        authorName: postingAnonymously ? anonAuthor : displayName,
         authorAvatar: avatarUrl ?? '',
         isAnonymous: postingAnonymously,
         authorIsOwner: isOwner,
@@ -1614,18 +1637,32 @@ export function FeedView({
       }
     }
     if (isAnonSpace && !hasConfiguredAnonNickname(user.id, user)) {
-      setAnonModalState({ open: true, isFirstTime: true });
+      setAnonModalState({
+        open: true,
+        isFirstTime: true,
+        onSavedCallback: (savedNick) => {
+          void executeShareNowToFeed(savedNick);
+        },
+      });
       return;
     }
+
+    await executeShareNowToFeed();
+  }
+
+  async function executeShareNowToFeed(overrideAnonName?: string) {
+    if (!sharePost || isSharingToFeed) return;
     setIsSharingToFeed(true);
     setShareError(null);
 
     try {
       const encodedCaption = encodeFeedRepostCaption(shareQuote, sharePost);
+      const anonAuthor =
+        overrideAnonName || getStoredAnonNickname(user.id, user) || anonNickname || 'Anonymous';
 
       const created = await createFeedPost({
         userId: user.id,
-        authorName: isAnonSpace ? anonNickname || 'Anonymous' : displayName,
+        authorName: isAnonSpace ? anonAuthor : displayName,
         authorAvatar: avatarUrl ?? '',
         isAnonymous: isAnonSpace,
         authorIsOwner: isOwner,
@@ -1680,8 +1717,10 @@ export function FeedView({
     const { quote, repost } = parseFeedRepostCaption(post.caption);
     const shareText = repost
       ? [
-          `${post.is_anonymous ? post.author_name?.trim() || 'Anonymous' : post.author_name || 'Member'} shared ${
-            repost.isAnonymous ? `${repost.author || 'an anonymous'}'s post` : `${repost.author}'s post`
+          `${post.is_anonymous ? resolveAnonDisplayLabel(post.author_name, post.user_id === user.id) : post.author_name || 'Member'} shared ${
+            repost.isAnonymous
+              ? `${repost.author && repost.author !== 'Anonymous' ? `${repost.author}'s` : 'an anonymous'} post`
+              : `${repost.author}'s post`
           } on ONEWALL`,
           quote,
           repost.caption,
@@ -1691,7 +1730,7 @@ export function FeedView({
           .join('\n')
       : [
           post.is_anonymous
-            ? `${post.author_name?.trim() || 'Anonymous'} on ONEWALL`
+            ? `${resolveAnonDisplayLabel(post.author_name, post.user_id === user.id)} on ONEWALL`
             : `${post.author_name || 'Member'} on ONEWALL`,
           post.caption,
           post.media[0]?.url,
@@ -1786,9 +1825,6 @@ export function FeedView({
       return;
     }
 
-    setSendingCommentPostId(post.id);
-    setSocialNotice(null);
-
     const commentAnon = canPostAnonymously
       ? parentId
         ? (replyAnonByPost[parentId] ?? isAnonSpace)
@@ -1796,19 +1832,42 @@ export function FeedView({
       : false;
 
     if (commentAnon && !hasConfiguredAnonNickname(user.id, user)) {
-      setSendingCommentPostId(null);
-      setAnonModalState({ open: true, isFirstTime: true });
+      setAnonModalState({
+        open: true,
+        isFirstTime: true,
+        onSavedCallback: (savedNick) => {
+          void executeSubmitComment(post, parentId, commentAnon, savedNick);
+        },
+      });
       return;
     }
 
+    await executeSubmitComment(post, parentId, commentAnon);
+  }
+
+  async function executeSubmitComment(
+    post: FeedPostRecord,
+    parentId: string | null | undefined,
+    commentAnon: boolean,
+    overrideAnonName?: string,
+  ) {
+    const rawDraft = parentId ? replyDraftByPost[parentId] ?? '' : commentDraftByPost[post.id] ?? '';
+    const body = rawDraft.trim();
+    if (!body || sendingCommentPostId === post.id) return;
+
+    setSendingCommentPostId(post.id);
+    setSocialNotice(null);
+
     const parentComment = parentId ? comments.find((c) => c.id === parentId) : undefined;
+    const anonAuthor =
+      overrideAnonName || getStoredAnonNickname(user.id, user) || anonNickname || 'Anonymous';
 
     try {
       const created = await createFeedComment({
         postId: post.id,
         postAuthorId: post.user_id,
         userId: user.id,
-        authorName: commentAnon ? anonNickname || 'Anonymous' : displayName,
+        authorName: commentAnon ? anonAuthor : displayName,
         authorAvatar: avatarUrl ?? '',
         authorIsOwner: isOwner,
         authorIsVerified: isVerified,
@@ -3185,7 +3244,7 @@ export function FeedView({
                   ) : (
                     <>
                       <Send className="w-4 h-4" aria-hidden="true" />
-                      <span>{isAnonSpace ? 'Post Anonymously' : 'Post'}</span>
+                      <span>{isAnonSpace ? `Post as ${anonNickname || 'Anonymous'}` : 'Post'}</span>
                     </>
                   )}
                 </button>
@@ -3282,7 +3341,7 @@ export function FeedView({
                       const isAnon =
                         Boolean(post.is_anonymous) || post.author_name === 'Anonymous';
                       const authorLabel = isAnon
-                        ? post.author_name.trim() || 'Anonymous'
+                        ? resolveAnonDisplayLabel(post.author_name, isOwn)
                         : isOwn
                           ? displayName
                           : post.author_name.trim() || 'Member';
@@ -3432,7 +3491,11 @@ export function FeedView({
                                       shared{' '}
                                       {repost.isAnonymous || !repost.userId ? (
                                         <span className="font-semibold text-[#050505] dark:text-white">
-                                          {repost.isAnonymous ? 'an anonymous post' : `${repost.author}'s post`}
+                                          {repost.isAnonymous
+                                            ? repost.author && repost.author !== 'Anonymous'
+                                              ? `${repost.author}'s post`
+                                              : 'an anonymous post'
+                                            : `${repost.author}'s post`}
                                         </span>
                                       ) : (
                                         <>
@@ -4647,7 +4710,10 @@ export function FeedView({
                                             targetComment.is_anonymous ||
                                             targetComment.author_name === 'Anonymous';
                                           const targetLabel = isTargetAnon
-                                            ? targetComment.author_name.trim() || 'Anonymous'
+                                            ? resolveAnonDisplayLabel(
+                                                targetComment.author_name,
+                                                targetComment.user_id === user.id,
+                                              )
                                             : targetComment.author_name || 'Member';
                                           const rawHandle = !isTargetAnon
                                             ? membersMap?.[targetComment.user_id]?.username ||
@@ -4710,7 +4776,7 @@ export function FeedView({
                                               Boolean(verificationMap[c.user_id]?.is_verified));
 
                                           const commentAuthorDisplay = isCommentAnon
-                                            ? c.author_name.trim() || 'Anonymous'
+                                            ? resolveAnonDisplayLabel(c.author_name, isOwnComment)
                                             : c.author_name || 'Member';
 
                                           return (
@@ -5965,7 +6031,10 @@ export function FeedView({
                     const origAuthor = nested.repost
                       ? nested.repost.author
                       : sharePost.is_anonymous || sharePost.author_name === 'Anonymous'
-                        ? sharePost.author_name?.trim() || 'Anonymous'
+                        ? resolveAnonDisplayLabel(
+                            sharePost.author_name,
+                            sharePost.user_id === user.id,
+                          )
                         : sharePost.author_name || 'Member';
                     const origCaption = nested.repost ? nested.repost.caption : sharePost.caption;
                     const origMedia = nested.repost?.media?.length

@@ -350,7 +350,9 @@ export async function createSuggestion(input: {
     .from('suggestions')
     .insert({
       user_id: input.userId,
-      author_name: input.isAnonymous ? 'Anonymous' : input.authorName.trim().slice(0, 80),
+      author_name: input.isAnonymous
+        ? input.authorName.trim().slice(0, 40) || 'Anonymous'
+        : input.authorName.trim().slice(0, 80),
       is_anonymous: input.isAnonymous,
       category: input.category,
       title: cleanTitle,

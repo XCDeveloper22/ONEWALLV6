@@ -46,6 +46,13 @@ import {
   type SuggestionRecord,
 } from '../types/community';
 import { MAX_FEED_MEDIA_COUNT } from '../types/feed';
+import {
+  AnonymousPixelAvatar,
+  getStoredAnonNickname,
+  hasConfiguredAnonNickname,
+  useAnonymousNickname,
+} from '../lib/pixelAvatar';
+import { AnonymousNicknameModal } from './AnonymousNicknameModal';
 import { ExpandableText } from './ExpandableText';
 import type { ResolvedMemberProfile } from './ProfileView';
 import { UserBadges } from './RoleBadge';
@@ -136,6 +143,12 @@ export function SuggestionsView({
   onOpenProfile,
 }: SuggestionsViewProps) {
   const canPostAnonymously = isOwner || featureFlags?.anonymousPosting !== false;
+  const { anonNickname, hasAnonNickname } = useAnonymousNickname(user);
+  const [anonModalState, setAnonModalState] = useState<{
+    open: boolean;
+    isFirstTime: boolean;
+    onSavedCallback?: (nickname: string) => void;
+  } | null>(null);
   const [category, setCategory] = useState<SuggestionCategory>('General');
   const [title, setTitle] = useState('');
   const [details, setDetails] = useState('');
@@ -220,6 +233,24 @@ export function SuggestionsView({
       }
     }
 
+    const useAnon = canPostAnonymously && isAnonymous;
+    if (useAnon && !hasConfiguredAnonNickname(user.id, user)) {
+      setAnonModalState({
+        open: true,
+        isFirstTime: true,
+        onSavedCallback: (savedNick) => {
+          void executeSubmit(savedNick);
+        },
+      });
+      return;
+    }
+
+    await executeSubmit();
+  }
+
+  async function executeSubmit(overrideAnonName?: string) {
+    if (isSubmitting) return;
+    const useAnon = canPostAnonymously && isAnonymous;
     setIsSubmitting(true);
     setFormError(null);
     try {
@@ -231,10 +262,12 @@ export function SuggestionsView({
             )
           : [];
 
+      const anonName =
+        overrideAnonName || getStoredAnonNickname(user.id, user) || anonNickname || 'Anonymous';
       const created = await createSuggestion({
         userId: user.id,
-        authorName: displayName,
-        isAnonymous: canPostAnonymously ? isAnonymous : false,
+        authorName: useAnon ? anonName : displayName,
+        isAnonymous: useAnon,
         category,
         title,
         details,
@@ -608,7 +641,7 @@ export function SuggestionsView({
                     }`}
                     title={
                       canPostAnonymously
-                        ? 'Hide your identity'
+                        ? 'Post with your anonymous nickname and pixel avatar'
                         : 'Anonymous posting disabled by Admin'
                     }
                   >
@@ -616,11 +649,41 @@ export function SuggestionsView({
                       type="checkbox"
                       checked={canPostAnonymously && isAnonymous}
                       disabled={!canPostAnonymously || isSubmitting}
-                      onChange={(e) => canPostAnonymously && setIsAnonymous(e.target.checked)}
+                      onChange={(e) => {
+                        if (!canPostAnonymously) return;
+                        const nextChecked = e.target.checked;
+                        if (nextChecked && !hasConfiguredAnonNickname(user.id, user)) {
+                          setAnonModalState({
+                            open: true,
+                            isFirstTime: true,
+                            onSavedCallback: () => setIsAnonymous(true),
+                          });
+                          return;
+                        }
+                        setIsAnonymous(nextChecked);
+                      }}
                       className="w-4 h-4 accent-[#881337] rounded cursor-pointer disabled:cursor-not-allowed"
                     />
-                    <span>Anonymous</span>
+                    <span>
+                      {canPostAnonymously && isAnonymous && anonNickname
+                        ? `Anonymous (${anonNickname})`
+                        : 'Anonymous'}
+                    </span>
                   </label>
+                  {canPostAnonymously && isAnonymous && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAnonModalState({
+                          open: true,
+                          isFirstTime: !hasAnonNickname,
+                        })
+                      }
+                      className="text-xs font-semibold text-[#881337] dark:text-rose-300 hover:underline cursor-pointer"
+                    >
+                      Edit nickname
+                    </button>
+                  )}
                 </div>
 
                 <motion.button
@@ -693,7 +756,13 @@ export function SuggestionsView({
                 <AnimatePresence initial={false}>
                   {filteredItems.map((item) => {
                     const isOwn = item.user_id === user.id;
-                    const anonDisplayName = item.author_name?.trim() || 'Anonymous';
+                    const rawAnonName = item.author_name?.trim() || '';
+                    const anonDisplayName =
+                      rawAnonName && rawAnonName !== 'Anonymous'
+                        ? rawAnonName
+                        : isOwn && anonNickname
+                          ? anonNickname
+                          : 'Anonymous';
                     const authorLabel = item.is_anonymous
                       ? isOwn
                         ? `${anonDisplayName} (You)`
@@ -744,7 +813,14 @@ export function SuggestionsView({
                               <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[13px] font-mono text-zinc-500 dark:text-zinc-200 tabular-nums">
                                 <span className="text-[#881337] dark:text-rose-300 font-semibold">{item.category}</span>
                                 <span aria-hidden="true">·</span>
-                                <span className="inline-flex items-center gap-1 flex-wrap">
+                                <span className="inline-flex items-center gap-1.5 flex-wrap">
+                                  {item.is_anonymous && (
+                                    <AnonymousPixelAvatar
+                                      seedId={item.user_id || item.id}
+                                      alt={anonDisplayName}
+                                      className="w-5 h-5 rounded-full border border-[#F6DF8D]/40 bg-[#1A102B]"
+                                    />
+                                  )}
                                   <span>{authorLabel}</span>
                                   {item.is_anonymous && isOwner && (
                                     <button
@@ -804,7 +880,7 @@ export function SuggestionsView({
                                         title: item.title,
                                         excerpt: item.details || `${item.category} · ${item.vote_count} votes`,
                                         author_label: item.is_anonymous
-                                          ? item.author_name?.trim() || 'Anonymous'
+                                          ? anonDisplayName
                                           : item.author_name || 'Member',
                                         thumbnail_url:
                                           item.attachments.find((a) => a.type === 'image')?.url ?? '',
@@ -938,6 +1014,20 @@ export function SuggestionsView({
               </div>
             )}
       </div>
+
+      <AnonymousNicknameModal
+        isOpen={Boolean(anonModalState?.open)}
+        userId={user.id}
+        initialNickname={anonNickname}
+        isFirstTime={Boolean(anonModalState?.isFirstTime)}
+        blockedWords={isOwner ? [] : blockedWords}
+        onClose={() => setAnonModalState(null)}
+        onSaved={(savedNick) => {
+          const cb = anonModalState?.onSavedCallback;
+          setAnonModalState(null);
+          cb?.(savedNick);
+        }}
+      />
     </div>
   );
 }

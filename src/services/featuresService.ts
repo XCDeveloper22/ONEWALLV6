@@ -511,7 +511,9 @@ export async function createConfessionComment(input: {
   if (!cleanBody) {
     throw new Error('Write a comment before posting.');
   }
-  const authorLabel = input.isAnonymous ? 'Anonymous Student' : input.authorName || 'Student';
+  const authorLabel = input.isAnonymous
+    ? input.authorName.trim().slice(0, 40) || 'Anonymous'
+    : input.authorName || 'Student';
 
   const { data, error } = await supabase
     .from('confession_comments')

@@ -54,6 +54,7 @@ import {
 } from '../lib/messageGrouping';
 import {
   AnonymousPixelAvatar,
+  getStoredAnonNickname,
   hasConfiguredAnonNickname,
   useAnonymousNickname,
 } from '../lib/pixelAvatar';
@@ -824,9 +825,11 @@ export function WorldChatView({
         ? await uploadFeedMediaFiles(user.id, [stagedImage.file])
         : [];
 
+      const resolvedAnonName =
+        getStoredAnonNickname(user.id, user) || anonNickname || 'Anonymous';
       const created = await sendWorldChatMessage({
         userId: user.id,
-        authorName: isAnonChat ? anonNickname || 'Anonymous' : displayName,
+        authorName: isAnonChat ? resolvedAnonName : displayName,
         authorAvatar: isAnonChat ? '' : avatarUrl ?? '',
         authorIsOwner: isAnonChat ? false : isOwner,
         authorIsVerified: isAnonChat ? false : isVerified,
@@ -1357,8 +1360,13 @@ export function WorldChatView({
               });
               const { sameAsPrev, sameAsNext } = groupMeta;
 
+              const rawAnonMsgName = msg.author_name.trim();
               const shownName = isAnon
-                ? msg.author_name.trim() || 'Anonymous'
+                ? rawAnonMsgName && rawAnonMsgName !== 'Anonymous'
+                  ? rawAnonMsgName
+                  : isOwn && anonNickname
+                    ? anonNickname
+                    : 'Anonymous'
                 : msg.author_name.trim() || (isOwn ? displayName : 'Member');
 
               const isSenderOnline =

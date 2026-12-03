@@ -43,6 +43,13 @@ import {
   type ConfessionSortMode,
   type SaveItemInput,
 } from '../types/features';
+import {
+  AnonymousPixelAvatar,
+  getStoredAnonNickname,
+  hasConfiguredAnonNickname,
+  useAnonymousNickname,
+} from '../lib/pixelAvatar';
+import { AnonymousNicknameModal } from './AnonymousNicknameModal';
 import { ExpandableText } from './ExpandableText';
 import type { ResolvedMemberProfile } from './ProfileView';
 
@@ -136,6 +143,12 @@ export function ConfessionsView({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<{ urls: string[]; index: number } | null>(null);
+  const { anonNickname } = useAnonymousNickname(user);
+  const [anonModalState, setAnonModalState] = useState<{
+    open: boolean;
+    isFirstTime: boolean;
+    onSavedCallback?: (nickname: string) => void;
+  } | null>(null);
   const [showSqlModal, setShowSqlModal] = useState(false);
   const [copiedSql, setCopiedSql] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -372,7 +385,7 @@ export function ConfessionsView({
     }
   }
 
-  async function handleSubmitComment(confessionId: string) {
+  async function handleSubmitComment(confessionId: string, overrideAnonName?: string) {
     const body = (commentDraftById[confessionId] ?? '').trim();
     if (!body || sendingCommentId === confessionId) return;
     if (!isOwner && readOnlyMode?.enabled) {
@@ -386,13 +399,25 @@ export function ConfessionsView({
         return;
       }
     }
+    const isAnon = commentAnonById[confessionId] ?? true;
+    if (isAnon && !hasConfiguredAnonNickname(user.id, user) && !overrideAnonName) {
+      setAnonModalState({
+        open: true,
+        isFirstTime: true,
+        onSavedCallback: (savedNick) => {
+          void handleSubmitComment(confessionId, savedNick);
+        },
+      });
+      return;
+    }
     setSendingCommentId(confessionId);
     try {
-      const isAnon = commentAnonById[confessionId] ?? true;
+      const anonAuthor =
+        overrideAnonName || getStoredAnonNickname(user.id, user) || anonNickname || 'Anonymous';
       const created = await createConfessionComment({
         confessionId,
         userId: user.id,
-        authorName: displayName,
+        authorName: isAnon ? anonAuthor : displayName,
         isAnonymous: isAnon,
         body,
       });
@@ -792,13 +817,20 @@ export function ConfessionsView({
                     {/* Header */}
                     <div className="flex flex-wrap items-start justify-between gap-2.5">
                       <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#2D141B] via-[#580B1F] to-[#881337] text-[#F6DF8D] text-xs font-mono font-bold flex items-center justify-center shrink-0">
-                          #{item.displayNumber}
+                        <div className="relative shrink-0">
+                          <AnonymousPixelAvatar
+                            seedId={item.user_id || item.id}
+                            alt={isOwn && anonNickname ? anonNickname : posterName}
+                            className="w-11 h-11 rounded-full border border-[#F6DF8D]/40 bg-[#1A102B]"
+                          />
+                          <span className="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-full bg-[#2D141B] border border-[#F6DF8D]/40 text-[#F6DF8D] text-[10px] font-mono font-bold leading-none">
+                            #{item.displayNumber}
+                          </span>
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <h3 className="text-base font-bold text-[#1C1014] dark:text-white">
-                              {posterName}
+                              {isOwn && anonNickname ? `${anonNickname} · ${posterName}` : posterName}
                             </h3>
                             {isOwner && (
                               <button
@@ -997,15 +1029,35 @@ export function ConfessionsView({
 
                       {isCommentsOpen && (
                         <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] space-y-2.5">
-                          {itemComments.map((c) => (
+                          {itemComments.map((c) => {
+                            const isOwnReply = c.user_id === user.id;
+                            const rawReplyLabel = c.author_label?.trim() || '';
+                            const replyAuthorName = c.is_anonymous
+                              ? rawReplyLabel &&
+                                rawReplyLabel !== 'Anonymous' &&
+                                rawReplyLabel !== 'Anonymous Student'
+                                ? rawReplyLabel
+                                : isOwnReply && anonNickname
+                                  ? anonNickname
+                                  : 'Anonymous'
+                              : c.author_label || 'Student';
+                            return (
                             <div
                               key={c.id}
                               className="flex items-start justify-between gap-2 px-3 py-2 rounded-xl glass-subtle"
                             >
-                              <div className="min-w-0">
+                              <div className="min-w-0 flex-1 flex items-start gap-2">
+                                {c.is_anonymous && (
+                                  <AnonymousPixelAvatar
+                                    seedId={c.user_id || c.id}
+                                    alt={replyAuthorName}
+                                    className="w-7 h-7 rounded-full border border-[#F6DF8D]/35 bg-[#1A102B] mt-0.5"
+                                  />
+                                )}
+                              <div className="min-w-0 flex-1">
                                 <div className="flex items-center flex-wrap gap-1.5 text-[13px]">
                                   <span className="font-semibold text-[#1C1014] dark:text-white">
-                                    {c.is_anonymous ? 'Anonymous Student' : c.author_label}
+                                    {replyAuthorName}
                                   </span>
                                   {c.is_anonymous && isOwner && (
                                     <button
@@ -1029,6 +1081,7 @@ export function ConfessionsView({
                                   className="mt-0.5 text-[15px] leading-[1.42] text-[#2D141B] dark:text-zinc-100"
                                 />
                               </div>
+                              </div>
                               {(c.user_id === user.id || isOwner) && (
                                 <button
                                   type="button"
@@ -1040,7 +1093,8 @@ export function ConfessionsView({
                                 </button>
                               )}
                             </div>
-                          ))}
+                          );
+                          })}
 
                           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                             <input
@@ -1257,6 +1311,20 @@ export function ConfessionsView({
           </motion.div>
         )}
       </AnimatePresence>
+
+      <AnonymousNicknameModal
+        isOpen={Boolean(anonModalState?.open)}
+        userId={user.id}
+        initialNickname={anonNickname}
+        isFirstTime={Boolean(anonModalState?.isFirstTime)}
+        blockedWords={isOwner ? [] : blockedWords}
+        onClose={() => setAnonModalState(null)}
+        onSaved={(savedNick) => {
+          const cb = anonModalState?.onSavedCallback;
+          setAnonModalState(null);
+          cb?.(savedNick);
+        }}
+      />
     </div>
   );
 }
