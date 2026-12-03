@@ -3,23 +3,44 @@ import { registerSW } from 'virtual:pwa-register';
 import App from './App.tsx';
 import './index.css';
 
-// Register the PWA service worker for offline shell & installability
+// Register the PWA service worker in production; in dev, clean up any stale dev-sw registrations
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-  registerSW({
-    immediate: true,
-    onRegisteredSW(_swUrl, registration) {
-      if (!registration) return;
-      void registration.update();
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
-          void registration.update();
+  if (import.meta.env.PROD) {
+    let visibilityListenerAttached = false;
+    registerSW({
+      immediate: true,
+      onRegisteredSW(_swUrl, registration) {
+        if (!registration) return;
+        const safeUpdate = () => {
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+          void registration.update().catch(() => {
+            // Ignore transient network/proxy SW update errors
+          });
+        };
+        safeUpdate();
+        if (!visibilityListenerAttached) {
+          visibilityListenerAttached = true;
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+              safeUpdate();
+            }
+          });
         }
-      });
-    },
-    onRegisterError() {
-      // Ignore registration error in restricted preview frames
-    },
-  });
+      },
+      onRegisterError() {
+        // Ignore registration error in restricted preview frames
+      },
+    });
+  } else {
+    void navigator.serviceWorker
+      .getRegistrations()
+      .then((registrations) =>
+        Promise.all(
+          registrations.map((registration) => registration.unregister().catch(() => false)),
+        ),
+      )
+      .catch(() => {});
+  }
 }
 
 // Force the browser tab to immediately refresh and display the newest favicon
