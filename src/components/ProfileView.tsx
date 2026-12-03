@@ -1210,7 +1210,7 @@ export function ProfileView({
               <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/35 pointer-events-none" />
             )}
 
-            <div className="relative z-10 inline-flex items-center gap-1.5 text-xs font-mono text-white/95 bg-black/40 backdrop-blur-[2px] px-2.5 py-1 rounded-lg">
+            <div className="relative z-10 inline-flex items-center gap-1.5 text-xs font-mono text-white bg-zinc-950/65 backdrop-blur-md border border-white/20 px-2.5 py-1 rounded-lg shadow-sm">
               {activeProfile.is_online ? (
                 <>
                   <span className="w-2 h-2 rounded-full bg-emerald-400" />
@@ -1231,9 +1231,9 @@ export function ProfileView({
                   e.stopPropagation();
                   openMediaModal('cover');
                 }}
-                className="relative z-10 inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs sm:text-sm font-semibold text-[#1C1014] bg-white/95 hover:bg-white rounded-lg shadow-sm transition-all cursor-pointer"
+                className="relative z-10 inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs sm:text-sm font-semibold glass-icon-overlay rounded-xl cursor-pointer"
               >
-                <Camera className="w-4 h-4 text-[#881337]" aria-hidden="true" />
+                <Camera className="w-4 h-4 text-rose-300" aria-hidden="true" />
                 <span>{resolvedCoverUrl ? 'Edit Cover / GIF' : 'Add Cover / GIF'}</span>
               </button>
             ) : (
@@ -1248,7 +1248,7 @@ export function ProfileView({
                         title: `${activeProfile.display_name}'s Cover Photo`,
                       });
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs sm:text-sm font-semibold text-white bg-black/45 hover:bg-black/65 backdrop-blur-[2px] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs sm:text-sm font-semibold glass-icon-overlay rounded-xl whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <ImageIcon className="w-4 h-4" aria-hidden="true" />
                     <span>View Cover</span>
@@ -1260,7 +1260,7 @@ export function ProfileView({
                     e.stopPropagation();
                     onSelectUser(user.id);
                   }}
-                  className="px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#4C0519] bg-white hover:bg-[#FFF1F2] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+                  className="px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#4C0519] bg-white/90 hover:bg-white backdrop-blur-md border border-white/70 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-md"
                 >
                   Back to My Profile
                 </button>
@@ -1328,9 +1328,9 @@ export function ProfileView({
                       type="button"
                       onClick={() => openMediaModal('avatar')}
                       aria-label="Edit profile photo or GIF"
-                      className="absolute bottom-1 right-1 w-9 h-9 rounded-full glass-subtle hover:bg-white/85 dark:hover:bg-zinc-800/80 text-[#1C1014] dark:text-zinc-100 border-2 border-white dark:border-zinc-900 shadow-md flex items-center justify-center cursor-pointer"
+                      className="absolute bottom-1 right-1 w-9 h-9 rounded-full glass-icon-overlay border-2! border-white! dark:border-zinc-900! flex items-center justify-center cursor-pointer"
                     >
-                      <Camera className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
+                      <Camera className="w-4 h-4 text-white" aria-hidden="true" />
                     </button>
                   )}
                 </div>

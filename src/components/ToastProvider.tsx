@@ -79,11 +79,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           {toasts.map((toast) => {
             const palette =
               toast.type === 'success'
-                ? 'glass-modal border-emerald-400/80 dark:border-emerald-600/60 text-[#1C1014] dark:text-zinc-100'
+                ? 'glass-modal border-emerald-500/35 dark:border-emerald-400/35 text-[#1C1014] dark:text-zinc-100'
                 : toast.type === 'error'
-                  ? 'glass-modal border-red-400/80 dark:border-red-700/70 text-red-900 dark:text-red-100'
+                  ? 'glass-modal border-red-500/35 dark:border-red-400/35 text-red-900 dark:text-red-100'
                   : toast.type === 'warning'
-                    ? 'glass-modal border-amber-400/80 dark:border-amber-700/70 text-amber-950 dark:text-amber-100'
+                    ? 'glass-modal border-amber-500/40 dark:border-amber-400/35 text-amber-950 dark:text-amber-100'
                     : 'glass-modal text-[#1C1014] dark:text-zinc-100';
 
             const iconNode =
@@ -104,13 +104,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 8, scale: 0.96 }}
                 transition={{ duration: 0.18 }}
-                className={`pointer-events-auto flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl border shadow-lg ${palette}`}
+                className={`pointer-events-auto flex items-start gap-2.5 px-3.5 py-2.5 rounded-2xl shadow-lg ${palette}`}
               >
                 {iconNode}
                 <div className="min-w-0 flex-1">
                   <p className="text-xs sm:text-sm font-semibold leading-snug">{toast.title}</p>
                   {toast.message && (
-                    <p className="text-xs opacity-75 leading-snug mt-0.5">{toast.message}</p>
+                    <p className="text-xs opacity-80 leading-relaxed mt-0.5">{toast.message}</p>
                   )}
                 </div>
                 <button

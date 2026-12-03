@@ -153,7 +153,7 @@ export function MobileMenuView({
       title: 'Groups & Study Circles',
       subtitle: 'Topic feeds, shared reviewers & chat',
       icon: Users,
-      iconBg: 'bg-rose-100 dark:bg-rose-950/60',
+      iconBg: 'bg-rose-500/12 dark:bg-rose-400/15 border-rose-500/25 dark:border-rose-400/25',
       iconColor: 'text-[#881337] dark:text-rose-300',
     },
     {
@@ -161,7 +161,7 @@ export function MobileMenuView({
       title: 'Events & Calendar',
       subtitle: 'Campus RSVPs & bell reminders',
       icon: CalendarDays,
-      iconBg: 'bg-amber-100 dark:bg-amber-950/60',
+      iconBg: 'bg-amber-500/12 dark:bg-amber-400/15 border-amber-500/25 dark:border-amber-400/25',
       iconColor: 'text-amber-700 dark:text-amber-300',
     },
     {
@@ -169,7 +169,7 @@ export function MobileMenuView({
       title: 'Tutoring & Notes',
       subtitle: 'Peer help, verified notes & ratings',
       icon: BookOpen,
-      iconBg: 'bg-sky-100 dark:bg-sky-950/60',
+      iconBg: 'bg-sky-500/12 dark:bg-sky-400/15 border-sky-500/25 dark:border-sky-400/25',
       iconColor: 'text-sky-700 dark:text-sky-300',
     },
     {
@@ -177,7 +177,7 @@ export function MobileMenuView({
       title: 'Ai Suite & Reviewer',
       subtitle: 'Notes, presentations, planner & review',
       icon: GraduationCap,
-      iconBg: 'bg-emerald-100 dark:bg-emerald-950/60',
+      iconBg: 'bg-emerald-500/12 dark:bg-emerald-400/15 border-emerald-500/25 dark:border-emerald-400/25',
       iconColor: 'text-emerald-700 dark:text-emerald-300',
     },
     {
@@ -185,7 +185,7 @@ export function MobileMenuView({
       title: 'Mini Games',
       subtitle: 'Multiplayer Tetris & Stickman Run',
       icon: Gamepad2,
-      iconBg: 'bg-rose-100 dark:bg-rose-950/60',
+      iconBg: 'bg-rose-500/12 dark:bg-rose-400/15 border-rose-500/25 dark:border-rose-400/25',
       iconColor: 'text-[#881337] dark:text-rose-300',
     },
     {
@@ -193,7 +193,7 @@ export function MobileMenuView({
       title: 'Livestream',
       subtitle: 'Phone, Desktop & OBS',
       icon: Radio,
-      iconBg: 'bg-rose-100 dark:bg-rose-950/60',
+      iconBg: 'bg-rose-500/12 dark:bg-rose-400/15 border-rose-500/25 dark:border-rose-400/25',
       iconColor: 'text-[#881337] dark:text-rose-300',
     },
     {
@@ -201,7 +201,7 @@ export function MobileMenuView({
       title: 'Confessions',
       subtitle: 'Anonymous wall',
       icon: EyeOff,
-      iconBg: 'bg-purple-100 dark:bg-purple-950/60',
+      iconBg: 'bg-purple-500/12 dark:bg-purple-400/15 border-purple-500/25 dark:border-purple-400/25',
       iconColor: 'text-purple-700 dark:text-purple-300',
     },
     {
@@ -209,7 +209,7 @@ export function MobileMenuView({
       title: 'Polls & Votes',
       subtitle: 'Live surveys',
       icon: BarChart3,
-      iconBg: 'bg-amber-100 dark:bg-amber-950/60',
+      iconBg: 'bg-amber-500/12 dark:bg-amber-400/15 border-amber-500/25 dark:border-amber-400/25',
       iconColor: 'text-amber-700 dark:text-amber-300',
     },
     {
@@ -217,7 +217,7 @@ export function MobileMenuView({
       title: 'World Chat',
       subtitle: 'Public live room',
       icon: Globe,
-      iconBg: 'bg-sky-100 dark:bg-sky-950/60',
+      iconBg: 'bg-sky-500/12 dark:bg-sky-400/15 border-sky-500/25 dark:border-sky-400/25',
       iconColor: 'text-sky-700 dark:text-sky-300',
     },
     {
@@ -225,7 +225,7 @@ export function MobileMenuView({
       title: 'Suggestion Box',
       subtitle: 'Community ideas',
       icon: MessageSquarePlus,
-      iconBg: 'bg-teal-100 dark:bg-teal-950/60',
+      iconBg: 'bg-teal-500/12 dark:bg-teal-400/15 border-teal-500/25 dark:border-teal-400/25',
       iconColor: 'text-teal-700 dark:text-teal-300',
     },
     {
@@ -233,7 +233,7 @@ export function MobileMenuView({
       title: 'Lost & Found',
       subtitle: 'Item board',
       icon: PackageSearch,
-      iconBg: 'bg-orange-100 dark:bg-orange-950/60',
+      iconBg: 'bg-orange-500/12 dark:bg-orange-400/15 border-orange-500/25 dark:border-orange-400/25',
       iconColor: 'text-orange-700 dark:text-orange-300',
     },
     {
@@ -241,7 +241,7 @@ export function MobileMenuView({
       title: 'Saved Posts',
       subtitle: `${savedCount} saved`,
       icon: Bookmark,
-      iconBg: 'bg-pink-100 dark:bg-pink-950/60',
+      iconBg: 'bg-pink-500/12 dark:bg-pink-400/15 border-pink-500/25 dark:border-pink-400/25',
       iconColor: 'text-pink-700 dark:text-pink-300',
     },
     {
@@ -249,7 +249,7 @@ export function MobileMenuView({
       title: 'Messages',
       subtitle: unreadMessagesCount > 0 ? `${unreadMessagesCount} unread` : 'Private DMs',
       icon: MessageCircle,
-      iconBg: 'bg-indigo-100 dark:bg-indigo-950/60',
+      iconBg: 'bg-indigo-500/12 dark:bg-indigo-400/15 border-indigo-500/25 dark:border-indigo-400/25',
       iconColor: 'text-indigo-700 dark:text-indigo-300',
     },
     {
@@ -257,7 +257,7 @@ export function MobileMenuView({
       title: 'Marketplace',
       subtitle: 'Buy & sell',
       icon: Store,
-      iconBg: 'bg-emerald-100 dark:bg-emerald-950/60',
+      iconBg: 'bg-emerald-500/12 dark:bg-emerald-400/15 border-emerald-500/25 dark:border-emerald-400/25',
       iconColor: 'text-emerald-700 dark:text-emerald-300',
     },
     {
@@ -265,8 +265,8 @@ export function MobileMenuView({
       title: 'Online',
       subtitle: `${onlineCount} online now`,
       icon: Users,
-      iconBg: 'bg-green-100 dark:bg-green-950/60',
-      iconColor: 'text-green-700 dark:text-green-300',
+      iconBg: 'bg-emerald-500/12 dark:bg-emerald-400/15 border-emerald-500/25 dark:border-emerald-400/25',
+      iconColor: 'text-emerald-700 dark:text-emerald-300',
     },
   ];
 
@@ -338,17 +338,17 @@ export function MobileMenuView({
                 </span>
                 <UserBadges isOwner={isOwner} isDeveloper={isDeveloper} isVerified={isVerified} />
               </div>
-              <p className="text-xs font-medium text-[#6F545D] dark:text-zinc-400 mt-0.5">
+              <p className="text-xs font-medium text-[#5C434B] dark:text-zinc-400 mt-0.5">
                 See your profile
               </p>
             </div>
           </div>
-          <ChevronRight className="w-5 h-5 text-[#8B6F78] dark:text-zinc-500 shrink-0" aria-hidden="true" />
+          <ChevronRight className="w-5 h-5 text-[#6F545D] dark:text-zinc-400 shrink-0" aria-hidden="true" />
         </button>
 
         {/* All Shortcuts Grid */}
         <section aria-label="All ONEWALL shortcuts" className="space-y-2.5">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-[#6F545D] dark:text-zinc-400 px-0.5">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[#5C434B] dark:text-zinc-400 px-0.5">
             All shortcuts
           </h2>
           <div className="grid grid-cols-2 gap-2.5">
@@ -356,27 +356,27 @@ export function MobileMenuView({
               <button
                 type="button"
                 onClick={onOpenAiAssistant}
-                className="col-span-2 min-h-[68px] p-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-xs hover:brightness-105 active:scale-[0.99] transition-all text-left flex items-center justify-between gap-3 cursor-pointer"
+                className="col-span-2 min-h-[68px] p-3.5 rounded-2xl bg-gradient-to-r from-emerald-600/95 via-emerald-700/95 to-teal-700/95 backdrop-blur-md border border-white/25 text-white shadow-sm hover:brightness-105 active:scale-[0.99] transition-all text-left flex items-center justify-between gap-3 cursor-pointer"
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <span className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                  <span className="w-10 h-10 rounded-xl bg-white/95 shadow-xs ring-1 ring-white/50 flex items-center justify-center shrink-0">
                     <img
                       src="/onewallnewlogo.png?v=6"
                       alt=""
                       aria-hidden="true"
-                      className="w-6 h-6 rounded-md object-contain"
+                      className="w-7 h-7 rounded-md object-contain"
                     />
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-[15px] font-bold leading-tight break-words">
                       ONEWALL AI
                     </p>
-                    <p className="text-[13px] text-white/85 leading-snug mt-0.5 break-words">
+                    <p className="text-[13px] text-white/90 leading-snug mt-0.5 break-words">
                       Ask anything, brainstorm, or share thoughts
                     </p>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-white/80 shrink-0" aria-hidden="true" />
+                <ChevronRight className="w-4 h-4 text-white/85 shrink-0" aria-hidden="true" />
               </button>
             )}
             {visibleShortcuts.map((item) => {
@@ -386,10 +386,10 @@ export function MobileMenuView({
                   key={item.id}
                   type="button"
                   onClick={() => onNavigate(item.id)}
-                  className="min-h-[82px] p-3.5 rounded-2xl glass-surface hover:border-black/15 dark:hover:border-white/20 hover:bg-white/90 dark:hover:bg-zinc-900/85 active:scale-[0.98] transition-all text-left flex flex-col justify-between gap-2 cursor-pointer"
+                  className="min-h-[86px] p-3.5 rounded-2xl glass-surface hover:border-black/15 dark:hover:border-white/20 hover:bg-white/90 dark:hover:bg-zinc-900/85 active:scale-[0.98] transition-all text-left flex flex-col justify-between gap-2.5 cursor-pointer"
                 >
                   <span
-                    className={`w-8 h-8 rounded-xl ${item.iconBg} ${item.iconColor} flex items-center justify-center shrink-0`}
+                    className={`w-9 h-9 rounded-xl backdrop-blur-md border ${item.iconBg} ${item.iconColor} flex items-center justify-center shrink-0`}
                   >
                     <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
                   </span>
@@ -397,7 +397,7 @@ export function MobileMenuView({
                     <p className="text-[15px] font-bold text-[#1C1014] dark:text-zinc-100 leading-tight break-words">
                       {item.title}
                     </p>
-                    <p className="text-[13px] font-medium text-[#6F545D] dark:text-zinc-400 leading-tight mt-0.5 break-words tabular-nums">
+                    <p className="text-[13px] font-medium text-[#4A353C] dark:text-zinc-300 leading-snug mt-0.5 break-words tabular-nums">
                       {item.subtitle}
                     </p>
                   </div>
@@ -410,28 +410,28 @@ export function MobileMenuView({
         {/* Community & Settings Action Rows */}
         <section
           aria-label="Community and account settings"
-          className="rounded-2xl glass-surface divide-y divide-black/[0.06] dark:divide-white/[0.06] overflow-hidden"
+          className="rounded-2xl glass-surface divide-y divide-black/[0.08] dark:divide-white/[0.10] overflow-hidden"
         >
           {isOwner && (
             <button
               type="button"
               onClick={onOpenAdminModal}
-              className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-[#FAF3F5] dark:hover:bg-zinc-800/70 transition-colors text-left cursor-pointer"
+              className="w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-black/[0.03] dark:hover:bg-white/[0.05] transition-colors text-left cursor-pointer"
             >
               <span className="flex items-center gap-3 min-w-0">
-                <span className="w-9 h-9 rounded-full bg-[#4C0519] text-[#F6DF8D] flex items-center justify-center shrink-0">
+                <span className="w-9 h-9 rounded-xl bg-[#4C0519]/90 border border-[#881337]/40 text-[#F6DF8D] backdrop-blur-md flex items-center justify-center shrink-0">
                   <ShieldCheck className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-[#1C1014] dark:text-zinc-100">
+                  <span className="block text-sm font-semibold text-[#1C1014] dark:text-zinc-100 leading-snug">
                     Admin Control
                   </span>
-                  <span className="block text-xs text-[#6F545D] dark:text-zinc-400">
+                  <span className="block text-xs text-[#4A353C] dark:text-zinc-300 leading-snug mt-0.5">
                     Moderation, reports, users &amp; feature flags
                   </span>
                 </span>
               </span>
-              <ChevronRight className="w-4 h-4 text-[#8B6F78] dark:text-zinc-500 shrink-0" aria-hidden="true" />
+              <ChevronRight className="w-4 h-4 text-[#6F545D] dark:text-zinc-400 shrink-0" aria-hidden="true" />
             </button>
           )}
 
@@ -439,22 +439,22 @@ export function MobileMenuView({
             <button
               type="button"
               onClick={onOpenVerifyModal}
-              className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-[#FAF3F5] dark:hover:bg-zinc-800/70 transition-colors text-left cursor-pointer"
+              className="w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-black/[0.03] dark:hover:bg-white/[0.05] transition-colors text-left cursor-pointer"
             >
               <span className="flex items-center gap-3 min-w-0">
-                <span className="w-9 h-9 rounded-full bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                <span className="w-9 h-9 rounded-xl bg-sky-500/12 dark:bg-sky-400/15 border border-sky-500/25 text-sky-600 dark:text-sky-300 backdrop-blur-md flex items-center justify-center shrink-0">
                   <BadgeCheck className="w-5 h-5 fill-sky-500 text-white" aria-hidden="true" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-[#1C1014] dark:text-zinc-100">
+                  <span className="block text-sm font-semibold text-[#1C1014] dark:text-zinc-100 leading-snug">
                     Verify Account
                   </span>
-                  <span className="block text-xs text-[#6F545D] dark:text-zinc-400">
+                  <span className="block text-xs text-[#4A353C] dark:text-zinc-300 leading-snug mt-0.5">
                     Get your verified member checkmark
                   </span>
                 </span>
               </span>
-              <ChevronRight className="w-4 h-4 text-[#8B6F78] dark:text-zinc-500 shrink-0" aria-hidden="true" />
+              <ChevronRight className="w-4 h-4 text-[#6F545D] dark:text-zinc-400 shrink-0" aria-hidden="true" />
             </button>
           )}
 
@@ -462,66 +462,66 @@ export function MobileMenuView({
             <button
               type="button"
               onClick={onOpenAbout}
-              className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-[#FAF3F5] dark:hover:bg-zinc-800/70 transition-colors text-left cursor-pointer"
+              className="w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-black/[0.03] dark:hover:bg-white/[0.05] transition-colors text-left cursor-pointer"
             >
               <span className="flex items-center gap-3 min-w-0">
-                <span className="w-9 h-9 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                <span className="w-9 h-9 rounded-xl bg-emerald-500/12 dark:bg-emerald-400/15 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 backdrop-blur-md flex items-center justify-center shrink-0">
                   <Info className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-[#1C1014] dark:text-zinc-100">
+                  <span className="block text-sm font-semibold text-[#1C1014] dark:text-zinc-100 leading-snug">
                     About OneWall
                   </span>
-                  <span className="block text-xs text-[#6F545D] dark:text-zinc-400">
+                  <span className="block text-xs text-[#4A353C] dark:text-zinc-300 leading-snug mt-0.5">
                     Our story, mission, creator &amp; values
                   </span>
                 </span>
               </span>
-              <ChevronRight className="w-4 h-4 text-[#8B6F78] dark:text-zinc-500 shrink-0" aria-hidden="true" />
+              <ChevronRight className="w-4 h-4 text-[#6F545D] dark:text-zinc-400 shrink-0" aria-hidden="true" />
             </button>
           )}
 
           <button
             type="button"
             onClick={onOpenSettings}
-            className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-[#FAF3F5] dark:hover:bg-zinc-800/70 transition-colors text-left cursor-pointer"
+            className="w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-black/[0.03] dark:hover:bg-white/[0.05] transition-colors text-left cursor-pointer"
           >
             <span className="flex items-center gap-3 min-w-0">
-              <span className="w-9 h-9 rounded-full glass-subtle text-[#881337] dark:text-rose-400 flex items-center justify-center shrink-0">
+              <span className="w-9 h-9 rounded-xl bg-rose-500/12 dark:bg-rose-400/15 border border-rose-500/25 text-[#881337] dark:text-rose-300 backdrop-blur-md flex items-center justify-center shrink-0">
                 <Settings className="w-4 h-4" aria-hidden="true" />
               </span>
               <span className="min-w-0">
-                <span className="block text-sm font-semibold text-[#1C1014] dark:text-zinc-100">
+                <span className="block text-sm font-semibold text-[#1C1014] dark:text-zinc-100 leading-snug">
                   Settings &amp; Privacy
                 </span>
-                <span className="block text-xs text-[#6F545D] dark:text-zinc-400">
+                <span className="block text-xs text-[#4A353C] dark:text-zinc-300 leading-snug mt-0.5">
                   Theme, blocked accounts &amp; security
                 </span>
               </span>
             </span>
-            <ChevronRight className="w-4 h-4 text-[#8B6F78] dark:text-zinc-500 shrink-0" aria-hidden="true" />
+            <ChevronRight className="w-4 h-4 text-[#6F545D] dark:text-zinc-400 shrink-0" aria-hidden="true" />
           </button>
 
           <a
             href={DISCORD_SERVER_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-[#FAF3F5] dark:hover:bg-zinc-800/70 transition-colors text-left cursor-pointer"
+            className="w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-black/[0.03] dark:hover:bg-white/[0.05] transition-colors text-left cursor-pointer"
           >
             <span className="flex items-center gap-3 min-w-0">
-              <span className="w-9 h-9 rounded-full bg-[#5865F2]/10 dark:bg-[#5865F2]/20 text-[#5865F2] dark:text-indigo-300 flex items-center justify-center shrink-0">
+              <span className="w-9 h-9 rounded-xl bg-[#5865F2]/12 dark:bg-[#5865F2]/20 border border-[#5865F2]/25 text-[#5865F2] dark:text-indigo-300 backdrop-blur-md flex items-center justify-center shrink-0">
                 <DiscordIcon className="w-4 h-4" />
               </span>
               <span className="min-w-0">
-                <span className="block text-sm font-semibold text-[#1C1014] dark:text-zinc-100">
+                <span className="block text-sm font-semibold text-[#1C1014] dark:text-zinc-100 leading-snug">
                   Join Discord Server
                 </span>
-                <span className="block text-xs text-[#6F545D] dark:text-zinc-400">
+                <span className="block text-xs text-[#4A353C] dark:text-zinc-300 leading-snug mt-0.5">
                   ONEWALL community voice &amp; chat
                 </span>
               </span>
             </span>
-            <ExternalLink className="w-4 h-4 text-[#8B6F78] dark:text-zinc-500 shrink-0" aria-hidden="true" />
+            <ExternalLink className="w-4 h-4 text-[#6F545D] dark:text-zinc-400 shrink-0" aria-hidden="true" />
           </a>
         </section>
 
@@ -533,12 +533,12 @@ export function MobileMenuView({
           type="button"
           onClick={onSignOut}
           disabled={isSigningOut}
-          className="w-full min-h-[48px] px-4 py-3 rounded-2xl bg-[#EFE2E6] dark:bg-zinc-900 hover:bg-[#E7D5DA] dark:hover:bg-zinc-800 border border-transparent dark:border-zinc-800 text-[#1C1014] dark:text-zinc-100 text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+          className="w-full min-h-[48px] px-4 py-3 rounded-2xl glass-subtle hover:bg-rose-500/12 dark:hover:bg-rose-500/15 border border-black/[0.08] dark:border-white/[0.10] text-[#881337] dark:text-rose-300 text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
         >
           {isSigningOut ? (
-            <Loader2 className="w-4 h-4 animate-spin text-[#881337] dark:text-rose-400" aria-hidden="true" />
+            <Loader2 className="w-4 h-4 animate-spin text-[#881337] dark:text-rose-300" aria-hidden="true" />
           ) : (
-            <LogOut className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
+            <LogOut className="w-4 h-4 text-[#881337] dark:text-rose-300" aria-hidden="true" />
           )}
           <span>{isSigningOut ? 'Logging out...' : 'Log Out'}</span>
         </button>

@@ -46,10 +46,10 @@ export function AndroidApkDownloadButton({
   if (variant === 'settings') {
     return (
       <div
-        className={`flex items-center justify-between gap-3 pt-2 border-t border-black/[0.06] dark:border-white/[0.08] ${className}`}
+        className={`flex items-center justify-between gap-3 pt-2.5 border-t border-black/[0.08] dark:border-white/[0.10] ${className}`}
       >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className="w-9 h-9 rounded-full glass-subtle text-[#166534] dark:text-emerald-400 flex items-center justify-center shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="w-9 h-9 rounded-xl glass-subtle border border-black/[0.07] dark:border-white/[0.10] text-[#166534] dark:text-emerald-400 flex items-center justify-center shrink-0">
             {completed ? (
               <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
             ) : (
@@ -57,8 +57,8 @@ export function AndroidApkDownloadButton({
             )}
           </span>
           <div className="min-w-0">
-            <p className="text-sm font-semibold">Download APK for Android</p>
-            <p className="text-xs text-[#6B5058] dark:text-zinc-400">
+            <p className="text-sm font-semibold leading-snug">Download APK for Android</p>
+            <p className="text-xs sm:text-[13px] text-[#4A353C] dark:text-zinc-300 leading-relaxed">
               {completed
                 ? `Saved ${ANDROID_APK_FILENAME}`
                 : `Install native Android app · ${ANDROID_APK_SIZE_LABEL}`}

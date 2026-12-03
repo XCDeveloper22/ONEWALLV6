@@ -6,6 +6,7 @@ import {
   Check,
   Copy,
   ExternalLink,
+  Eye,
   EyeOff,
   FileText,
   Info,
@@ -13,7 +14,9 @@ import {
   Loader2,
   Lock,
   LogOut,
+  MessageCircle,
   Moon,
+  PlayCircle,
   RefreshCw,
   Settings,
   Shield,
@@ -399,8 +402,8 @@ export function SettingsModal({
 
                   {/* Light / Dark Mode Switcher */}
                   <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-9 h-9 rounded-full glass-subtle text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-9 h-9 rounded-xl glass-subtle border border-black/[0.07] dark:border-white/[0.10] text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0">
                         {theme === 'dark' ? (
                           <Moon className="w-4 h-4" aria-hidden="true" />
                         ) : (
@@ -408,8 +411,8 @@ export function SettingsModal({
                         )}
                       </span>
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold">Theme Mode</p>
-                        <p className="text-xs text-[#6B5058] dark:text-zinc-400">
+                        <p className="text-sm font-semibold leading-snug">Theme Mode</p>
+                        <p className="text-xs sm:text-[13px] text-[#4A353C] dark:text-zinc-300 leading-relaxed">
                           {theme === 'dark' ? 'Dark slate mode active' : 'Light campus mode active'}
                         </p>
                       </div>
@@ -449,9 +452,9 @@ export function SettingsModal({
                   </div>
 
                   {/* Sound Chime Toggle */}
-                  <div className="flex items-center justify-between gap-3 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-9 h-9 rounded-full glass-subtle text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0">
+                  <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-black/[0.08] dark:border-white/[0.10]">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-9 h-9 rounded-xl glass-subtle border border-black/[0.07] dark:border-white/[0.10] text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0">
                         {soundMuted ? (
                           <VolumeX className="w-4 h-4" aria-hidden="true" />
                         ) : (
@@ -459,8 +462,8 @@ export function SettingsModal({
                         )}
                       </span>
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold">Notification Chime</p>
-                        <p className="text-xs text-[#6B5058] dark:text-zinc-400">
+                        <p className="text-sm font-semibold leading-snug">Notification Chime</p>
+                        <p className="text-xs sm:text-[13px] text-[#4A353C] dark:text-zinc-300 leading-relaxed">
                           {soundMuted ? 'Muted' : 'Sound alert on incoming DM & calls'}
                         </p>
                       </div>
@@ -470,7 +473,7 @@ export function SettingsModal({
                       onClick={onToggleSound}
                       className={`px-3.5 py-1.5 min-h-[36px] text-xs font-semibold rounded-xl border transition-colors cursor-pointer shrink-0 ${
                         soundMuted
-                          ? 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:bg-white/80 dark:hover:bg-white/10'
+                          ? 'glass-subtle text-[#4A353C] dark:text-zinc-300 hover:bg-white/80 dark:hover:bg-white/10'
                           : 'bg-[#881337] border-[#881337] text-white hover:bg-[#6D102A]'
                       }`}
                     >
@@ -479,12 +482,17 @@ export function SettingsModal({
                   </div>
 
                   {/* Media Autoplay Preference */}
-                  <div className="flex items-center justify-between gap-3 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold">Autoplay Media &amp; Videos</p>
-                      <p className="text-xs text-[#6B5058] dark:text-zinc-400">
-                        Automatically play attached feed videos
-                      </p>
+                  <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-black/[0.08] dark:border-white/[0.10]">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-9 h-9 rounded-xl glass-subtle border border-black/[0.07] dark:border-white/[0.10] text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0">
+                        <PlayCircle className="w-4 h-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold leading-snug">Autoplay Media &amp; Videos</p>
+                        <p className="text-xs sm:text-[13px] text-[#4A353C] dark:text-zinc-300 leading-relaxed">
+                          Automatically play attached feed videos
+                        </p>
+                      </div>
                     </div>
                     <button
                       type="button"
@@ -499,7 +507,7 @@ export function SettingsModal({
                       className={`px-3.5 py-1.5 min-h-[36px] text-xs font-semibold rounded-xl border transition-colors cursor-pointer shrink-0 ${
                         safety.privacy.autoplayMedia
                           ? 'bg-[#881337] border-[#881337] text-white'
-                          : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:bg-white/80 dark:hover:bg-white/10'
+                          : 'glass-subtle text-[#4A353C] dark:text-zinc-300 hover:bg-white/80 dark:hover:bg-white/10'
                       }`}
                     >
                       {safety.privacy.autoplayMedia ? 'Enabled' : 'Paused'}
@@ -520,12 +528,17 @@ export function SettingsModal({
                   </div>
 
                   {/* Profile Visibility */}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold">Profile Visibility</p>
-                      <p className="text-xs text-[#6B5058] dark:text-zinc-400">
-                        Who can discover and view your campus profile
-                      </p>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <span className="w-9 h-9 rounded-xl glass-subtle border border-black/[0.07] dark:border-white/[0.10] text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0">
+                        <Eye className="w-4 h-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold leading-snug">Profile Visibility</p>
+                        <p className="text-xs sm:text-[13px] text-[#4A353C] dark:text-zinc-300 leading-relaxed">
+                          Who can discover and view your campus profile
+                        </p>
+                      </div>
                     </div>
                     <div className="inline-flex items-center p-1 rounded-xl glass-subtle shrink-0">
                       {(
@@ -548,7 +561,7 @@ export function SettingsModal({
                           className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
                             safety.privacy.profileVisibility === opt.id
                               ? 'bg-[#881337] text-white shadow-xs'
-                              : 'text-[#5C434B] dark:text-zinc-300'
+                              : 'text-[#4A353C] dark:text-zinc-300'
                           }`}
                         >
                           {opt.label}
@@ -558,12 +571,17 @@ export function SettingsModal({
                   </div>
 
                   {/* Direct Message Permissions */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold">Who can message you</p>
-                      <p className="text-xs text-[#6B5058] dark:text-zinc-400">
-                        Filter direct message requests
-                      </p>
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-black/[0.08] dark:border-white/[0.10]">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <span className="w-9 h-9 rounded-xl glass-subtle border border-black/[0.07] dark:border-white/[0.10] text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0">
+                        <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold leading-snug">Who can message you</p>
+                        <p className="text-xs sm:text-[13px] text-[#4A353C] dark:text-zinc-300 leading-relaxed">
+                          Filter direct message requests
+                        </p>
+                      </div>
                     </div>
                     <div className="inline-flex items-center p-1 rounded-xl glass-subtle shrink-0">
                       {(
@@ -585,7 +603,7 @@ export function SettingsModal({
                           className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
                             safety.privacy.dmPermission === opt.id
                               ? 'bg-[#881337] text-white shadow-xs'
-                              : 'text-[#5C434B] dark:text-zinc-300'
+                              : 'text-[#4A353C] dark:text-zinc-300'
                           }`}
                         >
                           {opt.label}
@@ -595,14 +613,14 @@ export function SettingsModal({
                   </div>
 
                   {/* Anonymous by Default */}
-                  <div className="flex items-center justify-between gap-3 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-8 h-8 rounded-full glass-subtle text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0">
+                  <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-black/[0.08] dark:border-white/[0.10]">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-9 h-9 rounded-xl glass-subtle border border-black/[0.07] dark:border-white/[0.10] text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0">
                         <EyeOff className="w-4 h-4" aria-hidden="true" />
                       </span>
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold">Anonymous Mode Default</p>
-                        <p className="text-[13px] text-[#6B5058] dark:text-zinc-400">
+                        <p className="text-sm font-semibold leading-snug">Anonymous Mode Default</p>
+                        <p className="text-xs sm:text-[13px] text-[#4A353C] dark:text-zinc-300 leading-relaxed">
                           Start new Feed posts &amp; comments anonymously
                         </p>
                       </div>
@@ -622,7 +640,7 @@ export function SettingsModal({
                       className={`px-3.5 py-1.5 min-h-[36px] text-xs font-semibold rounded-xl border transition-colors cursor-pointer shrink-0 ${
                         safety.privacy.anonymousByDefault
                           ? 'bg-[#4C0519] border-[#4C0519] text-[#F6DF8D]'
-                          : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:bg-white/80 dark:hover:bg-white/10'
+                          : 'glass-subtle text-[#4A353C] dark:text-zinc-300 hover:bg-white/80 dark:hover:bg-white/10'
                       }`}
                     >
                       {safety.privacy.anonymousByDefault ? 'On' : 'Off'}
@@ -874,7 +892,7 @@ export function SettingsModal({
                   )}
 
                   {spotifyStatus && spotifyStatus.tableReady && (
-                    <div className="space-y-2.5 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
+                    <div className="space-y-2.5 pt-2.5 border-t border-black/[0.08] dark:border-white/[0.10]">
                       {(
                         [
                           {

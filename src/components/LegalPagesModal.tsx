@@ -114,7 +114,7 @@ export function LegalPagesModal({
           </div>
 
           {/* Tab Navigation */}
-          <div className="shrink-0 px-4 py-2.5 glass-bar border-b border-black/[0.06] dark:border-white/[0.08] flex items-center gap-1.5 overflow-x-auto">
+          <div className="shrink-0 px-4 py-2.5 glass-bar border-b border-black/[0.08] dark:border-white/[0.10] flex items-center gap-1.5 overflow-x-auto">
             {(
               [
                 { id: 'about', label: 'About OneWall' },
@@ -143,7 +143,8 @@ export function LegalPagesModal({
           </div>
 
           {/* Content Area */}
-          <div className="flex-1 overflow-y-auto p-5 sm:p-6 text-sm text-[#2D141B] dark:text-zinc-300 space-y-5 leading-relaxed">
+          <div className="flex-1 overflow-y-auto p-5 sm:p-6 text-[15px] text-[#2D141B] dark:text-zinc-200 leading-[1.68]">
+            <div className="max-w-[65ch] mx-auto space-y-5">
             {activeTab === 'about' && (
               <article className="space-y-6">
                 <header className="p-5 rounded-2xl glass-subtle space-y-2.5">
@@ -224,19 +225,19 @@ export function LegalPagesModal({
                   </p>
                 </section>
 
-                <section className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-[#1877F2]/10 via-[#1877F2]/5 to-transparent border border-[#1877F2]/30 space-y-2.5">
-                  <h4 className="font-serif text-lg font-bold text-[#1C1014] dark:text-zinc-100 flex items-center gap-2">
-                    <span className="w-8 h-8 rounded-full bg-[#1877F2] text-white flex items-center justify-center font-bold text-sm">f</span>
+                <section className="p-4 sm:p-5 rounded-2xl glass-subtle bg-gradient-to-br from-[#1877F2]/10 via-[#1877F2]/5 to-transparent border border-[#1877F2]/25 space-y-3">
+                  <h4 className="font-serif text-lg font-bold text-[#1C1014] dark:text-zinc-100 flex items-center gap-2.5">
+                    <span className="w-9 h-9 rounded-xl bg-[#1877F2] text-white flex items-center justify-center font-bold text-base shadow-xs shrink-0">f</span>
                     <span>Official Facebook Page</span>
                   </h4>
-                  <p>
+                  <p className="text-[14px] sm:text-[15px] text-[#352028] dark:text-zinc-200 leading-[1.65]">
                     Connect with us and join our growing community updates on our official Facebook page.
                   </p>
                   <a
                     href={FACEBOOK_PAGE_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1877F2] hover:bg-[#166fe5] text-white font-bold text-xs shadow-md transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 px-4 py-2 min-h-[38px] rounded-xl bg-[#1877F2] hover:bg-[#166fe5] text-white font-bold text-xs shadow-sm transition-colors cursor-pointer"
                   >
                     <span>Visit Onewall Community on Facebook</span>
                     <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
@@ -264,7 +265,7 @@ export function LegalPagesModal({
                   </div>
                 </section>
 
-                <section className="space-y-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
+                <section className="space-y-2 pt-3 border-t border-black/[0.08] dark:border-white/[0.10]">
                   <h4 className="font-serif text-lg font-bold text-[#1C1014] dark:text-zinc-100">
                     A Community Built Together
                   </h4>
@@ -393,10 +394,11 @@ export function LegalPagesModal({
                 </p>
               </div>
             )}
+            </div>
           </div>
 
           {/* Footer */}
-          <div className="shrink-0 px-5 py-3 glass-bar border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-xs text-[#6F545D] dark:text-zinc-400">
+          <div className="shrink-0 px-5 py-3 glass-bar border-t border-black/[0.08] dark:border-white/[0.10] flex items-center justify-between text-xs text-[#5C434B] dark:text-zinc-400">
             <span>ONEWALL · A wall for every voice</span>
             <button
               type="button"

@@ -20,22 +20,19 @@
     </script>
     <style>
       :root {
-        --bg: #e9e4db;
+        --bg: #f1eff5;
         --text: #1c1014;
-        --muted: #5c434b;
-        --card-bg: linear-gradient(180deg, #ffffff 0%, #f1ebe0 100%);
-        --card-border: #bfb6a9;
+        --muted: #4a353c;
+        --card-bg: rgba(255, 255, 255, 0.8);
+        --card-border: rgba(28, 16, 20, 0.09);
         --card-shadow:
-          inset 0 1px 0 #ffffff,
-          inset 0 -1px 0 rgba(0, 0, 0, 0.06),
-          0 24px 54px -10px rgba(20, 12, 16, 0.34),
-          0 6px 14px rgba(20, 12, 16, 0.14);
-        --subtle-bg: linear-gradient(180deg, #fdfcf9 0%, #e8e1d5 100%);
-        --subtle-border: #c3bbb0;
-        --subtle-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.96),
-          inset 0 -1px 0 rgba(0, 0, 0, 0.06),
-          0 1px 2px rgba(28, 16, 20, 0.13);
+          inset 0 1px 0 rgba(255, 255, 255, 0.95),
+          0 24px 56px -12px rgba(28, 16, 20, 0.18),
+          0 6px 16px -4px rgba(28, 16, 20, 0.06);
+        --subtle-bg: rgba(255, 255, 255, 0.62);
+        --subtle-border: rgba(28, 16, 20, 0.08);
+        --subtle-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+        --divider: rgba(28, 16, 20, 0.08);
         --subtle-text: #4c0519;
         --brand: #881337;
         --feedback: #881337;
@@ -43,22 +40,19 @@
 
       html.dark {
         color-scheme: dark;
-        --bg: #111318;
-        --text: #f4f4f5;
+        --bg: #090a0f;
+        --text: #f4f4f6;
         --muted: #d4d4d8;
-        --card-bg: linear-gradient(180deg, #2b2e39 0%, #1a1c23 100%);
-        --card-border: #3f4454;
+        --card-bg: rgba(18, 20, 28, 0.82);
+        --card-border: rgba(255, 255, 255, 0.12);
         --card-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.14),
-          inset 0 -1px 0 rgba(0, 0, 0, 0.6),
-          0 30px 72px -10px rgba(0, 0, 0, 0.85),
-          0 8px 18px rgba(0, 0, 0, 0.55);
-        --subtle-bg: linear-gradient(180deg, #323643 0%, #22252e 100%);
-        --subtle-border: #3f4454;
-        --subtle-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.12),
-          inset 0 -1px 0 rgba(0, 0, 0, 0.45),
-          0 2px 4px rgba(0, 0, 0, 0.45);
+          inset 0 1px 0 rgba(255, 255, 255, 0.1),
+          0 28px 72px -12px rgba(0, 0, 0, 0.78),
+          0 8px 20px rgba(0, 0, 0, 0.45);
+        --subtle-bg: rgba(255, 255, 255, 0.07);
+        --subtle-border: rgba(255, 255, 255, 0.11);
+        --subtle-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        --divider: rgba(255, 255, 255, 0.1);
         --subtle-text: #e4e4e7;
         --brand: #fb7185;
         --feedback: #fda4af;
@@ -87,36 +81,26 @@
         min-height: 100dvh;
         padding: 20px;
         background-image:
-          radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.62) 0%, transparent 62%),
-          radial-gradient(ellipse at 50% 100%, rgba(165, 152, 136, 0.18) 0%, transparent 60%),
-          repeating-linear-gradient(
-            0deg,
-            rgba(255, 255, 255, 0.06) 0px,
-            rgba(255, 255, 255, 0.06) 1px,
-            rgba(0, 0, 0, 0.015) 1px,
-            rgba(0, 0, 0, 0.015) 2px
-          );
+          radial-gradient(60% 48% at 15% 10%, rgba(159, 18, 57, 0.1) 0%, transparent 65%),
+          radial-gradient(52% 46% at 85% 18%, rgba(5, 150, 105, 0.09) 0%, transparent 62%),
+          radial-gradient(55% 50% at 50% 95%, rgba(136, 19, 55, 0.06) 0%, transparent 65%);
       }
 
       html.dark body {
         background-image:
-          radial-gradient(ellipse at 50% 0%, rgba(56, 62, 78, 0.34) 0%, transparent 62%),
-          radial-gradient(ellipse at 50% 100%, rgba(0, 0, 0, 0.55) 0%, transparent 65%),
-          repeating-linear-gradient(
-            0deg,
-            rgba(255, 255, 255, 0.014) 0px,
-            rgba(255, 255, 255, 0.014) 1px,
-            rgba(0, 0, 0, 0.12) 1px,
-            rgba(0, 0, 0, 0.12) 2px
-          );
+          radial-gradient(58% 46% at 16% 8%, rgba(159, 18, 57, 0.2) 0%, transparent 64%),
+          radial-gradient(50% 44% at 86% 16%, rgba(5, 150, 105, 0.14) 0%, transparent 62%),
+          radial-gradient(60% 48% at 50% 100%, rgba(76, 5, 25, 0.2) 0%, transparent 65%);
       }
 
       .card {
         width: 100%;
         max-width: 440px;
         padding: 32px 28px;
-        border-radius: 20px;
+        border-radius: 24px;
         background: var(--card-bg);
+        backdrop-filter: blur(26px) saturate(175%);
+        -webkit-backdrop-filter: blur(26px) saturate(175%);
         border: 1px solid var(--card-border);
         box-shadow: var(--card-shadow);
         text-align: center;
@@ -141,8 +125,10 @@
         width: 64px;
         height: 64px;
         margin: 0 auto 18px;
-        border-radius: 16px;
+        border-radius: 18px;
         background: var(--subtle-bg);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
         border: 1px solid var(--subtle-border);
         box-shadow: var(--subtle-shadow);
         color: var(--brand);
@@ -161,16 +147,17 @@
       }
 
       .description {
-        margin: 0;
-        font-size: 0.9rem;
-        line-height: 1.6;
+        margin: 0 auto;
+        max-width: 36ch;
+        font-size: 0.9375rem;
+        line-height: 1.65;
         color: var(--muted);
       }
 
       .feedback {
         margin: 12px 0 0;
         min-height: 18px;
-        font-size: 0.78rem;
+        font-size: 0.8rem;
         font-weight: 600;
         color: var(--feedback);
       }
@@ -197,7 +184,7 @@
         gap: 8px;
         cursor: pointer;
         text-decoration: none;
-        transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), filter 120ms ease, box-shadow 120ms ease;
+        transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), filter 150ms ease, background-color 150ms ease;
       }
 
       .btn:focus-visible {
@@ -206,22 +193,18 @@
       }
 
       .btn-primary {
-        border: 1px solid #4c0519;
+        border: 1px solid rgba(255, 255, 255, 0.16);
         color: #ffffff;
-        background: linear-gradient(180deg, #a31842 0%, #831134 55%, #5b0921 100%);
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.34),
-          inset 0 -1px 0 rgba(0, 0, 0, 0.3),
-          0 2px 4px rgba(24, 12, 16, 0.24);
+        background: linear-gradient(135deg, #580b1f 0%, #881337 52%, #9f1239 100%);
+        box-shadow: 0 8px 20px -6px rgba(136, 19, 55, 0.45);
       }
 
       .btn-primary:hover:not(:disabled) {
-        filter: brightness(1.06);
+        filter: brightness(1.08);
       }
 
       .btn-primary:active:not(:disabled) {
-        transform: translateY(1px);
-        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.38);
+        transform: scale(0.985);
       }
 
       .btn-primary:disabled {
@@ -238,15 +221,15 @@
       }
 
       .btn-secondary:active {
-        transform: translateY(1px);
+        transform: scale(0.985);
       }
 
       .tips {
         margin-top: 22px;
         padding-top: 16px;
-        border-top: 1px solid var(--subtle-border);
-        font-size: 0.75rem;
-        line-height: 1.5;
+        border-top: 1px solid var(--divider);
+        font-size: 0.78rem;
+        line-height: 1.55;
         color: var(--muted);
       }
 

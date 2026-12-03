@@ -2971,8 +2971,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                   <span
                     className={`h-9 px-2.5 rounded-xl inline-flex items-center gap-1.5 transition-all ${
                       isActive
-                        ? 'bg-gradient-to-b from-emerald-50 to-emerald-100/90 dark:from-emerald-950/90 dark:to-emerald-900/60 border border-emerald-400/60 dark:border-emerald-500/40 shadow-[inset_0_2px_4px_rgba(16,185,129,0.2),0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[inset_0_2px_4px_rgba(0,0,0,0.55),0_1px_0_rgba(255,255,255,0.06)]'
-                        : 'border border-transparent hover:bg-gradient-to-b hover:from-white hover:to-[#EFEAE0] dark:hover:from-[#2E323D] dark:hover:to-[#22252E] hover:border-[#C9C1B5] dark:hover:border-[#3D4251] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(28,16,20,0.1)]'
+                        ? 'bg-emerald-500/14 dark:bg-emerald-400/16 border border-emerald-500/30 dark:border-emerald-400/30 backdrop-blur-md shadow-xs'
+                        : 'border border-transparent hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
                     }`}
                   >
                     {renderNavIcon(
@@ -2986,7 +2986,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                       </span>
                     )}
                     {tab.id === 'online' && onlineUsers.length > 0 && (
-                      <span className="px-1.5 py-0.5 rounded-full bg-gradient-to-b from-emerald-500 to-emerald-700 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_1px_2px_rgba(0,0,0,0.2)] text-[11px] font-mono font-bold tabular-nums leading-none">
+                      <span className="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white shadow-xs text-[11px] font-mono font-bold tabular-nums leading-none">
                         {onlineUsers.length}
                       </span>
                     )}
@@ -3019,8 +3019,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                   <span
                     className={`h-9 px-2.5 rounded-xl inline-flex items-center gap-1 transition-all ${
                       isOverflowTabActive || isNavMoreOpen
-                        ? 'bg-gradient-to-b from-emerald-50 to-emerald-100/90 dark:from-emerald-950/90 dark:to-emerald-900/60 border border-emerald-400/60 dark:border-emerald-500/40 shadow-[inset_0_2px_4px_rgba(16,185,129,0.2),0_1px_0_rgba(255,255,255,0.85)]'
-                        : 'border border-transparent hover:bg-gradient-to-b hover:from-white hover:to-[#EFEAE0] dark:hover:from-[#2E323D] dark:hover:to-[#22252E] hover:border-[#C9C1B5] dark:hover:border-[#3D4251]'
+                        ? 'bg-emerald-500/14 dark:bg-emerald-400/16 border border-emerald-500/30 dark:border-emerald-400/30 backdrop-blur-md shadow-xs'
+                        : 'border border-transparent hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
                     }`}
                   >
                     <MoreHorizontal className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
@@ -3102,7 +3102,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                 onClick={() => setIsAdminModalOpen(true)}
                 title="Admin Control"
                 aria-label="Open admin control"
-                className="h-9 px-2.5 rounded-full bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 text-amber-300 border border-zinc-800 dark:border-amber-400/35 inline-flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
+                className="h-9 px-2.5 rounded-full bg-[#4C0519]/90 hover:bg-[#6B0B24] dark:bg-amber-500/16 dark:hover:bg-amber-500/24 text-amber-200 dark:text-amber-300 border border-[#881337]/40 dark:border-amber-400/35 backdrop-blur-md inline-flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
               >
                 <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
                 {showDesktopNavLabels && <span>Admin</span>}
@@ -3320,10 +3320,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               <aside
                 className={`${
                   showRailOnMobile ? 'flex' : 'hidden md:flex'
-                } w-full md:w-76 lg:w-84 xl:w-92 shrink-0 border-r border-[#C5BEB2] dark:border-[#323643] bg-[#F5F1E9] dark:bg-[#191B22] flex-col min-h-0 overflow-hidden`}
+                } w-full md:w-76 lg:w-84 xl:w-92 shrink-0 border-r border-black/[0.08] dark:border-white/[0.10] glass-bar flex-col min-h-0 overflow-hidden`}
                 aria-label="Chats list"
               >
-              <div className="px-3.5 pt-3 pb-2.5 glass-bar border-b border-[#C5BEB2] dark:border-[#323643] space-y-2.5 shrink-0">
+              <div className="px-3.5 pt-3 pb-2.5 border-b border-black/[0.08] dark:border-white/[0.10] space-y-2.5 shrink-0">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="font-serif text-[22px] font-bold tracking-tight text-[#1C1014] dark:text-zinc-100">
                     Chats
@@ -4520,7 +4520,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       {/* Mobile Instagram-style Bottom Navigation Bar: Online · Live · + · Feed · Chat */}
       {!showStageOnMobile && (
         <nav
-          className="md:hidden shrink-0 pb-safe glass-bar border-t border-black/[0.06] dark:border-white/[0.08] z-30 print:hidden"
+          className="md:hidden shrink-0 pb-safe glass-bar border-t border-black/[0.08] dark:border-white/[0.10] z-30 print:hidden"
           role="navigation"
           aria-label="Mobile primary navigation"
         >
@@ -5016,7 +5016,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               className="relative z-10 w-[min(86vw,340px)] h-full glass-modal flex flex-col overflow-hidden"
             >
               {/* Drawer Header */}
-              <div className="px-4 py-3 border-b border-[#C5BEB2] dark:border-[#323643] glass-bar flex items-center justify-between gap-2 shrink-0">
+              <div className="px-4 py-3 border-b border-black/[0.08] dark:border-white/[0.10] glass-bar flex items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
                   <OnewallLogo size="sm" />
                 </div>
@@ -5159,7 +5159,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                 </div>
 
                 {/* Account & Community Actions */}
-                <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] space-y-1">
+                <div className="pt-2.5 border-t border-black/[0.08] dark:border-white/[0.10] space-y-1">
                   <p className="px-2 text-[11px] font-bold uppercase tracking-wider text-[#5C434B] dark:text-zinc-400">
                     Account & Controls
                   </p>
@@ -5170,7 +5170,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                         setIsRightDrawerOpen(false);
                         setIsAdminModalOpen(true);
                       }}
-                      className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 text-amber-300 border border-zinc-800 dark:border-amber-400/35 flex items-center justify-between gap-2 text-sm font-semibold cursor-pointer transition-colors"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-[#4C0519]/90 hover:bg-[#6B0B24] dark:bg-amber-500/16 dark:hover:bg-amber-500/24 text-amber-200 dark:text-amber-300 border border-[#881337]/40 dark:border-amber-400/35 backdrop-blur-md flex items-center justify-between gap-2 text-sm font-semibold cursor-pointer transition-colors"
                     >
                       <span className="flex items-center gap-2.5">
                         <ShieldCheck className="w-[18px] h-[18px]" aria-hidden="true" />

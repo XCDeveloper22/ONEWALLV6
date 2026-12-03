@@ -926,16 +926,16 @@ export function WorldChatView({
       <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-8 flex items-center justify-center bg-transparent">
         <div className="max-w-xl w-full glass-modal rounded-2xl p-5 sm:p-8 space-y-5">
           <div>
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#881337] uppercase tracking-wider mb-2">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#881337] dark:text-rose-300 uppercase tracking-wider mb-2">
               <Globe2 className="w-4 h-4" aria-hidden="true" />
               <span>ONEWALL World Chat Setup</span>
             </div>
-            <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#1C1014] mb-1.5">
+            <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#1C1014] dark:text-zinc-100 mb-1.5">
               {setupReason === 'permission_denied'
                 ? 'Grant permissions for World Chat'
                 : 'Enable ONEWALL World Chat in Supabase'}
             </h2>
-            <p className="text-sm text-[#5C434B] leading-relaxed">
+            <p className="text-[15px] text-[#4A353C] dark:text-zinc-300 leading-relaxed">
               Run this SQL once in your Supabase SQL Editor to create{' '}
               <code className="font-mono text-xs glass-subtle px-1.5 py-0.5 rounded text-[#881337] dark:text-rose-300">
                 public.world_chat_messages

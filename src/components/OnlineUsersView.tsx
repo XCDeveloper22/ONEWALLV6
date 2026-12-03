@@ -200,17 +200,17 @@ function FacebookCardPhoto({
         </div>
       )}
 
-      {/* Subtle Facebook-style Active / Offline Pill */}
+      {/* Subtle Glassmorphic Active / Offline Status Badge */}
       <span
-        className={`absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold backdrop-blur-md shadow-xs ${
+        className={`absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold backdrop-blur-md border border-white/20 shadow-sm ${
           isOnline
-            ? 'bg-zinc-950/70 text-white'
-            : 'bg-zinc-950/55 text-zinc-200'
+            ? 'bg-zinc-950/75 text-white'
+            : 'bg-zinc-950/62 text-zinc-200'
         }`}
       >
         <span
           className={`w-2 h-2 rounded-full shrink-0 ${
-            isOnline ? 'bg-[#31A24C]' : 'bg-zinc-400'
+            isOnline ? 'bg-emerald-400' : 'bg-zinc-400'
           }`}
           aria-hidden="true"
         />

@@ -1017,23 +1017,29 @@ export function MarketplaceView({
                         )}
                       </button>
 
+                      {/* Subtle top/bottom protective scrim for overlaid controls */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/25"
+                      />
+
                       {/* Save toggle */}
                       <button
                         type="button"
                         onClick={() => toggleSaved(item.id)}
                         aria-label={isSaved ? 'Remove from saved items' : 'Save item'}
-                        className="absolute top-2.5 right-2.5 w-10 h-10 rounded-full glass-subtle hover:bg-white/90 dark:hover:bg-zinc-800/90 flex items-center justify-center transition-colors shadow-xs cursor-pointer"
+                        className="absolute top-2.5 right-2.5 w-10 h-10 rounded-full glass-icon-overlay flex items-center justify-center cursor-pointer"
                       >
                         <Bookmark
                           className={`w-4 h-4 ${
-                            isSaved ? 'fill-[#881337] text-[#881337] dark:fill-rose-400 dark:text-rose-400' : 'text-[#5C434B] dark:text-zinc-100'
+                            isSaved ? 'fill-rose-400 text-rose-400' : 'text-white'
                           }`}
                           aria-hidden="true"
                         />
                       </button>
 
                       {item.status !== 'available' && (
-                        <div className="pointer-events-none absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-md bg-[#1C1014]/85 text-white text-xs font-mono font-semibold uppercase">
+                        <div className="pointer-events-none absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-zinc-950/78 backdrop-blur-md border border-white/20 text-white text-xs font-mono font-semibold uppercase shadow-sm">
                           {item.status === 'sold' ? 'Sold' : 'Reserved'}
                         </div>
                       )}

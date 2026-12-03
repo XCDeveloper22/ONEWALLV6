@@ -116,9 +116,9 @@ export function PWAInstallButton({ variant = 'header', className = '' }: PWAInst
   if (variant === 'settings') {
     return (
       <>
-        <div className={`flex items-center justify-between gap-3 pt-2 border-t border-black/[0.06] dark:border-white/[0.08] ${className}`}>
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-9 h-9 rounded-full glass-subtle text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0">
+        <div className={`flex items-center justify-between gap-3 pt-2.5 border-t border-black/[0.08] dark:border-white/[0.10] ${className}`}>
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-9 h-9 rounded-xl glass-subtle border border-black/[0.07] dark:border-white/[0.10] text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0">
               {isInstalled ? (
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
               ) : (
@@ -126,11 +126,11 @@ export function PWAInstallButton({ variant = 'header', className = '' }: PWAInst
               )}
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-semibold">Install ONEWALL App</p>
-              <p className="text-xs text-[#6B5058] dark:text-zinc-400">
+              <p className="text-sm font-semibold leading-snug">Install ONEWALL App</p>
+              <p className="text-xs sm:text-[13px] text-[#4A353C] dark:text-zinc-300 leading-relaxed">
                 {isInstalled
                   ? 'Running in standalone app mode'
-                  : 'Add ONEWALL to your home screen or desktop'}
+                  : 'Add ONEWALL to your home screen'}
               </p>
             </div>
           </div>

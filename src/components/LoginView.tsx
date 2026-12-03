@@ -146,36 +146,24 @@ export function LoginView({ initialError = null }: LoginViewProps) {
       exit={{ opacity: 0, scale: 0.99 }}
       transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
       style={{ minHeight: `${viewport.visualHeight}px` }}
-      className="relative w-full bg-[#3A0816] dark:bg-[#110609] text-[#1C1014] dark:text-zinc-100 flex flex-col items-center justify-center px-4 py-8 overflow-y-auto overflow-x-hidden"
+      className="relative w-full glass-canvas text-[#1C1014] dark:text-zinc-100 flex flex-col items-center justify-center px-4 py-8 overflow-y-auto overflow-x-hidden"
     >
-      {/* Tactile Crimson Leather & Studio Desk Backdrop */}
+      {/* Luminous Glassmorphism Ambient Orbs */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div
-          className="absolute inset-0"
-          style={{
-            backgroundImage:
-              'radial-gradient(ellipse at 50% 28%, rgba(168, 22, 66, 0.52) 0%, rgba(74, 9, 28, 0.85) 56%, rgba(24, 3, 9, 0.96) 100%)',
-          }}
-        />
-        <div
-          className="absolute inset-0 opacity-[0.14]"
-          style={{
-            backgroundImage:
-              'repeating-linear-gradient(45deg, rgba(255,255,255,0.06) 0px, rgba(255,255,255,0.06) 1px, transparent 1px, transparent 4px), repeating-linear-gradient(-45deg, rgba(0,0,0,0.22) 0px, rgba(0,0,0,0.22) 1px, transparent 1px, transparent 4px)',
-          }}
-        />
-        <div className="absolute inset-4 sm:inset-6 rounded-3xl border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]" />
+        <div className="absolute -top-28 -left-24 w-[440px] h-[440px] rounded-full bg-[#9F1239]/22 dark:bg-[#9F1239]/28 blur-[110px]" />
+        <div className="absolute -bottom-28 -right-24 w-[420px] h-[420px] rounded-full bg-emerald-500/18 dark:bg-emerald-500/20 blur-[110px]" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[360px] rounded-full bg-rose-400/12 dark:bg-rose-500/10 blur-[120px]" />
       </div>
 
-      <div className="relative z-10 w-full max-w-[400px] glass-modal rounded-3xl p-6 sm:p-8 flex flex-col items-center text-center text-[#1C1014] dark:text-zinc-100">
+      <div className="relative z-10 w-full max-w-[408px] glass-modal rounded-3xl p-6 sm:p-8 flex flex-col items-center text-center text-[#1C1014] dark:text-zinc-100">
         <OnewallLogo
           size="md"
           showWordmark={true}
           wordmarkClassName="text-[#2E0712] dark:text-white"
         />
 
-        <p className="mt-2.5 text-sm text-[#5C434B]">
-          Log in using your email account
+        <p className="mt-3 text-[15px] leading-relaxed text-[#4A353C] dark:text-zinc-300 max-w-[30ch]">
+          Log in using your email account to join your campus wall
         </p>
 
         <div className="w-full mt-6">
@@ -186,7 +174,7 @@ export function LoginView({ initialError = null }: LoginViewProps) {
               rel="noopener noreferrer"
               whileTap={{ scale: 0.99 }}
               transition={{ duration: 0.14 }}
-              className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3 min-h-[46px] text-[15px] font-semibold text-white bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 rounded-xl transition-all whitespace-nowrap shadow-xs"
+              className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3 min-h-[46px] text-[15px] font-semibold text-white bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 rounded-xl transition-all whitespace-nowrap shadow-md"
             >
               <GoogleIcon />
               <span>Continue with Gmail</span>
@@ -199,7 +187,7 @@ export function LoginView({ initialError = null }: LoginViewProps) {
               aria-busy={isSigningIn}
               whileTap={{ scale: 0.99 }}
               transition={{ duration: 0.14 }}
-              className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3 min-h-[46px] text-[15px] font-semibold text-white bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 rounded-xl transition-all whitespace-nowrap cursor-pointer disabled:opacity-65 shadow-xs"
+              className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3 min-h-[46px] text-[15px] font-semibold text-white bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 rounded-xl transition-all whitespace-nowrap cursor-pointer disabled:opacity-65 shadow-md"
             >
               {isSigningIn ? (
                 <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
@@ -223,30 +211,30 @@ export function LoginView({ initialError = null }: LoginViewProps) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.18 }}
-              className="mt-4 w-full text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-2.5 text-left leading-relaxed"
+              className="mt-4 w-full text-xs text-red-700 dark:text-red-200 bg-red-500/10 dark:bg-red-500/15 backdrop-blur-md border border-red-500/25 rounded-xl px-4 py-2.5 text-left leading-relaxed"
             >
               <p>{errorMessage}</p>
             </motion.div>
           )}
         </AnimatePresence>
 
-        <div className="w-full mt-6 pt-4 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-center gap-4 flex-wrap">
+        <div className="w-full mt-6 pt-4 border-t border-black/[0.08] dark:border-white/[0.11] flex items-center justify-center gap-3.5 flex-wrap">
           <button
             type="button"
             onClick={() => setIsAboutOpen(true)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4A353C] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
           >
             <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>About OneWall</span>
           </button>
 
-          <span className="text-black/20 dark:text-white/25" aria-hidden="true">•</span>
+          <span className="text-black/20 dark:text-white/25" aria-hidden="true">·</span>
 
           <a
             href={DISCORD_SERVER_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#881337] hover:underline underline-offset-4"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#881337] dark:text-rose-300 hover:underline underline-offset-4"
           >
             <DiscordIcon className="w-3.5 h-3.5 shrink-0" />
             <span>Join Discord Server</span>
