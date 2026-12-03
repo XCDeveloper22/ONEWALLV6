@@ -4599,32 +4599,41 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               </span>
             </button>
 
-            {/* 5. Online */}
+            {/* 5. Profile */}
             <button
               type="button"
-              onClick={() => void handleSwitchSpace('online')}
-              aria-label="Online members"
-              aria-current={spaceMode === 'online' ? 'page' : undefined}
+              onClick={() => handleOpenProfile(user.id)}
+              aria-label="My Profile"
+              aria-current={isViewingOwnProfile ? 'page' : undefined}
               className={`min-h-[48px] flex flex-col items-center justify-center gap-1 px-1 rounded-xl transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
-                spaceMode === 'online'
-                  ? 'text-[#881337] dark:text-rose-400'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
+                isViewingOwnProfile
+                  ? 'text-[#881337] dark:text-rose-400 font-semibold'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 font-medium'
               }`}
             >
               <span className="relative inline-flex items-center justify-center">
-                <Users
-                  className="w-[21px] h-[21px]"
-                  strokeWidth={spaceMode === 'online' ? 2.4 : 1.9}
-                  aria-hidden="true"
-                />
-                {onlineUsers.length > 0 && (
-                  <span className="absolute -top-1.5 -right-3 px-1 min-w-[16px] h-[15px] rounded-full bg-[#881337] text-white text-[9px] font-mono font-bold inline-flex items-center justify-center tabular-nums ring-2 ring-white dark:ring-zinc-900">
-                    {onlineUsers.length > 99 ? '99+' : onlineUsers.length}
-                  </span>
+                {avatarUrl && !avatarFailed ? (
+                  <img
+                    src={avatarUrl}
+                    alt={displayName}
+                    referrerPolicy="no-referrer"
+                    onError={() => setAvatarFailed(true)}
+                    className={`w-[22px] h-[22px] rounded-full object-cover transition-all ${
+                      isViewingOwnProfile
+                        ? 'ring-2 ring-[#881337] dark:ring-rose-400 ring-offset-1 dark:ring-offset-zinc-900'
+                        : 'border border-zinc-400/50 dark:border-zinc-500/50'
+                    }`}
+                  />
+                ) : (
+                  <UserIcon
+                    className="w-[21px] h-[21px]"
+                    strokeWidth={isViewingOwnProfile ? 2.4 : 1.9}
+                    aria-hidden="true"
+                  />
                 )}
               </span>
-              <span className="text-[11px] font-semibold leading-none whitespace-nowrap">
-                Online
+              <span className="text-[11px] leading-none whitespace-nowrap">
+                Profile
               </span>
             </button>
           </div>
