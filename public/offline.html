@@ -3,23 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#06070B" />
+    <meta name="theme-color" content="#FFFFFF" />
     <title>ONEWALL – Offline</title>
     <script>
       (function () {
         try {
-          var saved = window.localStorage.getItem('onewall_theme_mode_v3');
-          if (saved !== 'light') {
+          var saved = window.localStorage.getItem('onewall_theme_mode_v4');
+          if (saved === 'dark') {
             document.documentElement.classList.add('dark');
           }
         } catch (e) {
-          document.documentElement.classList.add('dark');
+          // Default to light mode
         }
       })();
     </script>
     <style>
       :root {
-        --bg: #f1eff5;
+        --bg: #f8fafc;
         --text: #1c1014;
         --muted: #4a353c;
         --card-bg: rgba(255, 255, 255, 0.8);
