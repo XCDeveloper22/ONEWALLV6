@@ -5,6 +5,7 @@ import { useViewport } from '../hooks/useViewport';
 import { DISCORD_SERVER_URL } from '../lib/identity';
 import { isLoginRoute, LOGIN_PATH, syncCleanUrl } from '../lib/router';
 import { INITIAL_OAUTH_URL_FLAGS, supabase } from '../supabaseClient';
+import { AndroidApkDownloadButton } from './AndroidApkDownloadButton';
 import { DiscordIcon } from './DiscordIcon';
 import { LegalPagesModal } from './LegalPagesModal';
 import { OnewallLogo } from './OnewallLogo';
@@ -206,6 +207,7 @@ export function LoginView({ initialError = null }: LoginViewProps) {
           )}
 
           <PWAInstallButton variant="login" className="mt-3 w-full" />
+          <AndroidApkDownloadButton variant="login" className="mt-2.5 w-full" />
         </div>
 
         <AnimatePresence>

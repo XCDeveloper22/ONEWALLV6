@@ -217,6 +217,7 @@ import {
 import type { CampusEventRecord, UserBadgeMetrics } from '../types/communityPlus';
 import { AdminControlModal } from './AdminControlModal';
 import { AiAssistantModal } from './AiAssistantModal';
+import { AndroidApkDownloadButton } from './AndroidApkDownloadButton';
 import { ConfessionsView } from './ConfessionsView';
 import { DeleteChatModal } from './DeleteChatModal';
 import { FeedView } from './FeedView';
@@ -3092,9 +3093,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             )}
           </nav>
 
-          {/* Right Zone: Install App, Admin/Verify, Messages, Notifications, Profile, Main Menu */}
+          {/* Right Zone: Install App, Android APK, Admin/Verify, Messages, Notifications, Profile, Main Menu */}
           <div className="flex items-center gap-1.5 shrink-0">
             <PWAInstallButton variant="header" />
+            <AndroidApkDownloadButton variant="header" />
 
             {isOwner && (
               <button
@@ -5250,6 +5252,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                   </button>
 
                   <PWAInstallButton variant="drawer" />
+                  <AndroidApkDownloadButton variant="drawer" />
 
                   <a
                     href={DISCORD_SERVER_URL}

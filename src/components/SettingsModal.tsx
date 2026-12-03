@@ -37,6 +37,7 @@ import {
 import { isSafeSpotifyUrl, SPOTIFY_SETUP_SQL } from '../services/spotifyService';
 import { supabase } from '../supabaseClient';
 import type { SpotifySelfStatus, SpotifyVisibilitySettings } from '../types/spotify';
+import { AndroidApkDownloadButton } from './AndroidApkDownloadButton';
 import { DiscordIcon } from './DiscordIcon';
 import { type LegalAndAboutTab, LegalPagesModal } from './LegalPagesModal';
 import type { ResolvedMemberProfile } from './ProfileView';
@@ -506,6 +507,7 @@ export function SettingsModal({
                   </div>
 
                   <PWAInstallButton variant="settings" />
+                  <AndroidApkDownloadButton variant="settings" />
                 </section>
 
                 {/* Privacy & Student Safety Settings */}

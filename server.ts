@@ -5,6 +5,7 @@ import express from 'express';
 import fs from 'fs';
 import http from 'http';
 import path from 'path';
+import { Readable } from 'stream';
 import { WebSocket, WebSocketServer } from 'ws';
 
 async function startServer() {
@@ -1117,6 +1118,70 @@ async function startServer() {
       return res.json({ success: true });
     } catch (err) {
       return res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to reach Discord.' });
+    }
+  });
+
+  const ANDROID_APK_UPSTREAM_URL =
+    'https://raw.githubusercontent.com/XCDeveloper22/ONEWALL-apk/main/onewall.apk';
+
+  app.get('/api/download/android-apk', async (req, res) => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
+    req.on('close', () => controller.abort());
+
+    try {
+      const upstream = await fetch(ANDROID_APK_UPSTREAM_URL, {
+        signal: controller.signal,
+        redirect: 'follow',
+        headers: {
+          'User-Agent': 'ONEWALL-Downloader/1.0',
+        },
+      });
+      clearTimeout(timeoutId);
+
+      if (!upstream.ok) {
+        return res.status(502).json({ error: 'Unable to fetch Android APK package.' });
+      }
+
+      const contentLength = upstream.headers.get('content-length');
+      res.setHeader('Content-Type', 'application/vnd.android.package-archive');
+      res.setHeader('Content-Disposition', 'attachment; filename="ONEWALL.apk"');
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      if (contentLength) {
+        res.setHeader('Content-Length', contentLength);
+      }
+
+      if (req.method === 'HEAD') {
+        return res.status(200).end();
+      }
+
+      if (upstream.body) {
+        const nodeStream = Readable.fromWeb(
+          upstream.body as unknown as import('stream/web').ReadableStream,
+        );
+        nodeStream.on('error', () => {
+          if (!res.headersSent) {
+            res.status(502).end();
+          } else {
+            res.end();
+          }
+        });
+        nodeStream.pipe(res);
+        return;
+      }
+
+      const buffer = Buffer.from(await upstream.arrayBuffer());
+      return res.send(buffer);
+    } catch (err) {
+      clearTimeout(timeoutId);
+      if (res.headersSent) {
+        res.end();
+        return;
+      }
+      return res.status(502).json({
+        error: err instanceof Error ? err.message : 'Failed to download Android APK.',
+      });
     }
   });
 

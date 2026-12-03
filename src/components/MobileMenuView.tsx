@@ -28,6 +28,7 @@ import {
 import { useState } from 'react';
 import { DISCORD_SERVER_URL, sanitizeWebsiteAvatarUrl } from '../lib/identity';
 import { type FeatureFlags, useThemeMode } from '../services/moderationService';
+import { AndroidApkDownloadButton } from './AndroidApkDownloadButton';
 import { DiscordIcon } from './DiscordIcon';
 import { PWAInstallButton } from './PWAInstallButton';
 import { UserBadges } from './RoleBadge';
@@ -525,6 +526,7 @@ export function MobileMenuView({
         </section>
 
         <PWAInstallButton variant="drawer" />
+        <AndroidApkDownloadButton variant="drawer" />
 
         {/* Full-Width Log Out Button */}
         <button
