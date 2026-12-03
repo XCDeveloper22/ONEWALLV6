@@ -6,7 +6,6 @@ import {
   Loader2,
   Move,
   RotateCcw,
-  Sparkles,
   Upload,
   X,
   ZoomIn,
@@ -296,8 +295,12 @@ export function FirstTimeProfileSetupModal({
         {/* Top Modal Header */}
         <div className="px-5 sm:px-6 py-4 border-b border-black/[0.06] dark:border-white/[0.08] glass-bar flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white flex items-center justify-center shrink-0">
-              <Sparkles className="w-4 h-4" aria-hidden="true" />
+            <div className="w-9 h-9 rounded-xl overflow-hidden shadow-xs flex items-center justify-center shrink-0 border border-black/5 dark:border-white/10 bg-white/90 dark:bg-white/10">
+              <img
+                src="/onewallnewlogo.png?v=6"
+                alt="ONEWALL"
+                className="w-full h-full object-contain rounded-xl"
+              />
             </div>
             <div className="min-w-0">
               <h2 className="font-serif text-lg sm:text-xl font-bold text-[#1C1014] dark:text-zinc-100 truncate">
