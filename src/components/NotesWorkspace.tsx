@@ -1845,13 +1845,14 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   const latestChatPreview = useMemo(() => {
     if (!latestChatMessage) return 'Open global community chat';
     const isAnon = latestChatMessage.is_anonymous || latestChatMessage.author_name === 'Anonymous';
+    const anonName = latestChatMessage.author_name.trim() || 'Anonymous';
     const prefix =
       latestChatMessage.user_id === user.id
         ? isAnon
-          ? 'Anonymous (You): '
+          ? `${anonName} (You): `
           : 'You: '
         : isAnon
-          ? 'Anonymous: '
+          ? `${anonName}: `
           : `${latestChatMessage.author_name.trim() || 'Member'}: `;
     const cleanBody = summarizeSharedPostPreview(latestChatMessage.body.trim());
     const content =

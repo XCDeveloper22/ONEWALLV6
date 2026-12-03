@@ -2387,7 +2387,8 @@ export function AdminControlModal({
                             (p) =>
                               !q ||
                               p.caption.toLowerCase().includes(q) ||
-                              p.author_name.toLowerCase().includes(q),
+                              p.author_name.toLowerCase().includes(q) ||
+                              getRealPosterInfo(p.user_id).label.toLowerCase().includes(q),
                           )
                           .map((post) => {
                             const poster = getRealPosterInfo(post.user_id);
@@ -2403,7 +2404,9 @@ export function AdminControlModal({
                                       onClick={() => onOpenProfile(post.user_id)}
                                       className="font-bold hover:underline cursor-pointer"
                                     >
-                                      {post.is_anonymous ? `Anonymous (${poster.label})` : post.author_name}
+                                      {post.is_anonymous
+                                        ? `${post.author_name?.trim() || 'Anonymous'} (${poster.label})`
+                                        : post.author_name}
                                     </button>
                                     <span className="text-[11px] text-[#6B5058] dark:text-zinc-400 tabular-nums">
                                       {formatDateShort(post.created_at)} · {post.media.length} media
@@ -2467,7 +2470,8 @@ export function AdminControlModal({
                             (c) =>
                               !q ||
                               c.body.toLowerCase().includes(q) ||
-                              c.author_name.toLowerCase().includes(q),
+                              c.author_name.toLowerCase().includes(q) ||
+                              getRealPosterInfo(c.user_id).label.toLowerCase().includes(q),
                           )
                           .map((comment) => {
                             const poster = getRealPosterInfo(comment.user_id);
@@ -2483,7 +2487,9 @@ export function AdminControlModal({
                                       onClick={() => onOpenProfile(comment.user_id)}
                                       className="font-bold hover:underline cursor-pointer"
                                     >
-                                      {comment.is_anonymous ? `Anonymous (${poster.label})` : comment.author_name}
+                                      {comment.is_anonymous
+                                        ? `${comment.author_name?.trim() || 'Anonymous'} (${poster.label})`
+                                        : comment.author_name}
                                     </button>
                                     <span className="text-[11px] text-[#6B5058] dark:text-zinc-400 tabular-nums">
                                       {formatDateShort(comment.created_at)}
@@ -2602,7 +2608,8 @@ export function AdminControlModal({
                             (m) =>
                               !q ||
                               m.body.toLowerCase().includes(q) ||
-                              m.author_name.toLowerCase().includes(q),
+                              m.author_name.toLowerCase().includes(q) ||
+                              getRealPosterInfo(m.user_id).label.toLowerCase().includes(q),
                           )
                           .slice(0, 80)
                           .map((msg) => {
@@ -2619,7 +2626,9 @@ export function AdminControlModal({
                                       onClick={() => onOpenProfile(msg.user_id)}
                                       className="font-bold hover:underline cursor-pointer"
                                     >
-                                      {msg.is_anonymous ? `Anonymous (${poster.label})` : msg.author_name}
+                                      {msg.is_anonymous
+                                        ? `${msg.author_name?.trim() || 'Anonymous'} (${poster.label})`
+                                        : msg.author_name}
                                     </button>
                                     <span className="text-[11px] text-[#6B5058] dark:text-zinc-400 tabular-nums">
                                       {formatDateShort(msg.created_at)}
@@ -3115,7 +3124,9 @@ export function AdminControlModal({
                             (s) =>
                               !q ||
                               s.title.toLowerCase().includes(q) ||
-                              s.details.toLowerCase().includes(q),
+                              s.details.toLowerCase().includes(q) ||
+                              s.author_name.toLowerCase().includes(q) ||
+                              getRealPosterInfo(s.user_id).label.toLowerCase().includes(q),
                           )
                           .map((s) => {
                             const poster = getRealPosterInfo(s.user_id);
@@ -3137,8 +3148,11 @@ export function AdminControlModal({
                                     </span>
                                     <span className="font-bold">{s.title}</span>
                                     <span className="text-[11px] text-[#6B5058] dark:text-zinc-400">
-                                      by {s.is_anonymous ? `Anonymous (${poster.label})` : s.author_name} ·{' '}
-                                      {s.vote_count} votes
+                                      by{' '}
+                                      {s.is_anonymous
+                                        ? `${s.author_name?.trim() || 'Anonymous'} (${poster.label})`
+                                        : s.author_name}{' '}
+                                      · {s.vote_count} votes
                                     </span>
                                   </div>
                                   <p className="text-xs text-[#4A323A] dark:text-zinc-300 line-clamp-1">

@@ -30,6 +30,7 @@ import {
   MoreHorizontal,
   Paperclip,
   Pause,
+  Pencil,
   Phone,
   Play,
   Plus,
@@ -53,6 +54,11 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DISCORD_SERVER_URL } from '../lib/identity';
 import { copyPictureToClipboard } from '../lib/imageClipboard';
+import {
+  AnonymousPixelAvatar,
+  hasConfiguredAnonNickname,
+  useAnonymousNickname,
+} from '../lib/pixelAvatar';
 import {
   encodeFeedRepostCaption,
   parseFeedRepostCaption,
@@ -106,6 +112,7 @@ import {
   type StoryBackdropTone,
   type UserStoryRecord,
 } from '../types/stories';
+import { AnonymousNicknameModal } from './AnonymousNicknameModal';
 import { DiscordIcon } from './DiscordIcon';
 import { ExpandableText } from './ExpandableText';
 import { LinkPreviewCard } from './LinkPreviewCard';
@@ -491,10 +498,22 @@ export function FeedView({
   const canPostAnonymously = isOwner || featureFlags?.anonymousPosting !== false;
 
   // Separate Public vs Anonymous Dashboard state + smooth transition state
+  const { anonNickname, hasAnonNickname } = useAnonymousNickname(user);
   const [feedSpace, setFeedSpace] = useState<'public' | 'anonymous'>(() =>
-    canPostAnonymously && safety.privacy.anonymousByDefault ? 'anonymous' : 'public',
+    canPostAnonymously &&
+    safety.privacy.anonymousByDefault &&
+    hasConfiguredAnonNickname(user.id, user)
+      ? 'anonymous'
+      : 'public',
   );
   const [spaceTransitionTo, setSpaceTransitionTo] = useState<'public' | 'anonymous' | null>(null);
+  const [anonModalState, setAnonModalState] = useState<{
+    open: boolean;
+    isFirstTime: boolean;
+    onSavedCallback?: (nickname: string) => void;
+  } | null>(null);
+  const [inspectingReactionsPostId, setInspectingReactionsPostId] = useState<string | null>(null);
+  const [reactionFilterTab, setReactionFilterTab] = useState<'all' | FeedReactionType>('all');
   const isAnonSpace = canPostAnonymously && feedSpace === 'anonymous';
 
   const [sortMode, setSortMode] = useState<'latest' | 'trending'>('latest');
@@ -693,7 +712,7 @@ export function FeedView({
   );
   const activeSpacePosts = isAnonSpace ? anonPosts : publicPosts;
 
-  const switchFeedSpace = (nextSpace: 'public' | 'anonymous') => {
+  const applyFeedSpaceSwitch = (nextSpace: 'public' | 'anonymous') => {
     if (nextSpace === feedSpace) return;
     setSpaceTransitionTo(nextSpace);
     window.setTimeout(() => {
@@ -706,6 +725,31 @@ export function FeedView({
     window.setTimeout(() => {
       setSpaceTransitionTo(null);
     }, 680);
+  };
+
+  const switchFeedSpace = (nextSpace: 'public' | 'anonymous') => {
+    if (nextSpace === feedSpace) return;
+    if (nextSpace === 'anonymous' && !hasConfiguredAnonNickname(user.id, user)) {
+      setAnonModalState({
+        open: true,
+        isFirstTime: true,
+        onSavedCallback: () => applyFeedSpaceSwitch('anonymous'),
+      });
+      return;
+    }
+    applyFeedSpaceSwitch(nextSpace);
+  };
+
+  const ensureAnonNicknameThen = (callback: (nickname: string) => void) => {
+    if (hasConfiguredAnonNickname(user.id, user)) {
+      callback(anonNickname);
+      return;
+    }
+    setAnonModalState({
+      open: true,
+      isFirstTime: true,
+      onSavedCallback: callback,
+    });
   };
 
   // Auto-open anonymous dashboard if selectedPostId points to an anonymous post
@@ -910,6 +954,17 @@ export function FeedView({
     };
   }, []);
 
+  useEffect(() => {
+    if (!inspectingReactionsPostId) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setInspectingReactionsPostId(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [inspectingReactionsPostId]);
+
   // Story Viewer Auto-Advance Timer (5s per slide)
   const activeViewerGroup = viewerState ? storyGroups[viewerState.groupIndex] ?? null : null;
   const activeViewerStory = activeViewerGroup
@@ -1020,7 +1075,7 @@ export function FeedView({
             ext: m.ext,
             authorName:
               post.is_anonymous || post.author_name === 'Anonymous'
-                ? 'Anonymous'
+                ? post.author_name.trim() || 'Anonymous'
                 : post.author_name || 'Member',
           });
           if (docs.length >= 5) return docs;
@@ -1049,13 +1104,15 @@ export function FeedView({
       }
       if (!q) return true;
       const isAnonPost = Boolean(post.is_anonymous) || post.author_name === 'Anonymous';
-      const searchableAuthor = isAnonPost ? 'anonymous' : post.author_name.toLowerCase();
+      const searchableAuthor = isAnonPost
+        ? `${(post.author_name || 'anonymous').toLowerCase()} anonymous`
+        : post.author_name.toLowerCase();
       const memberUsername = isAnonPost
         ? ''
         : (membersMap?.[post.user_id]?.username || '').toLowerCase();
       const repostAuthor = repost
         ? repost.isAnonymous
-          ? 'anonymous'
+          ? `${repost.author.toLowerCase()} anonymous`
           : repost.author.toLowerCase()
         : '';
       const repostCaption = repost?.caption.toLowerCase() ?? '';
@@ -1351,10 +1408,19 @@ export function FeedView({
       }
 
       const postingAnonymously = isAnonSpace;
+      if (postingAnonymously && !hasConfiguredAnonNickname(user.id, user)) {
+        setIsPublishing(false);
+        setUploadProgressText(null);
+        setAnonModalState({
+          open: true,
+          isFirstTime: true,
+        });
+        return;
+      }
 
       const created = await createFeedPost({
         userId: user.id,
-        authorName: displayName,
+        authorName: postingAnonymously ? anonNickname || 'Anonymous' : displayName,
         authorAvatar: avatarUrl ?? '',
         isAnonymous: postingAnonymously,
         authorIsOwner: isOwner,
@@ -1547,6 +1613,10 @@ export function FeedView({
         return;
       }
     }
+    if (isAnonSpace && !hasConfiguredAnonNickname(user.id, user)) {
+      setAnonModalState({ open: true, isFirstTime: true });
+      return;
+    }
     setIsSharingToFeed(true);
     setShareError(null);
 
@@ -1555,7 +1625,7 @@ export function FeedView({
 
       const created = await createFeedPost({
         userId: user.id,
-        authorName: displayName,
+        authorName: isAnonSpace ? anonNickname || 'Anonymous' : displayName,
         authorAvatar: avatarUrl ?? '',
         isAnonymous: isAnonSpace,
         authorIsOwner: isOwner,
@@ -1610,8 +1680,8 @@ export function FeedView({
     const { quote, repost } = parseFeedRepostCaption(post.caption);
     const shareText = repost
       ? [
-          `${post.is_anonymous ? 'Anonymous' : post.author_name || 'Member'} shared ${
-            repost.isAnonymous ? 'an anonymous post' : `${repost.author}'s post`
+          `${post.is_anonymous ? post.author_name?.trim() || 'Anonymous' : post.author_name || 'Member'} shared ${
+            repost.isAnonymous ? `${repost.author || 'an anonymous'}'s post` : `${repost.author}'s post`
           } on ONEWALL`,
           quote,
           repost.caption,
@@ -1620,7 +1690,9 @@ export function FeedView({
           .filter(Boolean)
           .join('\n')
       : [
-          post.is_anonymous ? 'Anonymous on ONEWALL' : `${post.author_name || 'Member'} on ONEWALL`,
+          post.is_anonymous
+            ? `${post.author_name?.trim() || 'Anonymous'} on ONEWALL`
+            : `${post.author_name || 'Member'} on ONEWALL`,
           post.caption,
           post.media[0]?.url,
         ]
@@ -1723,6 +1795,12 @@ export function FeedView({
         : (commentAnonByPost[post.id] !== undefined ? commentAnonByPost[post.id] : isAnonSpace)
       : false;
 
+    if (commentAnon && !hasConfiguredAnonNickname(user.id, user)) {
+      setSendingCommentPostId(null);
+      setAnonModalState({ open: true, isFirstTime: true });
+      return;
+    }
+
     const parentComment = parentId ? comments.find((c) => c.id === parentId) : undefined;
 
     try {
@@ -1730,7 +1808,7 @@ export function FeedView({
         postId: post.id,
         postAuthorId: post.user_id,
         userId: user.id,
-        authorName: displayName,
+        authorName: commentAnon ? anonNickname || 'Anonymous' : displayName,
         authorAvatar: avatarUrl ?? '',
         authorIsOwner: isOwner,
         authorIsVerified: isVerified,
@@ -2004,14 +2082,29 @@ export function FeedView({
             <div className={`rounded-xl p-2.5 space-y-1 ${cardSurface}`}>
               {isAnonSpace ? (
                 <div className="flex items-center gap-3 p-2">
-                  <div className="w-10 h-10 rounded-full bg-[#2D141B] text-[#F6DF8D] border border-[#F6DF8D]/30 flex items-center justify-center shrink-0">
-                    <EyeOff className="w-5 h-5" aria-hidden="true" />
-                  </div>
+                  <AnonymousPixelAvatar
+                    seedId={user.id}
+                    alt={anonNickname || 'Anonymous'}
+                    className="w-10 h-10 rounded-full border border-[#F6DF8D]/35 bg-[#1A102B]"
+                  />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[15px] font-bold text-[#F6DF8D] truncate">
-                      Anonymous Mode
-                    </p>
-                    <p className="text-xs text-zinc-200">Your identity is hidden here</p>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <p className="text-[15px] font-bold text-[#F6DF8D] truncate">
+                        {anonNickname || 'Anonymous Mode'}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAnonModalState({ open: true, isFirstTime: !hasAnonNickname })
+                        }
+                        title="Edit anonymous nickname"
+                        aria-label="Edit anonymous nickname"
+                        className="p-1 rounded-lg hover:bg-white/10 text-[#F6DF8D]/80 hover:text-[#F6DF8D] cursor-pointer shrink-0"
+                      >
+                        <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <p className="text-xs text-zinc-200">Pixel persona · Identity hidden</p>
                   </div>
                 </div>
               ) : (
@@ -2388,26 +2481,40 @@ export function FeedView({
             {isAnonSpace ? (
               <div className="rounded-xl bg-gradient-to-r from-[#2D141B] via-[#1C1229] to-[#161221] border border-[#F6DF8D]/25 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 text-white shadow-md">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-full bg-[#F6DF8D]/15 text-[#F6DF8D] flex items-center justify-center shrink-0">
-                    <EyeOff className="w-5 h-5" aria-hidden="true" />
-                  </div>
+                  <AnonymousPixelAvatar
+                    seedId={user.id}
+                    alt={anonNickname || 'Anonymous'}
+                    className="w-10 h-10 rounded-full border border-[#F6DF8D]/40 bg-[#1A102B]"
+                  />
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-[#F6DF8D]">
-                      Anonymous Dashboard · Incognito Feed
+                    <p className="text-sm font-bold text-[#F6DF8D] truncate">
+                      Anonymous Dashboard · {anonNickname || 'Incognito Feed'}
                     </p>
                     <p className="text-xs text-zinc-300">
-                      Only anonymous posts appear here. Public posts are hidden in this view.
+                      Only anonymous posts appear here. Every member gets a unique pixel avatar.
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => switchFeedSpace('public')}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-bold text-[#050505] bg-white hover:bg-zinc-100 rounded-lg transition-colors cursor-pointer shrink-0"
-                >
-                  <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Public Feed</span>
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAnonModalState({ open: true, isFirstTime: !hasAnonNickname })
+                    }
+                    className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-[#F6DF8D] bg-[#2D141B] hover:bg-[#3E1B25] border border-[#F6DF8D]/25 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Nickname</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => switchFeedSpace('public')}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-bold text-[#050505] bg-white hover:bg-zinc-100 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Public Feed</span>
+                  </button>
+                </div>
               </div>
             ) : !isOwner && featureFlags?.stories === false ? null : (
               /* Facebook Stories ("My Story" Phone Gallery + Active 24h Stories Strip) */
@@ -2577,9 +2684,11 @@ export function FeedView({
             >
               <div className="flex items-start gap-2.5">
                 {isAnonSpace ? (
-                  <div className="w-10 h-10 rounded-full bg-[#2D141B] text-[#F6DF8D] border border-[#F6DF8D]/30 flex items-center justify-center shrink-0">
-                    <EyeOff className="w-4 h-4" aria-hidden="true" />
-                  </div>
+                  <AnonymousPixelAvatar
+                    seedId={user.id}
+                    alt={anonNickname || 'Anonymous'}
+                    className="w-10 h-10 rounded-full border border-[#F6DF8D]/35 bg-[#1A102B]"
+                  />
                 ) : (
                   <button
                     type="button"
@@ -2604,7 +2713,7 @@ export function FeedView({
                     rows={caption.includes('\n') || attachments.length > 0 ? 3 : 2}
                     placeholder={
                       isAnonSpace
-                        ? 'Post anonymously... Tag @username, #topic, or paste a link'
+                        ? `Post as ${anonNickname || 'Anonymous'}... Tag @username, #topic, or paste a link`
                         : "What's on your mind?"
                     }
                     aria-label="Write a feed post"
@@ -3173,7 +3282,7 @@ export function FeedView({
                       const isAnon =
                         Boolean(post.is_anonymous) || post.author_name === 'Anonymous';
                       const authorLabel = isAnon
-                        ? 'Anonymous'
+                        ? post.author_name.trim() || 'Anonymous'
                         : isOwn
                           ? displayName
                           : post.author_name.trim() || 'Member';
@@ -3266,12 +3375,11 @@ export function FeedView({
                           <div className="px-4 pt-3.5 pb-2 flex items-start justify-between gap-2.5">
                             <div className="flex items-center gap-2.5 min-w-0 flex-1">
                               {isAnon ? (
-                                <div
-                                  className="w-10 h-10 rounded-full bg-[#2D141B] text-[#F6DF8D] border border-[#F6DF8D]/25 flex items-center justify-center shrink-0"
-                                  aria-hidden="true"
-                                >
-                                  <EyeOff className="w-4 h-4" />
-                                </div>
+                                <AnonymousPixelAvatar
+                                  seedId={post.user_id || post.id}
+                                  alt={authorLabel}
+                                  className="w-10 h-10 rounded-full border border-[#F6DF8D]/35 bg-[#1A102B]"
+                                />
                               ) : (
                                 <button
                                   type="button"
@@ -3685,9 +3793,11 @@ export function FeedView({
                                 <div className="px-3.5 pt-3 pb-2 flex items-center justify-between gap-2">
                                   <div className="flex items-center gap-2.5 min-w-0">
                                     {repost.isAnonymous ? (
-                                      <div className="w-9 h-9 rounded-full bg-[#2D141B] text-[#F6DF8D] border border-[#F6DF8D]/25 flex items-center justify-center shrink-0">
-                                        <EyeOff className="w-4 h-4" aria-hidden="true" />
-                                      </div>
+                                      <AnonymousPixelAvatar
+                                        seedId={repost.pixelSeed || repost.id}
+                                        alt={repost.author}
+                                        className="w-9 h-9 rounded-full border border-[#F6DF8D]/35 bg-[#1A102B]"
+                                      />
                                     ) : repost.userId ? (
                                       <button
                                         type="button"
@@ -4263,6 +4373,31 @@ export function FeedView({
                                 ? commentAnonByPost[post.id]
                                 : isAnonSpace;
 
+                            const resolveReactorDisplay = (r: FeedReactionRecord) =>
+                              r.user_id === user.id
+                                ? displayName
+                                : membersMap?.[r.user_id]?.display_name ||
+                                  r.user_name ||
+                                  'ONEWALL Member';
+                            const reactionSummaryText = (() => {
+                              if (postReactions.length === 0) return '';
+                              if (myReaction) {
+                                if (postReactions.length === 1) return 'You';
+                                const other = postReactions.find((r) => r.user_id !== user.id);
+                                if (postReactions.length === 2 && other) {
+                                  return `You and ${resolveReactorDisplay(other)}`;
+                                }
+                                return `You and ${postReactions.length - 1} others`;
+                              }
+                              if (postReactions.length === 1) {
+                                return resolveReactorDisplay(postReactions[0]);
+                              }
+                              if (postReactions.length === 2) {
+                                return `${resolveReactorDisplay(postReactions[0])} and ${resolveReactorDisplay(postReactions[1])}`;
+                              }
+                              return `${resolveReactorDisplay(postReactions[0])} and ${postReactions.length - 1} others`;
+                            })();
+
                             return (
                               <div className="px-4 pb-3 pt-2.5">
                                 {(postReactions.length > 0 || postComments.length > 0) && (
@@ -4271,26 +4406,36 @@ export function FeedView({
                                       isAnonSpace ? 'text-zinc-200' : 'text-[#65676B] dark:text-zinc-200'
                                     }`}
                                   >
-                                    <div className="flex items-center gap-1.5 min-w-0">
-                                      {topIcons.length > 0 && (
-                                        <div className="flex items-center -space-x-1">
-                                          {topIcons.map((g) => (
-                                            <span
-                                              key={g.id}
-                                              title={`${g.label}: ${g.count}`}
-                                              className="w-5 h-5 rounded-full bg-white dark:bg-zinc-800 border border-white dark:border-zinc-900 flex items-center justify-center text-sm shadow-xs"
-                                            >
-                                              {g.symbol}
-                                            </span>
-                                          ))}
-                                        </div>
-                                      )}
-                                      {postReactions.length > 0 && (
-                                        <span className="tabular-nums font-normal">
-                                          {postReactions.length}
+                                    {postReactions.length > 0 ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setReactionFilterTab('all');
+                                          setInspectingReactionsPostId(post.id);
+                                        }}
+                                        title="See who reacted to this post"
+                                        aria-label={`See all ${postReactions.length} reactions: ${reactionSummaryText}`}
+                                        className="flex items-center gap-1.5 min-w-0 hover:underline cursor-pointer text-left"
+                                      >
+                                        {topIcons.length > 0 && (
+                                          <div className="flex items-center -space-x-1 shrink-0">
+                                            {topIcons.map((g) => (
+                                              <span
+                                                key={g.id}
+                                                className="w-5 h-5 rounded-full bg-white dark:bg-zinc-800 border border-white dark:border-zinc-900 flex items-center justify-center text-sm shadow-xs"
+                                              >
+                                                {g.symbol}
+                                              </span>
+                                            ))}
+                                          </div>
+                                        )}
+                                        <span className="truncate font-normal tabular-nums">
+                                          {reactionSummaryText}
                                         </span>
-                                      )}
-                                    </div>
+                                      </button>
+                                    ) : (
+                                      <div />
+                                    )}
 
                                     {postComments.length > 0 && (
                                       <button
@@ -4502,7 +4647,7 @@ export function FeedView({
                                             targetComment.is_anonymous ||
                                             targetComment.author_name === 'Anonymous';
                                           const targetLabel = isTargetAnon
-                                            ? 'Anonymous'
+                                            ? targetComment.author_name.trim() || 'Anonymous'
                                             : targetComment.author_name || 'Member';
                                           const rawHandle = !isTargetAnon
                                             ? membersMap?.[targetComment.user_id]?.username ||
@@ -4564,16 +4709,20 @@ export function FeedView({
                                             (c.author_is_verified ||
                                               Boolean(verificationMap[c.user_id]?.is_verified));
 
+                                          const commentAuthorDisplay = isCommentAnon
+                                            ? c.author_name.trim() || 'Anonymous'
+                                            : c.author_name || 'Member';
+
                                           return (
                                             <div className="flex items-start gap-2">
                                               {isCommentAnon ? (
-                                                <div
+                                                <AnonymousPixelAvatar
+                                                  seedId={c.user_id || c.id}
+                                                  alt={commentAuthorDisplay}
                                                   className={`${
                                                     isReplyItem ? 'w-7 h-7' : 'w-8 h-8'
-                                                  } rounded-full bg-[#2D141B] text-[#F6DF8D] flex items-center justify-center shrink-0 mt-0.5`}
-                                                >
-                                                  <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
-                                                </div>
+                                                  } rounded-full border border-[#F6DF8D]/30 bg-[#1A102B] mt-0.5`}
+                                                />
                                               ) : (
                                                 <button
                                                   type="button"
@@ -4599,7 +4748,7 @@ export function FeedView({
                                                   <div className="flex items-center gap-1.5 flex-wrap">
                                                     {isCommentAnon ? (
                                                       <span className="text-[14px] font-semibold">
-                                                        Anonymous
+                                                        {commentAuthorDisplay}
                                                       </span>
                                                     ) : (
                                                       <button
@@ -4672,9 +4821,7 @@ export function FeedView({
                                                           targetType: 'comment',
                                                           targetId: c.id,
                                                           targetAuthorId: c.user_id,
-                                                          targetAuthorName: isCommentAnon
-                                                            ? 'Anonymous'
-                                                            : c.author_name || 'Member',
+                                                          targetAuthorName: commentAuthorDisplay,
                                                           targetExcerpt: c.body,
                                                         })
                                                       }
@@ -4812,9 +4959,11 @@ export function FeedView({
 
                                                       <div className="flex items-center gap-2">
                                                         {replyAnonChecked ? (
-                                                          <div className="w-7 h-7 rounded-full bg-[#2D141B] text-[#F6DF8D] flex items-center justify-center shrink-0">
-                                                            <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
-                                                          </div>
+                                                          <AnonymousPixelAvatar
+                                                            seedId={user.id}
+                                                            alt={anonNickname || 'Anonymous'}
+                                                            className="w-7 h-7 rounded-full border border-[#F6DF8D]/30 bg-[#1A102B]"
+                                                          />
                                                         ) : (
                                                           <AvatarBadge
                                                             avatarUrl={avatarUrl}
@@ -4872,13 +5021,23 @@ export function FeedView({
                                                           <button
                                                             type="button"
                                                             disabled={!canPostAnonymously}
-                                                            onClick={() =>
-                                                              canPostAnonymously &&
-                                                              setReplyAnonByPost((prev) => ({
-                                                                ...prev,
-                                                                [rootComment.id]: !replyAnonChecked,
-                                                              }))
-                                                            }
+                                                            onClick={() => {
+                                                              if (!canPostAnonymously) return;
+                                                              const nextAnon = !replyAnonChecked;
+                                                              if (nextAnon) {
+                                                                ensureAnonNicknameThen(() => {
+                                                                  setReplyAnonByPost((prev) => ({
+                                                                    ...prev,
+                                                                    [rootComment.id]: true,
+                                                                  }));
+                                                                });
+                                                              } else {
+                                                                setReplyAnonByPost((prev) => ({
+                                                                  ...prev,
+                                                                  [rootComment.id]: false,
+                                                                }));
+                                                              }
+                                                            }}
                                                             title={
                                                               canPostAnonymously
                                                                 ? 'Toggle anonymous reply'
@@ -4965,9 +5124,11 @@ export function FeedView({
                                       <div className="space-y-1 pt-1">
                                         <div className="flex items-center gap-2">
                                           {commentAnonChecked ? (
-                                            <div className="w-7 h-7 rounded-full bg-[#2D141B] text-[#F6DF8D] flex items-center justify-center shrink-0">
-                                              <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
-                                            </div>
+                                            <AnonymousPixelAvatar
+                                              seedId={user.id}
+                                              alt={anonNickname || 'Anonymous'}
+                                              className="w-7 h-7 rounded-full border border-[#F6DF8D]/30 bg-[#1A102B]"
+                                            />
                                           ) : (
                                             <AvatarBadge
                                               avatarUrl={avatarUrl}
@@ -5013,13 +5174,23 @@ export function FeedView({
                                             <button
                                               type="button"
                                               disabled={!canPostAnonymously}
-                                              onClick={() =>
-                                                canPostAnonymously &&
-                                                setCommentAnonByPost((prev) => ({
-                                                  ...prev,
-                                                  [post.id]: !commentAnonChecked,
-                                                }))
-                                              }
+                                              onClick={() => {
+                                                if (!canPostAnonymously) return;
+                                                const nextAnon = !commentAnonChecked;
+                                                if (nextAnon) {
+                                                  ensureAnonNicknameThen(() => {
+                                                    setCommentAnonByPost((prev) => ({
+                                                      ...prev,
+                                                      [post.id]: true,
+                                                    }));
+                                                  });
+                                                } else {
+                                                  setCommentAnonByPost((prev) => ({
+                                                    ...prev,
+                                                    [post.id]: false,
+                                                  }));
+                                                }
+                                              }}
                                               title={
                                                 canPostAnonymously
                                                   ? 'Toggle anonymous comment'
@@ -5763,15 +5934,17 @@ export function FeedView({
                 <div className="space-y-2.5">
                   <div className="flex items-center gap-2.5">
                     {isAnonSpace ? (
-                      <div className="w-9 h-9 rounded-full bg-[#2D141B] text-[#F6DF8D] flex items-center justify-center shrink-0">
-                        <EyeOff className="w-4 h-4" aria-hidden="true" />
-                      </div>
+                      <AnonymousPixelAvatar
+                        seedId={user.id}
+                        alt={anonNickname || 'Anonymous'}
+                        className="w-9 h-9 rounded-full border border-[#F6DF8D]/35 bg-[#1A102B]"
+                      />
                     ) : (
                       <AvatarBadge avatarUrl={avatarUrl} name={displayName} size="sm" />
                     )}
                     <div>
                       <p className="text-sm font-bold text-[#050505] dark:text-white">
-                        {isAnonSpace ? 'Anonymous' : displayName}
+                        {isAnonSpace ? anonNickname || 'Anonymous' : displayName}
                       </p>
                       <p className="text-[11px] text-[#65676B] dark:text-zinc-200">
                         {isAnonSpace ? 'Share to Anonymous Feed' : 'Share Now to News Feed'}
@@ -5792,7 +5965,7 @@ export function FeedView({
                     const origAuthor = nested.repost
                       ? nested.repost.author
                       : sharePost.is_anonymous || sharePost.author_name === 'Anonymous'
-                        ? 'Anonymous'
+                        ? sharePost.author_name?.trim() || 'Anonymous'
                         : sharePost.author_name || 'Member';
                     const origCaption = nested.repost ? nested.repost.caption : sharePost.caption;
                     const origMedia = nested.repost?.media?.length
@@ -6099,6 +6272,231 @@ export function FeedView({
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Facebook-Style Who Liked / Reacted Modal */}
+      <AnimatePresence>
+        {inspectingReactionsPostId &&
+          (() => {
+            const postReactions = reactionsByPostId[inspectingReactionsPostId] ?? [];
+            const groupedTabs = REACTION_OPTIONS.map((opt) => ({
+              ...opt,
+              count: postReactions.filter((r) => r.reaction === opt.id).length,
+            }))
+              .filter((g) => g.count > 0)
+              .sort((a, b) => b.count - a.count);
+            const visibleReactions =
+              reactionFilterTab === 'all'
+                ? postReactions
+                : postReactions.filter((r) => r.reaction === reactionFilterTab);
+
+            return (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setInspectingReactionsPostId(null)}
+                className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+                role="dialog"
+                aria-modal="true"
+                aria-label="People who reacted"
+              >
+                <motion.div
+                  initial={{ scale: 0.96, opacity: 0, y: 6 }}
+                  animate={{ scale: 1, opacity: 1, y: 0 }}
+                  exit={{ scale: 0.96, opacity: 0, y: 6 }}
+                  transition={{ duration: 0.16 }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-full max-w-md glass-modal rounded-2xl overflow-hidden flex flex-col max-h-[82vh]"
+                >
+                  {/* Header + Reaction Filter Tabs */}
+                  <div className="px-4 pt-3.5 pb-0 border-b border-black/[0.06] dark:border-white/[0.08] glass-bar shrink-0">
+                    <div className="flex items-center justify-between gap-2 pb-2.5">
+                      <div className="flex items-center gap-2">
+                        <h2 className="text-base font-bold text-[#050505] dark:text-white">
+                          Reactions
+                        </h2>
+                        <span className="text-xs font-mono font-semibold text-[#65676B] dark:text-zinc-300 tabular-nums">
+                          {postReactions.length}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setInspectingReactionsPostId(null)}
+                        aria-label="Close reactions list"
+                        className="w-9 h-9 rounded-full glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 text-[#050505] dark:text-white flex items-center justify-center cursor-pointer"
+                      >
+                        <X className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
+                      <button
+                        type="button"
+                        onClick={() => setReactionFilterTab('all')}
+                        className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                          reactionFilterTab === 'all'
+                            ? 'border-[#1877F2] text-[#1877F2] dark:text-sky-400'
+                            : 'border-transparent text-[#65676B] dark:text-zinc-300 hover:text-[#050505] dark:hover:text-white'
+                        }`}
+                      >
+                        All ({postReactions.length})
+                      </button>
+                      {groupedTabs.map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setReactionFilterTab(tab.id)}
+                          className={`px-3 py-2 text-xs font-bold border-b-2 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                            reactionFilterTab === tab.id
+                              ? 'border-[#1877F2] text-[#1877F2] dark:text-sky-400'
+                              : 'border-transparent text-[#65676B] dark:text-zinc-300 hover:text-[#050505] dark:hover:text-white'
+                          }`}
+                        >
+                          <span className="text-sm leading-none">{tab.symbol}</span>
+                          <span className="tabular-nums">{tab.count}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Reactor Rows */}
+                  <div className="p-3 overflow-y-auto space-y-1">
+                    {visibleReactions.length === 0 ? (
+                      <p className="py-8 text-center text-sm text-[#65676B] dark:text-zinc-300">
+                        No reactions in this category yet.
+                      </p>
+                    ) : (
+                      visibleReactions.map((r) => {
+                        const member = membersMap?.[r.user_id];
+                        const reactorName =
+                          r.user_id === user.id
+                            ? displayName
+                            : member?.display_name || r.user_name || 'ONEWALL Member';
+                        const reactorAvatar =
+                          r.user_id === user.id
+                            ? avatarUrl
+                            : member?.avatar_url || r.user_avatar || null;
+                        const opt = REACTION_OPTIONS.find((o) => o.id === r.reaction);
+                        const isSelf = r.user_id === user.id;
+                        const isFollowing = myFollowingIds.has(r.user_id);
+                        const isFriend = isFollowing && myFollowerIds.has(r.user_id);
+
+                        return (
+                          <div
+                            key={r.id || `${r.post_id}-${r.user_id}`}
+                            className="flex items-center justify-between gap-3 px-2 py-2 rounded-xl hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setInspectingReactionsPostId(null);
+                                onOpenProfile(r.user_id);
+                              }}
+                              className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
+                            >
+                              <div className="relative shrink-0">
+                                <AvatarBadge
+                                  avatarUrl={reactorAvatar}
+                                  name={reactorName}
+                                  size="md"
+                                />
+                                {opt && (
+                                  <span
+                                    title={opt.label}
+                                    className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-white dark:bg-zinc-900 border border-black/10 dark:border-white/15 flex items-center justify-center text-xs shadow-xs"
+                                  >
+                                    {opt.symbol}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1 min-w-0">
+                                  <span className="text-sm font-semibold text-[#050505] dark:text-white truncate hover:underline">
+                                    {reactorName}
+                                  </span>
+                                  <UserBadges
+                                    isOwner={
+                                      Boolean(verificationMap[r.user_id]?.is_owner) ||
+                                      Boolean(member?.is_owner) ||
+                                      (isSelf && isOwner)
+                                    }
+                                    isDeveloper={
+                                      Boolean(verificationMap[r.user_id]?.is_developer) ||
+                                      Boolean(member?.is_developer) ||
+                                      developerUserIds.includes(r.user_id) ||
+                                      (isSelf && isDeveloper)
+                                    }
+                                    isVerified={
+                                      Boolean(verificationMap[r.user_id]?.is_verified) ||
+                                      Boolean(member?.is_verified) ||
+                                      (isSelf && isVerified)
+                                    }
+                                    compact
+                                  />
+                                </div>
+                                <p className="text-xs text-[#65676B] dark:text-zinc-300 truncate">
+                                  {opt ? `${opt.label}d` : 'Reacted'} ·{' '}
+                                  {formatRelativeOrClock(r.created_at)}
+                                </p>
+                              </div>
+                            </button>
+
+                            {isSelf ? (
+                              <span className="text-xs font-semibold text-[#65676B] dark:text-zinc-300 px-2.5 shrink-0">
+                                You
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => onToggleFollow(r.user_id)}
+                                className={`inline-flex items-center gap-1 px-3 py-1.5 min-h-[34px] rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
+                                  isFollowing
+                                    ? 'glass-subtle text-[#050505] dark:text-zinc-200 hover:bg-white/80 dark:hover:bg-zinc-800'
+                                    : 'bg-[#E7F3FF] dark:bg-sky-950/60 text-[#1877F2] dark:text-sky-300 hover:bg-[#DBEAFE]'
+                                }`}
+                              >
+                                {isFollowing ? (
+                                  <>
+                                    <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>{isFriend ? 'Friends' : 'Following'}</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>Follow</span>
+                                  </>
+                                )}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </motion.div>
+              </motion.div>
+            );
+          })()}
+      </AnimatePresence>
+
+      <AnonymousNicknameModal
+        isOpen={Boolean(anonModalState?.open)}
+        userId={user.id}
+        initialNickname={anonNickname}
+        isFirstTime={anonModalState?.isFirstTime ?? true}
+        blockedWords={isOwner ? [] : blockedWords}
+        onClose={() => setAnonModalState(null)}
+        onSaved={(savedNick) => {
+          const cb = anonModalState?.onSavedCallback;
+          setAnonModalState(null);
+          showToast({
+            type: 'success',
+            title: `Anonymous persona set to ${savedNick}`,
+          });
+          cb?.(savedNick);
+        }}
+      />
 
       <ReportModal
         target={reportTarget}

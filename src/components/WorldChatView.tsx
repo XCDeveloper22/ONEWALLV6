@@ -19,6 +19,7 @@ import {
   Loader2,
   Maximize2,
   MessageCircle,
+  Pencil,
   RefreshCw,
   Search,
   Send,
@@ -51,6 +52,11 @@ import {
   getMessageGroupMeta,
   getMessengerBubbleRadiusClass,
 } from '../lib/messageGrouping';
+import {
+  AnonymousPixelAvatar,
+  hasConfiguredAnonNickname,
+  useAnonymousNickname,
+} from '../lib/pixelAvatar';
 import { parseSharedPostMessage, SharedPostCard } from '../lib/sharedPost';
 import {
   type ChatSetupReason,
@@ -74,6 +80,7 @@ import { useMessageReactions } from '../services/messageReactionsService';
 import type { VerificationMap } from '../services/verificationService';
 import { type ChatFilterMode, type WorldChatMessage } from '../types/chat';
 import type { OnlineUserPresence } from '../types/presence';
+import { AnonymousNicknameModal } from './AnonymousNicknameModal';
 import { ExpandableText } from './ExpandableText';
 import { LinkPreviewCard } from './LinkPreviewCard';
 import { MessageReactionPicker, MessageReactionPills } from './MessageReactions';
@@ -309,7 +316,15 @@ export function WorldChatView({
   const [suppressedMsgPreviews, setSuppressedMsgPreviews] = useState<Record<string, string[]>>({});
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [reportTarget, setReportTarget] = useState<ReportTargetRequest | null>(null);
-  const isAnonymous = false;
+  const { anonNickname, hasAnonNickname } = useAnonymousNickname(user);
+  const canPostAnonymously = isOwner || featureFlags?.anonymousPosting !== false;
+  const [chatSpace, setChatSpace] = useState<'public' | 'anonymous'>('public');
+  const isAnonChat = canPostAnonymously && chatSpace === 'anonymous';
+  const [anonModalState, setAnonModalState] = useState<{
+    open: boolean;
+    isFirstTime: boolean;
+    enterAfterSave?: boolean;
+  } | null>(null);
   const [stagedImage, setStagedImage] = useState<{ file: File; previewUrl: string } | null>(null);
   const [replyTo, setReplyTo] = useState<{
     id: string;
@@ -345,7 +360,7 @@ export function WorldChatView({
   const { getSummary: getReactionSummary, toggleReaction } = useMessageReactions(
     'world',
     user.id,
-    displayName,
+    isAnonChat ? anonNickname || 'Anonymous' : displayName,
   );
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -372,21 +387,49 @@ export function WorldChatView({
 
   const isChatLockedForUser =
     !isOwner && (Boolean(readOnlyMode?.enabled) || featureFlags?.worldChat === false);
-  const effectiveAnonymous = false;
   const justSentRef = useRef(false);
 
+  const switchChatSpace = (next: 'public' | 'anonymous') => {
+    if (next === chatSpace) return;
+    if (next === 'anonymous') {
+      if (!canPostAnonymously) return;
+      if (!hasConfiguredAnonNickname(user.id, user)) {
+        setAnonModalState({ open: true, isFirstTime: true, enterAfterSave: true });
+        return;
+      }
+    }
+    typingControllerRef.current?.sendTyping(false);
+    setTypingUsers([]);
+    setReplyTo(null);
+    setActiveActionMsgId(null);
+    setReactingMsgId(null);
+    setInspectingReactionsMsgId(null);
+    setChatSpace(next);
+  };
+
   useEffect(() => {
+    if (!canPostAnonymously && chatSpace === 'anonymous') {
+      setChatSpace('public');
+    }
+  }, [canPostAnonymously, chatSpace]);
+
+  useEffect(() => {
+    const activeName = isAnonChat ? anonNickname || 'Anonymous' : displayName;
+    const typingChannel = isAnonChat
+      ? 'onewall-world-chat-anon-typing'
+      : 'onewall-world-chat-typing';
     const controller = subscribeToWorldChatTyping(
       user.id,
-      displayName,
+      activeName,
       (list) => setTypingUsers(list),
+      typingChannel,
     );
     typingControllerRef.current = controller;
     return () => {
       typingControllerRef.current = null;
       void controller.cleanup();
     };
-  }, [user.id, displayName]);
+  }, [user.id, displayName, isAnonChat, anonNickname]);
 
   useEffect(() => {
     if (!reactingMsgId && !inspectingReactionsMsgId) return;
@@ -428,6 +471,10 @@ export function WorldChatView({
     const q = searchQuery.trim().toLowerCase();
     return messages
       .filter((msg) => {
+        const msgIsAnon = Boolean(msg.is_anonymous) || msg.author_name === 'Anonymous';
+        if (isAnonChat ? !msgIsAnon : msgIsAnon) {
+          return false;
+        }
         if (
           msg.user_id !== user.id &&
           (safety.blockedUserIds.includes(msg.user_id) ||
@@ -438,7 +485,9 @@ export function WorldChatView({
         if (filterMode === 'media' && msg.media.length === 0) return false;
         if (filterMode === 'mine' && msg.user_id !== user.id) return false;
         if (!q) return true;
-        const author = msg.is_anonymous ? 'anonymous' : msg.author_name.toLowerCase();
+        const author = msgIsAnon
+          ? `${msg.author_name || 'anonymous'} anonymous`.toLowerCase()
+          : msg.author_name.toLowerCase();
         return msg.body.toLowerCase().includes(q) || author.includes(q);
       })
       .slice()
@@ -447,6 +496,7 @@ export function WorldChatView({
       );
   }, [
     messages,
+    isAnonChat,
     filterMode,
     searchQuery,
     user.id,
@@ -478,7 +528,7 @@ export function WorldChatView({
       if (msg.media.length === 0) continue;
       const isAnon = msg.is_anonymous || msg.author_name === 'Anonymous';
       const author = isAnon
-        ? 'Anonymous'
+        ? msg.author_name.trim() || 'Anonymous'
         : msg.author_name.trim() || (msg.user_id === user.id ? displayName : 'ONEWALL Member');
       for (const m of msg.media) {
         if (m.type === 'image') {
@@ -564,7 +614,7 @@ export function WorldChatView({
       return () => window.cancelAnimationFrame(raf);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLoading]);
+  }, [isLoading, chatSpace]);
 
   useEffect(() => {
     if (messages.length > prevCountRef.current && (justSentRef.current || isAtBottomRef.current)) {
@@ -756,6 +806,15 @@ export function WorldChatView({
       return;
     }
 
+    if (isAnonChat && !hasConfiguredAnonNickname(user.id, user)) {
+      setAnonModalState({
+        open: true,
+        isFirstTime: !hasAnonNickname,
+        enterAfterSave: true,
+      });
+      return;
+    }
+
     setIsSending(true);
     setComposerError(null);
     typingControllerRef.current?.sendTyping(false);
@@ -767,11 +826,11 @@ export function WorldChatView({
 
       const created = await sendWorldChatMessage({
         userId: user.id,
-        authorName: displayName,
-        authorAvatar: avatarUrl ?? '',
-        authorIsOwner: isOwner,
-        authorIsVerified: isVerified,
-        isAnonymous: effectiveAnonymous,
+        authorName: isAnonChat ? anonNickname || 'Anonymous' : displayName,
+        authorAvatar: isAnonChat ? '' : avatarUrl ?? '',
+        authorIsOwner: isAnonChat ? false : isOwner,
+        authorIsVerified: isAnonChat ? false : isVerified,
+        isAnonymous: isAnonChat,
         body: draftBody,
         media: uploadedMedia,
         replyTo: replyTo
@@ -944,33 +1003,96 @@ export function WorldChatView({
       )}
 
       {/* Sleek Single-Row Header (~56px tall) */}
-      <div className="px-3 sm:px-4 h-[56px] glass-bar border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
+      <div
+        className={`px-3 sm:px-4 h-[56px] border-b flex items-center justify-between gap-2 shrink-0 transition-colors ${
+          isAnonChat
+            ? 'bg-[#161221]/92 border-[#2C233F] text-white backdrop-blur-xl'
+            : 'glass-bar border-black/[0.06] dark:border-white/[0.08]'
+        }`}
+      >
         <div className="flex items-center gap-2.5 min-w-0">
           {onBackToThreads && (
             <button
               type="button"
               onClick={onBackToThreads}
               aria-label="Back to chats"
-              className="md:hidden w-10 h-10 -ml-1 rounded-full text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center shrink-0 cursor-pointer"
+              className={`md:hidden w-10 h-10 -ml-1 rounded-full flex items-center justify-center shrink-0 cursor-pointer ${
+                isAnonChat
+                  ? 'text-[#F6DF8D] hover:bg-white/10'
+                  : 'text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10'
+              }`}
             >
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
           )}
-          <div className="relative w-9 h-9 rounded-full bg-gradient-to-br from-[#580B1F] via-[#881337] to-[#9F1239] text-white flex items-center justify-center shrink-0">
-            <Globe2 className="w-4.5 h-4.5" aria-hidden="true" />
-            <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white/80 dark:ring-zinc-900" />
-          </div>
+          {isAnonChat ? (
+            <div className="relative w-9 h-9 shrink-0">
+              <AnonymousPixelAvatar
+                seedId={user.id}
+                alt={anonNickname || 'Anonymous'}
+                className="w-9 h-9 rounded-full border border-[#F6DF8D]/40 bg-[#1A102B]"
+              />
+              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#161221]" />
+            </div>
+          ) : (
+            <div className="relative w-9 h-9 rounded-full bg-gradient-to-br from-[#580B1F] via-[#881337] to-[#9F1239] text-white flex items-center justify-center shrink-0">
+              <Globe2 className="w-4.5 h-4.5" aria-hidden="true" />
+              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white/80 dark:ring-zinc-900" />
+            </div>
+          )}
           <div className="min-w-0">
-            <h1 className="text-[15px] font-bold text-[#1C1014] dark:text-zinc-100 truncate leading-tight">
-              World Chat
+            <h1
+              className={`text-[15px] font-bold truncate leading-tight ${
+                isAnonChat ? 'text-white' : 'text-[#1C1014] dark:text-zinc-100'
+              }`}
+            >
+              {isAnonChat ? 'Anonymous World Chat' : 'World Chat'}
             </h1>
-            <p className="text-[11px] font-medium text-[#5C434B] dark:text-zinc-400 truncate leading-tight tabular-nums">
-              {onlineCount} active now · Community Group
+            <p
+              className={`text-[11px] font-medium truncate leading-tight tabular-nums ${
+                isAnonChat ? 'text-white/70' : 'text-[#5C434B] dark:text-zinc-400'
+              }`}
+            >
+              {isAnonChat
+                ? `${onlineCount} active · Chatting as ${anonNickname || 'Anonymous'}`
+                : `${onlineCount} active now · Community Group`}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
+          {canPostAnonymously && (
+            <button
+              type="button"
+              onClick={() => switchChatSpace(isAnonChat ? 'public' : 'anonymous')}
+              title={
+                isAnonChat
+                  ? 'Return to Public World Chat'
+                  : 'Enter Anonymous World Chat'
+              }
+              aria-label={
+                isAnonChat ? 'Exit Anonymous World Chat' : 'Enter Anonymous World Chat'
+              }
+              className={`h-10 px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                isAnonChat
+                  ? 'bg-[#2D141B] text-[#F6DF8D] border border-[#F6DF8D]/35 hover:bg-[#3A1A23]'
+                  : 'glass-subtle text-[#5C434B] dark:text-zinc-200 hover:text-[#1C1014] dark:hover:text-white'
+              }`}
+            >
+              {isAnonChat ? (
+                <>
+                  <Globe2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span className="hidden sm:inline">Public</span>
+                </>
+              ) : (
+                <>
+                  <EyeOff className="w-4 h-4 shrink-0 text-[#881337] dark:text-rose-300" aria-hidden="true" />
+                  <span className="hidden sm:inline">Anonymous</span>
+                </>
+              )}
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setIsSearchOpen((prev) => !prev)}
@@ -978,9 +1100,13 @@ export function WorldChatView({
             aria-label="Search and filter messages"
             aria-expanded={isSearchOpen}
             className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-              isSearchOpen || searchQuery || filterMode !== 'all'
-                ? 'bg-[#881337]/12 text-[#881337] dark:bg-rose-950/50 dark:text-rose-300'
-                : 'text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10'
+              isAnonChat
+                ? isSearchOpen || searchQuery || filterMode !== 'all'
+                  ? 'bg-white/15 text-[#F6DF8D]'
+                  : 'text-white/80 hover:bg-white/10'
+                : isSearchOpen || searchQuery || filterMode !== 'all'
+                  ? 'bg-[#881337]/12 text-[#881337] dark:bg-rose-950/50 dark:text-rose-300'
+                  : 'text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10'
             }`}
           >
             <Search className="w-[18px] h-[18px]" aria-hidden="true" />
@@ -991,13 +1117,17 @@ export function WorldChatView({
             onClick={onOpenOnlineUsers}
             title={`${onlineCount} active online`}
             aria-label="View online members"
-            className="h-10 px-2.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300 inline-flex items-center gap-1 text-xs font-semibold transition-colors cursor-pointer"
+            className={`h-10 px-2.5 rounded-full inline-flex items-center gap-1 text-xs font-semibold transition-colors cursor-pointer ${
+              isAnonChat
+                ? 'hover:bg-white/10 text-white/90'
+                : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300'
+            }`}
           >
             <Users className="w-[17px] h-[17px]" aria-hidden="true" />
             <span className="tabular-nums">{onlineCount}</span>
           </button>
 
-          {!isVerified && !isOwner && (
+          {!isVerified && !isOwner && !isAnonChat && (
             <button
               type="button"
               onClick={onOpenVerifyModal}
@@ -1015,7 +1145,11 @@ export function WorldChatView({
             disabled={isRefreshing}
             title="Refresh"
             aria-label="Refresh chat"
-            className="w-10 h-10 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300 flex items-center justify-center cursor-pointer disabled:opacity-60"
+            className={`w-10 h-10 rounded-full flex items-center justify-center cursor-pointer disabled:opacity-60 ${
+              isAnonChat
+                ? 'hover:bg-white/10 text-white/85'
+                : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300'
+            }`}
           >
             <RefreshCw
               className={`w-[17px] h-[17px] ${isRefreshing ? 'animate-spin' : ''}`}
@@ -1024,6 +1158,46 @@ export function WorldChatView({
           </button>
         </div>
       </div>
+
+      {/* Anonymous World Chat Mode Banner */}
+      {isAnonChat && (
+        <div className="px-3 sm:px-4 py-2 bg-[#161221]/90 border-b border-[#2C233F] text-white flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <AnonymousPixelAvatar
+              seedId={user.id}
+              alt={anonNickname || 'Anonymous'}
+              className="w-7 h-7 rounded-lg border border-[#F6DF8D]/35 bg-[#1A102B]"
+            />
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[#F6DF8D] truncate">
+                Anonymous Mode · {anonNickname || 'Anonymous'}
+              </p>
+              <p className="text-[11px] text-white/65 truncate">
+                Your real profile is hidden with a unique pixel avatar
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setAnonModalState({ open: true, isFirstTime: false })}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-[11px] font-semibold text-white cursor-pointer"
+            >
+              <Pencil className="w-3 h-3" aria-hidden="true" />
+              <span>Edit Nickname</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => switchChatSpace('public')}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] rounded-xl bg-[#2D141B] hover:bg-[#3A1A23] border border-[#F6DF8D]/25 text-[11px] font-semibold text-[#F6DF8D] cursor-pointer"
+            >
+              <Globe2 className="w-3 h-3" aria-hidden="true" />
+              <span>Public Chat</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Collapsible Search & Filter Drawer */}
       <AnimatePresence>
@@ -1103,19 +1277,43 @@ export function WorldChatView({
           </div>
         ) : filteredMessages.length === 0 ? (
           <div className="h-full flex items-center justify-center py-8">
-            <div className="max-w-sm text-center space-y-2 glass-surface rounded-2xl p-6">
-              <div className="w-12 h-12 mx-auto rounded-full glass-subtle text-[#881337] dark:text-rose-300 flex items-center justify-center">
-                <MessageCircle className="w-5 h-5" aria-hidden="true" />
+            {isAnonChat ? (
+              <div className="max-w-sm text-center space-y-2.5 bg-[#161221]/90 border border-[#2C233F] text-white rounded-2xl p-6 shadow-xl">
+                <div className="w-14 h-14 mx-auto rounded-2xl bg-[#2D141B] border border-[#F6DF8D]/35 flex items-center justify-center">
+                  <AnonymousPixelAvatar
+                    seedId={user.id}
+                    alt={anonNickname || 'Anonymous'}
+                    className="w-11 h-11 rounded-xl"
+                  />
+                </div>
+                <h2 className="font-serif text-base font-bold text-white">
+                  {!searchQuery && filterMode === 'all'
+                    ? 'Welcome to Anonymous World Chat'
+                    : 'No matching anonymous messages'}
+                </h2>
+                <p className="text-xs text-white/75 leading-relaxed">
+                  {!searchQuery && filterMode === 'all'
+                    ? `Say hello anonymously as ${anonNickname || 'Anonymous'}. Every member here appears with a unique pixel avatar.`
+                    : 'Try clearing the filter or search keyword.'}
+                </p>
               </div>
-              <h2 className="font-serif text-base font-bold text-[#1C1014] dark:text-zinc-100">
-                {messages.length === 0 ? 'Welcome to World Chat' : 'No matching messages'}
-              </h2>
-              <p className="text-xs text-[#5C434B] dark:text-zinc-400 leading-relaxed">
-                {messages.length === 0
-                  ? 'Say hello to everyone on ONEWALL right now.'
-                  : 'Try clearing the filter or search keyword.'}
-              </p>
-            </div>
+            ) : (
+              <div className="max-w-sm text-center space-y-2 glass-surface rounded-2xl p-6">
+                <div className="w-12 h-12 mx-auto rounded-full glass-subtle text-[#881337] dark:text-rose-300 flex items-center justify-center">
+                  <MessageCircle className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <h2 className="font-serif text-base font-bold text-[#1C1014] dark:text-zinc-100">
+                  {!searchQuery && filterMode === 'all'
+                    ? 'Welcome to World Chat'
+                    : 'No matching messages'}
+                </h2>
+                <p className="text-xs text-[#5C434B] dark:text-zinc-400 leading-relaxed">
+                  {!searchQuery && filterMode === 'all'
+                    ? 'Say hello to everyone on ONEWALL right now.'
+                    : 'Try clearing the filter or search keyword.'}
+                </p>
+              </div>
+            )}
           </div>
         ) : (
           <div className="w-full flex flex-col">
@@ -1145,7 +1343,7 @@ export function WorldChatView({
               const getSenderGroupKey = (m: WorldChatMessage): string => {
                 const mAnon = m.is_anonymous || m.author_name === 'Anonymous';
                 if (mAnon) {
-                  return m.user_id === user.id ? `self-anon:${user.id}` : `anon:${m.id}`;
+                  return `anon:${m.user_id}:${m.author_name || 'Anonymous'}`;
                 }
                 return m.user_id;
               };
@@ -1160,7 +1358,7 @@ export function WorldChatView({
               const { sameAsPrev, sameAsNext } = groupMeta;
 
               const shownName = isAnon
-                ? 'Anonymous'
+                ? msg.author_name.trim() || 'Anonymous'
                 : msg.author_name.trim() || (isOwn ? displayName : 'Member');
 
               const isSenderOnline =
@@ -1188,7 +1386,7 @@ export function WorldChatView({
                 : false;
               const targetAuthorName = repliedMsg
                 ? repliedAnon
-                  ? 'Anonymous'
+                  ? repliedMsg.author_name.trim() || 'Anonymous'
                   : repliedMsg.author_name.trim() ||
                     (repliedMsg.user_id === user.id ? displayName : 'Member')
                 : msg.reply_to_author || 'Member';
@@ -1373,9 +1571,11 @@ export function WorldChatView({
                       <div className="w-7 shrink-0 flex items-end">
                         {!sameAsNext ? (
                           isAnon ? (
-                            <div className="w-7 h-7 rounded-full bg-[#2D141B] text-[#F6DF8D] flex items-center justify-center">
-                              <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
-                            </div>
+                            <AnonymousPixelAvatar
+                              seedId={msg.user_id || msg.id}
+                              alt={shownName}
+                              className="w-7 h-7 rounded-full border border-[#F6DF8D]/35 bg-[#1A102B]"
+                            />
                           ) : (
                             <button
                               type="button"
@@ -1782,7 +1982,7 @@ export function WorldChatView({
                         isOwn ? 'text-right pr-1' : 'pl-9'
                       }`}
                     >
-                      {isAnon && isOwn ? 'Anonymous · ' : ''}
+                      {isAnon && isOwn ? `${shownName} · ` : ''}
                       {formatMessageTime(msg.created_at)}
                     </div>
                   )}
@@ -1999,9 +2199,11 @@ export function WorldChatView({
               placeholder={
                 isChatLockedForUser
                   ? 'Chat locked by Admin'
-                  : 'Message, paste a photo, or paste a link...'
+                  : isAnonChat
+                    ? `Message Anonymous World Chat as ${anonNickname || 'Anonymous'}...`
+                    : 'Message, paste a photo, or paste a link...'
               }
-              aria-label="Message World Chat"
+              aria-label={isAnonChat ? 'Message Anonymous World Chat' : 'Message World Chat'}
               className="flex-1 min-w-0 min-h-[42px] max-h-[112px] leading-[1.42] resize-none px-3.5 py-2.5 text-[15px] glass-input focus:border-[#881337]/50 focus:outline-none rounded-2xl text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400 disabled:opacity-60"
             />
 
@@ -2011,7 +2213,11 @@ export function WorldChatView({
               disabled={isSending || isChatLockedForUser || (!draftBody.trim() && !stagedImage)}
               whileTap={{ scale: 0.94 }}
               aria-label="Send message"
-              className="h-10 w-10 inline-flex items-center justify-center bg-[#881337] hover:bg-[#6B0F2B] text-white rounded-full transition-colors shrink-0 cursor-pointer disabled:opacity-40"
+              className={`h-10 w-10 inline-flex items-center justify-center rounded-full transition-colors shrink-0 cursor-pointer disabled:opacity-40 ${
+                isAnonChat
+                  ? 'bg-[#2D141B] hover:bg-[#3A1A23] text-[#F6DF8D] border border-[#F6DF8D]/35'
+                  : 'bg-[#881337] hover:bg-[#6B0F2B] text-white'
+              }`}
             >
               {isSending ? (
                 <Loader2 className="w-4.5 h-4.5 animate-spin" aria-hidden="true" />
@@ -2027,8 +2233,32 @@ export function WorldChatView({
       <ReportModal
         target={reportTarget}
         reporterId={user.id}
-        reporterName={displayName}
+        reporterName={isAnonChat ? anonNickname || 'Anonymous' : displayName}
         onClose={() => setReportTarget(null)}
+      />
+
+      {/* First-Time / Edit Anonymous Nickname Prompt */}
+      <AnonymousNicknameModal
+        isOpen={Boolean(anonModalState?.open)}
+        userId={user.id}
+        initialNickname={anonNickname}
+        isFirstTime={Boolean(anonModalState?.isFirstTime)}
+        blockedWords={isOwner ? [] : blockedWords}
+        onClose={() => setAnonModalState(null)}
+        onSaved={(savedNick) => {
+          const shouldEnter = Boolean(anonModalState?.enterAfterSave);
+          setAnonModalState(null);
+          showToast({
+            type: 'success',
+            title: `Anonymous persona set to ${savedNick}`,
+          });
+          if (shouldEnter) {
+            typingControllerRef.current?.sendTyping(false);
+            setTypingUsers([]);
+            setReplyTo(null);
+            setChatSpace('anonymous');
+          }
+        }}
       />
 
       {/* Full-Screen Gallery Lightbox Viewer */}

@@ -191,7 +191,7 @@ export function normalizeChatMessage(raw: Record<string, unknown>): WorldChatMes
   return {
     id: String(raw.id ?? ''),
     user_id: String(raw.user_id ?? ''),
-    author_name: isAnonymous ? 'Anonymous' : authorName,
+    author_name: isAnonymous ? (authorName.trim() || 'Anonymous') : authorName,
     author_avatar: isAnonymous
       ? ''
       : typeof raw.author_avatar === 'string'
@@ -268,6 +268,7 @@ export function subscribeToWorldChatTyping(
   userId: string,
   displayName: string,
   onTypingChanged: (users: Array<{ userId: string; displayName: string }>) => void,
+  channelName = 'onewall-world-chat-typing',
 ): WorldChatTypingController {
   let disposed = false;
   let isSubscribed = false;
@@ -288,7 +289,7 @@ export function subscribeToWorldChatTyping(
   };
 
   const channel: RealtimeChannel = supabase
-    .channel('onewall-world-chat-typing')
+    .channel(channelName)
     .on('broadcast', { event: 'typing' }, ({ payload }) => {
       if (disposed || !payload || typeof payload !== 'object') return;
       const data = payload as { userId?: string; displayName?: string; isTyping?: boolean };
@@ -359,7 +360,9 @@ export async function sendWorldChatMessage(input: {
   const now = new Date().toISOString();
   const payload = {
     user_id: input.userId,
-    author_name: input.isAnonymous ? 'Anonymous' : input.authorName.trim().slice(0, 80),
+    author_name: input.isAnonymous
+      ? input.authorName.trim().slice(0, 40) || 'Anonymous'
+      : input.authorName.trim().slice(0, 80),
     author_avatar: input.isAnonymous ? '' : input.authorAvatar.slice(0, 500),
     author_is_owner: input.isAnonymous ? false : input.authorIsOwner,
     author_is_verified: input.isAnonymous ? false : input.authorIsVerified,

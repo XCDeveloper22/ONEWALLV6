@@ -693,10 +693,11 @@ export function SuggestionsView({
                 <AnimatePresence initial={false}>
                   {filteredItems.map((item) => {
                     const isOwn = item.user_id === user.id;
+                    const anonDisplayName = item.author_name?.trim() || 'Anonymous';
                     const authorLabel = item.is_anonymous
                       ? isOwn
-                        ? 'Anonymous (You)'
-                        : 'Anonymous'
+                        ? `${anonDisplayName} (You)`
+                        : anonDisplayName
                       : isOwn
                         ? `${displayName} (You)`
                         : item.author_name || 'Member';
@@ -802,7 +803,9 @@ export function SuggestionsView({
                                         source_id: item.id,
                                         title: item.title,
                                         excerpt: item.details || `${item.category} · ${item.vote_count} votes`,
-                                        author_label: item.is_anonymous ? 'Anonymous' : item.author_name || 'Member',
+                                        author_label: item.is_anonymous
+                                          ? item.author_name?.trim() || 'Anonymous'
+                                          : item.author_name || 'Member',
                                         thumbnail_url:
                                           item.attachments.find((a) => a.type === 'image')?.url ?? '',
                                       })

@@ -235,7 +235,7 @@ function normalizePost(raw: Record<string, unknown>): FeedPostRecord {
   return {
     id: String(raw.id ?? ''),
     user_id: String(raw.user_id ?? ''),
-    author_name: isAnonymous ? 'Anonymous' : authorName,
+    author_name: isAnonymous ? (authorName.trim() || 'Anonymous') : authorName,
     author_avatar: isAnonymous
       ? ''
       : typeof raw.author_avatar === 'string'
@@ -605,7 +605,9 @@ export async function createFeedPost(input: {
   const now = new Date().toISOString();
   const basePayload = {
     user_id: input.userId,
-    author_name: isAnon ? 'Anonymous' : input.authorName.trim().slice(0, 80),
+    author_name: isAnon
+      ? input.authorName.trim().slice(0, 40) || 'Anonymous'
+      : input.authorName.trim().slice(0, 80),
     author_avatar: isAnon ? '' : input.authorAvatar.slice(0, 500),
     caption: cleanCaption,
     media: input.media,
@@ -710,7 +712,9 @@ export async function sendDiscordWebhookNotification(post: {
 
   try {
     const isAnon = Boolean(post.isAnonymous);
-    const author = isAnon ? 'Anonymous Student' : post.authorName.trim() || 'ONEWALL Member';
+    const author = isAnon
+      ? post.authorName.trim() || 'Anonymous Student'
+      : post.authorName.trim() || 'ONEWALL Member';
     const textContent = post.caption.trim() || '[Media attachment]';
     const firstImage = post.media?.find((m) => m.type === 'image' || !m.type)?.url;
 

@@ -644,7 +644,7 @@ export function normalizeFeedComment(raw: Record<string, unknown>): FeedCommentR
     id: String(raw.id ?? ''),
     post_id: String(raw.post_id ?? ''),
     user_id: String(raw.user_id ?? ''),
-    author_name: isAnon ? 'Anonymous' : authorName,
+    author_name: isAnon ? (authorName.trim() || 'Anonymous') : authorName,
     author_avatar: isAnon
       ? ''
       : typeof raw.author_avatar === 'string'
@@ -680,7 +680,7 @@ export function normalizeNotification(raw: Record<string, unknown>): Notificatio
     id: String(raw.id ?? ''),
     recipient_id: String(raw.recipient_id ?? ''),
     actor_id: String(raw.actor_id ?? ''),
-    actor_name: isAnon ? 'Anonymous' : actorName || 'ONEWALL Member',
+    actor_name: isAnon ? (actorName.trim() || 'Anonymous') : actorName || 'ONEWALL Member',
     actor_avatar: isAnon
       ? ''
       : typeof raw.actor_avatar === 'string'
@@ -718,7 +718,9 @@ export async function createNotification(input: {
     await supabase.from('user_notifications').insert({
       recipient_id: input.recipientId,
       actor_id: input.actorId,
-      actor_name: isAnon ? 'Anonymous' : input.actorName.trim().slice(0, 80),
+      actor_name: isAnon
+        ? input.actorName.trim().slice(0, 40) || 'Anonymous'
+        : input.actorName.trim().slice(0, 80),
       actor_avatar: isAnon ? '' : input.actorAvatar.slice(0, 500),
       is_anonymous: isAnon,
       type: input.type,
@@ -2136,10 +2138,11 @@ export async function createFeedComment(input: {
 
   const now = new Date().toISOString();
   const cleanParentId = input.parentId?.trim() || null;
+  const cleanAnonName = input.authorName.trim().slice(0, 40) || 'Anonymous';
   const baseRow = {
     post_id: input.postId,
     user_id: input.userId,
-    author_name: input.isAnonymous ? 'Anonymous' : input.authorName.trim().slice(0, 80),
+    author_name: input.isAnonymous ? cleanAnonName : input.authorName.trim().slice(0, 80),
     author_avatar: input.isAnonymous ? '' : input.authorAvatar.slice(0, 500),
     author_is_owner: input.isAnonymous ? false : input.authorIsOwner,
     author_is_verified: input.isAnonymous ? false : input.authorIsVerified,
@@ -2180,13 +2183,13 @@ export async function createFeedComment(input: {
     throw classifySocialError(error, 'Failed to post comment.');
   }
 
-  const actorDisplay = input.isAnonymous ? 'Anonymous' : input.authorName;
+  const actorDisplay = input.isAnonymous ? cleanAnonName : input.authorName;
 
   if (input.postAuthorId && input.postAuthorId !== input.userId) {
     void createNotification({
       recipientId: input.postAuthorId,
       actorId: input.userId,
-      actorName: input.authorName,
+      actorName: actorDisplay,
       actorAvatar: input.authorAvatar,
       isAnonymous: input.isAnonymous,
       type: 'comment',
@@ -2205,7 +2208,7 @@ export async function createFeedComment(input: {
     void createNotification({
       recipientId: input.parentCommentAuthorId,
       actorId: input.userId,
-      actorName: input.authorName,
+      actorName: actorDisplay,
       actorAvatar: input.authorAvatar,
       isAnonymous: input.isAnonymous,
       type: 'comment',

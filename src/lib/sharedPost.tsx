@@ -1,12 +1,14 @@
-import { ArrowUpRight, EyeOff, FileText, Image as ImageIcon, Video } from 'lucide-react';
+import { ArrowUpRight, FileText, Image as ImageIcon, Video } from 'lucide-react';
 import type { FeedMediaItem, FeedPostRecord } from '../types/feed';
 import { summarizeCallLogPreview } from './callLog';
+import { AnonymousPixelAvatar, deriveAnonPixelSeed } from './pixelAvatar';
 
 export interface SharedPostPayload {
   id: string;
   author: string;
   isAnonymous: boolean;
   avatar?: string;
+  pixelSeed?: string;
   caption: string;
   thumbUrl?: string;
   mediaCount?: number;
@@ -19,6 +21,7 @@ export interface FeedRepostPayload {
   userId: string;
   author: string;
   avatar?: string;
+  pixelSeed?: string;
   isAnonymous: boolean;
   isOwner?: boolean;
   isVerified?: boolean;
@@ -62,6 +65,7 @@ export function parseFeedRepostCaption(caption: string): {
         userId: typeof parsed.userId === 'string' ? parsed.userId : '',
         author: typeof parsed.author === 'string' && parsed.author ? parsed.author : 'Member',
         avatar: typeof parsed.avatar === 'string' ? parsed.avatar : '',
+        pixelSeed: typeof parsed.pixelSeed === 'string' ? parsed.pixelSeed : undefined,
         isAnonymous: Boolean(parsed.isAnonymous),
         isOwner: Boolean(parsed.isOwner),
         isVerified: Boolean(parsed.isVerified),
@@ -82,7 +86,9 @@ export function encodeFeedRepostCaption(quote: string, sourcePost: FeedPostRecor
     payload = nested.repost;
   } else {
     const isAnon = Boolean(sourcePost.is_anonymous) || sourcePost.author_name === 'Anonymous';
-    const author = isAnon ? 'Anonymous' : sourcePost.author_name?.trim() || 'Member';
+    const author = isAnon
+      ? sourcePost.author_name?.trim() || 'Anonymous'
+      : sourcePost.author_name?.trim() || 'Member';
     const safeMedia: FeedMediaItem[] = sourcePost.media.slice(0, 10).map((m) => ({
       url: m.url,
       path: '',
@@ -96,6 +102,7 @@ export function encodeFeedRepostCaption(quote: string, sourcePost: FeedPostRecor
       userId: isAnon ? '' : sourcePost.user_id,
       author: author.slice(0, 80),
       avatar: isAnon ? '' : (sourcePost.author_avatar || '').slice(0, 320),
+      pixelSeed: isAnon ? deriveAnonPixelSeed(sourcePost.user_id || sourcePost.id) : undefined,
       isAnonymous: isAnon,
       isOwner: !isAnon && Boolean(sourcePost.author_is_owner),
       isVerified: !isAnon && Boolean(sourcePost.author_is_verified),
@@ -116,7 +123,7 @@ export function encodeSharedPostPayload(post: FeedPostRecord): string {
   const author = repost
     ? repost.author
     : isAnon
-      ? 'Anonymous'
+      ? post.author_name?.trim() || 'Anonymous'
       : post.author_name?.trim() || 'ONEWALL Member';
   const firstImage = targetMedia.find((m) => m.type === 'image');
   const firstVideo = targetMedia.find((m) => m.type === 'video');
@@ -126,6 +133,9 @@ export function encodeSharedPostPayload(post: FeedPostRecord): string {
     author: author.slice(0, 80),
     isAnonymous: isAnon,
     avatar: isAnon ? '' : ((repost?.avatar ?? post.author_avatar) || '').slice(0, 320),
+    pixelSeed: isAnon
+      ? repost?.pixelSeed || deriveAnonPixelSeed(post.user_id || post.id)
+      : undefined,
     caption: (quote || repost?.caption || post.caption).trim().slice(0, 260),
     thumbUrl: firstImage?.url || '',
     mediaCount: targetMedia.length,
@@ -158,6 +168,7 @@ export function parseSharedPostMessage(
         author: typeof parsed.author === 'string' && parsed.author ? parsed.author : 'Member',
         isAnonymous: Boolean(parsed.isAnonymous),
         avatar: typeof parsed.avatar === 'string' ? parsed.avatar : '',
+        pixelSeed: typeof parsed.pixelSeed === 'string' ? parsed.pixelSeed : undefined,
         caption: typeof parsed.caption === 'string' ? parsed.caption : '',
         thumbUrl: typeof parsed.thumbUrl === 'string' ? parsed.thumbUrl : '',
         mediaCount: typeof parsed.mediaCount === 'number' ? parsed.mediaCount : 0,
@@ -226,9 +237,11 @@ export function SharedPostCard({
       <div className="px-3 py-2.5 flex items-center justify-between gap-2 border-b border-black/[0.06] dark:border-white/[0.08]">
         <div className="flex items-center gap-2 min-w-0">
           {post.isAnonymous ? (
-            <span className="w-7 h-7 rounded-full bg-[#2D141B] text-[#F6DF8D] flex items-center justify-center shrink-0">
-              <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
-            </span>
+            <AnonymousPixelAvatar
+              seedId={post.pixelSeed || post.id}
+              alt={post.author}
+              className="w-7 h-7 rounded-full border border-[#F6DF8D]/35 bg-[#1A102B]"
+            />
           ) : post.avatar ? (
             <img
               src={post.avatar}
