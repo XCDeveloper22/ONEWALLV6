@@ -98,7 +98,7 @@ export function OfflineScreen() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 16 }}
           transition={{ duration: 0.2 }}
-          className="fixed bottom-3 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-lg z-[75] px-4 py-2.5 rounded-2xl bg-[#4C0519]/85 dark:bg-zinc-900/85 backdrop-blur-xl text-white border border-white/15 shadow-xl flex items-center justify-between gap-3"
+          className="fixed bottom-3 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-lg z-[75] px-4 py-2.5 rounded-2xl bg-gradient-to-b from-[#6D102A] to-[#440617] dark:from-[#292C36] dark:to-[#181A21] text-white border border-[#8E1D3D] dark:border-[#3E4352] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_28px_rgba(0,0,0,0.45)] flex items-center justify-between gap-3"
           role="status"
           aria-live="polite"
         >

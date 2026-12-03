@@ -146,24 +146,28 @@ export function LoginView({ initialError = null }: LoginViewProps) {
       exit={{ opacity: 0, scale: 0.99 }}
       transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
       style={{ minHeight: `${viewport.visualHeight}px` }}
-      className="relative w-full bg-gradient-to-br from-[#3B0615] via-[#6D102A] to-[#9F1239] dark:from-[#120408] dark:via-[#2D0611] dark:to-[#4C0519] text-[#1C1014] dark:text-zinc-100 flex flex-col items-center justify-center px-4 py-8 overflow-y-auto overflow-x-hidden"
+      className="relative w-full bg-[#3A0816] dark:bg-[#110609] text-[#1C1014] dark:text-zinc-100 flex flex-col items-center justify-center px-4 py-8 overflow-y-auto overflow-x-hidden"
     >
-      {/* Self-Contained ONEWALL Architectural Backdrop */}
+      {/* Tactile Crimson Leather & Studio Desk Backdrop */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-28 -left-24 w-[28rem] h-[28rem] rounded-full bg-[#F6DF8D]/15 blur-3xl" />
-        <div className="absolute -bottom-32 -right-24 w-[32rem] h-[32rem] rounded-full bg-[#E11D48]/25 blur-3xl" />
         <div
-          className="absolute inset-0 opacity-[0.07]"
+          className="absolute inset-0"
           style={{
             backgroundImage:
-              'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.9) 1px, transparent 0)',
-            backgroundSize: '28px 28px',
+              'radial-gradient(ellipse at 50% 28%, rgba(168, 22, 66, 0.52) 0%, rgba(74, 9, 28, 0.85) 56%, rgba(24, 3, 9, 0.96) 100%)',
           }}
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#2B0612]/25 via-transparent to-[#1C040C]/45" />
+        <div
+          className="absolute inset-0 opacity-[0.14]"
+          style={{
+            backgroundImage:
+              'repeating-linear-gradient(45deg, rgba(255,255,255,0.06) 0px, rgba(255,255,255,0.06) 1px, transparent 1px, transparent 4px), repeating-linear-gradient(-45deg, rgba(0,0,0,0.22) 0px, rgba(0,0,0,0.22) 1px, transparent 1px, transparent 4px)',
+          }}
+        />
+        <div className="absolute inset-4 sm:inset-6 rounded-3xl border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]" />
       </div>
 
-      <div className="relative z-10 w-full max-w-[400px] bg-white/88 dark:bg-zinc-900/85 backdrop-blur-2xl border border-white/60 dark:border-white/15 ring-1 ring-white/25 rounded-3xl p-6 sm:p-8 shadow-[0_32px_80px_-16px_rgba(15,3,8,0.58)] flex flex-col items-center text-center text-[#1C1014] dark:text-zinc-100">
+      <div className="relative z-10 w-full max-w-[400px] glass-modal rounded-3xl p-6 sm:p-8 flex flex-col items-center text-center text-[#1C1014] dark:text-zinc-100">
         <OnewallLogo
           size="md"
           showWordmark={true}

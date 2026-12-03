@@ -2969,10 +2969,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                   }`}
                 >
                   <span
-                    className={`h-9 px-2.5 rounded-full inline-flex items-center gap-1.5 transition-colors ${
+                    className={`h-9 px-2.5 rounded-xl inline-flex items-center gap-1.5 transition-all ${
                       isActive
-                        ? 'bg-emerald-500/12 dark:bg-emerald-500/18'
-                        : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                        ? 'bg-gradient-to-b from-emerald-50 to-emerald-100/90 dark:from-emerald-950/90 dark:to-emerald-900/60 border border-emerald-400/60 dark:border-emerald-500/40 shadow-[inset_0_2px_4px_rgba(16,185,129,0.2),0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[inset_0_2px_4px_rgba(0,0,0,0.55),0_1px_0_rgba(255,255,255,0.06)]'
+                        : 'border border-transparent hover:bg-gradient-to-b hover:from-white hover:to-[#EFEAE0] dark:hover:from-[#2E323D] dark:hover:to-[#22252E] hover:border-[#C9C1B5] dark:hover:border-[#3D4251] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(28,16,20,0.1)]'
                     }`}
                   >
                     {renderNavIcon(
@@ -2986,7 +2986,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                       </span>
                     )}
                     {tab.id === 'online' && onlineUsers.length > 0 && (
-                      <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-[12px] font-mono font-bold text-emerald-700 dark:text-emerald-300 tabular-nums leading-none">
+                      <span className="px-1.5 py-0.5 rounded-full bg-gradient-to-b from-emerald-500 to-emerald-700 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_1px_2px_rgba(0,0,0,0.2)] text-[11px] font-mono font-bold tabular-nums leading-none">
                         {onlineUsers.length}
                       </span>
                     )}
@@ -3017,10 +3017,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                   }`}
                 >
                   <span
-                    className={`h-9 px-2.5 rounded-full inline-flex items-center gap-1 transition-colors ${
+                    className={`h-9 px-2.5 rounded-xl inline-flex items-center gap-1 transition-all ${
                       isOverflowTabActive || isNavMoreOpen
-                        ? 'bg-emerald-500/12 dark:bg-emerald-500/18'
-                        : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                        ? 'bg-gradient-to-b from-emerald-50 to-emerald-100/90 dark:from-emerald-950/90 dark:to-emerald-900/60 border border-emerald-400/60 dark:border-emerald-500/40 shadow-[inset_0_2px_4px_rgba(16,185,129,0.2),0_1px_0_rgba(255,255,255,0.85)]'
+                        : 'border border-transparent hover:bg-gradient-to-b hover:from-white hover:to-[#EFEAE0] dark:hover:from-[#2E323D] dark:hover:to-[#22252E] hover:border-[#C9C1B5] dark:hover:border-[#3D4251]'
                     }`}
                   >
                     <MoreHorizontal className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
@@ -3320,10 +3320,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               <aside
                 className={`${
                   showRailOnMobile ? 'flex' : 'hidden md:flex'
-                } w-full md:w-76 lg:w-84 xl:w-92 shrink-0 border-r border-black/[0.06] dark:border-white/[0.08] bg-white/45 dark:bg-zinc-950/45 backdrop-blur-xl flex-col min-h-0 overflow-hidden`}
+                } w-full md:w-76 lg:w-84 xl:w-92 shrink-0 border-r border-[#C5BEB2] dark:border-[#323643] bg-[#F5F1E9] dark:bg-[#191B22] flex-col min-h-0 overflow-hidden`}
                 aria-label="Chats list"
               >
-              <div className="px-3.5 pt-3 pb-2.5 bg-white/55 dark:bg-zinc-950/55 backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08] space-y-2.5 shrink-0">
+              <div className="px-3.5 pt-3 pb-2.5 glass-bar border-b border-[#C5BEB2] dark:border-[#323643] space-y-2.5 shrink-0">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="font-serif text-[22px] font-bold tracking-tight text-[#1C1014] dark:text-zinc-100">
                     Chats
@@ -4658,7 +4658,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
           onClick={() => setIsAiAssistantOpen(true)}
           aria-label="Open Chat AI"
           title="Chat AI"
-          className={`fixed right-4 md:right-6 md:bottom-6 z-40 inline-flex items-center justify-center w-13 h-13 p-1 md:w-auto md:h-12 md:pl-1.5 md:pr-4 md:gap-2.5 rounded-full bg-[#008C51]/92 hover:bg-[#007644] backdrop-blur-xl text-white border border-white/30 ring-1 ring-white/15 shadow-[0_12px_32px_-8px_rgba(0,140,81,0.52)] hover:shadow-[0_16px_36px_-8px_rgba(0,140,81,0.62)] hover:scale-[1.03] active:scale-95 transition-all cursor-pointer print:hidden ${
+          className={`fixed right-4 md:right-6 md:bottom-6 z-40 inline-flex items-center justify-center w-13 h-13 p-1 md:w-auto md:h-12 md:pl-1.5 md:pr-4 md:gap-2.5 rounded-full bg-gradient-to-b from-[#00A862] to-[#007342] hover:brightness-105 text-white border border-[#005C34] shadow-[inset_0_1px_0_rgba(255,255,255,0.42),inset_0_-1px_0_rgba(0,0,0,0.3),0_10px_24px_-4px_rgba(0,68,38,0.55),0_2px_6px_rgba(0,0,0,0.28)] active:translate-y-[1px] transition-all cursor-pointer print:hidden ${
             showStageOnMobile
               ? 'bottom-[calc(5.25rem+env(safe-area-inset-bottom))]'
               : 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))]'
@@ -5016,7 +5016,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               className="relative z-10 w-[min(86vw,340px)] h-full glass-modal flex flex-col overflow-hidden"
             >
               {/* Drawer Header */}
-              <div className="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] bg-white/40 dark:bg-zinc-950/40 backdrop-blur-xl flex items-center justify-between gap-2 shrink-0">
+              <div className="px-4 py-3 border-b border-[#C5BEB2] dark:border-[#323643] glass-bar flex items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
                   <OnewallLogo size="sm" />
                 </div>

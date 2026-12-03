@@ -79,12 +79,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           {toasts.map((toast) => {
             const palette =
               toast.type === 'success'
-                ? 'border-emerald-300/70 dark:border-emerald-700/60 bg-white/85 dark:bg-zinc-900/82 backdrop-blur-xl text-[#1C1014] dark:text-zinc-100'
+                ? 'glass-modal border-emerald-400/80 dark:border-emerald-600/60 text-[#1C1014] dark:text-zinc-100'
                 : toast.type === 'error'
-                  ? 'border-red-300/70 dark:border-red-800/60 bg-white/85 dark:bg-zinc-900/82 backdrop-blur-xl text-red-900 dark:text-red-100'
+                  ? 'glass-modal border-red-400/80 dark:border-red-700/70 text-red-900 dark:text-red-100'
                   : toast.type === 'warning'
-                    ? 'border-amber-300/70 dark:border-amber-800/60 bg-white/85 dark:bg-zinc-900/82 backdrop-blur-xl text-amber-950 dark:text-amber-100'
-                    : 'border-white/75 dark:border-white/10 bg-white/85 dark:bg-zinc-900/82 backdrop-blur-xl text-[#1C1014] dark:text-zinc-100';
+                    ? 'glass-modal border-amber-400/80 dark:border-amber-700/70 text-amber-950 dark:text-amber-100'
+                    : 'glass-modal text-[#1C1014] dark:text-zinc-100';
 
             const iconNode =
               toast.type === 'success' ? (
