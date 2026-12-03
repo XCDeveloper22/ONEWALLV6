@@ -2879,6 +2879,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       style={{ height: `${viewport.visualHeight}px` }}
       className="relative w-full flex flex-col overflow-hidden glass-canvas text-[#1C1014] dark:text-zinc-100 px-safe print:h-auto! print:overflow-visible"
     >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 glass-futuristic-grid opacity-55 print:hidden"
+      />
       {/* Clean Modern ONEWALL Top Navigation Bar */}
       <header className="relative shrink-0 pt-safe glass-bar border-b border-black/[0.06] dark:border-white/[0.08] shadow-[0_1px_12px_rgba(15,23,42,0.04)] z-30 print:hidden">
         {/* Mobile Row 1: Compact Brand Left · Notifications, Profile, Menu Right */}

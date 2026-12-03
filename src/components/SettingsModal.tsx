@@ -413,7 +413,7 @@ export function SettingsModal({
                       <div className="min-w-0">
                         <p className="text-sm font-semibold leading-snug">Theme Mode</p>
                         <p className="text-xs sm:text-[13px] text-[#4A353C] dark:text-zinc-300 leading-relaxed">
-                          {theme === 'dark' ? 'Dark slate mode active' : 'Light campus mode active'}
+                          {theme === 'dark' ? 'Dark obsidian glass active' : 'Light campus mode active'}
                         </p>
                       </div>
                     </div>

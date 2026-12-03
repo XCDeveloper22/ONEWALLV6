@@ -3,19 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#6D102A" />
+    <meta name="theme-color" content="#06070B" />
     <title>ONEWALL – Offline</title>
     <script>
       (function () {
         try {
-          var saved = window.localStorage.getItem('onewall_theme_mode_v2');
-          var prefersDark =
-            window.matchMedia &&
-            window.matchMedia('(prefers-color-scheme: dark)').matches;
-          if (saved === 'dark' || (!saved && prefersDark)) {
+          var saved = window.localStorage.getItem('onewall_theme_mode_v3');
+          if (saved !== 'light') {
             document.documentElement.classList.add('dark');
           }
-        } catch (e) {}
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+        }
       })();
     </script>
     <style>
@@ -40,21 +39,21 @@
 
       html.dark {
         color-scheme: dark;
-        --bg: #090a0f;
-        --text: #f4f4f6;
-        --muted: #d4d4d8;
-        --card-bg: rgba(18, 20, 28, 0.82);
-        --card-border: rgba(255, 255, 255, 0.12);
+        --bg: #06070b;
+        --text: #f1f4f9;
+        --muted: #cbd5e1;
+        --card-bg: rgba(12, 15, 24, 0.84);
+        --card-border: rgba(255, 255, 255, 0.13);
         --card-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.1),
-          0 28px 72px -12px rgba(0, 0, 0, 0.78),
-          0 8px 20px rgba(0, 0, 0, 0.45);
-        --subtle-bg: rgba(255, 255, 255, 0.07);
-        --subtle-border: rgba(255, 255, 255, 0.11);
+          inset 0 1px 0 rgba(255, 255, 255, 0.12),
+          0 28px 72px -12px rgba(0, 0, 0, 0.84),
+          0 8px 24px rgba(0, 0, 0, 0.5);
+        --subtle-bg: rgba(255, 255, 255, 0.06);
+        --subtle-border: rgba(255, 255, 255, 0.12);
         --subtle-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-        --divider: rgba(255, 255, 255, 0.1);
-        --subtle-text: #e4e4e7;
-        --brand: #fb7185;
+        --divider: rgba(255, 255, 255, 0.11);
+        --subtle-text: #e2e8f0;
+        --brand: #34d399;
         --feedback: #fda4af;
       }
 
@@ -88,9 +87,9 @@
 
       html.dark body {
         background-image:
-          radial-gradient(58% 46% at 16% 8%, rgba(159, 18, 57, 0.2) 0%, transparent 64%),
-          radial-gradient(50% 44% at 86% 16%, rgba(5, 150, 105, 0.14) 0%, transparent 62%),
-          radial-gradient(60% 48% at 50% 100%, rgba(76, 5, 25, 0.2) 0%, transparent 65%);
+          radial-gradient(58% 46% at 14% 6%, rgba(159, 18, 57, 0.24) 0%, transparent 64%),
+          radial-gradient(50% 44% at 86% 14%, rgba(16, 185, 129, 0.16) 0%, transparent 62%),
+          radial-gradient(60% 48% at 50% 100%, rgba(56, 189, 248, 0.08) 0%, transparent 65%);
       }
 
       .card {

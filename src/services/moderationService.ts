@@ -101,7 +101,7 @@ export interface GovernanceSnapshot {
   lastSystemAlert: SystemAlertBroadcast | null;
 }
 
-const THEME_STORAGE_KEY = 'onewall_theme_mode_v2';
+const THEME_STORAGE_KEY = 'onewall_theme_mode_v3';
 const GOVERNANCE_STORAGE_KEY = 'onewall_governance_state_v1';
 const SAFETY_PREFIX = 'onewall_user_safety_v1_';
 
@@ -199,16 +199,16 @@ export function checkDuplicateSpam(userId: string, content: string): boolean {
   return duplicateCount >= 2;
 }
 
-// Theme helpers (default is always light mode unless user explicitly selects dark)
+// Theme helpers (default is dark futuristic glassmorphism unless user selects light)
 export function getStoredThemeMode(): ThemeMode {
-  if (typeof window === 'undefined') return 'light';
+  if (typeof window === 'undefined') return 'dark';
   try {
     const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
     if (stored === 'dark' || stored === 'light') return stored;
   } catch {
     // Ignore storage issues
   }
-  return 'light';
+  return 'dark';
 }
 
 export function applyThemeMode(mode: ThemeMode, persist = false): void {
