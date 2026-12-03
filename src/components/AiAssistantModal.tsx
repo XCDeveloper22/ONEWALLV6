@@ -244,7 +244,7 @@ export function AiAssistantModal({
             {/* Header */}
             <header className="shrink-0 px-3.5 sm:px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] bg-white/50 dark:bg-zinc-950/45 backdrop-blur-xl flex items-center justify-between gap-2.5 sm:gap-4 min-w-0">
               <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-                <span className="w-9 h-9 p-0.5 rounded-full overflow-hidden shrink-0 bg-[#008C51] ring-1 ring-white/50 dark:ring-white/15 shadow-xs flex items-center justify-center">
+                <span className="w-9 h-9 p-0.5 rounded-full overflow-hidden shrink-0 bg-[#580B1F] ring-1 ring-white/50 dark:ring-white/15 shadow-xs flex items-center justify-center">
                   <img
                     src="/onewallnewlogo.png?v=6"
                     alt=""
@@ -259,7 +259,7 @@ export function AiAssistantModal({
                   <p className="min-w-0 text-[12px] text-[#5C434B] dark:text-zinc-400 flex items-center gap-1.5 mt-0.5">
                     <span className="min-w-0 truncate">Signed in as {displayName}</span>
                     <span aria-hidden="true" className="hidden sm:inline shrink-0 opacity-60">·</span>
-                    <span className="hidden sm:inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-medium whitespace-nowrap shrink-0">
+                    <span className="hidden sm:inline-flex items-center gap-1 text-[#881337] dark:text-rose-400 font-medium whitespace-nowrap shrink-0">
                       <ShieldCheck className="w-3 h-3 shrink-0" aria-hidden="true" />
                       Auth protected
                     </span>
@@ -284,7 +284,7 @@ export function AiAssistantModal({
                       onOpenReviewer();
                     }}
                     title="Open AI Reviewer study workspace"
-                    className="min-h-[36px] px-2.5 sm:px-3 rounded-xl glass-subtle hover:bg-emerald-500/12 dark:hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                    className="min-h-[36px] px-2.5 sm:px-3 rounded-xl glass-subtle hover:bg-[#881337]/12 dark:hover:bg-rose-500/20 text-[#881337] dark:text-rose-300 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                   >
                     <GraduationCap className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span className="hidden sm:inline">AI Reviewer</span>
@@ -321,7 +321,7 @@ export function AiAssistantModal({
             >
               {messages.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center px-2 py-6">
-                  <span className="w-14 h-14 p-1 rounded-full overflow-hidden mb-3.5 shadow-md ring-1 ring-white/60 dark:ring-white/15 bg-[#008C51] flex items-center justify-center">
+                  <span className="w-14 h-14 p-1 rounded-full overflow-hidden mb-3.5 shadow-md ring-1 ring-white/60 dark:ring-white/15 bg-[#580B1F] flex items-center justify-center">
                     <img
                       src="/onewallnewlogo.png?v=6"
                       alt="ONEWALL AI"
@@ -341,7 +341,7 @@ export function AiAssistantModal({
                         key={prompt}
                         type="button"
                         onClick={() => void handleSend(prompt)}
-                        className="w-full text-left px-3.5 py-3 rounded-2xl glass-subtle hover:border-emerald-500/45 dark:hover:border-emerald-400/45 hover:bg-white/85 dark:hover:bg-zinc-800/75 text-[13px] font-medium text-[#1C1014] dark:text-zinc-200 transition-all cursor-pointer"
+                        className="w-full text-left px-3.5 py-3 rounded-2xl glass-subtle hover:border-[#881337]/45 dark:hover:border-rose-400/45 hover:bg-white/85 dark:hover:bg-zinc-800/75 text-[13px] font-medium text-[#1C1014] dark:text-zinc-200 transition-all cursor-pointer"
                       >
                         {prompt}
                       </button>
@@ -357,7 +357,7 @@ export function AiAssistantModal({
                     <div
                       className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[15px] leading-[1.45] whitespace-pre-wrap break-words ${
                         msg.role === 'user'
-                          ? 'bg-emerald-600/95 backdrop-blur-md text-white rounded-br-md shadow-xs'
+                          ? 'bg-[#881337] backdrop-blur-md text-white rounded-br-md shadow-xs'
                           : 'glass-subtle text-[#1C1014] dark:text-zinc-100 rounded-bl-md shadow-xs'
                       }`}
                     >
@@ -370,7 +370,7 @@ export function AiAssistantModal({
               {isSending && !isStreamingText && (
                 <div className="flex justify-start">
                   <div className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl rounded-bl-md glass-subtle text-xs font-medium text-[#6F545D] dark:text-zinc-300 shadow-xs">
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#881337] dark:text-rose-400" aria-hidden="true" />
                     <span>Thinking...</span>
                   </div>
                 </div>
@@ -391,7 +391,7 @@ export function AiAssistantModal({
                         type="button"
                         onClick={() => void handleRetryFailedTurn()}
                         disabled={isSending}
-                        className="shrink-0 min-h-[32px] px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
+                        className="shrink-0 min-h-[32px] px-3 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
                       >
                         <RotateCcw className="w-3 h-3" aria-hidden="true" />
                         <span>Retry</span>
@@ -424,13 +424,13 @@ export function AiAssistantModal({
                 maxLength={2000}
                 placeholder="Ask ONEWALL AI..."
                 aria-label="Message ONEWALL AI"
-                className="flex-1 min-h-[42px] max-h-28 px-3.5 py-2.5 rounded-2xl bg-black/[0.04] dark:bg-white/[0.07] border border-black/[0.06] dark:border-white/[0.08] focus:border-emerald-600/60 dark:focus:border-emerald-400/60 focus:bg-white/80 dark:focus:bg-zinc-900/80 focus:outline-none text-[15px] text-[#1C1014] dark:text-zinc-100 placeholder-[#8B6F78] dark:placeholder-zinc-400 resize-none transition-colors"
+                className="flex-1 min-h-[42px] max-h-28 px-3.5 py-2.5 rounded-2xl bg-black/[0.04] dark:bg-white/[0.07] border border-black/[0.06] dark:border-white/[0.08] focus:border-[#881337]/60 dark:focus:border-rose-400/60 focus:bg-white/80 dark:focus:bg-zinc-900/80 focus:outline-none text-[15px] text-[#1C1014] dark:text-zinc-100 placeholder-[#8B6F78] dark:placeholder-zinc-400 resize-none transition-colors"
               />
               <button
                 type="submit"
                 disabled={isSending || !input.trim()}
                 aria-label="Send message to ONEWALL AI"
-                className="w-11 h-11 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-45 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:cursor-not-allowed shadow-xs"
+                className="w-11 h-11 rounded-2xl bg-[#881337] hover:bg-[#6D102A] disabled:opacity-45 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:cursor-not-allowed shadow-xs"
               >
                 {isSending ? (
                   <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />

@@ -356,7 +356,7 @@ export function MobileMenuView({
               <button
                 type="button"
                 onClick={onOpenAiAssistant}
-                className="col-span-2 min-h-[68px] p-3.5 rounded-2xl bg-gradient-to-r from-emerald-600/95 via-emerald-700/95 to-teal-700/95 backdrop-blur-md border border-white/25 text-white shadow-sm hover:brightness-105 active:scale-[0.99] transition-all text-left flex items-center justify-between gap-3 cursor-pointer"
+                className="col-span-2 min-h-[68px] p-3.5 rounded-2xl bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] backdrop-blur-md border border-white/20 text-white shadow-md hover:brightness-105 active:scale-[0.99] transition-all text-left flex items-center justify-between gap-3 cursor-pointer"
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <span className="w-10 h-10 rounded-xl bg-white/95 shadow-xs ring-1 ring-white/50 flex items-center justify-center shrink-0">
@@ -465,7 +465,7 @@ export function MobileMenuView({
               className="w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 hover:bg-black/[0.03] dark:hover:bg-white/[0.05] transition-colors text-left cursor-pointer"
             >
               <span className="flex items-center gap-3 min-w-0">
-                <span className="w-9 h-9 rounded-xl bg-emerald-500/12 dark:bg-emerald-400/15 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 backdrop-blur-md flex items-center justify-center shrink-0">
+                <span className="w-9 h-9 rounded-xl bg-[#881337]/12 dark:bg-rose-500/16 border border-[#881337]/25 dark:border-rose-400/25 text-[#881337] dark:text-rose-300 backdrop-blur-md flex items-center justify-center shrink-0">
                   <Info className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <span className="min-w-0">
