@@ -216,6 +216,7 @@ import { AndroidApkDownloadButton } from './AndroidApkDownloadButton';
 import { ConfessionsView } from './ConfessionsView';
 import { DeleteChatModal } from './DeleteChatModal';
 import { FeedView } from './FeedView';
+import { FirstTimeProfileSetupModal } from './FirstTimeProfileSetupModal';
 import { LegalPagesModal } from './LegalPagesModal';
 import { LiveStreamView } from './LiveStreamView';
 import { LostFoundView } from './LostFoundView';
@@ -373,6 +374,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     isNotificationSoundMuted(),
   );
   const [toastNotification, setToastNotification] = useState<NotificationRecord | null>(null);
+  const [profilesHydrated, setProfilesHydrated] = useState(false);
+  const [onboardingDismissedForSession, setOnboardingDismissedForSession] = useState(false);
   const [followsHydrated, setFollowsHydrated] = useState(false);
   const [selfBadgeMetrics, setSelfBadgeMetrics] = useState<UserBadgeMetrics>(
     EMPTY_USER_BADGE_METRICS,
@@ -652,6 +655,28 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   const ownCoverUrl = ownProfile ? ownProfile.cover_url.trim() : websiteMetaCover;
   const ownBannerTone = ownProfile ? ownProfile.banner_tone : websiteMetaBannerTone;
 
+  const isOnboardingAlreadyCompleted = useMemo(() => {
+    if (onboardingDismissedForSession) return true;
+    if (Boolean(meta?.onewall_onboarding_completed)) return true;
+    try {
+      if (window.localStorage.getItem(`onewall_onboarding_done_${user.id}`) === '1') {
+        return true;
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+    return false;
+  }, [meta?.onewall_onboarding_completed, onboardingDismissedForSession, user.id]);
+
+  const shouldShowFirstTimeSetup =
+    profilesHydrated &&
+    !isOnboardingAlreadyCompleted &&
+    !ownProfile?.avatar_url &&
+    !ownProfile?.cover_url &&
+    !ownProfile?.bio &&
+    !websiteMetaAvatar &&
+    !websiteMetaCover;
+
   useEffect(() => {
     const incomingAlert = governance.lastSystemAlert;
     if (!incomingAlert || incomingAlert.id === seenSystemAlertIdRef.current) return;
@@ -893,6 +918,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     const unsubProfiles = subscribeToUserProfiles(
       (items) => {
         setProfiles(items);
+        setProfilesHydrated(true);
         setSocialSetupReason(null);
         setSocialErrorBanner(null);
         setIsRefreshingProfile(false);
@@ -5439,6 +5465,33 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* First-Time Login Profile Setup Popup */}
+      <FirstTimeProfileSetupModal
+        isOpen={shouldShowFirstTimeSetup}
+        user={user}
+        initialDisplayName={displayName}
+        initialUsername={ownProfile?.username || ''}
+        initialBio={ownProfile?.bio || ''}
+        isOwner={isOwner}
+        isVerified={isVerified}
+        onCompleted={(savedProfile, updatedUser) => {
+          setProfiles((prev) => [
+            savedProfile,
+            ...prev.filter((p) => p.user_id !== savedProfile.user_id),
+          ]);
+          if (updatedUser) {
+            onUserRefreshed?.(updatedUser);
+          }
+          setOnboardingDismissedForSession(true);
+        }}
+        onSkipped={(updatedUser) => {
+          if (updatedUser) {
+            onUserRefreshed?.(updatedUser);
+          }
+          setOnboardingDismissedForSession(true);
+        }}
+      />
 
       {/* Smooth Sign-Out Overlay */}
       <AnimatePresence>

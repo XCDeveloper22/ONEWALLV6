@@ -115,6 +115,7 @@ import {
   deleteFeedComment,
   notifyAllUsersOfOwnerPost,
 } from '../services/socialService';
+import { PHOTOS_ALBUMS_SETUP_SQL } from '../services/photosService';
 import { deleteUserStory, STORIES_SETUP_SQL } from '../services/storiesService';
 import {
   adminSetUserDeveloper,
@@ -257,6 +258,8 @@ export const ADMIN_MASTER_SQL = `${FEED_SETUP_SQL}
 ${STORIES_SETUP_SQL}
 
 ${COMMUNITY_PLUS_SETUP_SQL}
+
+${PHOTOS_ALBUMS_SETUP_SQL}
 
 -- Unified Admin Policies for xandercamarin@gmail.com across all ONEWALL community tables
 do $$
