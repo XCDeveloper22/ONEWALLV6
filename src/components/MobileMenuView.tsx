@@ -114,6 +114,16 @@ export function MobileMenuView({
     switch (id) {
       case 'live':
         return featureFlags.live;
+      case 'groups':
+        return featureFlags.groups;
+      case 'events':
+        return featureFlags.events;
+      case 'tutoring':
+        return featureFlags.tutoring;
+      case 'games':
+        return featureFlags.games;
+      case 'ai':
+        return featureFlags.aiReviewer;
       case 'confessions':
         return featureFlags.confessions;
       case 'polls':

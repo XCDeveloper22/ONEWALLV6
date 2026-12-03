@@ -77,6 +77,7 @@ import { syncSectionMetadata } from '../lib/seo';
 import { encodeSharedPostPayload, summarizeSharedPostPreview } from '../lib/sharedPost';
 import {
   type FeatureFlags,
+  getActiveRestriction,
   useGovernanceState,
   useThemeMode,
   useUserSafety,
@@ -316,7 +317,7 @@ function getInitialsFromName(name: string): string {
 export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   const viewport = useViewport();
   const [theme, , toggleTheme] = useThemeMode();
-  const governance = useGovernanceState();
+  const governance = useGovernanceState(isOwnerEmail(user.email));
   const { safety, toggleMuteUser } = useUserSafety(user.id);
   const { showToast } = useToast();
   const initialRoute = useMemo(
@@ -1201,12 +1202,12 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
           id: p.id || `owner-live-${Date.now()}`,
           recipient_id: user.id,
           actor_id: p.actor_id || '',
-          actor_name: p.actor_name || 'ONEWALL Official',
+          actor_name: p.actor_name || 'Official',
           actor_avatar: p.actor_avatar || '',
           is_anonymous: false,
           type: p.type === 'announcement' ? 'announcement' : 'owner_post',
           entity_id: p.entity_id || '',
-          title: p.title || 'New post from ONEWALL Official',
+          title: p.title || 'New post from Official',
           body: p.body || '',
           is_read: false,
           created_at: p.created_at || new Date().toISOString(),
@@ -2280,6 +2281,13 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       handleOpenProfile(user.id);
       return;
     }
+    if (!isOwner && !governance.featureFlags.directMessages) {
+      showToast({
+        type: 'info',
+        title: 'Direct Messages are temporarily disabled by an administrator.',
+      });
+      return;
+    }
     setSelectedDmPartnerId(partnerId);
     setDmChannel('private');
     setIsRightDrawerOpen(false);
@@ -2654,6 +2662,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       if (mode === 'suggestions') return flags.suggestions;
       if (mode === 'lost-found') return flags.lostFound;
       if (mode === 'ai') return flags.aiReviewer;
+      if (mode === 'groups') return flags.groups;
+      if (mode === 'events') return flags.events;
+      if (mode === 'tutoring') return flags.tutoring;
+      if (mode === 'games') return flags.games;
       return true;
     },
     [governance.featureFlags, isOwner],
@@ -2704,7 +2716,9 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   const showStageOnMobile = isMessagesSplitActive && mobileMessagesPane === 'conversation';
   const isViewingOwnProfile =
     spaceMode === 'profile' && (selectedProfileUserId || user.id) === user.id;
-  const currentRestriction = !isOwner ? governance.restrictions[user.id] : undefined;
+  const currentRestriction = !isOwner
+    ? getActiveRestriction(governance.restrictions, user.id)
+    : undefined;
   const isCurrentSpaceDisabled = !isFeatureEnabledForViewer(spaceMode);
 
   function renderNavIcon(
@@ -3883,6 +3897,16 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                   onOpenProfile={handleOpenProfile}
                   onOpenFeedPost={handleOpenFeedPost}
                 />
+              ) : !isOwner && !governance.featureFlags.directMessages ? (
+                <div className="flex-1 flex items-center justify-center p-6 text-center">
+                  <div className="max-w-sm glass-surface rounded-2xl p-6 space-y-2">
+                    <Lock className="w-7 h-7 mx-auto text-[#881337] dark:text-rose-400" aria-hidden="true" />
+                    <h3 className="text-base font-bold">Direct Messages Paused</h3>
+                    <p className="text-xs text-[#6B5058] dark:text-zinc-400">
+                      Private messaging is temporarily paused by an administrator. You can still browse World Chat.
+                    </p>
+                  </div>
+                </div>
               ) : (
                 <PrivateMessagesView
                   user={user}
@@ -4799,6 +4823,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
           feedPosts={feedPosts}
           feedReactions={feedReactions}
           feedComments={feedComments}
+          stories={stories}
           confessions={confessions}
           polls={polls}
           marketplaceItems={marketplaceItems}
@@ -4873,6 +4898,9 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
           onDeleteFeedComment={(commentId) => {
             setFeedComments((prev) => prev.filter((c) => c.id !== commentId));
           }}
+          onDeleteStory={(storyId) => {
+            setStories((prev) => prev.filter((s) => s.id !== storyId));
+          }}
           onDeleteConfession={(id) => {
             setConfessions((prev) => prev.filter((c) => c.id !== id));
             if (selectedConfessionId === id) {
@@ -4908,11 +4936,21 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               setSelectedSuggestionId(null);
             }
           }}
+          onUpdateSuggestionStatus={(id, nextStatus) => {
+            setSuggestions((prev) =>
+              prev.map((s) => (s.id === id ? { ...s, status: nextStatus } : s)),
+            );
+          }}
           onDeleteLostFound={(id) => {
             setLostFoundItems((prev) => prev.filter((i) => i.id !== id));
             if (selectedLostFoundId === id) {
               setSelectedLostFoundId(null);
             }
+          }}
+          onUpdateLostFoundStatus={(id, nextStatus) => {
+            setLostFoundItems((prev) =>
+              prev.map((i) => (i.id === id ? { ...i, status: nextStatus } : i)),
+            );
           }}
           onDeleteChatMessage={(id) => {
             setChatMessages((prev) => prev.filter((m) => m.id !== id));

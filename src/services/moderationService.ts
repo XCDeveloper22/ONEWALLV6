@@ -38,6 +38,8 @@ export interface AccountRestriction {
   reason: string;
   updatedBy: string;
   updatedAt: string;
+  expiresAt?: string;
+  adminNote?: string;
 }
 
 export interface FeatureFlags {
@@ -51,6 +53,12 @@ export interface FeatureFlags {
   live: boolean;
   suggestions: boolean;
   lostFound: boolean;
+  groups: boolean;
+  events: boolean;
+  tutoring: boolean;
+  games: boolean;
+  stories: boolean;
+  directMessages: boolean;
 }
 
 export interface MaintenanceState {
@@ -97,7 +105,7 @@ const THEME_STORAGE_KEY = 'onewall_theme_mode_v2';
 const GOVERNANCE_STORAGE_KEY = 'onewall_governance_state_v1';
 const SAFETY_PREFIX = 'onewall_user_safety_v1_';
 
-const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
+export const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
   worldChat: true,
   feedPosting: true,
   anonymousPosting: true,
@@ -108,6 +116,12 @@ const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
   live: true,
   suggestions: true,
   lostFound: true,
+  groups: true,
+  events: true,
+  tutoring: true,
+  games: true,
+  stories: true,
+  directMessages: true,
 };
 
 const DEFAULT_GOVERNANCE: GovernanceSnapshot = {
@@ -300,7 +314,59 @@ function readGovernanceSnapshot(): GovernanceSnapshot {
   }
 }
 
-function writeGovernanceSnapshot(next: GovernanceSnapshot, broadcast = true): void {
+export function isRestrictionActive(restriction?: AccountRestriction | null): boolean {
+  if (!restriction) return false;
+  if (restriction.expiresAt) {
+    const expMs = Date.parse(restriction.expiresAt);
+    if (Number.isFinite(expMs) && expMs <= Date.now()) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function getActiveRestriction(
+  restrictions: Record<string, AccountRestriction>,
+  userId: string,
+): AccountRestriction | undefined {
+  const rec = restrictions[userId];
+  return isRestrictionActive(rec) ? rec : undefined;
+}
+
+async function getCurrentAccessToken(): Promise<string | null> {
+  try {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    return session?.access_token ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function syncGovernanceToServer(next: GovernanceSnapshot): Promise<void> {
+  if (typeof window === 'undefined') return;
+  const token = await getCurrentAccessToken();
+  if (!token) return;
+  try {
+    await fetch('/api/admin/governance', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(next),
+    });
+  } catch {
+    // Non-blocking fallback to local + realtime broadcast
+  }
+}
+
+function writeGovernanceSnapshot(
+  next: GovernanceSnapshot,
+  broadcast = true,
+  syncServer = true,
+): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(GOVERNANCE_STORAGE_KEY, JSON.stringify(next));
@@ -320,14 +386,79 @@ function writeGovernanceSnapshot(next: GovernanceSnapshot, broadcast = true): vo
       // Ignore realtime channel issues
     }
   }
+  if (syncServer) {
+    void syncGovernanceToServer(next);
+  }
 }
 
-export function useGovernanceState(): GovernanceSnapshot {
+function hasServerGovernanceData(raw: Partial<GovernanceSnapshot> | null | undefined): boolean {
+  if (!raw) return false;
+  const flags = raw.featureFlags ? Object.values(raw.featureFlags) : [];
+  return Boolean(
+    (raw.reports && raw.reports.length > 0) ||
+      (raw.auditLogs && raw.auditLogs.length > 0) ||
+      (raw.restrictions && Object.keys(raw.restrictions).length > 0) ||
+      (raw.blockedWords && raw.blockedWords.length > 0) ||
+      (raw.developerUserIds && raw.developerUserIds.length > 0) ||
+      raw.maintenance?.enabled ||
+      raw.maintenance?.updatedAt ||
+      raw.readOnlyMode?.enabled ||
+      raw.readOnlyMode?.updatedAt ||
+      (typeof raw.chatSlowModeSeconds === 'number' && raw.chatSlowModeSeconds > 0) ||
+      raw.lastSystemAlert ||
+      flags.some((v) => v === false),
+  );
+}
+
+export function useGovernanceState(isAdmin = false): GovernanceSnapshot {
   const [snapshot, setSnapshot] = useState<GovernanceSnapshot>(() =>
     readGovernanceSnapshot(),
   );
 
   useEffect(() => {
+    let active = true;
+
+    const hydrateFromServer = async () => {
+      try {
+        if (isAdmin) {
+          const token = await getCurrentAccessToken();
+          if (token) {
+            const adminRes = await fetch('/api/admin/governance', {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            if (adminRes.ok && active) {
+              const payload = (await adminRes.json()) as { governance?: Partial<GovernanceSnapshot> };
+              if (payload?.governance && hasServerGovernanceData(payload.governance)) {
+                const normalized = normalizeGovernanceSnapshot(payload.governance);
+                writeGovernanceSnapshot(normalized, false, false);
+                setSnapshot(normalized);
+                return;
+              }
+            }
+          }
+        }
+
+        const res = await fetch('/api/governance');
+        if (!res.ok || !active) return;
+        const payload = (await res.json()) as { governance?: Partial<GovernanceSnapshot> };
+        if (payload?.governance && hasServerGovernanceData(payload.governance)) {
+          const currentLocal = readGovernanceSnapshot();
+          const merged = normalizeGovernanceSnapshot({
+            ...currentLocal,
+            ...payload.governance,
+            reports: isAdmin ? currentLocal.reports : [],
+            auditLogs: isAdmin ? currentLocal.auditLogs : [],
+          });
+          writeGovernanceSnapshot(merged, false, false);
+          setSnapshot(merged);
+        }
+      } catch {
+        // Offline or dev reload fallback to localStorage
+      }
+    };
+
+    void hydrateFromServer();
+
     const onLocal = (e: Event) => {
       const detail = (e as CustomEvent<GovernanceSnapshot>).detail;
       if (detail) setSnapshot(detail);
@@ -339,16 +470,17 @@ export function useGovernanceState(): GovernanceSnapshot {
       .on('broadcast', { event: 'governance-update' }, ({ payload }) => {
         if (!payload || typeof payload !== 'object') return;
         const incoming = normalizeGovernanceSnapshot(payload as Partial<GovernanceSnapshot>);
-        writeGovernanceSnapshot(incoming, false);
+        writeGovernanceSnapshot(incoming, false, false);
         setSnapshot(incoming);
       })
       .subscribe();
 
     return () => {
+      active = false;
       window.removeEventListener('onewall:governance', onLocal);
       void supabase.removeChannel(channel);
     };
-  }, []);
+  }, [isAdmin]);
 
   return snapshot;
 }
@@ -377,7 +509,23 @@ export function submitCommunityReport(input: {
     ...snap,
     reports: [report, ...snap.reports].slice(0, 250),
   };
-  writeGovernanceSnapshot(next, true);
+  writeGovernanceSnapshot(next, true, false);
+  void (async () => {
+    const token = await getCurrentAccessToken();
+    if (!token) return;
+    try {
+      await fetch('/api/reports', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(report),
+      });
+    } catch {
+      // Non-blocking fallback
+    }
+  })();
   return report;
 }
 
@@ -447,9 +595,15 @@ export function setUserRestriction(input: {
   reason: string;
   actorId: string;
   actorName: string;
+  durationHours?: number | null;
+  adminNote?: string;
 }): void {
   const snap = readGovernanceSnapshot();
   const nextRestrictions = { ...snap.restrictions };
+  const expiresAt =
+    input.status && input.durationHours && input.durationHours > 0
+      ? new Date(Date.now() + input.durationHours * 3600 * 1000).toISOString()
+      : undefined;
   if (input.status === null) {
     delete nextRestrictions[input.targetUserId];
   } else {
@@ -459,13 +613,16 @@ export function setUserRestriction(input: {
       reason: input.reason || 'Policy violation review',
       updatedBy: input.actorName,
       updatedAt: new Date().toISOString(),
+      expiresAt,
+      adminNote: input.adminNote?.trim() || undefined,
     };
   }
+  const durationLabel = expiresAt && input.durationHours ? ` (${input.durationHours}h)` : input.status ? ' (Permanent)' : '';
   const auditEntry: AuditLogEntry = {
     id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     actorId: input.actorId,
     actorName: input.actorName,
-    action: input.status ? `Account ${input.status}` : 'Restriction lifted',
+    action: input.status ? `Account ${input.status}${durationLabel}` : 'Restriction lifted',
     targetLabel: input.targetName || input.targetUserId,
     details: input.reason || '',
     createdAt: new Date().toISOString(),

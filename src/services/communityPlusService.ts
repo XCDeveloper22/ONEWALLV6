@@ -250,6 +250,10 @@ drop policy if exists "Authenticated view tutoring" on public.tutoring_listings;
 create policy "Authenticated view tutoring" on public.tutoring_listings for select to authenticated using (true);
 drop policy if exists "Users create tutoring" on public.tutoring_listings;
 create policy "Users create tutoring" on public.tutoring_listings for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "Users update tutoring" on public.tutoring_listings;
+create policy "Users update tutoring" on public.tutoring_listings for update to authenticated
+  using (auth.uid() = user_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com')
+  with check (auth.uid() = user_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com');
 drop policy if exists "Users delete tutoring" on public.tutoring_listings;
 create policy "Users delete tutoring" on public.tutoring_listings for delete to authenticated
   using (auth.uid() = user_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com');
@@ -1349,6 +1353,34 @@ export async function deleteTutoringListing(listingId: string): Promise<void> {
   );
 }
 
+export async function adminToggleTutoringVerifiedNotes(
+  listingId: string,
+  nextVerified: boolean,
+): Promise<TutoringListingRecord | null> {
+  const now = new Date().toISOString();
+  const { data, error } = await supabase
+    .from('tutoring_listings')
+    .update({ is_verified_notes: nextVerified, updated_at: now })
+    .eq('id', listingId)
+    .select('*')
+    .maybeSingle();
+
+  if (error && !isMissingOrDeniedTable(error)) {
+    throw new Error(error.message);
+  }
+
+  let updatedLocal: TutoringListingRecord | null = null;
+  const prev = readLocal<TutoringListingRecord[]>(LOCAL_KEYS.tutoring, []);
+  const nextList = prev.map((item) => {
+    if (item.id !== listingId) return item;
+    updatedLocal = { ...item, is_verified_notes: nextVerified, updated_at: now };
+    return updatedLocal;
+  });
+  writeLocal(LOCAL_KEYS.tutoring, nextList);
+
+  return (data as TutoringListingRecord | null) ?? updatedLocal;
+}
+
 export async function createTutoringReview(input: {
   listingId: string;
   reviewerId: string;
@@ -2306,4 +2338,114 @@ export function computeMilestoneLevelSummary(
     unlockedCount: unlocked.length,
     totalCount: badges.length,
   };
+}
+
+// ============================================================================
+// 6. Admin Live Stream & Arcade Leaderboard Controls
+// ============================================================================
+
+export interface AdminLiveStreamSummary {
+  id: string;
+  code: string;
+  host_id: string;
+  host_name: string;
+  host_avatar: string;
+  host_is_owner: boolean;
+  host_is_verified: boolean;
+  title: string;
+  category: string;
+  source_mode: 'camera' | 'screen' | 'obs';
+  fps: number;
+  is_live: boolean;
+  obs_connected: boolean;
+  viewer_count: number;
+  started_at: string;
+  updated_at: string;
+}
+
+export type AdminArcadeGameKey =
+  | 'tetris_solo'
+  | 'tetris_multi'
+  | 'stickman_run'
+  | 'puzzle_2048'
+  | 'retro_snake'
+  | 'memory_flip';
+
+export interface AdminArcadeLeaderboardEntry {
+  userId: string;
+  name: string;
+  avatarUrl: string;
+  score: number;
+  wins: number;
+  meta: string;
+  updatedAt: string;
+}
+
+export interface AdminArcadeLeaderboardsBundle {
+  leaderboards: Record<AdminArcadeGameKey, AdminArcadeLeaderboardEntry[]>;
+  activeRoomsCount: number;
+}
+
+async function getSupabaseBearerToken(): Promise<string> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session?.access_token) {
+    throw new Error('Administrator session expired. Please sign in again.');
+  }
+  return session.access_token;
+}
+
+export async function adminFetchLiveStreams(): Promise<AdminLiveStreamSummary[]> {
+  const res = await fetch('/api/livestreams');
+  if (!res.ok) throw new Error('Failed to load live streams.');
+  const payload = (await res.json()) as { streams?: AdminLiveStreamSummary[] };
+  return Array.isArray(payload.streams) ? payload.streams : [];
+}
+
+export async function adminForceEndLiveStream(code: string): Promise<void> {
+  const token = await getSupabaseBearerToken();
+  const res = await fetch(`/api/admin/livestreams/${encodeURIComponent(code)}/end`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Could not force-end live stream.');
+  }
+}
+
+export async function adminFetchArcadeLeaderboards(): Promise<AdminArcadeLeaderboardsBundle> {
+  const res = await fetch('/api/games/leaderboard');
+  if (!res.ok) throw new Error('Failed to load arcade leaderboards.');
+  const payload = (await res.json()) as Partial<AdminArcadeLeaderboardsBundle>;
+  return {
+    leaderboards: {
+      tetris_solo: payload.leaderboards?.tetris_solo ?? [],
+      tetris_multi: payload.leaderboards?.tetris_multi ?? [],
+      stickman_run: payload.leaderboards?.stickman_run ?? [],
+      puzzle_2048: payload.leaderboards?.puzzle_2048 ?? [],
+      retro_snake: payload.leaderboards?.retro_snake ?? [],
+      memory_flip: payload.leaderboards?.memory_flip ?? [],
+    },
+    activeRoomsCount: Number(payload.activeRoomsCount) || 0,
+  };
+}
+
+export async function adminDeleteLeaderboardEntry(
+  game: AdminArcadeGameKey,
+  userId?: string,
+): Promise<AdminArcadeLeaderboardEntry[]> {
+  const token = await getSupabaseBearerToken();
+  const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
+  const res = await fetch(`/api/admin/games/leaderboard/${encodeURIComponent(game)}${query}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Failed to update arcade leaderboard.');
+  }
+  const payload = (await res.json()) as { entries?: AdminArcadeLeaderboardEntry[] };
+  return Array.isArray(payload.entries) ? payload.entries : [];
 }

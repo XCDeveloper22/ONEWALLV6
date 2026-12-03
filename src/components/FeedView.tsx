@@ -2409,7 +2409,7 @@ export function FeedView({
                   <span>Public Feed</span>
                 </button>
               </div>
-            ) : (
+            ) : !isOwner && featureFlags?.stories === false ? null : (
               /* Facebook Stories ("My Story" Phone Gallery + Active 24h Stories Strip) */
               <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1 scrollbar-none">
                 {/* Create Story Card -> Opens Phone Photo Gallery */}

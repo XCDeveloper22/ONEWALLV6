@@ -18,6 +18,369 @@ async function startServer() {
     }),
   );
 
+  const OWNER_EMAIL_SERVER = 'xandercamarin@gmail.com';
+  const SUPABASE_AUTH_BASE_URL =
+    process.env.SUPABASE_URL?.trim() || 'https://qmgewvlufdezdtcmvudj.supabase.co';
+  const SUPABASE_AUTH_ANON_KEY =
+    process.env.SUPABASE_ANON_KEY?.trim() ||
+    'sb_publishable_IUM8aHgeC1vEC2icBp5S0Q_oQMoErDH';
+
+  const verifySupabaseUserToken = async (
+    req: express.Request,
+  ): Promise<{ userId: string; email: string } | null> => {
+    const authHeader = typeof req.headers.authorization === 'string' ? req.headers.authorization : '';
+    if (!authHeader.startsWith('Bearer ') || authHeader.length <= 7) return null;
+    const accessToken = authHeader.slice(7).trim();
+    if (!accessToken) return null;
+    try {
+      const authRes = await fetch(`${SUPABASE_AUTH_BASE_URL}/auth/v1/user`, {
+        headers: {
+          apikey: SUPABASE_AUTH_ANON_KEY,
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
+      if (!authRes.ok) return null;
+      const userJson = (await authRes.json()) as { id?: unknown; email?: unknown };
+      const userId = typeof userJson?.id === 'string' ? userJson.id : '';
+      const email = typeof userJson?.email === 'string' ? userJson.email.trim().toLowerCase() : '';
+      if (!userId) return null;
+      return { userId, email };
+    } catch {
+      return null;
+    }
+  };
+
+  const verifySupabaseAdminRequest = async (
+    req: express.Request,
+  ): Promise<{ userId: string; email: string } | null> => {
+    const verified = await verifySupabaseUserToken(req);
+    if (!verified || verified.email !== OWNER_EMAIL_SERVER) return null;
+    return verified;
+  };
+
+  // Persistent platform governance state (synced with Admin Command Center)
+  interface ServerFeatureFlags {
+    worldChat: boolean;
+    feedPosting: boolean;
+    anonymousPosting: boolean;
+    aiReviewer: boolean;
+    confessions: boolean;
+    polls: boolean;
+    marketplace: boolean;
+    live: boolean;
+    suggestions: boolean;
+    lostFound: boolean;
+    groups: boolean;
+    events: boolean;
+    tutoring: boolean;
+    games: boolean;
+    stories: boolean;
+    directMessages: boolean;
+  }
+
+  interface ServerGovernanceState {
+    reports: Array<Record<string, unknown>>;
+    auditLogs: Array<Record<string, unknown>>;
+    restrictions: Record<
+      string,
+      {
+        userId: string;
+        status: 'suspended' | 'restricted';
+        reason: string;
+        updatedBy: string;
+        updatedAt: string;
+        expiresAt?: string;
+        adminNote?: string;
+      }
+    >;
+    featureFlags: ServerFeatureFlags;
+    maintenance: { enabled: boolean; message: string; updatedAt: string };
+    readOnlyMode: { enabled: boolean; message: string; updatedAt: string };
+    chatSlowModeSeconds: number;
+    blockedWords: string[];
+    developerUserIds: string[];
+    lastSystemAlert: {
+      id: string;
+      title: string;
+      body: string;
+      tone?: 'info' | 'warning' | 'error';
+      createdAt: string;
+    } | null;
+  }
+
+  const DEFAULT_SERVER_GOVERNANCE: ServerGovernanceState = {
+    reports: [],
+    auditLogs: [],
+    restrictions: {},
+    featureFlags: {
+      worldChat: true,
+      feedPosting: true,
+      anonymousPosting: true,
+      aiReviewer: true,
+      confessions: true,
+      polls: true,
+      marketplace: true,
+      live: true,
+      suggestions: true,
+      lostFound: true,
+      groups: true,
+      events: true,
+      tutoring: true,
+      games: true,
+      stories: true,
+      directMessages: true,
+    },
+    maintenance: {
+      enabled: false,
+      message: 'ONEWALL is undergoing brief scheduled maintenance. We will be right back shortly.',
+      updatedAt: '',
+    },
+    readOnlyMode: {
+      enabled: false,
+      message: 'Community is temporarily in Read-Only mode while admins review recent activity.',
+      updatedAt: '',
+    },
+    chatSlowModeSeconds: 0,
+    blockedWords: [],
+    developerUserIds: [],
+    lastSystemAlert: null,
+  };
+
+  const GOVERNANCE_FILE_PATH = path.resolve(process.cwd(), '.onewall-governance.json');
+
+  const sanitizeServerGovernance = (raw: unknown): ServerGovernanceState => {
+    const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+    const rawFlags =
+      obj.featureFlags && typeof obj.featureFlags === 'object'
+        ? (obj.featureFlags as Record<string, unknown>)
+        : {};
+    const flags: ServerFeatureFlags = { ...DEFAULT_SERVER_GOVERNANCE.featureFlags };
+    (Object.keys(flags) as Array<keyof ServerFeatureFlags>).forEach((k) => {
+      if (typeof rawFlags[k] === 'boolean') {
+        flags[k] = rawFlags[k] as boolean;
+      }
+    });
+
+    const rawRestrictions =
+      obj.restrictions && typeof obj.restrictions === 'object'
+        ? (obj.restrictions as Record<string, unknown>)
+        : {};
+    const restrictions: ServerGovernanceState['restrictions'] = {};
+    for (const [uid, val] of Object.entries(rawRestrictions)) {
+      if (!uid || !val || typeof val !== 'object') continue;
+      const rec = val as Record<string, unknown>;
+      const status = rec.status === 'suspended' ? 'suspended' : 'restricted';
+      restrictions[uid] = {
+        userId: typeof rec.userId === 'string' && rec.userId ? rec.userId : uid,
+        status,
+        reason: typeof rec.reason === 'string' ? rec.reason.slice(0, 300) : '',
+        updatedBy: typeof rec.updatedBy === 'string' ? rec.updatedBy.slice(0, 80) : 'Admin',
+        updatedAt: typeof rec.updatedAt === 'string' ? rec.updatedAt : new Date().toISOString(),
+        expiresAt: typeof rec.expiresAt === 'string' && rec.expiresAt ? rec.expiresAt : undefined,
+        adminNote: typeof rec.adminNote === 'string' && rec.adminNote ? rec.adminNote.slice(0, 400) : undefined,
+      };
+    }
+
+    const rawMaint =
+      obj.maintenance && typeof obj.maintenance === 'object'
+        ? (obj.maintenance as Record<string, unknown>)
+        : {};
+    const rawReadOnly =
+      obj.readOnlyMode && typeof obj.readOnlyMode === 'object'
+        ? (obj.readOnlyMode as Record<string, unknown>)
+        : {};
+
+    const rawAlert =
+      obj.lastSystemAlert && typeof obj.lastSystemAlert === 'object'
+        ? (obj.lastSystemAlert as Record<string, unknown>)
+        : null;
+
+    return {
+      reports: Array.isArray(obj.reports) ? obj.reports.slice(0, 250) : [],
+      auditLogs: Array.isArray(obj.auditLogs) ? obj.auditLogs.slice(0, 300) : [],
+      restrictions,
+      featureFlags: flags,
+      maintenance: {
+        enabled: Boolean(rawMaint.enabled),
+        message:
+          typeof rawMaint.message === 'string' && rawMaint.message.trim()
+            ? rawMaint.message.trim().slice(0, 400)
+            : DEFAULT_SERVER_GOVERNANCE.maintenance.message,
+        updatedAt: typeof rawMaint.updatedAt === 'string' ? rawMaint.updatedAt : '',
+      },
+      readOnlyMode: {
+        enabled: Boolean(rawReadOnly.enabled),
+        message:
+          typeof rawReadOnly.message === 'string' && rawReadOnly.message.trim()
+            ? rawReadOnly.message.trim().slice(0, 400)
+            : DEFAULT_SERVER_GOVERNANCE.readOnlyMode.message,
+        updatedAt: typeof rawReadOnly.updatedAt === 'string' ? rawReadOnly.updatedAt : '',
+      },
+      chatSlowModeSeconds:
+        typeof obj.chatSlowModeSeconds === 'number' && Number.isFinite(obj.chatSlowModeSeconds)
+          ? Math.max(0, Math.min(300, Math.round(obj.chatSlowModeSeconds)))
+          : 0,
+      blockedWords: Array.isArray(obj.blockedWords)
+        ? Array.from(
+            new Set(
+              obj.blockedWords
+                .filter((w): w is string => typeof w === 'string')
+                .map((w) => w.trim().toLowerCase())
+                .filter((w) => w.length >= 2 && w.length <= 60),
+            ),
+          ).slice(0, 120)
+        : [],
+      developerUserIds: Array.isArray(obj.developerUserIds)
+        ? Array.from(
+            new Set(
+              obj.developerUserIds.filter((id): id is string => typeof id === 'string' && id.length > 0),
+            ),
+          ).slice(0, 200)
+        : [],
+      lastSystemAlert:
+        rawAlert && typeof rawAlert.id === 'string' && typeof rawAlert.body === 'string'
+          ? {
+              id: rawAlert.id,
+              title: typeof rawAlert.title === 'string' ? rawAlert.title.slice(0, 120) : 'System Notice',
+              body: rawAlert.body.slice(0, 600),
+              tone:
+                rawAlert.tone === 'warning' || rawAlert.tone === 'error' ? rawAlert.tone : 'info',
+              createdAt:
+                typeof rawAlert.createdAt === 'string'
+                  ? rawAlert.createdAt
+                  : new Date().toISOString(),
+            }
+          : null,
+    };
+  };
+
+  let serverGovernanceState: ServerGovernanceState = DEFAULT_SERVER_GOVERNANCE;
+  try {
+    if (fs.existsSync(GOVERNANCE_FILE_PATH)) {
+      const diskRaw = fs.readFileSync(GOVERNANCE_FILE_PATH, 'utf8');
+      serverGovernanceState = sanitizeServerGovernance(JSON.parse(diskRaw));
+    }
+  } catch {
+    serverGovernanceState = DEFAULT_SERVER_GOVERNANCE;
+  }
+
+  const persistServerGovernance = (next: ServerGovernanceState) => {
+    serverGovernanceState = next;
+    try {
+      fs.writeFileSync(GOVERNANCE_FILE_PATH, JSON.stringify(next, null, 2), 'utf8');
+    } catch {
+      // Ephemeral filesystem fallback is safe
+    }
+  };
+
+  const getPublicGovernancePayload = () => {
+    const now = Date.now();
+    const publicRestrictions: Record<
+      string,
+      {
+        userId: string;
+        status: 'suspended' | 'restricted';
+        reason: string;
+        updatedBy: string;
+        updatedAt: string;
+        expiresAt?: string;
+      }
+    > = {};
+    for (const [uid, rec] of Object.entries(serverGovernanceState.restrictions)) {
+      if (rec.expiresAt && Number.isFinite(Date.parse(rec.expiresAt)) && Date.parse(rec.expiresAt) <= now) {
+        continue;
+      }
+      publicRestrictions[uid] = {
+        userId: rec.userId,
+        status: rec.status,
+        reason: rec.reason,
+        updatedBy: rec.updatedBy,
+        updatedAt: rec.updatedAt,
+        expiresAt: rec.expiresAt,
+      };
+    }
+    return {
+      restrictions: publicRestrictions,
+      featureFlags: serverGovernanceState.featureFlags,
+      maintenance: serverGovernanceState.maintenance,
+      readOnlyMode: serverGovernanceState.readOnlyMode,
+      chatSlowModeSeconds: serverGovernanceState.chatSlowModeSeconds,
+      blockedWords: serverGovernanceState.blockedWords,
+      developerUserIds: serverGovernanceState.developerUserIds,
+      lastSystemAlert: serverGovernanceState.lastSystemAlert,
+    };
+  };
+
+  app.get('/api/governance', (_req, res) => {
+    return res.json({ governance: getPublicGovernancePayload() });
+  });
+
+  app.get('/api/admin/governance', async (req, res) => {
+    const admin = await verifySupabaseAdminRequest(req);
+    if (!admin) {
+      return res.status(403).json({ error: 'Administrator privileges required.' });
+    }
+    return res.json({ governance: serverGovernanceState });
+  });
+
+  app.put('/api/admin/governance', async (req, res) => {
+    const admin = await verifySupabaseAdminRequest(req);
+    if (!admin) {
+      return res.status(403).json({ error: 'Administrator privileges required.' });
+    }
+    const sanitized = sanitizeServerGovernance(req.body);
+    persistServerGovernance(sanitized);
+    return res.json({ governance: serverGovernanceState });
+  });
+
+  app.post('/api/reports', async (req, res) => {
+    const caller = await verifySupabaseUserToken(req);
+    if (!caller) {
+      return res.status(401).json({ error: 'Authentication required to submit a report.' });
+    }
+    const body = (req.body || {}) as Record<string, unknown>;
+    const allowedTypes = new Set(['post', 'comment', 'account', 'message']);
+    const targetType =
+      typeof body.targetType === 'string' && allowedTypes.has(body.targetType)
+        ? body.targetType
+        : 'post';
+    const targetId = typeof body.targetId === 'string' ? body.targetId.trim().slice(0, 120) : '';
+    const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 400) : '';
+    if (!targetId || !reason) {
+      return res.status(400).json({ error: 'Report targetId and reason are required.' });
+    }
+    const report = {
+      id: typeof body.id === 'string' && body.id.trim() ? body.id.trim().slice(0, 80) : crypto.randomUUID(),
+      targetType,
+      targetId,
+      targetAuthorId:
+        typeof body.targetAuthorId === 'string' ? body.targetAuthorId.trim().slice(0, 120) : '',
+      targetAuthorName:
+        typeof body.targetAuthorName === 'string'
+          ? body.targetAuthorName.trim().slice(0, 80)
+          : 'Member',
+      targetExcerpt:
+        typeof body.targetExcerpt === 'string' ? body.targetExcerpt.trim().slice(0, 300) : '',
+      reason,
+      reporterId: caller.userId,
+      reporterName:
+        typeof body.reporterName === 'string' && body.reporterName.trim()
+          ? body.reporterName.trim().slice(0, 80)
+          : 'Member',
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    };
+    const nextReports = [
+      report,
+      ...serverGovernanceState.reports.filter((r) => (r as { id?: unknown }).id !== report.id),
+    ].slice(0, 250);
+    persistServerGovernance({
+      ...serverGovernanceState,
+      reports: nextReports,
+    });
+    return res.status(201).json({ report });
+  });
+
   type LiveSourceMode = 'camera' | 'screen' | 'obs';
   interface ServerLiveStreamRecord {
     id: string;
@@ -286,6 +649,26 @@ async function startServer() {
     entry.stream.ended_at = new Date().toISOString();
     entry.stream.updated_at = entry.stream.ended_at;
     entry.lastHeartbeatMs = Date.now();
+    return res.json({ ended: true, stream: entry.stream });
+  });
+
+  app.post('/api/admin/livestreams/:code/end', async (req, res) => {
+    const admin = await verifySupabaseAdminRequest(req);
+    if (!admin) {
+      return res.status(403).json({ error: 'Administrator privileges required.' });
+    }
+    const code = normalizeStreamCode(req.params.code || '');
+    const entry = liveStreamsMap.get(code);
+    if (!entry) {
+      return res.json({ ended: true });
+    }
+    entry.stream.is_live = false;
+    entry.stream.obs_connected = false;
+    entry.stream.viewer_count = 0;
+    entry.stream.ended_at = new Date().toISOString();
+    entry.stream.updated_at = entry.stream.ended_at;
+    entry.lastHeartbeatMs = Date.now();
+    emitToStudioSse(code, 'stream-ended', { reason: 'Ended by ONEWALL administrator' });
     return res.json({ ended: true, stream: entry.stream });
   });
 
@@ -741,11 +1124,6 @@ async function startServer() {
   const aiRateLimitBuckets = new Map<string, number[]>();
   const AI_RATE_LIMIT_WINDOW_MS = 60_000;
   const AI_RATE_LIMIT_MAX_REQUESTS = 15;
-  const SUPABASE_AUTH_BASE_URL =
-    process.env.SUPABASE_URL?.trim() || 'https://qmgewvlufdezdtcmvudj.supabase.co';
-  const SUPABASE_AUTH_ANON_KEY =
-    process.env.SUPABASE_ANON_KEY?.trim() ||
-    'sb_publishable_IUM8aHgeC1vEC2icBp5S0Q_oQMoErDH';
 
   const checkServerAiRateLimit = (userId: string) => {
     const now = Date.now();
@@ -2566,6 +2944,35 @@ async function startServer() {
   app.get('/api/games/tetris/rooms', (_req, res) => {
     return res.json({
       rooms: serializePublicRooms(),
+    });
+  });
+
+  app.delete('/api/admin/games/leaderboard/:game', async (req, res) => {
+    const admin = await verifySupabaseAdminRequest(req);
+    if (!admin) {
+      return res.status(403).json({ error: 'Administrator privileges required.' });
+    }
+    const game = req.params.game as GameLeaderboardKey;
+    const validGames: GameLeaderboardKey[] = [
+      'tetris_solo',
+      'tetris_multi',
+      'stickman_run',
+      'puzzle_2048',
+      'retro_snake',
+      'memory_flip',
+    ];
+    if (!validGames.includes(game)) {
+      return res.status(400).json({ error: 'Invalid game leaderboard key.' });
+    }
+    const userId = typeof req.query.userId === 'string' ? req.query.userId.trim() : '';
+    if (userId) {
+      gameLeaderboards[game].delete(userId);
+    } else {
+      gameLeaderboards[game].clear();
+    }
+    return res.json({
+      game,
+      entries: serializeLeaderboard(game),
     });
   });
 
