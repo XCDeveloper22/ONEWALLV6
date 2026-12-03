@@ -124,6 +124,12 @@ export function SettingsModal({
   const [legalModalTab, setLegalModalTab] = useState<LegalAndAboutTab | null>(null);
   const [spotifyActionError, setSpotifyActionError] = useState<string | null>(null);
   const [copiedSpotifySql, setCopiedSpotifySql] = useState(false);
+  const [copiedSpotifyCallback, setCopiedSpotifyCallback] = useState(false);
+
+  const spotifyCallbackUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/api/spotify/callback`
+      : '/api/spotify/callback';
 
   const cleanAvatar = sanitizeWebsiteAvatarUrl(avatarUrl, user);
   const providerLabel =
@@ -240,6 +246,25 @@ export function SettingsModal({
         type: 'error',
         title: 'Clipboard blocked',
         message: 'Open supabase_spotify.sql in your project files to copy the SQL.',
+      });
+    }
+  }
+
+  async function handleCopySpotifyCallback() {
+    try {
+      await navigator.clipboard.writeText(spotifyCallbackUrl);
+      setCopiedSpotifyCallback(true);
+      showToast({
+        type: 'success',
+        title: 'Copied Redirect URI',
+        message: 'Add this URL under Redirect URIs in your Spotify Developer Dashboard.',
+      });
+      window.setTimeout(() => setCopiedSpotifyCallback(false), 2500);
+    } catch {
+      showToast({
+        type: 'error',
+        title: 'Clipboard blocked',
+        message: spotifyCallbackUrl,
       });
     }
   }
@@ -748,15 +773,39 @@ export function SettingsModal({
                   )}
 
                   {spotifyStatus && !spotifyStatus.configured && (
-                    <div className="p-3 rounded-xl glass-subtle text-xs text-[#5C434B] dark:text-zinc-300 space-y-2">
+                    <div className="p-3 rounded-xl glass-subtle text-xs text-[#5C434B] dark:text-zinc-300 space-y-2.5">
                       <div className="space-y-1">
                         <p className="font-semibold text-[#1C1014] dark:text-zinc-100">
                           Spotify server secrets needed
                         </p>
                         <p className="leading-relaxed break-words">
-                          Add <code className="font-mono">{spotifyStatus.missingSetup.join(', ') || 'SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, SUPABASE_SERVICE_ROLE_KEY'}</code> in AI Studio Secrets (or Supabase Edge Function Secrets) before connecting.
+                          Add <code className="font-mono">{spotifyStatus.missingSetup.join(', ') || 'SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, SUPABASE_SERVICE_ROLE_KEY'}</code> in AI Studio Secrets (then restart/refresh the app) or deploy the <code className="font-mono">spotify-activity</code> Supabase Edge Function with those secrets.
                         </p>
                       </div>
+
+                      <div className="p-2 rounded-lg glass-input flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="block text-[10px] font-mono uppercase tracking-wider text-[#6B5058] dark:text-zinc-400">
+                            Spotify Redirect URI
+                          </span>
+                          <code className="block text-[11px] font-mono text-[#1C1014] dark:text-zinc-200 truncate">
+                            {spotifyCallbackUrl}
+                          </code>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopySpotifyCallback()}
+                          className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg glass-subtle hover:bg-white/80 dark:hover:bg-white/10 font-semibold text-[#4C0519] dark:text-zinc-200 cursor-pointer"
+                        >
+                          {copiedSpotifyCallback ? (
+                            <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                          )}
+                          <span>{copiedSpotifyCallback ? 'Copied' : 'Copy'}</span>
+                        </button>
+                      </div>
+
                       {onRefreshSpotify && (
                         <button
                           type="button"

@@ -192,6 +192,8 @@ export const EMPTY_SPOTIFY_SELF_STATUS: SpotifySelfStatus = {
   updatedAt: null,
 };
 
+let preferSpotifyEdgeBackend = false;
+
 async function callSpotifyBackendJson<T>(
   route: string,
   init: {
@@ -229,7 +231,7 @@ async function callSpotifyBackendJson<T>(
       if (!res.ok || !payload) {
         return {
           ok: false,
-          shouldFallback: res.status === 404,
+          shouldFallback: res.status === 404 || res.status === 503,
           status: res.status,
           error:
             typeof payload?.error === 'string' && payload.error.trim()
@@ -248,9 +250,38 @@ async function callSpotifyBackendJson<T>(
     }
   };
 
+  const localUrl = `/api/spotify/${route}${suffix}`;
+  const edgeUrl = `${SPOTIFY_EDGE_BASE}/${route}${suffix}`;
+  const edgeHeaders = {
+    apikey: SUPABASE_PUBLIC_KEY,
+    Authorization: `Bearer ${token}`,
+  };
+
+  if (preferSpotifyEdgeBackend) {
+    const edgeFirst = await tryFetch(edgeUrl, edgeHeaders);
+    if (edgeFirst.ok) {
+      return edgeFirst;
+    }
+    preferSpotifyEdgeBackend = false;
+  }
+
   // 1. Try local Express /api/spotify/* first
-  const localRes = await tryFetch(`/api/spotify/${route}${suffix}`);
+  const localRes = await tryFetch(localUrl);
   if (localRes.ok) {
+    // If Express is running without AI Studio secrets, check if Edge Function is configured
+    if (route === 'me') {
+      const localStatus = localRes.data as unknown as Partial<SpotifySelfStatus>;
+      if (localStatus && localStatus.configured === false) {
+        const edgeProbe = await tryFetch(edgeUrl, edgeHeaders);
+        if (edgeProbe.ok) {
+          const edgeStatus = edgeProbe.data as unknown as Partial<SpotifySelfStatus>;
+          if (edgeStatus?.configured) {
+            preferSpotifyEdgeBackend = true;
+            return edgeProbe;
+          }
+        }
+      }
+    }
     return localRes;
   }
   if (!localRes.shouldFallback) {
@@ -258,18 +289,16 @@ async function callSpotifyBackendJson<T>(
   }
 
   // 2. Fallback to Supabase Edge Function `spotify-activity`
-  const edgeRes = await tryFetch(`${SPOTIFY_EDGE_BASE}/${route}${suffix}`, {
-    apikey: SUPABASE_PUBLIC_KEY,
-    Authorization: `Bearer ${token}`,
-  });
+  const edgeRes = await tryFetch(edgeUrl, edgeHeaders);
   if (edgeRes.ok) {
+    preferSpotifyEdgeBackend = true;
     return edgeRes;
   }
   return {
     ok: false,
     unavailable: edgeRes.shouldFallback,
     status: edgeRes.status,
-    error: edgeRes.error,
+    error: localRes.status === 503 ? localRes.error : edgeRes.error,
   };
 }
 
