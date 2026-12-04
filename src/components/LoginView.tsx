@@ -72,23 +72,25 @@ const AMBIENT_PARTICLES = [
   { id: 8, x: 82, y: 62, size: 2.5, duration: 24, delay: 1 },
 ];
 
+const CAMPUS_FEATURE_STREAM = [
+  { label: '🎓 Campus Social Wall', dot: 'bg-rose-500' },
+  { label: '🤖 ONEWALL AI Assistant', dot: 'bg-[#881337]' },
+  { label: '📚 Verified Study Notes', dot: 'bg-amber-500' },
+  { label: '💬 Real-Time Campus Chat', dot: 'bg-violet-500' },
+  { label: '⚡ Live Streams & Audio', dot: 'bg-emerald-500' },
+  { label: '🎉 Student Clubs & Events', dot: 'bg-pink-500' },
+  { label: '🔒 Student Verified Access', dot: 'bg-sky-500' },
+];
+
 function LoginAnimatedBackground() {
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden select-none">
       {/* 1. Visibly Moving Multi-Color Gradient Mesh Layer */}
-      <motion.div
-        animate={{
-          backgroundPosition: ['0% 0%', '100% 100%', '0% 100%', '100% 0%', '0% 0%'],
-        }}
-        transition={{
-          duration: 18,
-          repeat: Infinity,
-          ease: 'easeInOut',
-        }}
-        className="absolute -inset-[30%] opacity-40 dark:opacity-60 blur-[65px] will-change-transform"
+      <div
+        className="absolute -inset-[30%] opacity-55 dark:opacity-70 blur-[55px] animate-login-border will-change-transform"
         style={{
           backgroundImage:
-            'radial-gradient(circle at 20% 25%, rgba(190, 18, 60, 0.45) 0%, transparent 45%), radial-gradient(circle at 80% 30%, rgba(136, 19, 55, 0.45) 0%, transparent 45%), radial-gradient(circle at 75% 75%, rgba(244, 63, 94, 0.4) 0%, transparent 50%), radial-gradient(circle at 25% 80%, rgba(124, 58, 237, 0.35) 0%, transparent 45%), radial-gradient(circle at 50% 50%, rgba(251, 113, 133, 0.25) 0%, transparent 45%)',
+            'radial-gradient(circle at 20% 25%, rgba(190, 18, 60, 0.55) 0%, transparent 45%), radial-gradient(circle at 80% 30%, rgba(136, 19, 55, 0.55) 0%, transparent 45%), radial-gradient(circle at 75% 75%, rgba(244, 63, 94, 0.5) 0%, transparent 50%), radial-gradient(circle at 25% 80%, rgba(124, 58, 237, 0.45) 0%, transparent 45%), radial-gradient(circle at 50% 50%, rgba(251, 113, 133, 0.35) 0%, transparent 45%)',
           backgroundSize: '200% 200%',
         }}
       />
@@ -104,85 +106,36 @@ function LoginAnimatedBackground() {
           ease: 'linear',
           duration: 20,
         }}
-        className="absolute -top-12 -left-12 -right-12 -bottom-12 glass-futuristic-grid opacity-75 dark:opacity-85"
+        className="absolute -top-12 -left-12 -right-12 -bottom-12 glass-futuristic-grid opacity-75 dark:opacity-85 pointer-events-none will-change-transform"
       />
 
       {/* 3. Sweeping Colorful Aurora Ribbon (Visibly Shifting Rainbow-Crimson Spectrum) */}
-      <motion.div
-        animate={{
-          rotate: [0, 360],
-          scale: [0.95, 1.15, 0.95],
-        }}
-        transition={{
-          duration: 28,
-          repeat: Infinity,
-          ease: 'linear',
-        }}
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1100px] h-[1100px] rounded-full opacity-35 dark:opacity-50 blur-[75px] pointer-events-none will-change-transform"
+      <div
+        className="absolute top-1/2 left-1/2 w-[1000px] lg:w-[1300px] h-[1000px] lg:h-[1300px] rounded-full opacity-45 dark:opacity-60 blur-[65px] pointer-events-none animate-login-aurora will-change-transform"
         style={{
           background:
-            'conic-gradient(from 0deg, rgba(159,18,57,0.45), rgba(225,29,72,0.4), rgba(244,63,94,0.35), rgba(124,58,237,0.3), rgba(245,158,11,0.25), rgba(88,11,31,0.5), rgba(159,18,57,0.45))',
+            'conic-gradient(from 0deg, rgba(159,18,57,0.55), rgba(225,29,72,0.5), rgba(244,63,94,0.45), rgba(124,58,237,0.4), rgba(245,158,11,0.35), rgba(88,11,31,0.65), rgba(159,18,57,0.55))',
         }}
       />
 
       {/* 4. Vivid Crimson / Ruby Aurora Orb (Drifting Top-Left to Center) */}
-      <motion.div
-        animate={{
-          x: [-70, 110, 30, -70],
-          y: [-60, 80, 120, -60],
-          scale: [1, 1.25, 0.95, 1],
-        }}
-        transition={{
-          duration: 16,
-          repeat: Infinity,
-          ease: 'easeInOut',
-        }}
-        className="absolute -top-32 -left-20 w-[540px] h-[540px] rounded-full bg-gradient-to-br from-[#BE123C]/35 via-[#9F1239]/30 to-rose-500/20 dark:from-[#BE123C]/55 dark:via-[#9F1239]/45 dark:to-rose-600/30 blur-[90px] will-change-transform"
+      <div
+        className="absolute -top-28 -left-16 w-[520px] h-[520px] rounded-full bg-gradient-to-br from-[#BE123C]/50 via-[#9F1239]/45 to-rose-500/35 dark:from-[#BE123C]/70 dark:via-[#9F1239]/60 dark:to-rose-600/45 blur-[65px] pointer-events-none animate-login-orb-1 will-change-transform"
       />
 
       {/* 5. Rich Wine & Royal Maroon Orb (Drifting Bottom-Right to Center) */}
-      <motion.div
-        animate={{
-          x: [90, -80, 40, 90],
-          y: [70, -100, -40, 70],
-          scale: [1.15, 0.9, 1.28, 1.15],
-        }}
-        transition={{
-          duration: 20,
-          repeat: Infinity,
-          ease: 'easeInOut',
-        }}
-        className="absolute -bottom-32 -right-20 w-[560px] h-[560px] rounded-full bg-gradient-to-tl from-[#580B1F]/40 via-[#881337]/30 to-[#4C0519]/25 dark:from-[#580B1F]/65 dark:via-[#881337]/50 dark:to-[#4C0519]/40 blur-[95px] will-change-transform"
+      <div
+        className="absolute -bottom-28 -right-16 w-[550px] h-[550px] rounded-full bg-gradient-to-tl from-[#580B1F]/55 via-[#881337]/45 to-[#4C0519]/40 dark:from-[#580B1F]/75 dark:via-[#881337]/65 dark:to-[#4C0519]/55 blur-[70px] pointer-events-none animate-login-orb-2 will-change-transform"
       />
 
       {/* 6. Warm Sunset Amber-Rose Orb (Drifting Right-Center) */}
-      <motion.div
-        animate={{
-          x: [40, -90, -30, 40],
-          y: [-80, 40, 100, -80],
-          scale: [0.92, 1.2, 1, 0.92],
-        }}
-        transition={{
-          duration: 22,
-          repeat: Infinity,
-          ease: 'easeInOut',
-        }}
-        className="absolute top-1/4 right-[5%] w-[460px] h-[460px] rounded-full bg-gradient-to-tr from-[#E11D48]/30 via-[#FB7185]/25 to-amber-500/20 dark:from-[#E11D48]/45 dark:via-rose-500/35 dark:to-amber-500/25 blur-[85px] will-change-transform"
+      <div
+        className="absolute top-1/4 right-[8%] w-[440px] h-[440px] rounded-full bg-gradient-to-tr from-[#E11D48]/45 via-[#FB7185]/35 to-amber-500/30 dark:from-[#E11D48]/60 dark:via-rose-500/45 dark:to-amber-500/35 blur-[60px] pointer-events-none animate-login-orb-3 will-change-transform"
       />
 
       {/* 7. Deep Cyber Violet Ambient Orb (Drifting Bottom-Left) */}
-      <motion.div
-        animate={{
-          x: [-50, 70, -90, -50],
-          y: [50, -60, 80, 50],
-          scale: [1, 1.2, 0.9, 1],
-        }}
-        transition={{
-          duration: 19,
-          repeat: Infinity,
-          ease: 'easeInOut',
-        }}
-        className="absolute bottom-1/5 -left-16 w-[420px] h-[420px] rounded-full bg-gradient-to-tr from-purple-700/25 via-indigo-600/20 to-rose-600/15 dark:from-purple-600/40 dark:via-indigo-500/30 dark:to-rose-500/25 blur-[90px] will-change-transform"
+      <div
+        className="absolute bottom-1/5 -left-12 w-[420px] h-[420px] rounded-full bg-gradient-to-tr from-purple-700/40 via-indigo-600/35 to-rose-600/30 dark:from-purple-600/55 dark:via-indigo-500/45 dark:to-rose-500/40 blur-[65px] pointer-events-none animate-login-orb-4 will-change-transform"
       />
 
       {/* 8. Floating Micro Ambient Particles */}
@@ -195,9 +148,9 @@ function LoginAnimatedBackground() {
             opacity: 0,
           }}
           animate={{
-            y: [`${p.y}vh`, `${p.y - 40}vh`],
-            opacity: [0, 0.85, 0],
-            scale: [0.8, 1.3, 0.8],
+            y: [`${p.y}vh`, `${p.y - 45}vh`],
+            opacity: [0, 0.9, 0],
+            scale: [0.8, 1.4, 0.8],
           }}
           transition={{
             duration: p.duration,
@@ -205,8 +158,8 @@ function LoginAnimatedBackground() {
             repeat: Infinity,
             ease: 'easeInOut',
           }}
-          style={{ width: `${p.size}px`, height: `${p.size}px` }}
-          className="absolute rounded-full bg-[#BE123C]/60 dark:bg-rose-200/80 shadow-[0_0_10px_rgba(244,63,94,0.8)] will-change-transform"
+          style={{ width: `${p.size + 1}px`, height: `${p.size + 1}px` }}
+          className="absolute rounded-full bg-[#BE123C]/75 dark:bg-rose-200/90 shadow-[0_0_12px_rgba(244,63,94,0.9)] will-change-transform"
         />
       ))}
     </div>
@@ -331,76 +284,96 @@ export function LoginView({ initialError = null }: LoginViewProps) {
       </header>
 
       {/* Centered Simple Glass Login Card with Moving Color Aura & Campus Elements */}
-      <main className="relative z-10 flex-1 w-full flex flex-col items-center justify-center px-4 py-8 sm:py-12">
+      <main className="relative z-10 flex-1 w-full flex flex-col items-center justify-center px-4 py-10 sm:py-14 overflow-visible">
+        {/* Luminous Moving Glow Nodes inside Main */}
+        <div className="pointer-events-none absolute top-1/4 -right-10 w-80 h-80 rounded-full bg-gradient-to-br from-[#E11D48]/35 via-rose-500/25 to-amber-500/20 blur-3xl animate-login-orb-2 will-change-transform" />
+        <div className="pointer-events-none absolute bottom-1/4 -left-10 w-80 h-80 rounded-full bg-gradient-to-tr from-[#881337]/45 via-purple-700/25 to-rose-600/20 blur-3xl animate-login-orb-1 will-change-transform" />
+
         <div className="relative w-full max-w-[440px]">
           {/* Animated Moving Color Aura around the Login Card */}
-          <motion.div
-            animate={{
-              rotate: [0, 360],
-              scale: [0.97, 1.04, 0.97],
-            }}
-            transition={{
-              duration: 14,
-              repeat: Infinity,
-              ease: 'linear',
-            }}
-            className="pointer-events-none absolute -inset-2.5 rounded-[36px] bg-gradient-to-tr from-[#9F1239]/50 via-[#FB7185]/40 via-[#7C3AED]/35 to-[#BE123C]/50 dark:from-[#9F1239]/70 dark:via-rose-500/55 dark:via-purple-600/40 dark:to-[#881337]/70 blur-xl will-change-transform"
+          <div
+            className="pointer-events-none absolute -inset-4 sm:-inset-6 rounded-[40px] bg-gradient-to-tr from-[#9F1239]/70 via-[#FB7185]/55 via-[#7C3AED]/45 to-[#BE123C]/70 dark:from-[#9F1239]/90 dark:via-rose-500/70 dark:via-purple-600/50 dark:to-[#881337]/90 blur-2xl animate-login-aurora animate-login-glow will-change-transform"
           />
 
-          {/* Floating Campus Community Cards (Desktop) */}
+          {/* Active Liquid Moving Gradient Border on Login Card */}
+          <div
+            style={{
+              backgroundImage:
+                'linear-gradient(115deg, #881337, #E11D48, #FB7185, #7C3AED, #F59E0B, #881337)',
+            }}
+            className="pointer-events-none absolute -inset-[2px] rounded-[26px] opacity-85 dark:opacity-95 blur-[0.5px] animate-login-border will-change-transform"
+          />
+
+          {/* Floating Campus Community Cards (Visible on All Viewports with Dual CSS & Motion) */}
           <motion.div
-            animate={{ y: [-8, 8, -8] }}
-            transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
-            className="hidden xl:flex items-center gap-3 px-3.5 py-2.5 rounded-2xl glass-modal border border-white/40 dark:border-white/15 shadow-xl absolute -left-52 top-6 pointer-events-none z-20 backdrop-blur-xl"
+            animate={{
+              y: [-14, 14, -14],
+              x: [-8, 8, -8],
+              rotate: [-3.5, 3.5, -3.5],
+            }}
+            transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}
+            className="animate-login-float-1 flex items-center gap-2 md:gap-3 px-3 py-1.5 md:px-3.5 md:py-2.5 rounded-full md:rounded-2xl glass-modal border border-white/60 dark:border-white/20 shadow-xl absolute -top-9 left-1 md:-top-4 md:-left-36 lg:-left-44 xl:-left-52 pointer-events-none z-20 backdrop-blur-xl will-change-transform"
           >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#881337] to-[#BE123C] text-white flex items-center justify-center shrink-0 shadow-xs">
-              <MessageSquare className="w-4 h-4" aria-hidden="true" />
+            <div className="w-7 h-7 md:w-9 md:h-9 rounded-full md:rounded-xl bg-gradient-to-br from-[#881337] to-[#BE123C] text-white flex items-center justify-center shrink-0 shadow-xs">
+              <MessageSquare className="w-3.5 h-3.5 md:w-4 md:h-4" aria-hidden="true" />
             </div>
             <div className="text-left">
               <p className="text-xs font-bold text-[#1C1014] dark:text-white leading-tight">Campus Wall</p>
-              <p className="text-[11px] text-[#5C434B] dark:text-zinc-400 leading-tight mt-0.5">Posts, polls & stories</p>
+              <p className="hidden md:block text-[11px] text-[#5C434B] dark:text-zinc-400 leading-tight mt-0.5">Posts, polls & stories</p>
             </div>
           </motion.div>
 
           <motion.div
-            animate={{ y: [8, -8, 8] }}
-            transition={{ duration: 6.5, repeat: Infinity, ease: 'easeInOut', delay: 0.8 }}
-            className="hidden xl:flex items-center gap-3 px-3.5 py-2.5 rounded-2xl glass-modal border border-white/40 dark:border-white/15 shadow-xl absolute -left-56 bottom-16 pointer-events-none z-20 backdrop-blur-xl"
+            animate={{
+              y: [14, -14, 14],
+              x: [8, -8, 8],
+              rotate: [3.5, -3.5, 3.5],
+            }}
+            transition={{ duration: 4.9, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
+            className="animate-login-float-2 flex items-center gap-2 md:gap-3 px-3 py-1.5 md:px-3.5 md:py-2.5 rounded-full md:rounded-2xl glass-modal border border-white/60 dark:border-white/20 shadow-xl absolute -bottom-9 left-1 md:-bottom-4 md:-left-40 lg:-left-48 xl:-left-56 pointer-events-none z-20 backdrop-blur-xl will-change-transform"
           >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#580B1F] to-[#881337] text-white flex items-center justify-center shrink-0 shadow-xs">
-              <BookOpen className="w-4 h-4" aria-hidden="true" />
+            <div className="w-7 h-7 md:w-9 md:h-9 rounded-full md:rounded-xl bg-gradient-to-br from-[#580B1F] to-[#881337] text-white flex items-center justify-center shrink-0 shadow-xs">
+              <BookOpen className="w-3.5 h-3.5 md:w-4 md:h-4" aria-hidden="true" />
             </div>
             <div className="text-left">
               <p className="text-xs font-bold text-[#1C1014] dark:text-white leading-tight">Study & Notes</p>
-              <p className="text-[11px] text-[#5C434B] dark:text-zinc-400 leading-tight mt-0.5">Verified peer tutoring</p>
+              <p className="hidden md:block text-[11px] text-[#5C434B] dark:text-zinc-400 leading-tight mt-0.5">Verified peer tutoring</p>
             </div>
           </motion.div>
 
           <motion.div
-            animate={{ y: [8, -8, 8] }}
-            transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
-            className="hidden xl:flex items-center gap-3 px-3.5 py-2.5 rounded-2xl glass-modal border border-white/40 dark:border-white/15 shadow-xl absolute -right-52 top-6 pointer-events-none z-20 backdrop-blur-xl"
+            animate={{
+              y: [14, -14, 14],
+              x: [-8, 8, -8],
+              rotate: [3, -3, 3],
+            }}
+            transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut', delay: 0.2 }}
+            className="animate-login-float-3 flex items-center gap-2 md:gap-3 px-3 py-1.5 md:px-3.5 md:py-2.5 rounded-full md:rounded-2xl glass-modal border border-white/60 dark:border-white/20 shadow-xl absolute -top-9 right-1 md:-top-4 md:-right-36 lg:-right-44 xl:-right-52 pointer-events-none z-20 backdrop-blur-xl will-change-transform"
           >
-            <div className="w-9 h-9 rounded-xl bg-white/95 dark:bg-white/10 p-0.5 flex items-center justify-center shrink-0 shadow-xs border border-black/5 dark:border-white/20">
+            <div className="w-7 h-7 md:w-9 md:h-9 rounded-full md:rounded-xl bg-white/95 dark:bg-white/10 p-0.5 flex items-center justify-center shrink-0 shadow-xs border border-black/5 dark:border-white/20">
               <img src="/onewallnewlogo.png?v=6" alt="" className="w-full h-full object-contain" />
             </div>
             <div className="text-left">
               <p className="text-xs font-bold text-[#1C1014] dark:text-white leading-tight">ONEWALL AI</p>
-              <p className="text-[11px] text-[#5C434B] dark:text-zinc-400 leading-tight mt-0.5">Smart study partner</p>
+              <p className="hidden md:block text-[11px] text-[#5C434B] dark:text-zinc-400 leading-tight mt-0.5">Smart study partner</p>
             </div>
           </motion.div>
 
           <motion.div
-            animate={{ y: [-8, 8, -8] }}
-            transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut', delay: 1.2 }}
-            className="hidden xl:flex items-center gap-3 px-3.5 py-2.5 rounded-2xl glass-modal border border-white/40 dark:border-white/15 shadow-xl absolute -right-56 bottom-16 pointer-events-none z-20 backdrop-blur-xl"
+            animate={{
+              y: [-14, 14, -14],
+              x: [8, -8, 8],
+              rotate: [-3, 3, -3],
+            }}
+            transition={{ duration: 5.3, repeat: Infinity, ease: 'easeInOut', delay: 0.7 }}
+            className="animate-login-float-4 flex items-center gap-2 md:gap-3 px-3 py-1.5 md:px-3.5 md:py-2.5 rounded-full md:rounded-2xl glass-modal border border-white/60 dark:border-white/20 shadow-xl absolute -bottom-9 right-1 md:-bottom-4 md:-right-40 lg:-right-48 xl:-right-56 pointer-events-none z-20 backdrop-blur-xl will-change-transform"
           >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-600 via-rose-700 to-amber-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-              <Users className="w-4 h-4" aria-hidden="true" />
+            <div className="w-7 h-7 md:w-9 md:h-9 rounded-full md:rounded-xl bg-gradient-to-br from-rose-600 via-rose-700 to-amber-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+              <Users className="w-3.5 h-3.5 md:w-4 md:h-4" aria-hidden="true" />
             </div>
             <div className="text-left">
               <p className="text-xs font-bold text-[#1C1014] dark:text-white leading-tight">Student Hub</p>
-              <p className="text-[11px] text-[#5C434B] dark:text-zinc-400 leading-tight mt-0.5">Clubs, events & live chats</p>
+              <p className="hidden md:block text-[11px] text-[#5C434B] dark:text-zinc-400 leading-tight mt-0.5">Clubs, events & chats</p>
             </div>
           </motion.div>
 
@@ -515,24 +488,19 @@ export function LoginView({ initialError = null }: LoginViewProps) {
           </div>
         </div>
 
-        {/* Website Community Tags directly below the card */}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2 max-w-md px-2 text-center text-[12px] font-medium text-[#5C434B] dark:text-zinc-400 select-none">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full glass-subtle border border-black/5 dark:border-white/10 shadow-2xs">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#881337] animate-pulse" />
-            Campus Wall
-          </span>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full glass-subtle border border-black/5 dark:border-white/10 shadow-2xs">
-            <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
-            ONEWALL AI
-          </span>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full glass-subtle border border-black/5 dark:border-white/10 shadow-2xs">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-            Study Notes
-          </span>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full glass-subtle border border-black/5 dark:border-white/10 shadow-2xs">
-            <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse" />
-            Student Clubs
-          </span>
+        {/* Continuously Moving Animated Campus Feature Stream */}
+        <div className="mt-8 sm:mt-10 w-full max-w-xl overflow-hidden py-2 pointer-events-none select-none [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]">
+          <div className="animate-login-marquee flex items-center gap-3 whitespace-nowrap w-max will-change-transform">
+            {[...CAMPUS_FEATURE_STREAM, ...CAMPUS_FEATURE_STREAM, ...CAMPUS_FEATURE_STREAM].map((item, idx) => (
+              <span
+                key={idx}
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-modal border border-black/8 dark:border-white/12 text-xs font-semibold text-[#1C1014] dark:text-zinc-200 shadow-xs"
+              >
+                <span className={`w-2 h-2 rounded-full ${item.dot} animate-pulse`} />
+                <span className="leading-none">{item.label}</span>
+              </span>
+            ))}
+          </div>
         </div>
       </main>
 

@@ -265,7 +265,7 @@ export default function App() {
   const showSplash = !authReady || !minSplashElapsed;
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion="never">
       <ErrorBoundary>
         <ToastProvider>
           <OfflineScreen />
