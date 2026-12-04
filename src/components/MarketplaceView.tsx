@@ -235,15 +235,19 @@ export function MarketplaceView({
       if (filterMode === 'mine' && item.user_id !== user.id) return false;
       if (selectedCategory !== 'All' && item.category !== selectedCategory) return false;
       if (!q) return true;
+      const resolvedSellerName =
+        item.user_id === user.id
+          ? displayName
+          : membersMap?.[item.user_id]?.display_name?.trim() || item.seller_name;
       return (
         item.title.toLowerCase().includes(q) ||
         item.description.toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q) ||
         item.pickup_location.toLowerCase().includes(q) ||
-        item.seller_name.toLowerCase().includes(q)
+        resolvedSellerName.toLowerCase().includes(q)
       );
     });
-  }, [items, filterMode, selectedCategory, searchQuery, savedSet, savedSourceIds, user.id]);
+  }, [items, filterMode, selectedCategory, searchQuery, savedSet, savedSourceIds, user.id, displayName, membersMap]);
 
   const detailItem = useMemo(
     () => items.find((item) => item.id === detailItemId) ?? null,
@@ -271,7 +275,10 @@ export function MarketplaceView({
         source_id: target.id,
         title: `${target.title} (${formatPrice(target.price, target.currency)})`,
         excerpt: target.description || `${target.category} · ${target.condition}`,
-        author_label: target.seller_name || 'Seller',
+        author_label:
+          target.user_id === user.id
+            ? displayName
+            : membersMap?.[target.user_id]?.display_name?.trim() || target.seller_name || 'Seller',
         thumbnail_url: thumb,
       });
     }
@@ -1074,7 +1081,11 @@ export function MarketplaceView({
 
                         <div className="flex items-center gap-1 min-w-0">
                           <span className="text-[14px] text-[#5C434B] dark:text-zinc-200 truncate">
-                            {isOwn ? 'You' : item.seller_name || 'Seller'}
+                            {isOwn
+                              ? 'You'
+                              : membersMap?.[item.user_id]?.display_name?.trim() ||
+                                item.seller_name ||
+                                'Seller'}
                           </span>
                           <UserBadges
                             isOwner={sellerIsOwner}
@@ -1198,7 +1209,9 @@ export function MarketplaceView({
                       <span className="font-semibold text-[#1C1014] dark:text-white">
                         {detailItem.user_id === user.id
                           ? displayName
-                          : detailItem.seller_name || 'Seller'}
+                          : membersMap?.[detailItem.user_id]?.display_name?.trim() ||
+                            detailItem.seller_name ||
+                            'Seller'}
                       </span>
                       <UserBadges
                         isOwner={

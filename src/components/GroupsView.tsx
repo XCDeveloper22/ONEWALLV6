@@ -253,12 +253,16 @@ export function GroupsView({
       if (filter === 'joined' && !myJoinedGroupIds.has(g.id)) return false;
       if (filter !== 'all' && filter !== 'joined' && g.topic !== filter) return false;
       if (q) {
-        const hay = `${g.name} ${g.topic} ${g.description} ${g.creator_name}`.toLowerCase();
+        const resolvedCreator =
+          g.creator_id === user.id
+            ? displayName
+            : membersMap[g.creator_id]?.display_name?.trim() || g.creator_name;
+        const hay = `${g.name} ${g.topic} ${g.description} ${resolvedCreator}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [groups, filter, searchQuery, myJoinedGroupIds]);
+  }, [groups, filter, searchQuery, myJoinedGroupIds, user.id, displayName, membersMap]);
 
   const selectedGroup = useMemo(
     () => groups.find((g) => g.id === selectedGroupId) ?? null,
@@ -537,7 +541,10 @@ export function GroupsView({
                   <p className="text-xs font-mono text-[#6B5058] dark:text-zinc-400 tabular-nums">
                     {selectedGroupMembers.length}{' '}
                     {selectedGroupMembers.length === 1 ? 'member' : 'members'} · Led by{' '}
-                    {selectedGroup.creator_name}
+                    {selectedGroup.creator_id === user.id
+                      ? displayName
+                      : membersMap[selectedGroup.creator_id]?.display_name?.trim() ||
+                        selectedGroup.creator_name}
                   </p>
                 </div>
 
@@ -667,6 +674,16 @@ export function GroupsView({
                 ) : (
                   posts.map((post) => {
                     const cleanAttachment = sanitizeExternalUrl(post.attachment_url);
+                    const postAuthorName =
+                      post.user_id === user.id
+                        ? displayName
+                        : membersMap[post.user_id]?.display_name?.trim() ||
+                          post.author_name ||
+                          'Member';
+                    const postAuthorAvatar =
+                      post.user_id === user.id
+                        ? avatarUrl || ''
+                        : membersMap[post.user_id]?.avatar_url || post.author_avatar || '';
                     return (
                       <article
                         key={post.id}
@@ -678,20 +695,20 @@ export function GroupsView({
                             onClick={() => onOpenProfile(post.user_id)}
                             className="flex items-center gap-2.5 text-left cursor-pointer"
                           >
-                            {post.author_avatar ? (
+                            {postAuthorAvatar ? (
                               <img
-                                src={post.author_avatar}
-                                alt={post.author_name}
+                                src={postAuthorAvatar}
+                                alt={postAuthorName}
                                 referrerPolicy="no-referrer"
                                 className="w-9 h-9 rounded-full object-cover border border-[#DEC7CE] dark:border-zinc-700"
                               />
                             ) : (
                               <span className="w-9 h-9 rounded-full bg-[#881337] text-white text-xs font-bold flex items-center justify-center">
-                                {getInitials(post.author_name)}
+                                {getInitials(postAuthorName)}
                               </span>
                             )}
                             <div>
-                              <p className="text-sm font-semibold">{post.author_name}</p>
+                              <p className="text-sm font-semibold">{postAuthorName}</p>
                               <p className="text-xs font-mono text-[#6B5058] dark:text-zinc-400">
                                 {formatClock(post.created_at)}
                               </p>
@@ -905,7 +922,11 @@ export function GroupsView({
 
                           <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2 text-xs">
                             <span className="text-[#6B5058] dark:text-zinc-400 truncate">
-                              Shared by {mat.sharer_name}
+                              Shared by{' '}
+                              {mat.user_id === user.id
+                                ? displayName
+                                : membersMap[mat.user_id]?.display_name?.trim() ||
+                                  mat.sharer_name}
                             </span>
                             {cleanLink && (
                               <a
@@ -957,7 +978,10 @@ export function GroupsView({
                               onClick={() => onOpenProfile(msg.user_id)}
                               className="text-[11px] font-semibold text-[#5C434B] dark:text-zinc-400 hover:underline cursor-pointer"
                             >
-                              {isMine ? 'You' : msg.sender_name}
+                              {isMine
+                                ? 'You'
+                                : membersMap[msg.user_id]?.display_name?.trim() ||
+                                  msg.sender_name}
                             </button>
                             <span className="text-[10px] font-mono text-[#8E737B]">
                               {formatClock(msg.created_at)}

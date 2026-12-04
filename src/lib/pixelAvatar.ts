@@ -1,5 +1,6 @@
 import type { User } from '@supabase/supabase-js';
 import { createElement, useCallback, useEffect, useState } from 'react';
+import { syncAnonNicknameAcrossPastContent } from '../services/identitySyncService';
 import { findBlockedWordMatch } from '../services/moderationService';
 import { supabase } from '../supabaseClient';
 
@@ -7,7 +8,7 @@ export const ANON_NICKNAME_MIN = 2;
 export const ANON_NICKNAME_MAX = 24;
 
 const ANON_NICKNAME_STORAGE_PREFIX = 'onewall_anon_nickname_v1_';
-const ANON_NICKNAME_EVENT = 'onewall:anon-nickname-updated';
+export const ANON_NICKNAME_EVENT = 'onewall:anon-nickname-updated';
 
 const RESERVED_ANON_NAMES = new Set([
   'anonymous',
@@ -620,6 +621,11 @@ export async function saveAnonNickname(
   } catch {
     // Local cache already saved; metadata sync is best-effort
   }
+
+  await syncAnonNicknameAcrossPastContent({
+    userId,
+    anonNickname: clean,
+  });
 
   return clean;
 }

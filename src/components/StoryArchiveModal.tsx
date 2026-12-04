@@ -22,6 +22,7 @@ import {
 } from '../services/storiesService';
 import type { VerificationMap } from '../services/verificationService';
 import type { StoryBackdropTone, StoryViewRecord, UserStoryRecord } from '../types/stories';
+import type { ResolvedMemberProfile } from './ProfileView';
 import { UserBadges } from './RoleBadge';
 import { useToast } from './ToastProvider';
 
@@ -34,6 +35,7 @@ interface StoryArchiveModalProps {
   isOwner: boolean;
   isVerified: boolean;
   verificationMap?: VerificationMap;
+  membersMap?: Record<string, ResolvedMemberProfile>;
   developerUserIds?: string[];
   onOpenProfile?: (userId: string) => void;
   onStoryCreated?: (story: UserStoryRecord) => void;
@@ -100,6 +102,7 @@ export function StoryArchiveModal({
   isOwner,
   isVerified,
   verificationMap = {},
+  membersMap,
   developerUserIds = [],
   onOpenProfile,
   onStoryCreated,
@@ -492,6 +495,15 @@ export function StoryArchiveModal({
                             viewer.viewer_is_verified ||
                             Boolean(verificationMap[viewer.viewer_id]?.is_verified);
 
+                          const resolvedViewerName =
+                            viewer.viewer_id === user.id
+                              ? displayName
+                              : membersMap?.[viewer.viewer_id]?.display_name?.trim() ||
+                                viewer.viewer_name;
+                          const resolvedViewerAvatar =
+                            viewer.viewer_id === user.id
+                              ? avatarUrl || ''
+                              : membersMap?.[viewer.viewer_id]?.avatar_url || viewer.viewer_avatar;
                           return (
                             <button
                               key={`${viewer.story_id}-${viewer.viewer_id}`}
@@ -505,22 +517,22 @@ export function StoryArchiveModal({
                               className="w-full p-2.5 rounded-xl hover:bg-white/75 dark:hover:bg-zinc-800/75 transition-colors flex items-center justify-between gap-3 text-left cursor-pointer"
                             >
                               <div className="flex items-center gap-2.5 min-w-0">
-                                {viewer.viewer_avatar ? (
+                                {resolvedViewerAvatar ? (
                                   <img
-                                    src={viewer.viewer_avatar}
-                                    alt={viewer.viewer_name}
+                                    src={resolvedViewerAvatar}
+                                    alt={resolvedViewerName}
                                     referrerPolicy="no-referrer"
                                     className="w-9 h-9 rounded-full object-cover border border-black/[0.08] dark:border-white/[0.12] shrink-0"
                                   />
                                 ) : (
                                   <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-xs font-bold flex items-center justify-center shrink-0">
-                                    {getInitials(viewer.viewer_name)}
+                                    {getInitials(resolvedViewerName)}
                                   </div>
                                 )}
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-1 min-w-0">
                                     <span className="text-sm font-semibold text-[#1C1014] dark:text-zinc-100 truncate">
-                                      {viewer.viewer_name}
+                                      {resolvedViewerName}
                                     </span>
                                     <UserBadges
                                       isOwner={vOwner}

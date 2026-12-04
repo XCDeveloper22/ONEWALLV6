@@ -820,7 +820,7 @@ export function ConfessionsView({
                         <div className="relative shrink-0">
                           <AnonymousPixelAvatar
                             seedId={item.user_id || item.id}
-                            alt={isOwn && anonNickname ? anonNickname : posterName}
+                            alt={posterName}
                             className="w-11 h-11 rounded-full border border-[#F6DF8D]/40 bg-[#1A102B]"
                           />
                           <span className="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-full bg-[#2D141B] border border-[#F6DF8D]/40 text-[#F6DF8D] text-[10px] font-mono font-bold leading-none">
@@ -830,7 +830,7 @@ export function ConfessionsView({
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <h3 className="text-base font-bold text-[#1C1014] dark:text-white">
-                              {isOwn && anonNickname ? `${anonNickname} · ${posterName}` : posterName}
+                              {posterName}
                             </h3>
                             {isOwner && (
                               <button
@@ -1033,14 +1033,18 @@ export function ConfessionsView({
                             const isOwnReply = c.user_id === user.id;
                             const rawReplyLabel = c.author_label?.trim() || '';
                             const replyAuthorName = c.is_anonymous
-                              ? rawReplyLabel &&
-                                rawReplyLabel !== 'Anonymous' &&
-                                rawReplyLabel !== 'Anonymous Student'
-                                ? rawReplyLabel
-                                : isOwnReply && anonNickname
-                                  ? anonNickname
+                              ? isOwnReply && anonNickname
+                                ? anonNickname
+                                : rawReplyLabel &&
+                                    rawReplyLabel !== 'Anonymous' &&
+                                    rawReplyLabel !== 'Anonymous Student'
+                                  ? rawReplyLabel
                                   : 'Anonymous'
-                              : c.author_label || 'Student';
+                              : isOwnReply
+                                ? displayName
+                                : membersMap?.[c.user_id]?.display_name?.trim() ||
+                                  c.author_label ||
+                                  'Student';
                             return (
                             <div
                               key={c.id}

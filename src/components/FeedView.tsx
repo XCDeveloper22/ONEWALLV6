@@ -770,11 +770,40 @@ export function FeedView({
   };
 
   const resolveAnonDisplayLabel = (rawName: string, isOwnItem: boolean): string => {
+    if (isOwnItem) {
+      const stored = getStoredAnonNickname(user.id, user) || anonNickname;
+      if (stored) return stored;
+    }
     const trimmed = rawName.trim();
     if (trimmed && trimmed !== 'Anonymous') return trimmed;
-    const stored = getStoredAnonNickname(user.id, user) || anonNickname;
-    return isOwnItem && stored ? stored : 'Anonymous';
+    return 'Anonymous';
   };
+
+  const resolvePublicAuthor = (
+    authorUserId: string,
+    rawName?: string | null,
+    rawAvatar?: string | null,
+  ): { name: string; avatar: string | null } => {
+    if (authorUserId && authorUserId === user.id) {
+      return {
+        name: displayName,
+        avatar: avatarUrl ?? null,
+      };
+    }
+    const member = authorUserId ? membersMap?.[authorUserId] : undefined;
+    return {
+      name: member?.display_name?.trim() || rawName?.trim() || 'Member',
+      avatar: member?.avatar_url || rawAvatar || null,
+    };
+  };
+
+  const postsById = useMemo(() => {
+    const map = new Map<string, FeedPostRecord>();
+    for (const p of posts) {
+      map.set(p.id, p);
+    }
+    return map;
+  }, [posts]);
 
   // Auto-open anonymous dashboard if selectedPostId points to an anonymous post
   useEffect(() => {
@@ -866,10 +895,15 @@ export function FeedView({
           existing.latest_at = story.created_at;
         }
       } else {
+        const resolved = resolvePublicAuthor(
+          story.user_id,
+          story.author_name,
+          story.author_avatar,
+        );
         map.set(story.user_id, {
           user_id: story.user_id,
-          author_name: story.user_id === user.id ? displayName : story.author_name,
-          author_avatar: story.user_id === user.id ? (avatarUrl ?? '') : story.author_avatar,
+          author_name: resolved.name,
+          author_avatar: resolved.avatar ?? '',
           author_is_owner: story.author_is_owner,
           author_is_verified: story.author_is_verified,
           stories: [story],
@@ -889,7 +923,7 @@ export function FeedView({
       return new Date(b.latest_at).getTime() - new Date(a.latest_at).getTime();
     });
     return groups;
-  }, [stories, user.id, displayName, avatarUrl]);
+  }, [stories, user.id, displayName, avatarUrl, membersMap]);
 
   const reactionsByPostId = useMemo(() => {
     const map: Record<string, FeedReactionRecord[]> = {};
@@ -1173,14 +1207,14 @@ export function FeedView({
             authorName:
               post.is_anonymous || post.author_name === 'Anonymous'
                 ? resolveAnonDisplayLabel(post.author_name, post.user_id === user.id)
-                : post.author_name || 'Member',
+                : resolvePublicAuthor(post.user_id, post.author_name, post.author_avatar).name,
           });
           if (docs.length >= 5) return docs;
         }
       }
     }
     return docs;
-  }, [activeSpacePosts, anonNickname, user.id]);
+  }, [activeSpacePosts, anonNickname, user.id, displayName, membersMap]);
 
   const filteredPosts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -1202,15 +1236,16 @@ export function FeedView({
       if (!q) return true;
       const isAnonPost = Boolean(post.is_anonymous) || post.author_name === 'Anonymous';
       const searchableAuthor = isAnonPost
-        ? `${(post.author_name || 'anonymous').toLowerCase()} anonymous`
-        : post.author_name.toLowerCase();
+        ? `${resolveAnonDisplayLabel(post.author_name, post.user_id === user.id).toLowerCase()} anonymous`
+        : resolvePublicAuthor(post.user_id, post.author_name, post.author_avatar).name.toLowerCase();
       const memberUsername = isAnonPost
         ? ''
         : (membersMap?.[post.user_id]?.username || '').toLowerCase();
+      const liveRepostOrig = repost ? postsById.get(repost.id) : undefined;
       const repostAuthor = repost
         ? repost.isAnonymous
-          ? `${repost.author.toLowerCase()} anonymous`
-          : repost.author.toLowerCase()
+          ? `${resolveAnonDisplayLabel(liveRepostOrig?.author_name || repost.author, Boolean(liveRepostOrig && liveRepostOrig.user_id === user.id)).toLowerCase()} anonymous`
+          : resolvePublicAuthor(repost.userId, liveRepostOrig?.author_name || repost.author, repost.avatar).name.toLowerCase()
         : '';
       const repostCaption = repost?.caption.toLowerCase() ?? '';
       return (
@@ -1804,12 +1839,24 @@ export function FeedView({
 
   async function handleCopySharePost(post: FeedPostRecord) {
     const { quote, repost } = parseFeedRepostCaption(post.caption);
+    const liveOrig = repost ? postsById.get(repost.id) : undefined;
+    const postAuthorLabel = post.is_anonymous || post.author_name === 'Anonymous'
+      ? resolveAnonDisplayLabel(post.author_name, post.user_id === user.id)
+      : resolvePublicAuthor(post.user_id, post.author_name, post.author_avatar).name;
+    const repostAuthorLabel = repost
+      ? repost.isAnonymous
+        ? resolveAnonDisplayLabel(
+            liveOrig?.author_name || repost.author,
+            Boolean(liveOrig && liveOrig.user_id === user.id),
+          )
+        : resolvePublicAuthor(repost.userId, liveOrig?.author_name || repost.author, repost.avatar).name
+      : '';
     const shareText = repost
       ? [
-          `${post.is_anonymous ? resolveAnonDisplayLabel(post.author_name, post.user_id === user.id) : post.author_name || 'Member'} shared ${
+          `${postAuthorLabel} shared ${
             repost.isAnonymous
-              ? `${repost.author && repost.author !== 'Anonymous' ? `${repost.author}'s` : 'an anonymous'} post`
-              : `${repost.author}'s post`
+              ? `${repostAuthorLabel && repostAuthorLabel !== 'Anonymous' ? `${repostAuthorLabel}'s` : 'an anonymous'} post`
+              : `${repostAuthorLabel}'s post`
           } on ONEWALL`,
           quote,
           repost.caption,
@@ -1818,9 +1865,7 @@ export function FeedView({
           .filter(Boolean)
           .join('\n')
       : [
-          post.is_anonymous
-            ? `${resolveAnonDisplayLabel(post.author_name, post.user_id === user.id)} on ONEWALL`
-            : `${post.author_name || 'Member'} on ONEWALL`,
+          `${postAuthorLabel} on ONEWALL`,
           post.caption,
           post.media[0]?.url,
         ]
@@ -3460,11 +3505,14 @@ export function FeedView({
                       const isOwn = post.user_id === user.id;
                       const isAnon =
                         Boolean(post.is_anonymous) || post.author_name === 'Anonymous';
+                      const resolvedPostAuthor = resolvePublicAuthor(
+                        post.user_id,
+                        post.author_name,
+                        post.author_avatar,
+                      );
                       const authorLabel = isAnon
                         ? resolveAnonDisplayLabel(post.author_name, isOwn)
-                        : isOwn
-                          ? displayName
-                          : post.author_name.trim() || 'Member';
+                        : resolvedPostAuthor.name;
                       const postIsOwner =
                         !isAnon &&
                         (Boolean(post.author_is_owner) ||
@@ -3495,6 +3543,7 @@ export function FeedView({
                         displayQuote.trim().length > 0 &&
                         displayQuote.trim().length <= 115;
 
+                      const liveOrigRepost = repost ? postsById.get(repost.id) : undefined;
                       const repostAuthorIsOwner =
                         repost && !repost.isAnonymous
                           ? Boolean(repost.isOwner) ||
@@ -3511,11 +3560,21 @@ export function FeedView({
                           ? Boolean(repost.isVerified) ||
                             (repost.userId ? Boolean(verificationMap[repost.userId]?.is_verified) : false)
                           : false;
+                      const repostDisplayAuthor = repost
+                        ? repost.isAnonymous
+                          ? resolveAnonDisplayLabel(
+                              liveOrigRepost?.author_name || repost.author,
+                              Boolean(liveOrigRepost && liveOrigRepost.user_id === user.id),
+                            )
+                          : resolvePublicAuthor(
+                              repost.userId,
+                              liveOrigRepost?.author_name || repost.author,
+                              repost.avatar,
+                            ).name
+                        : '';
                       const repostAvatar =
                         repost && !repost.isAnonymous
-                          ? (repost.userId && membersMap?.[repost.userId]?.avatar_url) ||
-                            repost.avatar ||
-                            null
+                          ? resolvePublicAuthor(repost.userId, repost.author, repost.avatar).avatar
                           : null;
                       const repostImages = (repost?.media ?? []).filter((m) => m.type === 'image');
                       const repostVideos = (repost?.media ?? []).filter((m) => m.type === 'video');
@@ -3567,7 +3626,7 @@ export function FeedView({
                                   className="rounded-full cursor-pointer hover:opacity-90 transition-opacity shrink-0"
                                 >
                                   <AvatarBadge
-                                    avatarUrl={isOwn ? avatarUrl : post.author_avatar || null}
+                                    avatarUrl={resolvedPostAuthor.avatar}
                                     name={authorLabel}
                                     size="md"
                                   />
@@ -3612,10 +3671,10 @@ export function FeedView({
                                       {repost.isAnonymous || !repost.userId ? (
                                         <span className="font-semibold text-[#050505] dark:text-white">
                                           {repost.isAnonymous
-                                            ? repost.author && repost.author !== 'Anonymous'
-                                              ? `${repost.author}'s post`
+                                            ? repostDisplayAuthor && repostDisplayAuthor !== 'Anonymous'
+                                              ? `${repostDisplayAuthor}'s post`
                                               : 'an anonymous post'
-                                            : `${repost.author}'s post`}
+                                            : `${repostDisplayAuthor}'s post`}
                                         </span>
                                       ) : (
                                         <>
@@ -3624,7 +3683,7 @@ export function FeedView({
                                             onClick={() => onOpenProfile(repost.userId)}
                                             className="font-semibold text-[#050505] dark:text-white hover:underline cursor-pointer"
                                           >
-                                            {repost.author}
+                                            {repostDisplayAuthor}
                                           </button>
                                           &apos;s post
                                         </>
@@ -3919,6 +3978,7 @@ export function FeedView({
                                 text={displayQuote}
                                 maxChars={320}
                                 maxLines={6}
+                                darkSurface={isAnonSpace}
                                 membersMap={membersMap}
                                 onOpenProfile={onOpenProfile}
                                 onHashtagClick={(tag) => {
@@ -3978,7 +4038,7 @@ export function FeedView({
                                     {repost.isAnonymous ? (
                                       <AnonymousPixelAvatar
                                         seedId={repost.pixelSeed || repost.id}
-                                        alt={repost.author}
+                                        alt={repostDisplayAuthor}
                                         className="w-9 h-9 rounded-full border border-[#F6DF8D]/35 bg-[#1A102B]"
                                       />
                                     ) : repost.userId ? (
@@ -3989,14 +4049,14 @@ export function FeedView({
                                       >
                                         <AvatarBadge
                                           avatarUrl={repostAvatar}
-                                          name={repost.author}
+                                          name={repostDisplayAuthor}
                                           size="sm"
                                         />
                                       </button>
                                     ) : (
                                       <AvatarBadge
                                         avatarUrl={repostAvatar}
-                                        name={repost.author}
+                                        name={repostDisplayAuthor}
                                         size="sm"
                                       />
                                     )}
@@ -4005,7 +4065,7 @@ export function FeedView({
                                       <div className="flex items-center gap-1.5 flex-wrap">
                                         {repost.isAnonymous || !repost.userId ? (
                                           <span className="text-[15px] font-bold text-[#050505] dark:text-white break-words leading-snug">
-                                            {repost.author}
+                                            {repostDisplayAuthor}
                                           </span>
                                         ) : (
                                           <button
@@ -4013,7 +4073,7 @@ export function FeedView({
                                             onClick={() => onOpenProfile(repost.userId)}
                                             className="text-[15px] font-bold text-[#050505] dark:text-white hover:underline break-words leading-snug text-left cursor-pointer"
                                           >
-                                            {repost.author}
+                                            {repostDisplayAuthor}
                                           </button>
                                         )}
                                         <UserBadges
@@ -4829,15 +4889,20 @@ export function FeedView({
                                           const isTargetAnon =
                                             targetComment.is_anonymous ||
                                             targetComment.author_name === 'Anonymous';
+                                          const targetPublic = resolvePublicAuthor(
+                                            targetComment.user_id,
+                                            targetComment.author_name,
+                                            targetComment.author_avatar,
+                                          );
                                           const targetLabel = isTargetAnon
                                             ? resolveAnonDisplayLabel(
                                                 targetComment.author_name,
                                                 targetComment.user_id === user.id,
                                               )
-                                            : targetComment.author_name || 'Member';
+                                            : targetPublic.name;
                                           const rawHandle = !isTargetAnon
                                             ? membersMap?.[targetComment.user_id]?.username ||
-                                              (targetComment.author_name || '')
+                                              targetPublic.name
                                                 .toLowerCase()
                                                 .replace(/[^a-z0-9._-]+/g, '')
                                             : '';
@@ -4880,6 +4945,11 @@ export function FeedView({
                                           const isCommentAnon =
                                             c.is_anonymous || c.author_name === 'Anonymous';
                                           const isOwnComment = c.user_id === user.id;
+                                          const resolvedCommentAuthor = resolvePublicAuthor(
+                                            c.user_id,
+                                            c.author_name,
+                                            c.author_avatar,
+                                          );
                                           const cOwner =
                                             !isCommentAnon &&
                                             (c.author_is_owner ||
@@ -4897,7 +4967,7 @@ export function FeedView({
 
                                           const commentAuthorDisplay = isCommentAnon
                                             ? resolveAnonDisplayLabel(c.author_name, isOwnComment)
-                                            : c.author_name || 'Member';
+                                            : resolvedCommentAuthor.name;
 
                                           return (
                                             <div className="flex items-start gap-2">
@@ -4916,8 +4986,8 @@ export function FeedView({
                                                   className="shrink-0 mt-0.5 cursor-pointer"
                                                 >
                                                   <AvatarBadge
-                                                    avatarUrl={c.author_avatar || null}
-                                                    name={c.author_name || 'Member'}
+                                                    avatarUrl={resolvedCommentAuthor.avatar}
+                                                    name={commentAuthorDisplay}
                                                     size="xs"
                                                   />
                                                 </button>
@@ -4942,7 +5012,7 @@ export function FeedView({
                                                         onClick={() => onOpenProfile(c.user_id)}
                                                         className="text-[14px] font-semibold hover:underline cursor-pointer"
                                                       >
-                                                        {c.author_name || 'Member'}
+                                                        {commentAuthorDisplay}
                                                       </button>
                                                     )}
                                                     {!isCommentAnon && (
@@ -4969,6 +5039,7 @@ export function FeedView({
                                                     text={c.body}
                                                     maxChars={220}
                                                     maxLines={4}
+                                                    darkSurface={isAnonSpace}
                                                     membersMap={membersMap}
                                                     onOpenProfile={onOpenProfile}
                                                     onHashtagClick={(tag) => {
@@ -6073,12 +6144,17 @@ export function FeedView({
                         <div className="flex items-center gap-2.5 min-w-0">
                           {slideViewers.length > 0 ? (
                             <div className="flex items-center -space-x-2 shrink-0">
-                              {slideViewers.slice(0, 3).map((v) =>
-                                v.viewer_avatar ? (
+                              {slideViewers.slice(0, 3).map((v) => {
+                                const resolvedViewer = resolvePublicAuthor(
+                                  v.viewer_id,
+                                  v.viewer_name,
+                                  v.viewer_avatar,
+                                );
+                                return resolvedViewer.avatar ? (
                                   <img
                                     key={v.viewer_id}
-                                    src={v.viewer_avatar}
-                                    alt={v.viewer_name}
+                                    src={resolvedViewer.avatar}
+                                    alt={resolvedViewer.name}
                                     referrerPolicy="no-referrer"
                                     className="w-6 h-6 rounded-full object-cover ring-2 ring-black/70"
                                   />
@@ -6087,10 +6163,10 @@ export function FeedView({
                                     key={v.viewer_id}
                                     className="w-6 h-6 rounded-full bg-[#881337] text-[10px] font-bold flex items-center justify-center ring-2 ring-black/70"
                                   >
-                                    {getInitials(v.viewer_name)}
+                                    {getInitials(resolvedViewer.name)}
                                   </span>
-                                ),
-                              )}
+                                );
+                              })}
                             </div>
                           ) : (
                             <Eye className="w-4 h-4 text-white/80 shrink-0" aria-hidden="true" />
@@ -6099,7 +6175,7 @@ export function FeedView({
                             {slideViewers.length === 0
                               ? 'No viewers yet'
                               : slideViewers.length === 1
-                                ? `Viewed by ${slideViewers[0].viewer_name}`
+                                ? `Viewed by ${resolvePublicAuthor(slideViewers[0].viewer_id, slideViewers[0].viewer_name, slideViewers[0].viewer_avatar).name}`
                                 : `Viewed by ${slideViewers.length} people`}
                           </span>
                         </div>
@@ -6215,6 +6291,11 @@ export function FeedView({
                             viewer.viewer_is_verified ||
                             Boolean(verificationMap[viewer.viewer_id]?.is_verified);
 
+                          const resolvedViewer = resolvePublicAuthor(
+                            viewer.viewer_id,
+                            viewer.viewer_name,
+                            viewer.viewer_avatar,
+                          );
                           return (
                             <button
                               key={`${viewer.story_id}-${viewer.viewer_id}`}
@@ -6228,14 +6309,14 @@ export function FeedView({
                             >
                               <div className="flex items-center gap-2.5 min-w-0">
                                 <AvatarBadge
-                                  avatarUrl={viewer.viewer_avatar || null}
-                                  name={viewer.viewer_name}
+                                  avatarUrl={resolvedViewer.avatar}
+                                  name={resolvedViewer.name}
                                   size="sm"
                                 />
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-1 min-w-0">
                                     <span className="text-sm font-semibold text-white truncate">
-                                      {viewer.viewer_name}
+                                      {resolvedViewer.name}
                                     </span>
                                     <UserBadges
                                       isOwner={vOwner}
@@ -6337,14 +6418,28 @@ export function FeedView({
 
                   {(() => {
                     const nested = parseFeedRepostCaption(sharePost.caption);
+                    const liveNestedOrig = nested.repost ? postsById.get(nested.repost.id) : undefined;
                     const origAuthor = nested.repost
-                      ? nested.repost.author
+                      ? nested.repost.isAnonymous
+                        ? resolveAnonDisplayLabel(
+                            liveNestedOrig?.author_name || nested.repost.author,
+                            Boolean(liveNestedOrig && liveNestedOrig.user_id === user.id),
+                          )
+                        : resolvePublicAuthor(
+                            nested.repost.userId,
+                            liveNestedOrig?.author_name || nested.repost.author,
+                            nested.repost.avatar,
+                          ).name
                       : sharePost.is_anonymous || sharePost.author_name === 'Anonymous'
                         ? resolveAnonDisplayLabel(
                             sharePost.author_name,
                             sharePost.user_id === user.id,
                           )
-                        : sharePost.author_name || 'Member';
+                        : resolvePublicAuthor(
+                            sharePost.user_id,
+                            sharePost.author_name,
+                            sharePost.author_avatar,
+                          ).name;
                     const origCaption = nested.repost ? nested.repost.caption : sharePost.caption;
                     const origMedia = nested.repost?.media?.length
                       ? nested.repost.media
@@ -6892,6 +6987,7 @@ export function FeedView({
         isOwner={isOwner}
         isVerified={isVerified}
         verificationMap={verificationMap}
+        membersMap={membersMap}
         developerUserIds={developerUserIds}
         onOpenProfile={onOpenProfile}
         onStoryCreated={onStoryCreated}

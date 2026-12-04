@@ -155,11 +155,15 @@ interface RichTextWithMentionsProps {
   onOpenProfile?: (userId: string) => void;
   onHashtagClick?: (hashtag: string) => void;
   isOwnBubble?: boolean;
+  darkSurface?: boolean;
   className?: string;
 }
 
-const LINK_TLDS =
-  'com|org|net|io|gg|app|dev|online|edu|gov|ph|co|me|tv|ly|to|ai|xyz|info|biz|uk|us|ca|au|de|fr|jp|in|be|fm|gl|cc|sh|so|lol|link|site|club|page|store|shop|tech|cloud|space|live|pro|id|sg|my|kr|tw|nz|eu';
+const SAFE_BARE_TLDS =
+  '(?:com|org|net|edu|gov|io|gg|app|dev|online|tech|cloud|ai|xyz|info|biz|uk|ca|au|de|fr|jp|ph|sg|kr|tw|nz|eu|co\\.(?:uk|jp|kr|nz|in|id|za)|com\\.(?:ph|au|sg|my|tw|br))';
+
+const PATH_REQUIRED_TLDS =
+  '(?:co|me|tv|ly|to|us|in|be|fm|gl|cc|sh|so|lol|link|site|club|page|store|shop|space|live|pro|id|my)';
 
 type RichTextToken =
   | { type: 'text'; value: string }
@@ -191,7 +195,8 @@ function tokenizeRichText(text: string): RichTextToken[] {
       `https?:\\/\\/[^\\s<>"'\`\\]]+`,
       `www\\.[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)+(?:\\/[^\\s<>"'\`\\]]*)?`,
       `[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)+\\.[a-zA-Z]{2,}`,
-      `[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*\\.${LINK_TLDS}(?:\\.[a-zA-Z]{2,3})?(?:(?:\\/[^\\s<>"'\`\\]]*)|(?:\\?[^\\s<>"'\`\\]]*)|(?:#[^\\s<>"'\`\\]]*))?`,
+      `[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*\\.${SAFE_BARE_TLDS}(?:(?:\\/[^\\s<>"'\`\\]]*)|(?:\\?[^\\s<>"'\`\\]]*)|(?:#[^\\s<>"'\`\\]]*))?`,
+      `[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*\\.${PATH_REQUIRED_TLDS}(?:(?:\\/[^\\s<>"'\`\\]]+)|(?:\\?[^\\s<>"'\`\\]]+))`,
       `@[a-zA-Z0-9._-]{2,32}`,
       `#[a-zA-Z0-9_]{2,40}`,
     ].join('|'),
@@ -283,6 +288,7 @@ export function RichTextWithMentions({
   onOpenProfile,
   onHashtagClick,
   isOwnBubble = false,
+  darkSurface = false,
   className = '',
 }: RichTextWithMentionsProps) {
   const tokens = useMemo(() => tokenizeRichText(text), [text]);
@@ -314,8 +320,10 @@ export function RichTextWithMentions({
               onClick={(e) => e.stopPropagation()}
               className={
                 isOwnBubble
-                  ? 'underline decoration-white/75 text-white hover:text-white/90 font-medium break-all cursor-pointer'
-                  : 'underline decoration-current/60 text-[#881337] dark:text-rose-300 hover:opacity-80 font-medium break-all cursor-pointer'
+                  ? 'underline decoration-white/75 text-white hover:text-white/90 font-medium [overflow-wrap:anywhere] cursor-pointer'
+                  : darkSurface
+                    ? 'underline decoration-rose-300/60 text-rose-300 hover:opacity-85 font-medium [overflow-wrap:anywhere] cursor-pointer'
+                    : 'underline decoration-current/60 text-[#881337] dark:text-rose-300 hover:opacity-80 font-medium [overflow-wrap:anywhere] cursor-pointer'
               }
             >
               {token.display}
@@ -336,7 +344,9 @@ export function RichTextWithMentions({
                 className={
                   isOwnBubble
                     ? 'font-semibold underline decoration-white/50 text-white hover:opacity-90 cursor-pointer'
-                    : 'font-semibold text-[#1877F2] dark:text-sky-400 hover:underline cursor-pointer'
+                    : darkSurface
+                      ? 'font-semibold text-sky-300 hover:underline cursor-pointer'
+                      : 'font-semibold text-[#1877F2] dark:text-sky-400 hover:underline cursor-pointer'
                 }
               >
                 {token.value}
@@ -349,7 +359,9 @@ export function RichTextWithMentions({
               className={
                 isOwnBubble
                   ? 'font-semibold text-white'
-                  : 'font-semibold text-[#1877F2] dark:text-sky-400'
+                  : darkSurface
+                    ? 'font-semibold text-sky-300'
+                    : 'font-semibold text-[#1877F2] dark:text-sky-400'
               }
             >
               {token.value}
@@ -368,7 +380,9 @@ export function RichTextWithMentions({
               className={
                 isOwnBubble
                   ? 'font-semibold text-amber-200 hover:underline cursor-pointer'
-                  : 'font-semibold text-[#881337] dark:text-rose-300 hover:underline cursor-pointer'
+                  : darkSurface
+                    ? 'font-semibold text-rose-300 hover:underline cursor-pointer'
+                    : 'font-semibold text-[#881337] dark:text-rose-300 hover:underline cursor-pointer'
               }
             >
               {token.value}
@@ -379,7 +393,9 @@ export function RichTextWithMentions({
               className={
                 isOwnBubble
                   ? 'font-semibold text-amber-200'
-                  : 'font-semibold text-[#881337] dark:text-rose-300'
+                  : darkSurface
+                    ? 'font-semibold text-rose-300'
+                    : 'font-semibold text-[#881337] dark:text-rose-300'
               }
             >
               {token.value}

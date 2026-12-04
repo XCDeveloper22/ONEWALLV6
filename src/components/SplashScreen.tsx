@@ -43,11 +43,11 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
       {/* Subtle ambient glow behind the centered logo */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute w-52 h-52 sm:w-64 sm:h-64 rounded-full bg-[#E50914]/20 blur-3xl"
+        className="pointer-events-none absolute w-52 h-52 sm:w-72 sm:h-72 md:w-96 md:h-96 lg:w-[28rem] lg:h-[28rem] rounded-full bg-[#E50914]/20 blur-3xl"
       />
 
       {/* Simple Centered Logo + ONEWALL Stack */}
-      <div className="relative flex flex-col items-center justify-center gap-4 px-6">
+      <div className="relative flex flex-col items-center justify-center gap-4 md:gap-6 lg:gap-7 px-6">
         <motion.img
           src="/onewallnewlogo.png?v=6"
           alt="ONEWALL"
@@ -62,7 +62,7 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
               ? { duration: 2.6, times: [0, 0.25, 1], ease: 'easeOut' }
               : { duration: 2.6, times: [0, 0.22, 0.65, 1], ease: [0.16, 1, 0.3, 1] }
           }
-          className="w-20 h-20 sm:w-24 sm:h-24 object-contain drop-shadow-[0_12px_32px_rgba(229,9,20,0.25)]"
+          className="w-20 h-20 sm:w-28 sm:h-28 md:w-36 md:h-36 lg:w-44 lg:h-44 xl:w-48 xl:h-48 object-contain drop-shadow-[0_14px_40px_rgba(229,9,20,0.28)]"
         />
 
         <motion.span
@@ -77,7 +77,7 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
               ? { duration: 2.6, times: [0, 0.3, 1], ease: 'easeOut' }
               : { duration: 2.6, times: [0, 0.1, 0.32, 1], ease: [0.16, 1, 0.3, 1] }
           }
-          className="font-serif font-bold tracking-[0.22em] text-2xl sm:text-3xl leading-none"
+          className="font-serif font-bold tracking-[0.22em] md:tracking-[0.26em] text-2xl sm:text-3xl md:text-5xl lg:text-6xl xl:text-7xl leading-none"
         >
           <span className="text-[#E5E5E5]">ONE</span>
           <span className="text-[#E50914]">WALL</span>

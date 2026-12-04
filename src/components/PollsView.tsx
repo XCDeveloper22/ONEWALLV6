@@ -198,15 +198,19 @@ export function PollsView({
       if (filterMode === 'voted' && !userVoted) return false;
       if (!q) return true;
 
+      const resolvedCreatorName =
+        poll.user_id === user.id
+          ? displayName
+          : membersMap?.[poll.user_id]?.display_name?.trim() || poll.creator_name;
       return (
         poll.question.toLowerCase().includes(q) ||
         poll.description.toLowerCase().includes(q) ||
         poll.category.toLowerCase().includes(q) ||
-        poll.creator_name.toLowerCase().includes(q) ||
+        resolvedCreatorName.toLowerCase().includes(q) ||
         poll.options.some((o) => o.text.toLowerCase().includes(q))
       );
     });
-  }, [polls, votesByPoll, filterMode, searchQuery, user.id]);
+  }, [polls, votesByPoll, filterMode, searchQuery, user.id, displayName, membersMap]);
 
   const openCount = useMemo(() => polls.filter((p) => !isPollExpired(p)).length, [polls]);
   const closedCount = useMemo(() => polls.filter((p) => isPollExpired(p)).length, [polls]);
@@ -760,6 +764,14 @@ export function PollsView({
                   return Math.max(max, count);
                 }, 0);
                 const isSaved = savedSourceIds.has(`poll:${poll.id}`);
+                const resolvedCreatorName = isOwn
+                  ? displayName
+                  : membersMap?.[poll.user_id]?.display_name?.trim() ||
+                    poll.creator_name ||
+                    'Member';
+                const resolvedCreatorAvatar = isOwn
+                  ? avatarUrl || ''
+                  : membersMap?.[poll.user_id]?.avatar_url || poll.creator_avatar || '';
 
                 return (
                   <motion.article
@@ -780,28 +792,28 @@ export function PollsView({
                   >
                     {/* Header */}
                     <div className="flex flex-wrap items-start justify-between gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => onOpenProfile(poll.user_id)}
-                        className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer group"
-                      >
-                        {poll.creator_avatar ? (
-                          <img
-                            src={poll.creator_avatar}
-                            alt={poll.creator_name}
-                            referrerPolicy="no-referrer"
-                            className="w-10 h-10 rounded-full object-cover border border-black/10 dark:border-white/15 shrink-0"
-                          />
-                        ) : (
-                          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-xs font-bold flex items-center justify-center shrink-0">
-                            {(poll.creator_name || 'M')[0]?.toUpperCase()}
-                          </div>
-                        )}
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="text-[15px] font-semibold text-[#1C1014] dark:text-white group-hover:text-[#881337] dark:group-hover:text-rose-300 truncate">
-                              {isOwn ? `${displayName} (You)` : poll.creator_name}
-                            </span>
+                          <button
+                            type="button"
+                            onClick={() => onOpenProfile(poll.user_id)}
+                            className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer group"
+                          >
+                            {resolvedCreatorAvatar ? (
+                              <img
+                                src={resolvedCreatorAvatar}
+                                alt={resolvedCreatorName}
+                                referrerPolicy="no-referrer"
+                                className="w-10 h-10 rounded-full object-cover border border-black/10 dark:border-white/15 shrink-0"
+                              />
+                            ) : (
+                              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                                {(resolvedCreatorName || 'M')[0]?.toUpperCase()}
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="text-[15px] font-semibold text-[#1C1014] dark:text-white group-hover:text-[#881337] dark:group-hover:text-rose-300 truncate">
+                                  {isOwn ? `${displayName} (You)` : resolvedCreatorName}
+                                </span>
                             <UserBadges
                               isOwner={
                                 Boolean(verificationMap[poll.user_id]?.is_owner) ||
@@ -1035,7 +1047,7 @@ export function PollsView({
                               source_id: poll.id,
                               title: poll.question,
                               excerpt: `${poll.options.map((o) => o.text).join(' · ')} (${uniqueVoters} voters)`,
-                              author_label: poll.creator_name,
+                              author_label: resolvedCreatorName,
                               source_url: buildShareUrl(poll.id),
                             })
                           }

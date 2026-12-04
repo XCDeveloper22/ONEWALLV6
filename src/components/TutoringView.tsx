@@ -28,6 +28,7 @@ import {
   type TutoringListingType,
   type TutoringReviewRecord,
 } from '../types/communityPlus';
+import type { ResolvedMemberProfile } from './ProfileView';
 import { useToast } from './ToastProvider';
 
 interface TutoringViewProps {
@@ -35,6 +36,7 @@ interface TutoringViewProps {
   displayName: string;
   avatarUrl: string | null;
   isOwner: boolean;
+  membersMap?: Record<string, ResolvedMemberProfile>;
   onOpenProfile: (userId: string) => void;
   onStartPrivateMessage: (userId: string) => void;
 }
@@ -59,6 +61,7 @@ export function TutoringView({
   displayName,
   avatarUrl,
   isOwner,
+  membersMap,
   onOpenProfile,
   onStartPrivateMessage,
 }: TutoringViewProps) {
@@ -131,12 +134,16 @@ export function TutoringView({
       if (typeFilter !== 'all' && item.listing_type !== typeFilter) return false;
       if (subjectFilter !== 'all' && item.subject !== subjectFilter) return false;
       if (q) {
-        const hay = `${item.title} ${item.description} ${item.subject} ${item.author_name}`.toLowerCase();
+        const resolvedAuthor =
+          item.user_id === user.id
+            ? displayName
+            : membersMap?.[item.user_id]?.display_name?.trim() || item.author_name;
+        const hay = `${item.title} ${item.description} ${item.subject} ${resolvedAuthor}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [listings, typeFilter, subjectFilter, searchQuery]);
+  }, [listings, typeFilter, subjectFilter, searchQuery, user.id, displayName, membersMap]);
 
   async function handleCreateListing(e: React.FormEvent) {
     e.preventDefault();
@@ -435,7 +442,11 @@ export function TutoringView({
                         onClick={() => onOpenProfile(item.user_id)}
                         className="text-xs font-semibold hover:underline cursor-pointer"
                       >
-                        Posted by {item.author_name}
+                        Posted by{' '}
+                        {item.user_id === user.id
+                          ? displayName
+                          : membersMap?.[item.user_id]?.display_name?.trim() ||
+                            item.author_name}
                       </button>
 
                       <div className="flex items-center gap-2">
@@ -515,7 +526,12 @@ export function TutoringView({
                             {itemReviews.map((rev) => (
                               <div key={rev.id} className="text-xs space-y-0.5">
                                 <div className="flex items-center justify-between">
-                                  <span className="font-semibold">{rev.reviewer_name}</span>
+                                  <span className="font-semibold">
+                                    {rev.reviewer_id === user.id
+                                      ? displayName
+                                      : membersMap?.[rev.reviewer_id]?.display_name?.trim() ||
+                                        rev.reviewer_name}
+                                  </span>
                                   <span className="font-mono text-amber-600 dark:text-amber-400">
                                     {'★'.repeat(rev.rating)}
                                   </span>

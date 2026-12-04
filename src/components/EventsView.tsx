@@ -33,6 +33,7 @@ import {
   type EventRsvpRecord,
   type EventRsvpStatus,
 } from '../types/communityPlus';
+import type { ResolvedMemberProfile } from './ProfileView';
 import { useToast } from './ToastProvider';
 
 interface EventsViewProps {
@@ -40,6 +41,7 @@ interface EventsViewProps {
   displayName: string;
   avatarUrl: string | null;
   isOwner: boolean;
+  membersMap?: Record<string, ResolvedMemberProfile>;
   onOpenProfile: (userId: string) => void;
   onShareEventToFeed?: (event: CampusEventRecord) => Promise<void>;
 }
@@ -70,6 +72,7 @@ export function EventsView({
   displayName,
   avatarUrl,
   isOwner,
+  membersMap,
   onOpenProfile,
   onShareEventToFeed,
 }: EventsViewProps) {
@@ -570,7 +573,14 @@ export function EventsView({
                           onClick={() => onOpenProfile(ev.creator_id)}
                           className="hover:underline cursor-pointer"
                         >
-                          Hosted by <strong className="text-[#1C1014] dark:text-zinc-200">{ev.creator_name}</strong>
+                          Hosted by{' '}
+                          <strong className="text-[#1C1014] dark:text-zinc-200">
+                            {ev.creator_id === user.id
+                              ? displayName
+                              : membersMap?.[ev.creator_id]?.display_name?.trim() ||
+                                ev.creator_name ||
+                                'Member'}
+                          </strong>
                         </button>
                         <span className="font-mono tabular-nums inline-flex items-center gap-1">
                           <Users className="w-3.5 h-3.5" aria-hidden="true" />

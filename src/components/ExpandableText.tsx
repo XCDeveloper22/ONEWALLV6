@@ -12,6 +12,7 @@ interface ExpandableTextProps {
   onOpenProfile?: (userId: string) => void;
   onHashtagClick?: (hashtag: string) => void;
   isOwnBubble?: boolean;
+  darkSurface?: boolean;
 }
 
 function buildCollapsedPreview(text: string, maxChars: number, maxLines: number): {
@@ -56,6 +57,7 @@ export function ExpandableText({
   onOpenProfile,
   onHashtagClick,
   isOwnBubble = false,
+  darkSurface = false,
 }: ExpandableTextProps) {
   const [expanded, setExpanded] = useState(false);
 
@@ -68,7 +70,9 @@ export function ExpandableText({
 
   const toggleBtnStyle =
     buttonClassName ||
-    'font-semibold text-[#6B5058] dark:text-zinc-300 hover:text-[#881337] dark:hover:text-rose-300 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#881337] rounded cursor-pointer';
+    (darkSurface
+      ? 'font-semibold text-zinc-300 hover:text-rose-300 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 rounded cursor-pointer'
+      : 'font-semibold text-[#6B5058] dark:text-zinc-300 hover:text-[#881337] dark:hover:text-rose-300 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#881337] rounded cursor-pointer');
 
   const renderContent = (content: string) => (
     <RichTextWithMentions
@@ -77,6 +81,7 @@ export function ExpandableText({
       onOpenProfile={onOpenProfile}
       onHashtagClick={onHashtagClick}
       isOwnBubble={isOwnBubble}
+      darkSurface={darkSurface}
     />
   );
 

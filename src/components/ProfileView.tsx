@@ -2191,33 +2191,44 @@ export function ProfileView({
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      {wallPosts.map((wp) => (
-                        <article key={wp.id} className="glass-surface rounded-2xl p-4 space-y-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <button
-                              type="button"
-                              onClick={() => onSelectUser(wp.author_id)}
-                              className="flex items-center gap-2.5 text-left cursor-pointer"
-                            >
-                              {wp.author_avatar ? (
-                                <img
-                                  src={wp.author_avatar}
-                                  alt={wp.author_name}
-                                  referrerPolicy="no-referrer"
-                                  className="w-8 h-8 rounded-full object-cover border border-[#DEC7CE]"
-                                />
-                              ) : (
-                                <span className="w-8 h-8 rounded-full bg-[#881337] text-white text-xs font-bold flex items-center justify-center">
-                                  {getInitials(wp.author_name)}
-                                </span>
-                              )}
-                              <div>
-                                <p className="text-sm font-semibold">{wp.author_name}</p>
-                                <p className="text-xs font-mono text-[#6B5058] dark:text-zinc-400">
-                                  {formatDate(wp.created_at)}
-                                </p>
-                              </div>
-                            </button>
+                      {wallPosts.map((wp) => {
+                        const wpName =
+                          wp.author_id === user.id
+                            ? displayName
+                            : membersMap[wp.author_id]?.display_name?.trim() ||
+                              wp.author_name ||
+                              'Member';
+                        const wpAvatar =
+                          wp.author_id === user.id
+                            ? avatarUrl || ''
+                            : membersMap[wp.author_id]?.avatar_url || wp.author_avatar || '';
+                        return (
+                          <article key={wp.id} className="glass-surface rounded-2xl p-4 space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <button
+                                type="button"
+                                onClick={() => onSelectUser(wp.author_id)}
+                                className="flex items-center gap-2.5 text-left cursor-pointer"
+                              >
+                                {wpAvatar ? (
+                                  <img
+                                    src={wpAvatar}
+                                    alt={wpName}
+                                    referrerPolicy="no-referrer"
+                                    className="w-8 h-8 rounded-full object-cover border border-[#DEC7CE]"
+                                  />
+                                ) : (
+                                  <span className="w-8 h-8 rounded-full bg-[#881337] text-white text-xs font-bold flex items-center justify-center">
+                                    {getInitials(wpName)}
+                                  </span>
+                                )}
+                                <div>
+                                  <p className="text-sm font-semibold">{wpName}</p>
+                                  <p className="text-xs font-mono text-[#6B5058] dark:text-zinc-400">
+                                    {formatDate(wp.created_at)}
+                                  </p>
+                                </div>
+                              </button>
                             {(wp.author_id === user.id ||
                               wp.target_user_id === user.id ||
                               isOwner) && (
@@ -2237,7 +2248,8 @@ export function ProfileView({
                           </div>
                           <p className="text-sm leading-relaxed whitespace-pre-wrap">{wp.body}</p>
                         </article>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -3354,6 +3366,7 @@ export function ProfileView({
           isOwner={isOwner}
           isVerified={isVerified}
           verificationMap={verificationMap}
+          membersMap={membersMap}
           developerUserIds={developerUserIds}
           onOpenProfile={onSelectUser}
           onStoryCreated={onStoryCreated}

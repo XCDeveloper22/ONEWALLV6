@@ -8,11 +8,14 @@ export interface LinkPreviewData {
   ok: boolean;
 }
 
-const COMMON_TLD_PATTERN =
-  '(?:com|org|net|io|gg|app|dev|online|edu|gov|ph|co|me|tv|ly|to|ai|xyz|info|biz|uk|us|ca|au|de|fr|jp|in|be|fm|gl|cc|sh|so|lol|link|site|club|page|store|shop|tech|cloud|space|live|pro|id|sg|my|kr|tw|nz|eu)';
+const SAFE_BARE_TLDS =
+  '(?:com|org|net|edu|gov|io|gg|app|dev|online|tech|cloud|ai|xyz|info|biz|uk|ca|au|de|fr|jp|ph|sg|kr|tw|nz|eu|co\\.(?:uk|jp|kr|nz|in|id|za)|com\\.(?:ph|au|sg|my|tw|br))';
+
+const PATH_REQUIRED_TLDS =
+  '(?:co|me|tv|ly|to|us|in|be|fm|gl|cc|sh|so|lol|link|site|club|page|store|shop|space|live|pro|id|my)';
 
 const URL_MATCH_REGEX = new RegExp(
-  `https?:\\/\\/[^\\s<>"'\`\\]]+|(?:^|[\\s(\\[{"'])(?:www\\.[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)+(?:\\/[^\\s<>"'\`\\]]*)?|[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*\\.${COMMON_TLD_PATTERN}(?:\\.[a-zA-Z]{2,3})?(?:(?:\\/[^\\s<>"'\`\\]]*)|(?:\\?[^\\s<>"'\`\\]]*))?)`,
+  `https?:\\/\\/[^\\s<>"'\`\\]]+|(?:^|[\\s(\\[{"'])(?:www\\.[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)+(?:\\/[^\\s<>"'\`\\]]*)?|[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*\\.${SAFE_BARE_TLDS}(?:(?:\\/[^\\s<>"'\`\\]]*)|(?:\\?[^\\s<>"'\`\\]]*))?|[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*\\.${PATH_REQUIRED_TLDS}(?:\\/[^\\s<>"'\`\\]]+|\\?[^\\s<>"'\`\\]]+))`,
   'gi',
 );
 const previewCache = new Map<string, LinkPreviewData>();

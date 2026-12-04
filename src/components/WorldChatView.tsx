@@ -486,9 +486,13 @@ export function WorldChatView({
         if (filterMode === 'media' && msg.media.length === 0) return false;
         if (filterMode === 'mine' && msg.user_id !== user.id) return false;
         if (!q) return true;
+        const resolvedPublicName =
+          msg.user_id === user.id
+            ? displayName
+            : membersMap?.[msg.user_id]?.display_name?.trim() || msg.author_name.trim();
         const author = msgIsAnon
-          ? `${msg.author_name || 'anonymous'} anonymous`.toLowerCase()
-          : msg.author_name.toLowerCase();
+          ? `${resolveAnonAuthorName(msg.user_id, msg.author_name)} anonymous`.toLowerCase()
+          : resolvedPublicName.toLowerCase();
         return msg.body.toLowerCase().includes(q) || author.includes(q);
       })
       .slice()
@@ -523,14 +527,27 @@ export function WorldChatView({
     [draftBody, composerCursor],
   );
 
+  const resolveAnonAuthorName = (msgUserId: string, rawAuthorName: string): string => {
+    const trimmed = rawAuthorName.trim();
+    if (msgUserId === user.id) {
+      const currentAnon = getStoredAnonNickname(user.id, user) || anonNickname;
+      if (currentAnon) return currentAnon;
+    }
+    return trimmed && trimmed !== 'Anonymous' ? trimmed : 'Anonymous';
+  };
+
   const galleryPhotos = useMemo<GalleryPhoto[]>(() => {
     const list: GalleryPhoto[] = [];
     for (const msg of filteredMessages) {
       if (msg.media.length === 0) continue;
       const isAnon = msg.is_anonymous || msg.author_name === 'Anonymous';
       const author = isAnon
-        ? msg.author_name.trim() || 'Anonymous'
-        : msg.author_name.trim() || (msg.user_id === user.id ? displayName : 'ONEWALL Member');
+        ? resolveAnonAuthorName(msg.user_id, msg.author_name)
+        : msg.user_id === user.id
+          ? displayName
+          : membersMap?.[msg.user_id]?.display_name?.trim() ||
+            msg.author_name.trim() ||
+            'ONEWALL Member';
       for (const m of msg.media) {
         if (m.type === 'image') {
           list.push({
@@ -544,7 +561,7 @@ export function WorldChatView({
       }
     }
     return list;
-  }, [filteredMessages, user.id, displayName]);
+  }, [filteredMessages, user, displayName, anonNickname, membersMap]);
 
   useEffect(() => {
     if (!lightboxState) return;
@@ -1346,7 +1363,7 @@ export function WorldChatView({
               const getSenderGroupKey = (m: WorldChatMessage): string => {
                 const mAnon = m.is_anonymous || m.author_name === 'Anonymous';
                 if (mAnon) {
-                  return `anon:${m.user_id}:${m.author_name || 'Anonymous'}`;
+                  return `anon:${m.user_id}:${resolveAnonAuthorName(m.user_id, m.author_name)}`;
                 }
                 return m.user_id;
               };
@@ -1360,14 +1377,18 @@ export function WorldChatView({
               });
               const { sameAsPrev, sameAsNext } = groupMeta;
 
-              const rawAnonMsgName = msg.author_name.trim();
               const shownName = isAnon
-                ? rawAnonMsgName && rawAnonMsgName !== 'Anonymous'
-                  ? rawAnonMsgName
-                  : isOwn && anonNickname
-                    ? anonNickname
-                    : 'Anonymous'
-                : msg.author_name.trim() || (isOwn ? displayName : 'Member');
+                ? resolveAnonAuthorName(msg.user_id, msg.author_name)
+                : isOwn
+                  ? displayName
+                  : membersMap?.[msg.user_id]?.display_name?.trim() ||
+                    msg.author_name.trim() ||
+                    'Member';
+              const shownAvatar = isAnon
+                ? ''
+                : isOwn
+                  ? avatarUrl || ''
+                  : membersMap?.[msg.user_id]?.avatar_url || msg.author_avatar || '';
 
               const isSenderOnline =
                 !isAnon && (onlineUserIds.has(msg.user_id) || (isOwn && isPresenceConnected));
@@ -1394,9 +1415,12 @@ export function WorldChatView({
                 : false;
               const targetAuthorName = repliedMsg
                 ? repliedAnon
-                  ? repliedMsg.author_name.trim() || 'Anonymous'
-                  : repliedMsg.author_name.trim() ||
-                    (repliedMsg.user_id === user.id ? displayName : 'Member')
+                  ? resolveAnonAuthorName(repliedMsg.user_id, repliedMsg.author_name)
+                  : repliedMsg.user_id === user.id
+                    ? displayName
+                    : membersMap?.[repliedMsg.user_id]?.display_name?.trim() ||
+                      repliedMsg.author_name.trim() ||
+                      'Member'
                 : msg.reply_to_author || 'Member';
               const isTargetSelf = repliedMsg ? repliedMsg.user_id === user.id : false;
               const isTargetSameSender = repliedMsg
@@ -1591,9 +1615,9 @@ export function WorldChatView({
                               title={shownName}
                               className="relative rounded-full cursor-pointer"
                             >
-                              {msg.author_avatar ? (
+                              {shownAvatar ? (
                                 <img
-                                  src={msg.author_avatar}
+                                  src={shownAvatar}
                                   alt={shownName}
                                   referrerPolicy="no-referrer"
                                   className="w-7 h-7 rounded-full object-cover border border-[#DEC7CE] dark:border-zinc-700"

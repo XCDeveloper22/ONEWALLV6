@@ -62,6 +62,7 @@ import {
   isUserVerifiedInMetadata,
   sanitizeWebsiteAvatarUrl,
 } from '../lib/identity';
+import { ANON_NICKNAME_EVENT, useAnonymousNickname } from '../lib/pixelAvatar';
 import { DiscordIcon } from './DiscordIcon';
 import {
   initNotificationAudioUnlock,
@@ -74,7 +75,11 @@ import {
 import { encodeCallLogPayload, type CallLogOutcome } from '../lib/callLog';
 import { buildAppPath, parseAppRoute, syncCleanUrl } from '../lib/router';
 import { syncSectionMetadata } from '../lib/seo';
-import { encodeSharedPostPayload, summarizeSharedPostPreview } from '../lib/sharedPost';
+import {
+  encodeSharedPostPayload,
+  parseFeedRepostCaption,
+  summarizeSharedPostPreview,
+} from '../lib/sharedPost';
 import {
   type FeatureFlags,
   getActiveRestriction,
@@ -315,6 +320,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   const [theme, , toggleTheme] = useThemeMode();
   const governance = useGovernanceState(isOwnerEmail(user.email));
   const { safety, toggleMuteUser } = useUserSafety(user.id);
+  const { anonNickname } = useAnonymousNickname(user);
   const { showToast } = useToast();
   const initialRoute = useMemo(
     () => parseAppRoute(window.location.pathname, window.location.search),
@@ -752,6 +758,90 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     setIsRefreshingLostFound(false);
   }, []);
 
+  const applyOwnPublicIdentityToState = useCallback((saved: UserProfileRecord) => {
+    const uid = saved.user_id;
+    const nextName = saved.display_name?.trim() || 'ONEWALL Member';
+    const nextAvatar = sanitizeWebsiteAvatarUrl(saved.avatar_url);
+
+    setProfiles((prev) => [saved, ...prev.filter((p) => p.user_id !== uid)]);
+    setFeedPosts((prev) =>
+      prev.map((p) => {
+        let nextPost = p;
+        const isAnonPost = Boolean(p.is_anonymous) || p.author_name === 'Anonymous';
+        if (p.user_id === uid && !isAnonPost) {
+          nextPost = { ...nextPost, author_name: nextName, author_avatar: nextAvatar };
+        }
+        const { quote, repost } = parseFeedRepostCaption(nextPost.caption);
+        if (repost && !repost.isAnonymous && repost.userId === uid) {
+          const updatedMarker = `[ONEWALL_FEED_REPOST:${JSON.stringify({
+            ...repost,
+            author: nextName,
+            avatar: nextAvatar.slice(0, 320),
+          })}]`;
+          nextPost = {
+            ...nextPost,
+            caption: quote ? `${quote}\n\n${updatedMarker}` : updatedMarker,
+          };
+        }
+        return nextPost;
+      }),
+    );
+    setFeedComments((prev) =>
+      prev.map((c) =>
+        c.user_id === uid && !c.is_anonymous && c.author_name !== 'Anonymous'
+          ? { ...c, author_name: nextName, author_avatar: nextAvatar }
+          : c,
+      ),
+    );
+    setFeedReactions((prev) =>
+      prev.map((r) =>
+        r.user_id === uid ? { ...r, user_name: nextName, user_avatar: nextAvatar } : r,
+      ),
+    );
+    setStories((prev) =>
+      prev.map((s) =>
+        s.user_id === uid ? { ...s, author_name: nextName, author_avatar: nextAvatar } : s,
+      ),
+    );
+    setChatMessages((prev) =>
+      prev.map((m) =>
+        m.user_id === uid && !m.is_anonymous && m.author_name !== 'Anonymous'
+          ? { ...m, author_name: nextName, author_avatar: nextAvatar }
+          : m,
+      ),
+    );
+    setPolls((prev) =>
+      prev.map((p) =>
+        p.user_id === uid ? { ...p, creator_name: nextName, creator_avatar: nextAvatar } : p,
+      ),
+    );
+    setSuggestions((prev) =>
+      prev.map((s) =>
+        s.user_id === uid && !s.is_anonymous ? { ...s, author_name: nextName } : s,
+      ),
+    );
+    setLostFoundItems((prev) =>
+      prev.map((i) =>
+        i.user_id === uid ? { ...i, author_name: nextName, author_avatar: nextAvatar } : i,
+      ),
+    );
+    setMarketplaceItems((prev) =>
+      prev.map((i) =>
+        i.user_id === uid ? { ...i, seller_name: nextName, seller_avatar: nextAvatar } : i,
+      ),
+    );
+    setConfessionComments((prev) =>
+      prev.map((c) =>
+        c.user_id === uid && !c.is_anonymous ? { ...c, author_label: nextName } : c,
+      ),
+    );
+    setDirectMessages((prev) =>
+      prev.map((m) =>
+        m.sender_id === uid ? { ...m, sender_name: nextName, sender_avatar: nextAvatar } : m,
+      ),
+    );
+  }, []);
+
   const handleChatServiceError = useCallback((err: unknown) => {
     setIsLoadingChat(false);
     setIsRefreshingChat(false);
@@ -1072,6 +1162,60 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   useEffect(() => {
     void syncCurrentUserProfile(latestUserRef.current, isVerified);
   }, [user.id, isVerified]);
+
+  useEffect(() => {
+    const syncAnonState = (nickname: string) => {
+      const cleanNick = nickname.trim().slice(0, 40);
+      if (!cleanNick) return;
+      setFeedPosts((prev) =>
+        prev.map((p) =>
+          p.user_id === user.id && (Boolean(p.is_anonymous) || p.author_name === 'Anonymous')
+            ? { ...p, author_name: cleanNick }
+            : p,
+        ),
+      );
+      setFeedComments((prev) =>
+        prev.map((c) =>
+          c.user_id === user.id && (Boolean(c.is_anonymous) || c.author_name === 'Anonymous')
+            ? { ...c, author_name: cleanNick }
+            : c,
+        ),
+      );
+      setChatMessages((prev) =>
+        prev.map((m) =>
+          m.user_id === user.id && (Boolean(m.is_anonymous) || m.author_name === 'Anonymous')
+            ? { ...m, author_name: cleanNick }
+            : m,
+        ),
+      );
+      setSuggestions((prev) =>
+        prev.map((s) =>
+          s.user_id === user.id && s.is_anonymous ? { ...s, author_name: cleanNick } : s,
+        ),
+      );
+      setConfessionComments((prev) =>
+        prev.map((c) =>
+          c.user_id === user.id && c.is_anonymous ? { ...c, author_label: cleanNick } : c,
+        ),
+      );
+    };
+
+    if (anonNickname) {
+      syncAnonState(anonNickname);
+    }
+
+    const handleAnonEvent = (e: Event) => {
+      const detail = (e as CustomEvent<{ userId?: string; nickname?: string }>).detail;
+      if (detail?.userId === user.id && typeof detail.nickname === 'string') {
+        syncAnonState(detail.nickname);
+      }
+    };
+
+    window.addEventListener(ANON_NICKNAME_EVENT, handleAnonEvent);
+    return () => {
+      window.removeEventListener(ANON_NICKNAME_EVENT, handleAnonEvent);
+    };
+  }, [user.id, anonNickname]);
 
   const ownRealtimeActivityKey = useMemo(() => {
     const ownChat = chatMessages.filter((m) => m.user_id === user.id).length;
@@ -1810,7 +1954,13 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   const latestChatPreview = useMemo(() => {
     if (!latestChatMessage) return 'Open global community chat';
     const isAnon = latestChatMessage.is_anonymous || latestChatMessage.author_name === 'Anonymous';
-    const anonName = latestChatMessage.author_name.trim() || 'Anonymous';
+    const rawAnon = latestChatMessage.author_name.trim();
+    const anonName =
+      latestChatMessage.user_id === user.id && anonNickname
+        ? anonNickname
+        : rawAnon && rawAnon !== 'Anonymous'
+          ? rawAnon
+          : 'Anonymous';
     const prefix =
       latestChatMessage.user_id === user.id
         ? isAnon
@@ -1823,7 +1973,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     const content =
       cleanBody || (latestChatMessage.media.length > 0 ? 'Sent a photo' : 'Message');
     return `${prefix}${content}`;
-  }, [latestChatMessage, user.id]);
+  }, [latestChatMessage, user.id, anonNickname]);
 
   const activityNotifications = useMemo(
     () => notifications.filter((n) => n.type !== 'dm'),
@@ -3993,7 +4143,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             onOpenFeedPost={handleOpenFeedPost}
             onOpenSettings={() => setIsSettingsModalOpen(true)}
             onProfileSaved={(saved) => {
-              setProfiles((prev) => [saved, ...prev.filter((p) => p.user_id !== saved.user_id)]);
+              applyOwnPublicIdentityToState(saved);
             }}
             onUserUpdated={(updatedUser) => onUserRefreshed?.(updatedUser)}
             onFollowChanged={() => void handleRefreshProfile()}
@@ -4402,6 +4552,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               displayName={displayName}
               avatarUrl={avatarUrl}
               isOwner={isOwner}
+              membersMap={membersMap}
               onOpenProfile={handleOpenProfile}
               onShareEventToFeed={handleShareEventToFeed}
             />
@@ -4420,6 +4571,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               displayName={displayName}
               avatarUrl={avatarUrl}
               isOwner={isOwner}
+              membersMap={membersMap}
               onOpenProfile={handleOpenProfile}
               onStartPrivateMessage={handleStartPrivateMessage}
             />
@@ -5460,10 +5612,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
         isOwner={isOwner}
         isVerified={isVerified}
         onCompleted={(savedProfile, updatedUser) => {
-          setProfiles((prev) => [
-            savedProfile,
-            ...prev.filter((p) => p.user_id !== savedProfile.user_id),
-          ]);
+          applyOwnPublicIdentityToState(savedProfile);
           if (updatedUser) {
             onUserRefreshed?.(updatedUser);
           }

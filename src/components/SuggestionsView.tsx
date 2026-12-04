@@ -171,14 +171,21 @@ export function SuggestionsView({
       if (filterMode === 'done' && item.status !== 'done') return false;
       if (filterMode === 'mine' && item.user_id !== user.id) return false;
       if (!q) return true;
+      const resolvedSearchAuthor = item.is_anonymous
+        ? item.user_id === user.id && anonNickname
+          ? anonNickname
+          : item.author_name || 'Anonymous'
+        : item.user_id === user.id
+          ? displayName
+          : membersMap?.[item.user_id]?.display_name?.trim() || item.author_name;
       return (
         item.title.toLowerCase().includes(q) ||
         item.details.toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q) ||
-        item.author_name.toLowerCase().includes(q)
+        resolvedSearchAuthor.toLowerCase().includes(q)
       );
     });
-  }, [items, filterMode, searchQuery, user.id]);
+  }, [items, filterMode, searchQuery, user.id, displayName, anonNickname, membersMap]);
 
   const openCount = useMemo(() => items.filter((i) => i.status === 'open').length, [items]);
   const doneCount = useMemo(() => items.filter((i) => i.status === 'done').length, [items]);
@@ -758,18 +765,23 @@ export function SuggestionsView({
                     const isOwn = item.user_id === user.id;
                     const rawAnonName = item.author_name?.trim() || '';
                     const anonDisplayName =
-                      rawAnonName && rawAnonName !== 'Anonymous'
-                        ? rawAnonName
-                        : isOwn && anonNickname
-                          ? anonNickname
+                      isOwn && anonNickname
+                        ? anonNickname
+                        : rawAnonName && rawAnonName !== 'Anonymous'
+                          ? rawAnonName
                           : 'Anonymous';
+                    const resolvedPublicAuthorName = isOwn
+                      ? displayName
+                      : membersMap?.[item.user_id]?.display_name?.trim() ||
+                        item.author_name ||
+                        'Member';
                     const authorLabel = item.is_anonymous
                       ? isOwn
                         ? `${anonDisplayName} (You)`
                         : anonDisplayName
                       : isOwn
                         ? `${displayName} (You)`
-                        : item.author_name || 'Member';
+                        : resolvedPublicAuthorName;
 
                     return (
                       <motion.article
@@ -881,7 +893,7 @@ export function SuggestionsView({
                                         excerpt: item.details || `${item.category} · ${item.vote_count} votes`,
                                         author_label: item.is_anonymous
                                           ? anonDisplayName
-                                          : item.author_name || 'Member',
+                                          : resolvedPublicAuthorName,
                                         thumbnail_url:
                                           item.attachments.find((a) => a.type === 'image')?.url ?? '',
                                       })

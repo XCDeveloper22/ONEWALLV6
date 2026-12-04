@@ -160,14 +160,18 @@ export function LostFoundView({
       if (filterMode === 'resolved' && item.status !== 'resolved') return false;
       if (filterMode === 'mine' && item.user_id !== user.id) return false;
       if (!q) return true;
+      const resolvedAuthor =
+        item.user_id === user.id
+          ? displayName
+          : membersMap?.[item.user_id]?.display_name?.trim() || item.author_name;
       return (
         item.title.toLowerCase().includes(q) ||
         item.description.toLowerCase().includes(q) ||
         item.location.toLowerCase().includes(q) ||
-        item.author_name.toLowerCase().includes(q)
+        resolvedAuthor.toLowerCase().includes(q)
       );
     });
-  }, [items, filterMode, searchQuery, user.id]);
+  }, [items, filterMode, searchQuery, user.id, displayName, membersMap]);
 
   const lostCount = useMemo(
     () => items.filter((i) => i.report_type === 'lost').length,
@@ -673,9 +677,14 @@ export function LostFoundView({
                 <AnimatePresence initial={false}>
                   {filteredItems.map((item) => {
                     const isOwn = item.user_id === user.id;
+                    const resolvedAuthorName = isOwn
+                      ? displayName
+                      : membersMap?.[item.user_id]?.display_name?.trim() ||
+                        item.author_name ||
+                        'Member';
                     const authorLabel = isOwn
                       ? `${displayName} (You)`
-                      : item.author_name || 'Member';
+                      : resolvedAuthorName;
                     const images = item.media.filter((m) => m.type === 'image');
 
                     return (
@@ -750,7 +759,7 @@ export function LostFoundView({
                                         source_id: item.id,
                                         title: `${item.report_type === 'lost' ? 'Lost' : 'Found'}: ${item.title}`,
                                         excerpt: item.description || item.location || 'Lost & Found report',
-                                        author_label: item.author_name || 'Member',
+                                        author_label: resolvedAuthorName,
                                         thumbnail_url: images[0]?.url ?? '',
                                       })
                                     }

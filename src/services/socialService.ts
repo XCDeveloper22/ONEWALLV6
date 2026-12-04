@@ -30,6 +30,7 @@ import {
   type UserProfileRecord,
 } from '../types/social';
 import { FEED_MEDIA_BUCKET } from './feedService';
+import { syncPublicProfileAcrossPastContent } from './identitySyncService';
 
 export const PROFILE_MEDIA_SETUP_SQL = `-- ONEWALL Profile Photo & Cover Photo Setup SQL
 create table if not exists public.user_profiles (
@@ -1301,6 +1302,14 @@ export async function updateOwnProfile(input: {
   });
 
   const normalized = normalizeProfile((data ?? {}) as Record<string, unknown>);
+  const resolvedDisplayName = normalized.display_name || cleanName;
+
+  await syncPublicProfileAcrossPastContent({
+    userId: input.userId,
+    displayName: resolvedDisplayName,
+    avatarUrl: cleanAvatarUrl,
+  });
+
   return {
     profile: {
       ...normalized,
@@ -1396,6 +1405,15 @@ export async function updateOwnProfileMedia(input: {
   });
 
   const normalized = normalizeProfile((data ?? {}) as Record<string, unknown>);
+  const resolvedDisplayName =
+    normalized.display_name || input.currentProfile.display_name || 'ONEWALL Member';
+
+  await syncPublicProfileAcrossPastContent({
+    userId: input.userId,
+    displayName: resolvedDisplayName,
+    avatarUrl: nextAvatar,
+  });
+
   return {
     profile: {
       ...normalized,
