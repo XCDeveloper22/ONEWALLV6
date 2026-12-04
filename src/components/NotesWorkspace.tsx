@@ -2977,8 +2977,9 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 glass-futuristic-grid opacity-55 print:hidden"
       />
-      {/* Clean Modern ONEWALL Top Navigation Bar */}
-      <header className="relative shrink-0 pt-safe glass-bar border-b border-black/[0.06] dark:border-white/[0.08] shadow-[0_1px_12px_rgba(15,23,42,0.04)] z-30 print:hidden">
+      {/* Clean Modern ONEWALL Top Navigation Bar (Hidden in Fullscreen Messenger) */}
+      {spaceMode !== 'messages' && (
+        <header className="relative shrink-0 pt-safe glass-bar border-b border-black/[0.06] dark:border-white/[0.08] shadow-[0_1px_12px_rgba(15,23,42,0.04)] z-30 print:hidden">
         {/* Mobile Row 1: Compact Brand Left · Notifications, Profile, Menu Right */}
         <div className="md:hidden min-h-[48px] py-1 px-3 flex items-center justify-between gap-2 min-w-0">
           <button
@@ -3265,16 +3266,16 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               onClick={() => void handleSwitchSpace('messages')}
               title="Messages"
               aria-label="Open messages"
-              aria-pressed={spaceMode === 'messages'}
+              aria-pressed={(spaceMode as string) === 'messages'}
               className={`relative w-9 h-9 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#881337] ${
-                spaceMode === 'messages'
+                (spaceMode as string) === 'messages'
                   ? 'bg-[#881337]/15 dark:bg-rose-500/20 text-[#881337] dark:text-rose-300 border border-[#881337]/30'
                   : 'glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-zinc-700 dark:text-zinc-100'
               }`}
             >
               <MessageCircle
                 className="w-[18px] h-[18px]"
-                strokeWidth={spaceMode === 'messages' ? 2.3 : 2}
+                strokeWidth={(spaceMode as string) === 'messages' ? 2.3 : 2}
                 aria-hidden="true"
               />
               {totalUnreadMessagesCount > 0 && (
@@ -3353,6 +3354,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
           </div>
         </div>
       </header>
+      )}
 
       {/* Admin / Restriction Notice Bars */}
       {isOwner && governance.maintenance.enabled && (
