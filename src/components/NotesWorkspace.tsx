@@ -2792,15 +2792,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     { id: 'live', label: 'Live', mobileLabel: 'Live', tier: 'primary' },
     { id: 'confessions', label: 'Confessions', mobileLabel: 'Confess', tier: 'primary' },
     { id: 'polls', label: 'Polls', mobileLabel: 'Polls', tier: 'primary' },
-    { id: 'online', label: 'Online', mobileLabel: 'Online', tier: 'primary' },
-    { id: 'groups', label: 'Groups', mobileLabel: 'Groups', tier: 'secondary' },
     { id: 'events', label: 'Events', mobileLabel: 'Events', tier: 'secondary' },
     { id: 'tutoring', label: 'Tutoring', mobileLabel: 'Tutoring', tier: 'secondary' },
     { id: 'marketplace', label: 'Market', mobileLabel: 'Market', tier: 'secondary' },
-    { id: 'suggestions', label: 'Ideas', mobileLabel: 'Ideas', tier: 'secondary' },
-    { id: 'lost-found', label: 'Lost & Found', mobileLabel: 'Lost', tier: 'secondary' },
     { id: 'ai', label: 'Ai', mobileLabel: 'Ai', tier: 'secondary' },
-    { id: 'games', label: 'Games', mobileLabel: 'Games', tier: 'secondary' },
   ].filter((tab) => isFeatureEnabledForViewer(tab.id as SpaceMode));
 
   const showDesktopNavLabels = desktopHeaderWidth >= 1160;
