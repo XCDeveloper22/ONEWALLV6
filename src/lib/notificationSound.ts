@@ -123,13 +123,14 @@ function playMarimbaNote(
 }
 
 /**
- * Crisp Facebook Messenger-style "ting!" notification pop.
+ * Professional Facebook Messenger-style rich acoustic notification chord.
  */
 export function playFacebookNotificationSound(force = false): void {
   withAudioContext((ctx) => {
-    const now = ctx.currentTime + 0.008;
-    playMarimbaNote(ctx, now, 1174.66, 0.16, 0.14, 3400);
-    playMarimbaNote(ctx, now + 0.065, 1760, 0.34, 0.19, 4200);
+    const now = ctx.currentTime + 0.005;
+    playMarimbaNote(ctx, now, 783.99, 0.14, 0.12, 2800);
+    playMarimbaNote(ctx, now + 0.055, 1046.50, 0.18, 0.16, 3600);
+    playMarimbaNote(ctx, now + 0.12, 1318.51, 0.32, 0.20, 4800);
   }, force);
 }
 

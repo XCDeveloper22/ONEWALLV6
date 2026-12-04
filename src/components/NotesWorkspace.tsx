@@ -4650,7 +4650,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       </main>
 
       {/* Mobile Instagram-style Bottom Navigation Bar: Online · Live · + · Feed · Chat */}
-      {!showStageOnMobile && (
+      {!showStageOnMobile && !(spaceMode === 'messages' && mobileMessagesPane === 'threads') && (
         <nav
           className="md:hidden shrink-0 pb-safe glass-bar border-t border-black/[0.08] dark:border-white/[0.10] z-30 print:hidden"
           role="navigation"
