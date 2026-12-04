@@ -1,6 +1,7 @@
 import type { RealtimeChannel, User } from '@supabase/supabase-js';
 import {
   AlertTriangle,
+  ArrowLeft,
   BadgeCheck,
   Ban,
   BarChart3,
@@ -3465,9 +3466,20 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               >
               <div className="px-3.5 pt-3 pb-2.5 border-b border-black/[0.08] dark:border-white/[0.10] space-y-2.5 shrink-0">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-serif text-[22px] font-bold tracking-tight text-[#1C1014] dark:text-zinc-100">
-                    Chats
-                  </h2>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleSwitchSpace('feed')}
+                      aria-label="Back to Feed"
+                      title="Back to Feed"
+                      className="w-9 h-9 flex items-center justify-center glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-[#881337] dark:text-rose-300 rounded-full cursor-pointer shrink-0"
+                    >
+                      <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+                    </button>
+                    <h2 className="font-serif text-[22px] font-bold tracking-tight text-[#1C1014] dark:text-zinc-100">
+                      Chats
+                    </h2>
+                  </div>
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
