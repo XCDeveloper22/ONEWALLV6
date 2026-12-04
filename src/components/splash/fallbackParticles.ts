@@ -85,8 +85,9 @@ export function mountFallbackParticles(
     const t = currentTimeSec;
     const isMobile = width < 640;
     const cx = width * 0.5;
-    const cy = height * (isMobile ? 0.42 : 0.44);
-    const ringRadius = isMobile ? Math.min(width * 0.28, 118) : 132;
+    const cy = height * 0.5;
+    const orbitRx = isMobile ? Math.min(width * 0.4, 165) : 290;
+    const orbitRy = isMobile ? 54 : 78;
 
     // 1. Studio Dust Motes (visible 0.05s -> 2.85s)
     const dustAlpha =
@@ -113,10 +114,10 @@ export function mountFallbackParticles(
       }
     }
 
-    // 2. Orbital Energy Sparks (1.2s -> 2.75s)
-    if (!reducedMotion && t >= 1.15 && t <= 2.85) {
-      const sparkProgress = Math.min(1, Math.max(0, (t - 1.15) / 1.25));
-      const sparkFadeIn = Math.min(1, (t - 1.15) / 0.22);
+    // 2. Orbital Energy Sparks sweeping around ONEWALL text (0.95s -> 2.75s)
+    if (!reducedMotion && t >= 0.95 && t <= 2.85) {
+      const sparkProgress = Math.min(1, Math.max(0, (t - 0.95) / 1.4));
+      const sparkFadeIn = Math.min(1, (t - 0.95) / 0.22);
       const sparkFadeOut = Math.min(1, Math.max(0, (2.75 - t) / 0.35));
       const masterSparkAlpha = sparkFadeIn * sparkFadeOut;
 
@@ -126,14 +127,14 @@ export function mountFallbackParticles(
 
         for (let i = 0; i < sparks.length; i += 1) {
           const s = sparks[i];
-          const orbitAngle = s.angle + (t - 1.15) * (1.8 + s.speed * 0.7);
-          const burstDist = ringRadius * s.radiusOffset + sparkProgress * sparkProgress * (isMobile ? 76 : 98) * s.speed;
-          const sx = cx + Math.cos(orbitAngle) * burstDist;
-          const sy = cy + Math.sin(orbitAngle) * burstDist;
+          const orbitAngle = s.angle + (t - 0.95) * (1.7 + s.speed * 0.65);
+          const radialGrow = 1 + sparkProgress * sparkProgress * 0.42 * s.speed;
+          const sx = cx + Math.cos(orbitAngle) * orbitRx * s.radiusOffset * radialGrow;
+          const sy = cy + Math.sin(orbitAngle) * orbitRy * s.radiusOffset * radialGrow;
 
           const tailAngle = orbitAngle - 0.14;
-          const tx = cx + Math.cos(tailAngle) * (burstDist - 6);
-          const ty = cy + Math.sin(tailAngle) * (burstDist - 6);
+          const tx = cx + Math.cos(tailAngle) * orbitRx * s.radiusOffset * radialGrow * 0.96;
+          const ty = cy + Math.sin(tailAngle) * orbitRy * s.radiusOffset * radialGrow * 0.96;
 
           ctx.beginPath();
           ctx.moveTo(tx, ty);
