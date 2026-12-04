@@ -298,7 +298,7 @@ export function LoginView({ initialError = null }: LoginViewProps) {
       </header>
 
       {/* Centered Simple Glass Login Card with Animated GIF Background & Campus Elements */}
-      <main className="relative z-10 flex-1 w-full flex flex-col items-center justify-center px-4 py-10 sm:py-14 overflow-visible">
+      <main className="relative z-10 flex-1 w-full flex flex-col items-center justify-center px-4 py-6 sm:py-14 overflow-visible">
         {/* Animated GIF Background scoped to <main> */}
         <div
           aria-hidden="true"
@@ -313,206 +313,243 @@ export function LoginView({ initialError = null }: LoginViewProps) {
         </div>
 
         <div className="relative z-10 w-full max-w-[440px]">
-          {/* Animated Moving Color Aura around the Login Card */}
-          <div
-            className="pointer-events-none absolute -inset-4 sm:-inset-6 rounded-[40px] bg-gradient-to-tr from-[#9F1239]/70 via-[#FB7185]/55 via-[#7C3AED]/45 to-[#BE123C]/70 dark:from-[#9F1239]/90 dark:via-rose-500/70 dark:via-purple-600/50 dark:to-[#881337]/90 blur-2xl animate-login-aurora animate-login-glow will-change-transform"
-          />
-
-          {/* Active Liquid Moving Gradient Border on Login Card */}
-          <div
-            style={{
-              backgroundImage:
-                'linear-gradient(115deg, #881337, #E11D48, #FB7185, #7C3AED, #F59E0B, #881337)',
-            }}
-            className="pointer-events-none absolute -inset-[2px] rounded-[26px] opacity-85 dark:opacity-95 blur-[0.5px] animate-login-border will-change-transform"
-          />
-
-          {/* Floating Campus Community Cards (Visible on All Viewports with Dual CSS & Motion) */}
-          <motion.div
-            animate={{
-              y: [-14, 14, -14],
-              x: [-8, 8, -8],
-              rotate: [-3.5, 3.5, -3.5],
-            }}
-            transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}
-            className="animate-login-float-1 flex items-center gap-2 md:gap-3 px-3 py-1.5 md:px-3.5 md:py-2.5 rounded-full md:rounded-2xl glass-modal border border-white/60 dark:border-white/20 shadow-xl absolute -top-9 left-1 md:-top-4 md:-left-36 lg:-left-44 xl:-left-52 pointer-events-none z-20 backdrop-blur-xl will-change-transform"
-          >
-            <div className="w-7 h-7 md:w-9 md:h-9 rounded-full md:rounded-xl bg-gradient-to-br from-[#881337] to-[#BE123C] text-white flex items-center justify-center shrink-0 shadow-xs">
-              <MessageSquare className="w-3.5 h-3.5 md:w-4 md:h-4" aria-hidden="true" />
-            </div>
-            <div className="text-left">
-              <p className="text-xs font-bold text-[#1C1014] dark:text-white leading-tight">Campus Wall</p>
-              <p className="hidden md:block text-[11px] text-[#5C434B] dark:text-zinc-400 leading-tight mt-0.5">Posts, polls & stories</p>
-            </div>
-          </motion.div>
-
-          <motion.div
-            animate={{
-              y: [14, -14, 14],
-              x: [8, -8, 8],
-              rotate: [3.5, -3.5, 3.5],
-            }}
-            transition={{ duration: 4.9, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
-            className="animate-login-float-2 flex items-center gap-2 md:gap-3 px-3 py-1.5 md:px-3.5 md:py-2.5 rounded-full md:rounded-2xl glass-modal border border-white/60 dark:border-white/20 shadow-xl absolute -bottom-9 left-1 md:-bottom-4 md:-left-40 lg:-left-48 xl:-left-56 pointer-events-none z-20 backdrop-blur-xl will-change-transform"
-          >
-            <div className="w-7 h-7 md:w-9 md:h-9 rounded-full md:rounded-xl bg-gradient-to-br from-[#580B1F] to-[#881337] text-white flex items-center justify-center shrink-0 shadow-xs">
-              <BookOpen className="w-3.5 h-3.5 md:w-4 md:h-4" aria-hidden="true" />
-            </div>
-            <div className="text-left">
-              <p className="text-xs font-bold text-[#1C1014] dark:text-white leading-tight">Study & Notes</p>
-              <p className="hidden md:block text-[11px] text-[#5C434B] dark:text-zinc-400 leading-tight mt-0.5">Verified peer tutoring</p>
-            </div>
-          </motion.div>
-
-          <motion.div
-            animate={{
-              y: [14, -14, 14],
-              x: [-8, 8, -8],
-              rotate: [3, -3, 3],
-            }}
-            transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut', delay: 0.2 }}
-            className="animate-login-float-3 flex items-center gap-2 md:gap-3 px-3 py-1.5 md:px-3.5 md:py-2.5 rounded-full md:rounded-2xl glass-modal border border-white/60 dark:border-white/20 shadow-xl absolute -top-9 right-1 md:-top-4 md:-right-36 lg:-right-44 xl:-right-52 pointer-events-none z-20 backdrop-blur-xl will-change-transform"
-          >
-            <div className="w-7 h-7 md:w-9 md:h-9 rounded-full md:rounded-xl bg-white/95 dark:bg-white/10 p-0.5 flex items-center justify-center shrink-0 shadow-xs border border-black/5 dark:border-white/20">
-              <img src="/onewallnewlogo.png?v=6" alt="" className="w-full h-full object-contain" />
-            </div>
-            <div className="text-left">
-              <p className="text-xs font-bold text-[#1C1014] dark:text-white leading-tight">ONEWALL AI</p>
-              <p className="hidden md:block text-[11px] text-[#5C434B] dark:text-zinc-400 leading-tight mt-0.5">Smart study partner</p>
-            </div>
-          </motion.div>
-
-          <motion.div
-            animate={{
-              y: [-14, 14, -14],
-              x: [8, -8, 8],
-              rotate: [-3, 3, -3],
-            }}
-            transition={{ duration: 5.3, repeat: Infinity, ease: 'easeInOut', delay: 0.7 }}
-            className="animate-login-float-4 flex items-center gap-2 md:gap-3 px-3 py-1.5 md:px-3.5 md:py-2.5 rounded-full md:rounded-2xl glass-modal border border-white/60 dark:border-white/20 shadow-xl absolute -bottom-9 right-1 md:-bottom-4 md:-right-40 lg:-right-48 xl:-right-56 pointer-events-none z-20 backdrop-blur-xl will-change-transform"
-          >
-            <div className="w-7 h-7 md:w-9 md:h-9 rounded-full md:rounded-xl bg-gradient-to-br from-rose-600 via-rose-700 to-amber-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-              <Users className="w-3.5 h-3.5 md:w-4 md:h-4" aria-hidden="true" />
-            </div>
-            <div className="text-left">
-              <p className="text-xs font-bold text-[#1C1014] dark:text-white leading-tight">Student Hub</p>
-              <p className="hidden md:block text-[11px] text-[#5C434B] dark:text-zinc-400 leading-tight mt-0.5">Clubs, events & chats</p>
-            </div>
-          </motion.div>
-
-          <div className="relative w-full glass-modal rounded-3xl p-6 sm:p-8">
-            <div className="text-center">
-              <h1 className="font-serif text-2xl sm:text-[26px] font-bold tracking-tight text-[#1C1014] dark:text-white">
-                Sign in to ONEWALL
-              </h1>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#4A353C] dark:text-zinc-300 max-w-[32ch] mx-auto">
-                Log in with your email account to join your campus wall.
-              </p>
+          {/* Mobile Symmetrical Top Feature Row (prevents corner overlap on narrow viewports) */}
+          <div className="grid grid-cols-2 gap-2.5 mb-3.5 md:hidden pointer-events-none select-none">
+            <div className="flex items-center gap-2.5 px-3 py-2 rounded-2xl glass-modal border border-white/60 dark:border-white/20 shadow-lg min-w-0">
+              <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-[#881337] to-[#BE123C] text-white flex items-center justify-center shrink-0 shadow-xs">
+                <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+              </div>
+              <p className="text-xs font-bold text-[#1C1014] dark:text-white leading-tight truncate">Campus Wall</p>
             </div>
 
-            <div className="mt-6">
-              {isInIframe && oauthUrl ? (
-                <motion.a
-                  href={oauthUrl}
+            <div className="flex items-center gap-2.5 px-3 py-2 rounded-2xl glass-modal border border-white/60 dark:border-white/20 shadow-lg min-w-0">
+              <div className="w-7 h-7 rounded-xl bg-white/95 dark:bg-white/10 p-0.5 flex items-center justify-center shrink-0 shadow-xs border border-black/5 dark:border-white/20">
+                <img src="/onewallnewlogo.png?v=6" alt="" className="w-full h-full object-contain" />
+              </div>
+              <p className="text-xs font-bold text-[#1C1014] dark:text-white leading-tight truncate">ONEWALL AI</p>
+            </div>
+          </div>
+
+          {/* Card Stack Wrapper (Aura + Animated Border + Glass Card + Desktop Floating Badges) */}
+          <div className="relative w-full">
+            {/* Animated Moving Color Aura around the Login Card */}
+            <div
+              className="pointer-events-none absolute -inset-4 sm:-inset-6 rounded-[40px] bg-gradient-to-tr from-[#9F1239]/70 via-[#FB7185]/55 via-[#7C3AED]/45 to-[#BE123C]/70 dark:from-[#9F1239]/90 dark:via-rose-500/70 dark:via-purple-600/50 dark:to-[#881337]/90 blur-2xl animate-login-aurora animate-login-glow will-change-transform"
+            />
+
+            {/* Active Liquid Moving Gradient Border on Login Card */}
+            <div
+              style={{
+                backgroundImage:
+                  'linear-gradient(115deg, #881337, #E11D48, #FB7185, #7C3AED, #F59E0B, #881337)',
+              }}
+              className="pointer-events-none absolute -inset-[2px] rounded-[26px] opacity-85 dark:opacity-95 blur-[0.5px] animate-login-border will-change-transform"
+            />
+
+            {/* Floating Campus Community Cards (Desktop & Tablet Side Stage) */}
+            <motion.div
+              animate={{
+                y: [-14, 14, -14],
+                x: [-8, 8, -8],
+                rotate: [-3.5, 3.5, -3.5],
+              }}
+              transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}
+              className="animate-login-float-1 hidden md:flex items-center gap-3 px-3.5 py-2.5 rounded-2xl glass-modal border border-white/60 dark:border-white/20 shadow-xl absolute -top-4 -left-36 lg:-left-44 xl:-left-52 pointer-events-none z-20 backdrop-blur-xl will-change-transform"
+            >
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#881337] to-[#BE123C] text-white flex items-center justify-center shrink-0 shadow-xs">
+                <MessageSquare className="w-4 h-4" aria-hidden="true" />
+              </div>
+              <div className="text-left">
+                <p className="text-xs font-bold text-[#1C1014] dark:text-white leading-tight">Campus Wall</p>
+                <p className="text-[11px] text-[#5C434B] dark:text-zinc-400 leading-tight mt-0.5">Posts, polls & stories</p>
+              </div>
+            </motion.div>
+
+            <motion.div
+              animate={{
+                y: [14, -14, 14],
+                x: [8, -8, 8],
+                rotate: [3.5, -3.5, 3.5],
+              }}
+              transition={{ duration: 4.9, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
+              className="animate-login-float-2 hidden md:flex items-center gap-3 px-3.5 py-2.5 rounded-2xl glass-modal border border-white/60 dark:border-white/20 shadow-xl absolute -bottom-4 -left-40 lg:-left-48 xl:-left-56 pointer-events-none z-20 backdrop-blur-xl will-change-transform"
+            >
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#580B1F] to-[#881337] text-white flex items-center justify-center shrink-0 shadow-xs">
+                <BookOpen className="w-4 h-4" aria-hidden="true" />
+              </div>
+              <div className="text-left">
+                <p className="text-xs font-bold text-[#1C1014] dark:text-white leading-tight">Study & Notes</p>
+                <p className="text-[11px] text-[#5C434B] dark:text-zinc-400 leading-tight mt-0.5">Verified peer tutoring</p>
+              </div>
+            </motion.div>
+
+            <motion.div
+              animate={{
+                y: [14, -14, 14],
+                x: [-8, 8, -8],
+                rotate: [3, -3, 3],
+              }}
+              transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut', delay: 0.2 }}
+              className="animate-login-float-3 hidden md:flex items-center gap-3 px-3.5 py-2.5 rounded-2xl glass-modal border border-white/60 dark:border-white/20 shadow-xl absolute -top-4 -right-36 lg:-right-44 xl:-right-52 pointer-events-none z-20 backdrop-blur-xl will-change-transform"
+            >
+              <div className="w-9 h-9 rounded-xl bg-white/95 dark:bg-white/10 p-0.5 flex items-center justify-center shrink-0 shadow-xs border border-black/5 dark:border-white/20">
+                <img src="/onewallnewlogo.png?v=6" alt="" className="w-full h-full object-contain" />
+              </div>
+              <div className="text-left">
+                <p className="text-xs font-bold text-[#1C1014] dark:text-white leading-tight">ONEWALL AI</p>
+                <p className="text-[11px] text-[#5C434B] dark:text-zinc-400 leading-tight mt-0.5">Smart study partner</p>
+              </div>
+            </motion.div>
+
+            <motion.div
+              animate={{
+                y: [-14, 14, -14],
+                x: [8, -8, 8],
+                rotate: [-3, 3, -3],
+              }}
+              transition={{ duration: 5.3, repeat: Infinity, ease: 'easeInOut', delay: 0.7 }}
+              className="animate-login-float-4 hidden md:flex items-center gap-3 px-3.5 py-2.5 rounded-2xl glass-modal border border-white/60 dark:border-white/20 shadow-xl absolute -bottom-4 -right-40 lg:-right-48 xl:-right-56 pointer-events-none z-20 backdrop-blur-xl will-change-transform"
+            >
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-600 via-rose-700 to-amber-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                <Users className="w-4 h-4" aria-hidden="true" />
+              </div>
+              <div className="text-left">
+                <p className="text-xs font-bold text-[#1C1014] dark:text-white leading-tight">Student Hub</p>
+                <p className="text-[11px] text-[#5C434B] dark:text-zinc-400 leading-tight mt-0.5">Clubs, events & chats</p>
+              </div>
+            </motion.div>
+
+            <div className="relative w-full glass-modal rounded-3xl p-6 sm:p-8">
+              <div className="text-center">
+                <h1 className="font-serif text-2xl sm:text-[26px] font-bold tracking-tight text-[#1C1014] dark:text-white">
+                  Sign in to ONEWALL
+                </h1>
+                <p className="mt-1.5 text-sm leading-relaxed text-[#4A353C] dark:text-zinc-300 max-w-[32ch] mx-auto">
+                  Log in with your email account to join your campus wall.
+                </p>
+              </div>
+
+              <div className="mt-6">
+                {isInIframe && oauthUrl ? (
+                  <motion.a
+                    href={oauthUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    whileTap={{ scale: 0.99 }}
+                    transition={{ duration: 0.14 }}
+                    className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3 min-h-[48px] text-[15px] font-semibold text-white bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 rounded-xl transition-all whitespace-nowrap shadow-lg shadow-[#881337]/20"
+                  >
+                    <GoogleIcon />
+                    <span>Continue with Gmail</span>
+                  </motion.a>
+                ) : (
+                  <motion.button
+                    type="button"
+                    onClick={() => void handleDirectSignIn()}
+                    disabled={isSigningIn}
+                    aria-busy={isSigningIn}
+                    whileTap={{ scale: 0.99 }}
+                    transition={{ duration: 0.14 }}
+                    className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3 min-h-[48px] text-[15px] font-semibold text-white bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 rounded-xl transition-all whitespace-nowrap cursor-pointer disabled:opacity-65 shadow-lg shadow-[#881337]/20"
+                  >
+                    {isSigningIn ? (
+                      <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                    ) : (
+                      <GoogleIcon />
+                    )}
+                    <span>{isSigningIn ? 'Connecting...' : 'Continue with Gmail'}</span>
+                  </motion.button>
+                )}
+
+                <AnimatePresence>
+                  {errorMessage && (
+                    <motion.div
+                      key="auth-error"
+                      role="alert"
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.18 }}
+                      className="mt-4 w-full text-xs text-red-700 dark:text-red-200 bg-red-500/10 dark:bg-red-500/15 backdrop-blur-md border border-red-500/25 rounded-xl px-4 py-2.5 text-left leading-relaxed"
+                    >
+                      <p>{errorMessage}</p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                <div className="mt-5 pt-5 border-t glass-divider space-y-2.5">
+                  <AndroidApkDownloadButton variant="login" className="w-full" />
+                  <PWAInstallButton variant="login" className="w-full" />
+                </div>
+              </div>
+
+              {/* Single Non-Redundant Footer Links */}
+              <div className="mt-6 pt-4 border-t glass-divider flex flex-col sm:flex-row items-center justify-between gap-x-3 gap-y-2.5 text-xs text-[#5C434B] dark:text-zinc-400">
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setLegalModalTab('about')}
+                    className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
+                  >
+                    About
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLegalModalTab('guidelines')}
+                    className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
+                  >
+                    Guidelines
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLegalModalTab('terms')}
+                    className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
+                  >
+                    Terms
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLegalModalTab('privacy')}
+                    className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
+                  >
+                    Privacy
+                  </button>
+                </div>
+
+                <a
+                  href={DISCORD_SERVER_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  whileTap={{ scale: 0.99 }}
-                  transition={{ duration: 0.14 }}
-                  className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3 min-h-[48px] text-[15px] font-semibold text-white bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 rounded-xl transition-all whitespace-nowrap shadow-lg shadow-[#881337]/20"
+                  className="inline-flex items-center gap-1.5 font-semibold text-[#881337] dark:text-rose-300 hover:underline underline-offset-4"
                 >
-                  <GoogleIcon />
-                  <span>Continue with Gmail</span>
-                </motion.a>
-              ) : (
-                <motion.button
-                  type="button"
-                  onClick={() => void handleDirectSignIn()}
-                  disabled={isSigningIn}
-                  aria-busy={isSigningIn}
-                  whileTap={{ scale: 0.99 }}
-                  transition={{ duration: 0.14 }}
-                  className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3 min-h-[48px] text-[15px] font-semibold text-white bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 rounded-xl transition-all whitespace-nowrap cursor-pointer disabled:opacity-65 shadow-lg shadow-[#881337]/20"
-                >
-                  {isSigningIn ? (
-                    <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
-                  ) : (
-                    <GoogleIcon />
-                  )}
-                  <span>{isSigningIn ? 'Connecting...' : 'Continue with Gmail'}</span>
-                </motion.button>
-              )}
-
-              <AnimatePresence>
-                {errorMessage && (
-                  <motion.div
-                    key="auth-error"
-                    role="alert"
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.18 }}
-                    className="mt-4 w-full text-xs text-red-700 dark:text-red-200 bg-red-500/10 dark:bg-red-500/15 backdrop-blur-md border border-red-500/25 rounded-xl px-4 py-2.5 text-left leading-relaxed"
-                  >
-                    <p>{errorMessage}</p>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              <div className="mt-5 pt-5 border-t glass-divider space-y-2.5">
-                <AndroidApkDownloadButton variant="login" className="w-full" />
-                <PWAInstallButton variant="login" className="w-full" />
+                  <DiscordIcon className="w-3.5 h-3.5 shrink-0" />
+                  <span>Join Discord</span>
+                  <ExternalLink className="w-3 h-3 opacity-75" aria-hidden="true" />
+                </a>
               </div>
             </div>
+          </div>
 
-            {/* Single Non-Redundant Footer Links */}
-            <div className="mt-6 pt-4 border-t glass-divider flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs text-[#5C434B] dark:text-zinc-400">
-              <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setLegalModalTab('about')}
-                  className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
-                >
-                  About
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLegalModalTab('guidelines')}
-                  className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
-                >
-                  Guidelines
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLegalModalTab('terms')}
-                  className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
-                >
-                  Terms
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLegalModalTab('privacy')}
-                  className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
-                >
-                  Privacy
-                </button>
+          {/* Mobile Symmetrical Bottom Feature Row */}
+          <div className="grid grid-cols-2 gap-2.5 mt-3.5 md:hidden pointer-events-none select-none">
+            <div className="flex items-center gap-2.5 px-3 py-2 rounded-2xl glass-modal border border-white/60 dark:border-white/20 shadow-lg min-w-0">
+              <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-[#580B1F] to-[#881337] text-white flex items-center justify-center shrink-0 shadow-xs">
+                <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
               </div>
+              <p className="text-xs font-bold text-[#1C1014] dark:text-white leading-tight truncate">Study & Notes</p>
+            </div>
 
-              <a
-                href={DISCORD_SERVER_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 font-semibold text-[#881337] dark:text-rose-300 hover:underline underline-offset-4"
-              >
-                <DiscordIcon className="w-3.5 h-3.5 shrink-0" />
-                <span>Join Discord</span>
-                <ExternalLink className="w-3 h-3 opacity-75" aria-hidden="true" />
-              </a>
+            <div className="flex items-center gap-2.5 px-3 py-2 rounded-2xl glass-modal border border-white/60 dark:border-white/20 shadow-lg min-w-0">
+              <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-rose-600 via-rose-700 to-amber-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                <Users className="w-3.5 h-3.5" aria-hidden="true" />
+              </div>
+              <p className="text-xs font-bold text-[#1C1014] dark:text-white leading-tight truncate">Student Hub</p>
             </div>
           </div>
         </div>
 
         {/* Continuously Moving Animated Campus Feature Stream */}
-        <div className="relative z-10 mt-8 sm:mt-10 w-full max-w-xl overflow-hidden py-2 pointer-events-none select-none [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]">
+        <div className="relative z-10 mt-5 sm:mt-10 w-full max-w-[440px] md:max-w-xl overflow-hidden py-2 pointer-events-none select-none [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]">
           <div className="animate-login-marquee flex items-center gap-3 whitespace-nowrap w-max will-change-transform">
             {[...CAMPUS_FEATURE_STREAM, ...CAMPUS_FEATURE_STREAM, ...CAMPUS_FEATURE_STREAM].map((item, idx) => (
               <span
