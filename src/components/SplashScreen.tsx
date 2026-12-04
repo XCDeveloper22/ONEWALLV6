@@ -8,7 +8,6 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { mountFallbackParticles } from './splash/fallbackParticles';
 import { createOnewallWordmarkAssembly } from './splash/onewallWordmarkGeometry';
-import { SplashAudioEngine } from './splash/splashAudio';
 import {
   createEnergySparksParticles,
   createStudioDustParticles,
@@ -50,7 +49,6 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
 
-  const audioRef = useRef<SplashAudioEngine | null>(null);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
   const completedRef = useRef(false);
 
@@ -72,30 +70,7 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
     onCompleteRef.current();
   }, []);
 
-  // Initialize audio & listen once for user gesture to unlock browser AudioContext cleanly
-  useEffect(() => {
-    const audio = new SplashAudioEngine();
-    audioRef.current = audio;
-
-    void audio.tryUnlock(0);
-
-    const unlockOnGesture = () => {
-      const elapsed = timelineRef.current ? timelineRef.current.time() : 0;
-      void audio.tryUnlock(elapsed);
-    };
-
-    window.addEventListener('pointerdown', unlockOnGesture, { passive: true, once: true });
-    window.addEventListener('keydown', unlockOnGesture, { passive: true, once: true });
-
-    return () => {
-      window.removeEventListener('pointerdown', unlockOnGesture);
-      window.removeEventListener('keydown', unlockOnGesture);
-      audio.dispose();
-      audioRef.current = null;
-    };
-  }, []);
-
-  // Main 3D WebGL + GSAP 5-Second Cinematic Timeline
+  // Main 3D WebGL + GSAP 3-Second Cinematic Timeline
   useEffect(() => {
     if (useFallback2D) return;
     const mountEl = canvasMountRef.current;
@@ -307,9 +282,6 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
     };
 
     const tl = gsap.timeline({
-      onUpdate: () => {
-        audioRef.current?.syncToTimeline(tl.time());
-      },
       onComplete: () => {
         finishIntro();
       },
@@ -374,26 +346,19 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
         2.28,
       );
 
-    // 2.4 - 3.0s: FINAL BRAND REVEAL -> Full illumination, FOV impact punch, sound, smooth dissolve
-    tl.call(
-      () => {
-        audioRef.current?.playFinalImpact();
+    // 2.4 - 3.0s: FINAL BRAND REVEAL -> Full illumination, FOV impact punch, smooth dissolve
+    tl.to(
+      shaderState,
+      {
+        sparkOpacity: 0.0,
+        sparkBurst: 1.25,
+        beamIntensity: 0.16,
+        redBeamIntensity: 0.18,
+        duration: 0.28,
+        ease: 'power3.out',
       },
-      undefined,
       2.4,
     )
-      .to(
-        shaderState,
-        {
-          sparkOpacity: 0.0,
-          sparkBurst: 1.25,
-          beamIntensity: 0.16,
-          redBeamIntensity: 0.18,
-          duration: 0.28,
-          ease: 'power3.out',
-        },
-        2.4,
-      )
       .to(
         camState,
         { x: 0, y: 0.04, z: 8.45, lookY: 0, fov: 38.0, duration: 0.16, ease: 'power2.out' },
@@ -560,9 +525,7 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
 
     const tl = gsap.timeline({
       onUpdate: () => {
-        const t = tl.time();
-        audioRef.current?.syncToTimeline(t);
-        particleController?.setProgress(t);
+        particleController?.setProgress(tl.time());
       },
       onComplete: finishIntro,
     });
@@ -574,7 +537,6 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
       gsap.set([sweep, flare], { opacity: 0 });
       tl.to([spot, beamMain, floorGlow], { opacity: 1, duration: 0.7, ease: 'power1.out' }, 0.1)
         .to([letters, beamRed], { opacity: 1, duration: 0.9, ease: 'power1.out' }, 0.65)
-        .call(() => audioRef.current?.playFinalImpact(), undefined, 2.4)
         .to(rootEl, { opacity: 0, duration: 0.3, ease: 'power1.inOut' }, SPLASH_DURATION_SEC - 0.3);
     } else {
       // Pure ONEWALL Animated Typography Cinema Sequence (3.0s exact)
@@ -624,9 +586,8 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
         .to(sweep, { backgroundPosition: '-20% 0%', duration: 0.6, ease: 'power2.inOut' }, 1.65)
         .to(sweep, { opacity: 0, duration: 0.12 }, 2.22);
 
-      // 2.4 - 3.0s: Impact lock-in, anamorphic flare streak, sound & dissolve to homepage
-      tl.call(() => audioRef.current?.playFinalImpact(), undefined, 2.4)
-        .to(floorGlow, { opacity: 0.98, scaleX: 1.05, duration: 0.25, ease: 'power2.out' }, 2.4)
+      // 2.4 - 3.0s: Impact lock-in, anamorphic flare streak & dissolve to homepage
+      tl.to(floorGlow, { opacity: 0.98, scaleX: 1.05, duration: 0.25, ease: 'power2.out' }, 2.4)
         .to(lockup, { scale: 1.07, duration: 0.14, ease: 'power2.out' }, 2.4)
         .to(lockup, { scale: 1.0, duration: 0.22, ease: 'power2.inOut' }, 2.54)
         .to(flare, { opacity: 0.95, scaleX: 1.15, scaleY: 1.1, duration: 0.12, ease: 'power3.out' }, 2.4)
