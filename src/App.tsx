@@ -225,7 +225,7 @@ export default function App() {
     if (minSplashElapsed) return;
     const timer = window.setTimeout(() => {
       setMinSplashElapsed(true);
-    }, 5600);
+    }, 3600);
     return () => window.clearTimeout(timer);
   }, [minSplashElapsed]);
 

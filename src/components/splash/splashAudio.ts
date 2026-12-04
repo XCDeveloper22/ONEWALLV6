@@ -63,17 +63,17 @@ export class SplashAudioEngine {
     if (this.disposed || !this.ctx || !this.masterGain || this.muted) return;
     if (this.ctx.state !== 'running') return;
 
-    if (elapsedSec < 2.2 && !this.scheduledCues.has('drone')) {
+    if (elapsedSec < 1.3 && !this.scheduledCues.has('drone')) {
       this.scheduledCues.add('drone');
-      this.playAmbientDrone(Math.max(0.4, 3.8 - elapsedSec));
+      this.playAmbientDrone(Math.max(0.35, 2.3 - elapsedSec));
     }
 
-    if (elapsedSec >= 1.85 && elapsedSec < 3.85 && !this.scheduledCues.has('whoosh')) {
+    if (elapsedSec >= 1.1 && elapsedSec < 2.3 && !this.scheduledCues.has('whoosh')) {
       this.scheduledCues.add('whoosh');
-      this.playEnergyWhoosh(Math.max(0.5, 2.0 - Math.max(0, elapsedSec - 2.0)));
+      this.playEnergyWhoosh(Math.max(0.35, 1.2 - Math.max(0, elapsedSec - 1.2)));
     }
 
-    if (elapsedSec >= 4.02 && elapsedSec < 4.75 && !this.scheduledCues.has('impact')) {
+    if (elapsedSec >= 2.42 && elapsedSec < 2.85 && !this.scheduledCues.has('impact')) {
       this.playFinalImpact();
     }
   }

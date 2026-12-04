@@ -20,7 +20,7 @@ interface SplashScreenProps {
   onComplete: () => void;
 }
 
-const SPLASH_DURATION_SEC = 5.0;
+const SPLASH_DURATION_SEC = 3.0;
 
 function detectWebGLSupport(): { supported: boolean; isSoftwareGl: boolean } {
   if (typeof document === 'undefined') {
@@ -294,7 +294,7 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
     window.addEventListener('resize', handleResize);
 
     // ------------------------------------------------------------------
-    // GSAP EXACT 5.0-SECOND CINEMATIC STORYBOARD
+    // GSAP EXACT 3.0-SECOND CINEMATIC STORYBOARD (SPLASH_DURATION_SEC = 3.0)
     // ------------------------------------------------------------------
     const shaderState = {
       emblemVisible: 0,
@@ -323,34 +323,34 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
     });
     timelineRef.current = tl;
 
-    // 0.0 - 1.0s: DARKNESS -> Spotlight awakens, floating dust appears, camera push starts
-    tl.to(centerSpot, { intensity: 72, duration: 1.0, ease: 'power2.inOut' }, 0.0)
-      .to(hemiLight, { intensity: 0.32, duration: 1.0, ease: 'power1.out' }, 0.0)
-      .to(shaderState, { beamIntensity: 0.21, dustOpacity: 0.85, duration: 0.95, ease: 'power2.out' }, 0.05)
-      .to(camState, { x: 0.25, y: 0.55, z: 11.4, lookY: 0.32, duration: 1.0, ease: 'power1.inOut' }, 0.0);
+    // 0.0 - 0.6s: DARKNESS -> Spotlight awakens, floating dust appears, camera push starts
+    tl.to(centerSpot, { intensity: 72, duration: 0.6, ease: 'power2.inOut' }, 0.0)
+      .to(hemiLight, { intensity: 0.32, duration: 0.6, ease: 'power1.out' }, 0.0)
+      .to(shaderState, { beamIntensity: 0.21, dustOpacity: 0.85, duration: 0.56, ease: 'power2.out' }, 0.03)
+      .to(camState, { x: 0.25, y: 0.55, z: 11.4, lookY: 0.32, duration: 0.6, ease: 'power1.inOut' }, 0.0);
 
-    // 1.0 - 2.0s: LOGO EMERGENCE -> Metallic 3D depth, silver & red reflections, dramatic lighting
+    // 0.6 - 1.2s: LOGO EMERGENCE -> Metallic 3D depth, silver & red reflections, dramatic lighting
     tl.to(
       emblem.group.position,
-      { z: 0, duration: 1.0, ease: 'power3.out' },
-      1.0,
+      { z: 0, duration: 0.6, ease: 'power3.out' },
+      0.6,
     )
       .to(
         emblem.group.scale,
-        { x: 1, y: 1, z: 1, duration: 1.0, ease: 'power3.out' },
-        1.0,
+        { x: 1, y: 1, z: 1, duration: 0.6, ease: 'power3.out' },
+        0.6,
       )
       .to(
         emblem.group.rotation,
-        { x: 0.04, y: 0.08, z: 0, duration: 1.05, ease: 'power3.out' },
-        1.0,
+        { x: 0.04, y: 0.08, z: 0, duration: 0.62, ease: 'power3.out' },
+        0.6,
       )
-      .to(emblem.oneGroup.position, { z: 0, duration: 0.9, ease: 'power2.out' }, 1.1)
-      .to(silverKeyLight, { intensity: 2.35, duration: 0.9, ease: 'power2.out' }, 1.05)
-      .to(redRimLight, { intensity: 95, duration: 0.95, ease: 'power2.out' }, 1.1)
-      .to(shaderState, { redBeamIntensity: 0.14, duration: 0.85, ease: 'power2.out' }, 1.15);
+      .to(emblem.oneGroup.position, { z: 0, duration: 0.54, ease: 'power2.out' }, 0.66)
+      .to(silverKeyLight, { intensity: 2.35, duration: 0.54, ease: 'power2.out' }, 0.63)
+      .to(redRimLight, { intensity: 95, duration: 0.56, ease: 'power2.out' }, 0.66)
+      .to(shaderState, { redBeamIntensity: 0.14, duration: 0.52, ease: 'power2.out' }, 0.68);
 
-    // 2.0 - 3.0s: ENERGY REVEAL -> Glowing red energy ring orbits, sparks fly, camera pushes closer
+    // 1.2 - 1.8s: ENERGY REVEAL -> Glowing red energy ring orbits, sparks fly, camera pushes closer
     tl.to(
       shaderState,
       {
@@ -359,31 +359,31 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
         gyroOpacity: 0.88,
         sparkOpacity: 0.95,
         sparkBurst: 0.72,
-        duration: 1.0,
+        duration: 0.6,
         ease: 'power2.inOut',
       },
-      2.0,
+      1.2,
     )
       .to(
         energyRing.group.rotation,
-        { x: 0.08, y: 0.14, z: -0.25, duration: 1.0, ease: 'power2.inOut' },
-        2.0,
+        { x: 0.08, y: 0.14, z: -0.25, duration: 0.6, ease: 'power2.inOut' },
+        1.2,
       )
       .to(
         camState,
-        { x: -0.14, y: 0.2, z: 9.25, lookY: 0.06, duration: 1.0, ease: 'power2.inOut' },
-        2.0,
+        { x: -0.14, y: 0.2, z: 9.25, lookY: 0.06, duration: 0.6, ease: 'power2.inOut' },
+        1.2,
       )
-      .to(emblem.group.rotation, { x: 0.0, y: -0.05, duration: 1.0, ease: 'sine.inOut' }, 2.0);
+      .to(emblem.group.rotation, { x: 0.0, y: -0.05, duration: 0.6, ease: 'sine.inOut' }, 1.2);
 
-    // 3.0 - 4.0s: WORDMARK APPEARANCE -> 'ONE' metallic silver + 'WALL' red metallic + light sweep
-    tl.to(shaderState, { wordmarkOpacity: 1, duration: 0.28, ease: 'power2.out' }, 3.0);
+    // 1.8 - 2.4s: WORDMARK APPEARANCE -> 'ONE' metallic silver + 'WALL' red metallic + light sweep
+    tl.to(shaderState, { wordmarkOpacity: 1, duration: 0.18, ease: 'power2.out' }, 1.8);
 
     wordmark.letterMeshes.forEach((mesh, idx) => {
-      const startAt = 3.0 + idx * 0.062;
-      tl.to(mesh.position, { z: 0, duration: 0.45, ease: 'back.out(1.25)' }, startAt)
-        .to(mesh.scale, { x: 1, y: 1, z: 1, duration: 0.45, ease: 'power3.out' }, startAt)
-        .to(mesh.rotation, { x: 0, duration: 0.45, ease: 'power3.out' }, startAt);
+      const startAt = 1.8 + idx * 0.036;
+      tl.to(mesh.position, { z: 0, duration: 0.28, ease: 'back.out(1.25)' }, startAt)
+        .to(mesh.scale, { x: 1, y: 1, z: 1, duration: 0.28, ease: 'power3.out' }, startAt)
+        .to(mesh.rotation, { x: 0, duration: 0.28, ease: 'power3.out' }, startAt);
     });
 
     tl.to(
@@ -393,28 +393,28 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
         sweepIntensity: 1.7,
         sweepLightIntensity: 18,
         wordmarkGlow: 0.08,
-        duration: 0.72,
+        duration: 0.42,
         ease: 'power2.inOut',
       },
-      3.26,
+      1.95,
     ).to(
       shaderState,
       {
         sweepIntensity: 0,
         sweepLightIntensity: 0,
-        duration: 0.16,
+        duration: 0.12,
         ease: 'power1.out',
       },
-      3.9,
+      2.32,
     );
 
-    // 4.0 - 5.0s: FINAL BRAND REVEAL -> Ring lock-in, full studio illumination, impact sound, smooth transition
+    // 2.4 - 3.0s: FINAL BRAND REVEAL -> Ring lock-in, full studio illumination, impact sound, smooth transition
     tl.call(
       () => {
         audioRef.current?.playFinalImpact();
       },
       undefined,
-      4.0,
+      2.4,
     )
       .to(
         shaderState,
@@ -425,36 +425,36 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
           sparkBurst: 1.25,
           beamIntensity: 0.16,
           redBeamIntensity: 0.18,
-          duration: 0.45,
+          duration: 0.28,
           ease: 'power3.out',
         },
-        4.0,
+        2.4,
       )
       .to(
         energyRing.group.rotation,
-        { x: 0.0, y: 0.0, z: 0.0, duration: 0.45, ease: 'power3.out' },
-        4.0,
+        { x: 0.0, y: 0.0, z: 0.0, duration: 0.28, ease: 'power3.out' },
+        2.4,
       )
-      .to(emblem.group.rotation, { x: 0, y: 0, z: 0, duration: 0.4, ease: 'power2.out' }, 4.0)
+      .to(emblem.group.rotation, { x: 0, y: 0, z: 0, duration: 0.26, ease: 'power2.out' }, 2.4)
       .to(
         camState,
-        { x: 0, y: 0.05, z: 8.75, lookY: -0.05, duration: 0.45, ease: 'power2.out' },
-        4.0,
+        { x: 0, y: 0.05, z: 8.75, lookY: -0.05, duration: 0.28, ease: 'power2.out' },
+        2.4,
       )
-      .to(centerSpot, { intensity: 122, duration: 0.25, ease: 'power2.out' }, 4.0)
-      .to(silverKeyLight, { intensity: 2.85, duration: 0.25, ease: 'power2.out' }, 4.0)
-      .to(redRimLight, { intensity: 118, duration: 0.25, ease: 'power2.out' }, 4.0)
-      .to(hemiLight, { intensity: 0.56, duration: 0.25, ease: 'power2.out' }, 4.0)
-      // 4.65 - 5.0s: Smooth cinematic dissolve into ONEWALL homepage
+      .to(centerSpot, { intensity: 122, duration: 0.18, ease: 'power2.out' }, 2.4)
+      .to(silverKeyLight, { intensity: 2.85, duration: 0.18, ease: 'power2.out' }, 2.4)
+      .to(redRimLight, { intensity: 118, duration: 0.18, ease: 'power2.out' }, 2.4)
+      .to(hemiLight, { intensity: 0.56, duration: 0.18, ease: 'power2.out' }, 2.4)
+      // 2.75 - 3.0s: Smooth cinematic dissolve into ONEWALL homepage
       .to(
         camState,
-        { z: 7.85, duration: 0.35, ease: 'power2.in' },
-        4.65,
+        { z: 7.85, duration: 0.25, ease: 'power2.in' },
+        SPLASH_DURATION_SEC - 0.25,
       )
       .to(
         rootEl,
-        { opacity: 0, duration: 0.35, ease: 'power2.inOut' },
-        4.65,
+        { opacity: 0, duration: 0.25, ease: 'power2.inOut' },
+        SPLASH_DURATION_SEC - 0.25,
       );
 
     // ------------------------------------------------------------------
@@ -574,7 +574,7 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
     };
   }, [finishIntro, useFallback2D, webglCaps]);
 
-  // Fallback 2D / Reduced-Motion GSAP 5-Second Cinematic Sequence
+  // Fallback 2D / Reduced-Motion GSAP 3-Second Cinematic Sequence
   useEffect(() => {
     if (!useFallback2D) return;
     const stageEl = fallbackStageRef.current;
@@ -596,32 +596,37 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
     if (prefersReducedMotion) {
       // Gentle calm luminance transition respecting reduced-motion accessibility
       gsap.set([spot, emblem, ring, letters], { opacity: 0 });
-      tl.to([spot, emblem], { opacity: 1, duration: 1.4, ease: 'power1.out' }, 0.2)
-        .to(ring, { opacity: 0.9, duration: 1.0, ease: 'power1.out' }, 1.4)
-        .to(letters, { opacity: 1, duration: 1.0, ease: 'power1.out' }, 2.4)
-        .call(() => audioRef.current?.playFinalImpact(), undefined, 4.0)
-        .to(rootEl, { opacity: 0, duration: 0.4, ease: 'power1.inOut' }, 4.6);
+      gsap.set(sweep, { opacity: 0 });
+      tl.to([spot, emblem], { opacity: 1, duration: 0.85, ease: 'power1.out' }, 0.1)
+        .to(ring, { opacity: 0.9, duration: 0.65, ease: 'power1.out' }, 0.8)
+        .to(letters, { opacity: 1, duration: 0.65, ease: 'power1.out' }, 1.45)
+        .call(() => audioRef.current?.playFinalImpact(), undefined, 2.4)
+        .to(rootEl, { opacity: 0, duration: 0.3, ease: 'power1.inOut' }, SPLASH_DURATION_SEC - 0.3);
     } else {
-      // Unsupported WebGL 2D Cinematic Fallback honoring the exact 5-second storyboard
+      // Unsupported WebGL 2D Cinematic Fallback honoring the exact 3-second storyboard
       gsap.set(spot, { opacity: 0, scale: 0.7 });
       gsap.set(emblem, { opacity: 0, scale: 0.78 });
       gsap.set(ring, { opacity: 0, rotate: -180, scale: 0.85 });
       gsap.set(letters, { opacity: 0, y: 14 });
-      gsap.set(sweep, { xPercent: -130, opacity: 0 });
+      gsap.set(sweep, { backgroundPosition: '120% 0%', opacity: 0 });
 
-      tl.to(spot, { opacity: 1, scale: 1, duration: 1.0, ease: 'power2.out' }, 0.0)
-        .to(emblem, { opacity: 1, scale: 1, duration: 1.0, ease: 'power3.out' }, 1.0)
-        .to(ring, { opacity: 1, rotate: 0, scale: 1, duration: 1.1, ease: 'power2.inOut' }, 2.0)
+      tl.to(spot, { opacity: 1, scale: 1, duration: 0.6, ease: 'power2.out' }, 0.0)
+        .to(emblem, { opacity: 1, scale: 1, duration: 0.6, ease: 'power3.out' }, 0.6)
+        .to(ring, { opacity: 1, rotate: 0, scale: 1, duration: 0.65, ease: 'power2.inOut' }, 1.2)
         .to(
           letters,
-          { opacity: 1, y: 0, stagger: 0.06, duration: 0.55, ease: 'power3.out' },
-          3.0,
+          { opacity: 1, y: 0, stagger: 0.036, duration: 0.35, ease: 'power3.out' },
+          1.8,
         )
-        .to(sweep, { opacity: 0.85, duration: 0.1 }, 3.25)
-        .to(sweep, { xPercent: 140, duration: 0.7, ease: 'power2.inOut' }, 3.25)
-        .to(sweep, { opacity: 0, duration: 0.15 }, 3.9)
-        .call(() => audioRef.current?.playFinalImpact(), undefined, 4.0)
-        .to(rootEl, { opacity: 0, duration: 0.35, ease: 'power2.inOut' }, 4.65);
+        .to(sweep, { opacity: 1, duration: 0.08 }, 1.95)
+        .to(sweep, { backgroundPosition: '-20% 0%', duration: 0.42, ease: 'power2.inOut' }, 1.95)
+        .to(sweep, { opacity: 0, duration: 0.1 }, 2.32)
+        .call(() => audioRef.current?.playFinalImpact(), undefined, 2.4)
+        .to(
+          rootEl,
+          { opacity: 0, duration: 0.25, ease: 'power2.inOut' },
+          SPLASH_DURATION_SEC - 0.25,
+        );
     }
 
     return () => {
@@ -737,7 +742,7 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
 
             {/* Metallic Wordmark Lockup */}
             <div className="relative mt-7 overflow-hidden px-3 py-1">
-              <div className="flex items-center tracking-[0.2em] font-serif text-3xl sm:text-5xl font-bold leading-none">
+              <div className="tracking-[0.2em] [font-kerning:none] font-serif text-3xl sm:text-5xl font-bold leading-none whitespace-nowrap">
                 {'ONE'.split('').map((ch, idx) => (
                   <span
                     key={`silver-${idx}`}
@@ -760,8 +765,17 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
               <div
                 data-fallback-sweep
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-transparent via-white/75 to-transparent -skew-x-20"
-              />
+                className="pointer-events-none absolute inset-0 px-3 py-1 tracking-[0.2em] [font-kerning:none] font-serif text-3xl sm:text-5xl font-bold leading-none whitespace-nowrap bg-clip-text text-transparent opacity-0"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(110deg, transparent 36%, rgba(255,255,255,0.95) 50%, transparent 64%)',
+                  backgroundSize: '260% 100%',
+                  backgroundRepeat: 'no-repeat',
+                  backgroundPosition: '120% 0%',
+                }}
+              >
+                ONEWALL
+              </div>
             </div>
           </div>
         </div>

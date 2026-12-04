@@ -4640,32 +4640,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
         </nav>
       )}
 
-      {/* Floating Chat AI Button */}
-      {!isAiAssistantOpen && !activePrivateCall && !incomingCall && (
-        <button
-          type="button"
-          onClick={() => setIsAiAssistantOpen(true)}
-          aria-label="Open Chat AI"
-          title="Chat AI"
-          className={`fixed right-4 md:right-6 md:bottom-6 z-40 inline-flex items-center justify-center w-13 h-13 p-1 md:w-auto md:h-12 md:pl-1.5 md:pr-4 md:gap-2.5 rounded-full bg-gradient-to-b from-[#9F1239] via-[#881337] to-[#4C0519] hover:brightness-105 text-white border border-[#4C0519] shadow-[inset_0_1px_0_rgba(255,255,255,0.35),inset_0_-1px_0_rgba(0,0,0,0.35),0_10px_24px_-4px_rgba(76,5,25,0.55),0_2px_6px_rgba(0,0,0,0.28)] active:translate-y-[1px] transition-all cursor-pointer print:hidden ${
-            showStageOnMobile
-              ? 'bottom-[calc(5.25rem+env(safe-area-inset-bottom))]'
-              : 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))]'
-          }`}
-        >
-          <span className="w-full h-full md:w-9 md:h-9 rounded-full overflow-hidden bg-[#580B1F] flex items-center justify-center shrink-0">
-            <img
-              src="/onewallnewlogo.png?v=6"
-              alt=""
-              aria-hidden="true"
-              className="w-full h-full object-contain scale-[1.06]"
-            />
-          </span>
-          <span className="hidden md:inline text-[14px] font-bold text-white whitespace-nowrap">
-            Chat AI
-          </span>
-        </button>
-      )}
+      {/* Floating Chat AI Button intentionally hidden */}
 
       <DeleteChatModal
         isOpen={Boolean(deleteChatTargetPartnerId)}
