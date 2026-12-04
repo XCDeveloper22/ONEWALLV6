@@ -259,12 +259,26 @@ export function LoginView({ initialError = null }: LoginViewProps) {
       <LoginAnimatedBackground />
 
       {/* Minimal Top Bar: Brand + Theme Switch Only (Zero Redundancy) */}
-      <header className="sticky top-0 z-20 w-full glass-bar border-b glass-divider pt-safe">
-        <div className="max-w-[1120px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-20 w-full bg-[#050507] border-b border-white/15 pt-safe overflow-hidden">
+        {/* Animated GIF Background scoped to <header> */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden bg-[#050507] select-none"
+        >
+          <img
+            src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExeGVocXR4cDNqOXowdTg1MDJoN2dsazBnYnVjcjcyN3A4a2F2MXdwMCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/5k00E7cigvvqnBYDdP/giphy.gif"
+            alt=""
+            className="w-full h-full object-cover object-center opacity-85"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/35 to-black/55" />
+        </div>
+
+        <div className="relative z-10 max-w-[1120px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <OnewallLogo
             size="sm"
             showWordmark={true}
-            wordmarkClassName="text-[#2E0712] dark:text-white"
+            inverted={true}
+            wordmarkClassName="text-white"
           />
 
           <button
@@ -272,7 +286,7 @@ export function LoginView({ initialError = null }: LoginViewProps) {
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="w-10 h-10 rounded-xl glass-subtle inline-flex items-center justify-center text-[#4A353C] dark:text-zinc-200 hover:text-[#1C1014] dark:hover:text-white cursor-pointer shrink-0"
+            className="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 inline-flex items-center justify-center text-zinc-100 hover:text-white cursor-pointer shrink-0 transition-colors"
           >
             {theme === 'dark' ? (
               <Sun className="w-4 h-4" aria-hidden="true" />
@@ -283,13 +297,22 @@ export function LoginView({ initialError = null }: LoginViewProps) {
         </div>
       </header>
 
-      {/* Centered Simple Glass Login Card with Moving Color Aura & Campus Elements */}
+      {/* Centered Simple Glass Login Card with Animated GIF Background & Campus Elements */}
       <main className="relative z-10 flex-1 w-full flex flex-col items-center justify-center px-4 py-10 sm:py-14 overflow-visible">
-        {/* Luminous Moving Glow Nodes inside Main */}
-        <div className="pointer-events-none absolute top-1/4 -right-10 w-80 h-80 rounded-full bg-gradient-to-br from-[#E11D48]/35 via-rose-500/25 to-amber-500/20 blur-3xl animate-login-orb-2 will-change-transform" />
-        <div className="pointer-events-none absolute bottom-1/4 -left-10 w-80 h-80 rounded-full bg-gradient-to-tr from-[#881337]/45 via-purple-700/25 to-rose-600/20 blur-3xl animate-login-orb-1 will-change-transform" />
+        {/* Animated GIF Background scoped to <main> */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden bg-[#050507] select-none"
+        >
+          <img
+            src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExeGVocXR4cDNqOXowdTg1MDJoN2dsazBnYnVjcjcyN3A4a2F2MXdwMCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/5k00E7cigvvqnBYDdP/giphy.gif"
+            alt=""
+            className="w-full h-full object-cover object-center opacity-85"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/30 to-black/60" />
+        </div>
 
-        <div className="relative w-full max-w-[440px]">
+        <div className="relative z-10 w-full max-w-[440px]">
           {/* Animated Moving Color Aura around the Login Card */}
           <div
             className="pointer-events-none absolute -inset-4 sm:-inset-6 rounded-[40px] bg-gradient-to-tr from-[#9F1239]/70 via-[#FB7185]/55 via-[#7C3AED]/45 to-[#BE123C]/70 dark:from-[#9F1239]/90 dark:via-rose-500/70 dark:via-purple-600/50 dark:to-[#881337]/90 blur-2xl animate-login-aurora animate-login-glow will-change-transform"
@@ -489,7 +512,7 @@ export function LoginView({ initialError = null }: LoginViewProps) {
         </div>
 
         {/* Continuously Moving Animated Campus Feature Stream */}
-        <div className="mt-8 sm:mt-10 w-full max-w-xl overflow-hidden py-2 pointer-events-none select-none [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]">
+        <div className="relative z-10 mt-8 sm:mt-10 w-full max-w-xl overflow-hidden py-2 pointer-events-none select-none [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]">
           <div className="animate-login-marquee flex items-center gap-3 whitespace-nowrap w-max will-change-transform">
             {[...CAMPUS_FEATURE_STREAM, ...CAMPUS_FEATURE_STREAM, ...CAMPUS_FEATURE_STREAM].map((item, idx) => (
               <span

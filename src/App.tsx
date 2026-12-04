@@ -225,7 +225,7 @@ export default function App() {
     if (minSplashElapsed) return;
     const timer = window.setTimeout(() => {
       setMinSplashElapsed(true);
-    }, 1150);
+    }, 5600);
     return () => window.clearTimeout(timer);
   }, [minSplashElapsed]);
 
@@ -269,7 +269,7 @@ export default function App() {
       <ErrorBoundary>
         <ToastProvider>
           <OfflineScreen />
-          <AnimatePresence>{showSplash && <SplashScreen />}</AnimatePresence>
+          {showSplash && <SplashScreen onComplete={() => setMinSplashElapsed(true)} />}
 
           {authReady && (
             <AnimatePresence mode="wait">
