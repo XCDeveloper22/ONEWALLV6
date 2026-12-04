@@ -53,9 +53,16 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [initialAuthError] = useState<string | null>(() => readOAuthErrorFromLocation());
-  const [minSplashElapsed, setMinSplashElapsed] = useState<boolean>(
-    () => INITIAL_OAUTH_URL_FLAGS.hasAuthCallback,
-  );
+  const [minSplashElapsed, setMinSplashElapsed] = useState<boolean>(() => {
+    if (INITIAL_OAUTH_URL_FLAGS.hasAuthCallback) return true;
+    if (typeof window === 'undefined') return false;
+    try {
+      const shown = window.sessionStorage.getItem('onewall_splash_shown_v1') === '1';
+      return shown;
+    } catch {
+      return false;
+    }
+  });
   const [notFoundPath, setNotFoundPath] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
     return isNotFoundRoute(
@@ -222,9 +229,25 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (minSplashElapsed) return;
+    if (minSplashElapsed) {
+      if (typeof window !== 'undefined') {
+        try {
+          window.sessionStorage.setItem('onewall_splash_shown_v1', '1');
+        } catch {
+          // Ignore
+        }
+      }
+      return;
+    }
     const timer = window.setTimeout(() => {
       setMinSplashElapsed(true);
+      if (typeof window !== 'undefined') {
+        try {
+          window.sessionStorage.setItem('onewall_splash_shown_v1', '1');
+        } catch {
+          // Ignore
+        }
+      }
     }, 3600);
     return () => window.clearTimeout(timer);
   }, [minSplashElapsed]);
