@@ -6,6 +6,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { mountFallbackParticles } from './splash/fallbackParticles';
 import { createOnewallEmblemAssembly } from './splash/onewallLogoGeometry';
 import { createOnewallWordmarkAssembly } from './splash/onewallWordmarkGeometry';
 import { SplashAudioEngine } from './splash/splashAudio';
@@ -47,6 +48,7 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const canvasMountRef = useRef<HTMLDivElement | null>(null);
   const fallbackStageRef = useRef<HTMLDivElement | null>(null);
+  const fallbackCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
 
@@ -135,10 +137,18 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
     mountEl.innerHTML = '';
     mountEl.appendChild(canvas);
 
-    // Scene & Atmosphere
+    // Responsive Camera Framing (bold mobile portrait scale + fog compensation)
+    const camera = new THREE.PerspectiveCamera(40, aspect, 0.1, 100);
+    const computeDistanceScale = (curAspect: number) =>
+      curAspect < 0.92 ? Math.min(1.62, 0.85 / Math.max(curAspect, 0.44)) : 1.0;
+    let distScale = computeDistanceScale(aspect);
+    let isPortrait = aspect < 0.92;
+
+    // Scene & Atmosphere (fog density inversely scaled so mobile pull-back never dims the logo)
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x050505);
-    scene.fog = new THREE.FogExp2(0x050505, 0.042);
+    const fogExp = new THREE.FogExp2(0x050505, 0.042 / distScale);
+    scene.fog = fogExp;
 
     // Studio Reflection Environment (Mandatory for realistic silver & red PBR metals)
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
@@ -148,20 +158,15 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
     roomEnv.dispose();
     pmremGenerator.dispose();
 
-    // Responsive Camera Framing (ensures mobile portrait fits emblem + ONEWALL wordmark cleanly)
-    const camera = new THREE.PerspectiveCamera(40, aspect, 0.1, 100);
-    const computeDistanceScale = (curAspect: number) =>
-      curAspect < 0.92 ? Math.min(1.85, 0.95 / Math.max(curAspect, 0.42)) : 1.0;
-    let distScale = computeDistanceScale(aspect);
-
     const camState = {
       x: 0.45,
       y: 1.0,
       z: 14.5,
       lookY: 0.25,
+      fov: 40,
     };
     camera.position.set(camState.x, camState.y, camState.z * distScale);
-    camera.lookAt(0, camState.lookY, 0);
+    camera.lookAt(0, camState.lookY - (isPortrait ? 0.12 : 0), 0);
 
     // Studio Lighting Rig
     const hemiLight = new THREE.HemisphereLight(0xd9d9d9, 0x050505, 0.08);
@@ -244,15 +249,16 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
       letterMesh.rotation.x = 0.36;
     });
 
-    // Studio Dust & Energy Sparks Particles
+    // Studio Dust & Energy Sparks Particles (boost point size slightly on portrait mobile for OLED pop)
     const pixelRatio = renderer.getPixelRatio();
+    const particleScale = pixelRatio * (isPortrait ? 1.4 : 1.0);
     const dust = createStudioDustParticles(isSoftwareGl ? 130 : 230);
-    dust.material.uniforms.uPixelRatio.value = pixelRatio;
+    dust.material.uniforms.uPixelRatio.value = particleScale;
     scene.add(dust.points);
 
     const sparks = createEnergySparksParticles(isSoftwareGl ? 90 : 150, 2.08);
     sparks.points.position.copy(energyRing.group.position);
-    sparks.material.uniforms.uPixelRatio.value = pixelRatio;
+    sparks.material.uniforms.uPixelRatio.value = particleScale;
     scene.add(sparks.points);
 
     // Post-Processing (GPU only)
@@ -264,7 +270,7 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
       composer.setPixelRatio(pixelRatio);
       composer.setSize(width, height);
       composer.addPass(new RenderPass(scene, camera));
-      bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.34, 0.52, 0.74);
+      bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.42, 0.55, 0.7);
       composer.addPass(bloomPass);
       composer.addPass(new OutputPass());
     }
@@ -283,6 +289,11 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
       height = mountEl.clientHeight || window.innerHeight;
       const newAspect = width / Math.max(1, height);
       distScale = computeDistanceScale(newAspect);
+      isPortrait = newAspect < 0.92;
+      fogExp.density = 0.042 / distScale;
+      const nextParticleScale = renderer.getPixelRatio() * (isPortrait ? 1.4 : 1.0);
+      dust.material.uniforms.uPixelRatio.value = nextParticleScale;
+      sparks.material.uniforms.uPixelRatio.value = nextParticleScale;
       camera.aspect = newAspect;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height);
@@ -438,13 +449,14 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
       .to(emblem.group.rotation, { x: 0, y: 0, z: 0, duration: 0.26, ease: 'power2.out' }, 2.4)
       .to(
         camState,
-        { x: 0, y: 0.05, z: 8.75, lookY: -0.05, duration: 0.28, ease: 'power2.out' },
+        { x: 0, y: 0.05, z: 8.75, lookY: -0.05, fov: 38.2, duration: 0.16, ease: 'power2.out' },
         2.4,
       )
-      .to(centerSpot, { intensity: 122, duration: 0.18, ease: 'power2.out' }, 2.4)
-      .to(silverKeyLight, { intensity: 2.85, duration: 0.18, ease: 'power2.out' }, 2.4)
-      .to(redRimLight, { intensity: 118, duration: 0.18, ease: 'power2.out' }, 2.4)
-      .to(hemiLight, { intensity: 0.56, duration: 0.18, ease: 'power2.out' }, 2.4)
+      .to(camState, { fov: 40, duration: 0.22, ease: 'power2.inOut' }, 2.56)
+      .to(centerSpot, { intensity: 128, duration: 0.18, ease: 'power2.out' }, 2.4)
+      .to(silverKeyLight, { intensity: 2.95, duration: 0.18, ease: 'power2.out' }, 2.4)
+      .to(redRimLight, { intensity: 124, duration: 0.18, ease: 'power2.out' }, 2.4)
+      .to(hemiLight, { intensity: 0.58, duration: 0.18, ease: 'power2.out' }, 2.4)
       // 2.75 - 3.0s: Smooth cinematic dissolve into ONEWALL homepage
       .to(
         camState,
@@ -492,8 +504,12 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
       if (isDisposed) return;
       const elapsed = (performance.now() - startTime) * 0.001;
 
+      if (Math.abs(camera.fov - camState.fov) > 0.01) {
+        camera.fov = camState.fov;
+        camera.updateProjectionMatrix();
+      }
       camera.position.set(camState.x, camState.y, camState.z * distScale);
-      camera.lookAt(0, camState.lookY, 0);
+      camera.lookAt(0, camState.lookY - (isPortrait ? 0.12 : 0), 0);
 
       // Update shaders
       mainBeam.material.uniforms.uTime.value = elapsed;
@@ -574,62 +590,168 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
     };
   }, [finishIntro, useFallback2D, webglCaps]);
 
-  // Fallback 2D / Reduced-Motion GSAP 3-Second Cinematic Sequence
+  // Fallback 2D / Reduced-Motion GSAP 3-Second Mobile Cinema Sequence
   useEffect(() => {
     if (!useFallback2D) return;
     const stageEl = fallbackStageRef.current;
     const rootEl = rootRef.current;
+    const particleCanvas = fallbackCanvasRef.current;
     if (!stageEl || !rootEl) return;
 
+    const particleController = particleCanvas
+      ? mountFallbackParticles(particleCanvas, prefersReducedMotion)
+      : null;
+
+    const handleFallbackResize = () => {
+      particleController?.resize();
+    };
+    window.addEventListener('resize', handleFallbackResize);
+
+    const beamMain = stageEl.querySelector('[data-fallback-beam-main]');
+    const beamRed = stageEl.querySelector('[data-fallback-beam-red]');
     const spot = stageEl.querySelector('[data-fallback-spot]');
+    const floorGlow = stageEl.querySelector('[data-fallback-floor]');
+    const lockup = stageEl.querySelector('[data-fallback-lockup]');
     const emblem = stageEl.querySelector('[data-fallback-emblem]');
+    const emblemSheen = stageEl.querySelector('[data-fallback-emblem-sheen]');
     const ring = stageEl.querySelector('[data-fallback-ring]');
+    const ringStroke = stageEl.querySelector('[data-fallback-ring-stroke]');
+    const gyro = stageEl.querySelector('[data-fallback-gyro]');
+    const shockwave = stageEl.querySelector('[data-fallback-shockwave]');
+    const flare = stageEl.querySelector('[data-fallback-flare]');
     const letters = stageEl.querySelectorAll('[data-fallback-letter]');
     const sweep = stageEl.querySelector('[data-fallback-sweep]');
 
     const tl = gsap.timeline({
-      onUpdate: () => audioRef.current?.syncToTimeline(tl.time()),
+      onUpdate: () => {
+        const t = tl.time();
+        audioRef.current?.syncToTimeline(t);
+        particleController?.setProgress(t);
+      },
       onComplete: finishIntro,
     });
     timelineRef.current = tl;
 
     if (prefersReducedMotion) {
       // Gentle calm luminance transition respecting reduced-motion accessibility
-      gsap.set([spot, emblem, ring, letters], { opacity: 0 });
-      gsap.set(sweep, { opacity: 0 });
-      tl.to([spot, emblem], { opacity: 1, duration: 0.85, ease: 'power1.out' }, 0.1)
-        .to(ring, { opacity: 0.9, duration: 0.65, ease: 'power1.out' }, 0.8)
+      gsap.set([spot, beamMain, beamRed, floorGlow, emblem, ring, gyro, letters], { opacity: 0 });
+      gsap.set([sweep, flare, shockwave, emblemSheen], { opacity: 0 });
+      tl.to([spot, beamMain, floorGlow, emblem], { opacity: 1, duration: 0.85, ease: 'power1.out' }, 0.1)
+        .to([ring, gyro, beamRed], { opacity: 0.9, duration: 0.65, ease: 'power1.out' }, 0.8)
         .to(letters, { opacity: 1, duration: 0.65, ease: 'power1.out' }, 1.45)
         .call(() => audioRef.current?.playFinalImpact(), undefined, 2.4)
         .to(rootEl, { opacity: 0, duration: 0.3, ease: 'power1.inOut' }, SPLASH_DURATION_SEC - 0.3);
     } else {
-      // Unsupported WebGL 2D Cinematic Fallback honoring the exact 3-second storyboard
-      gsap.set(spot, { opacity: 0, scale: 0.7 });
-      gsap.set(emblem, { opacity: 0, scale: 0.78 });
-      gsap.set(ring, { opacity: 0, rotate: -180, scale: 0.85 });
-      gsap.set(letters, { opacity: 0, y: 14 });
+      // Mobile-First 3D CSS Perspective + Canvas Particles Cinema Sequence (3.0s exact)
+      gsap.set(spot, { opacity: 0, scale: 0.55 });
+      gsap.set(beamMain, { opacity: 0, scaleX: 0.65 });
+      gsap.set(beamRed, { opacity: 0, scaleX: 0.6 });
+      gsap.set(floorGlow, { opacity: 0, scaleX: 0.4 });
+      gsap.set(lockup, { scale: 0.94 });
+      gsap.set(emblem, {
+        opacity: 0,
+        scale: 0.54,
+        z: -240,
+        rotateY: -36,
+        rotateX: 16,
+        filter: 'brightness(0.35)',
+      });
+      gsap.set(emblemSheen, { opacity: 0, x: -260 });
+      gsap.set(ring, { opacity: 0, rotate: -230, scale: 0.8 });
+      if (ringStroke) {
+        gsap.set(ringStroke, { strokeDashoffset: 540 });
+      }
+      gsap.set(gyro, { opacity: 0, rotate: 150, scale: 1.15 });
+      gsap.set(shockwave, { opacity: 0, scale: 0.65 });
+      gsap.set(flare, { opacity: 0, scaleX: 0.15, scaleY: 0.6 });
+      gsap.set(letters, { opacity: 0, y: 18, scale: 0.88, rotateX: 32 });
       gsap.set(sweep, { backgroundPosition: '120% 0%', opacity: 0 });
 
+      // 0.0 - 0.6s: Darkness -> Volumetric spotlight beams & camera push awaken
       tl.to(spot, { opacity: 1, scale: 1, duration: 0.6, ease: 'power2.out' }, 0.0)
-        .to(emblem, { opacity: 1, scale: 1, duration: 0.6, ease: 'power3.out' }, 0.6)
-        .to(ring, { opacity: 1, rotate: 0, scale: 1, duration: 0.65, ease: 'power2.inOut' }, 1.2)
-        .to(
-          letters,
-          { opacity: 1, y: 0, stagger: 0.036, duration: 0.35, ease: 'power3.out' },
-          1.8,
-        )
+        .to(beamMain, { opacity: 0.85, scaleX: 1, duration: 0.6, ease: 'power2.out' }, 0.04)
+        .to(floorGlow, { opacity: 0.65, scaleX: 0.85, duration: 0.6, ease: 'power2.out' }, 0.1)
+        .to(lockup, { scale: 0.98, duration: 0.6, ease: 'power1.inOut' }, 0.0);
+
+      // 0.6 - 1.2s: Metallic 3D emblem emergence with perspective depth & rim light
+      tl.to(
+        emblem,
+        {
+          opacity: 1,
+          scale: 1,
+          z: 0,
+          rotateY: 6,
+          rotateX: -3,
+          filter: 'brightness(1.06)',
+          duration: 0.62,
+          ease: 'power3.out',
+        },
+        0.6,
+      )
+        .to(beamRed, { opacity: 0.72, scaleX: 1, duration: 0.55, ease: 'power2.out' }, 0.65)
+        .to(emblemSheen, { opacity: 0.85, duration: 0.12 }, 0.72)
+        .to(emblemSheen, { x: 560, duration: 0.45, ease: 'power2.inOut' }, 0.72)
+        .to(emblemSheen, { opacity: 0, duration: 0.12 }, 1.1);
+
+      // 1.2 - 1.8s: Dual counter-rotating glowing energy rings ignite & push camera closer
+      tl.to(
+        ring,
+        { opacity: 1, rotate: -22, scale: 1, duration: 0.62, ease: 'power2.inOut' },
+        1.2,
+      )
+        .to(gyro, { opacity: 0.85, rotate: 18, scale: 1, duration: 0.62, ease: 'power2.inOut' }, 1.2)
+        .to(lockup, { scale: 1.02, duration: 0.6, ease: 'power2.inOut' }, 1.2)
+        .to(emblem, { rotateY: -4, rotateX: 0, duration: 0.6, ease: 'sine.inOut' }, 1.2);
+
+      if (ringStroke) {
+        tl.to(ringStroke, { strokeDashoffset: 60, duration: 0.62, ease: 'power2.inOut' }, 1.2);
+      }
+
+      // 1.8 - 2.4s: ONEWALL 3D wordmark rise & glyph-clipped light sweep
+      tl.to(
+        letters,
+        {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          rotateX: 0,
+          stagger: 0.036,
+          duration: 0.34,
+          ease: 'back.out(1.25)',
+        },
+        1.8,
+      )
         .to(sweep, { opacity: 1, duration: 0.08 }, 1.95)
         .to(sweep, { backgroundPosition: '-20% 0%', duration: 0.42, ease: 'power2.inOut' }, 1.95)
-        .to(sweep, { opacity: 0, duration: 0.1 }, 2.32)
-        .call(() => audioRef.current?.playFinalImpact(), undefined, 2.4)
-        .to(
-          rootEl,
-          { opacity: 0, duration: 0.25, ease: 'power2.inOut' },
-          SPLASH_DURATION_SEC - 0.25,
-        );
+        .to(sweep, { opacity: 0, duration: 0.1 }, 2.32);
+
+      // 2.4 - 3.0s: Impact lock-in, lens flare + shockwave pulse, sound & dissolve to homepage
+      tl.call(() => audioRef.current?.playFinalImpact(), undefined, 2.4)
+        .to(ring, { rotate: 0, scale: 1, duration: 0.25, ease: 'power3.out' }, 2.4)
+        .to(gyro, { rotate: 0, duration: 0.25, ease: 'power3.out' }, 2.4)
+        .to(emblem, { rotateY: 0, rotateX: 0, filter: 'brightness(1.16)', duration: 0.25 }, 2.4)
+        .to(floorGlow, { opacity: 0.95, scaleX: 1, duration: 0.25, ease: 'power2.out' }, 2.4)
+        .to(lockup, { scale: 1.06, duration: 0.14, ease: 'power2.out' }, 2.4)
+        .to(lockup, { scale: 1.0, duration: 0.22, ease: 'power2.inOut' }, 2.54)
+        .to(flare, { opacity: 0.95, scaleX: 1.15, scaleY: 1.1, duration: 0.12, ease: 'power3.out' }, 2.4)
+        .to(flare, { opacity: 0, scaleX: 1.45, scaleY: 0.4, duration: 0.28, ease: 'power2.out' }, 2.52)
+        .to(shockwave, { opacity: 0.75, scale: 1.0, duration: 0.08 }, 2.4)
+        .to(shockwave, { opacity: 0, scale: 1.75, duration: 0.4, ease: 'power2.out' }, 2.44);
+
+      if (ringStroke) {
+        tl.to(ringStroke, { strokeDashoffset: 0, duration: 0.25, ease: 'power3.out' }, 2.4);
+      }
+
+      tl.to(lockup, { scale: 1.1, duration: 0.25, ease: 'power2.in' }, SPLASH_DURATION_SEC - 0.25).to(
+        rootEl,
+        { opacity: 0, duration: 0.25, ease: 'power2.inOut' },
+        SPLASH_DURATION_SEC - 0.25,
+      );
     }
 
     return () => {
+      window.removeEventListener('resize', handleFallbackResize);
+      particleController?.dispose();
       tl.kill();
       timelineRef.current = null;
     };
@@ -640,114 +762,233 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
       ref={rootRef}
       role="status"
       aria-label="ONEWALL cinematic introduction"
-      className="fixed inset-0 z-50 bg-[#050505] text-white overflow-hidden select-none"
+      className="fixed inset-0 h-[100dvh] z-50 bg-[#050505] text-white overflow-hidden select-none"
     >
       {/* Dedicated Three.js WebGL Mount (isolated from React sibling UI controls) */}
       {!useFallback2D && <div ref={canvasMountRef} className="absolute inset-0 w-full h-full" />}
 
-      {/* Graceful Fallback for Unsupported WebGL Devices or Reduced-Motion Users */}
+      {/* 10x Mobile-First Cinema Stage Fallback (True 3D Perspective + Volumetric Beams + Canvas Particles) */}
       {useFallback2D && (
         <div
           ref={fallbackStageRef}
-          className="absolute inset-0 flex flex-col items-center justify-center px-6 bg-[#050505]"
+          className="absolute inset-0 flex flex-col items-center justify-center px-4 sm:px-6 bg-[#050505] overflow-hidden"
         >
-          {/* Ambient Spotlight Backdrop */}
-          <div
-            data-fallback-spot
+          {/* Real-time Canvas Studio Dust & Orbital Sparks */}
+          <canvas
+            ref={fallbackCanvasRef}
             aria-hidden="true"
-            className="pointer-events-none absolute w-[480px] h-[480px] sm:w-[640px] sm:h-[640px] rounded-full"
+            className="pointer-events-none absolute inset-0 w-full h-full"
+          />
+
+          {/* Volumetric White Studio Key Spotlight Cone */}
+          <div
+            data-fallback-beam-main
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[360px] sm:w-[520px] h-[72dvh] origin-top"
             style={{
               background:
-                'radial-gradient(circle, rgba(229,9,20,0.22) 0%, rgba(217,217,217,0.08) 38%, rgba(5,5,5,0) 72%)',
+                'linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(217,217,217,0.08) 45%, rgba(5,5,5,0) 100%)',
+              clipPath: 'polygon(44% 0%, 56% 0%, 96% 100%, 4% 100%)',
+              filter: 'blur(18px)',
             }}
           />
 
-          <div className="relative flex flex-col items-center">
-            <div className="relative w-36 h-36 sm:w-44 sm:h-44 flex items-center justify-center">
-              {/* Red Energy Ring */}
+          {/* Volumetric ONEWALL Red Rim Light Cone */}
+          <div
+            data-fallback-beam-red
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-6 right-[-10%] sm:right-[10%] w-[320px] sm:w-[460px] h-[70dvh] origin-top rotate-[18deg]"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(229,9,20,0.28) 0%, rgba(229,9,20,0.09) 52%, rgba(5,5,5,0) 100%)',
+              clipPath: 'polygon(45% 0%, 55% 0%, 94% 100%, 6% 100%)',
+              filter: 'blur(22px)',
+            }}
+          />
+
+          {/* Radial Center Stage Halo */}
+          <div
+            data-fallback-spot
+            aria-hidden="true"
+            className="pointer-events-none absolute w-[420px] h-[420px] sm:w-[680px] sm:h-[680px] rounded-full"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(229,9,20,0.26) 0%, rgba(217,217,217,0.09) 36%, rgba(5,5,5,0) 70%)',
+            }}
+          />
+
+          {/* Main Centered 3D Lockup */}
+          <div
+            data-fallback-lockup
+            className="relative flex flex-col items-center -mt-6 sm:mt-0 [perspective:1100px]"
+          >
+            <div className="relative w-44 h-44 sm:w-52 sm:h-52 flex items-center justify-center [transform-style:preserve-3d]">
+              {/* Impact Shockwave Halo (2.4s burst) */}
+              <div
+                data-fallback-shockwave
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-7 rounded-full border-2 border-[#E50914]/75 shadow-[0_0_32px_rgba(229,9,20,0.7)]"
+              />
+
+              {/* Anamorphic Cinema Lens Flare Streak (2.4s impact) */}
+              <div
+                data-fallback-flare
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] sm:w-[460px] h-[3px] rounded-full"
+                style={{
+                  background:
+                    'linear-gradient(90deg, transparent 0%, rgba(229,9,20,0.75) 22%, rgba(255,255,255,0.98) 50%, rgba(229,9,20,0.75) 78%, transparent 100%)',
+                  boxShadow: '0 0 22px 4px rgba(229,9,20,0.75)',
+                }}
+              />
+
+              {/* Outer Glowing Red Plasma Energy Ring */}
               <svg
                 data-fallback-ring
                 viewBox="0 0 200 200"
                 aria-hidden="true"
-                className="absolute -inset-4 w-[calc(100%+2rem)] h-[calc(100%+2rem)]"
+                className="absolute -inset-6 w-[calc(100%+3rem)] h-[calc(100%+3rem)] drop-shadow-[0_0_16px_rgba(229,9,20,0.85)]"
               >
                 <defs>
                   <linearGradient id="fallbackRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                     <stop offset="0%" stopColor="#FFFFFF" />
-                    <stop offset="35%" stopColor="#E50914" />
-                    <stop offset="100%" stopColor="#8A050C" />
+                    <stop offset="30%" stopColor="#FF3642" />
+                    <stop offset="65%" stopColor="#E50914" />
+                    <stop offset="100%" stopColor="#7A040A" />
                   </linearGradient>
                 </defs>
                 <circle
+                  data-fallback-ring-stroke
                   cx="100"
                   cy="100"
                   r="90"
                   fill="none"
                   stroke="url(#fallbackRingGrad)"
-                  strokeWidth="2.5"
-                  strokeDasharray="460 110"
+                  strokeWidth="3.2"
+                  strokeDasharray="485 82"
                   strokeLinecap="round"
                 />
               </svg>
 
-              {/* Original ONEWALL Metallic Emblem SVG */}
+              {/* Counter-Rotating Metallic Silver Gyroscopic Ring */}
               <svg
-                data-fallback-emblem
-                viewBox="0 0 512 512"
+                data-fallback-gyro
+                viewBox="0 0 200 200"
                 aria-hidden="true"
-                className="w-full h-full drop-shadow-[0_14px_32px_rgba(229,9,20,0.35)]"
+                className="absolute -inset-3.5 w-[calc(100%+1.75rem)] h-[calc(100%+1.75rem)]"
               >
-                <defs>
-                  <linearGradient id="fallbackSilver" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#FFFFFF" />
-                    <stop offset="50%" stopColor="#D9D9D9" />
-                    <stop offset="100%" stopColor="#808080" />
-                  </linearGradient>
-                  <linearGradient id="fallbackRed" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#FF3B45" />
-                    <stop offset="55%" stopColor="#E50914" />
-                    <stop offset="100%" stopColor="#8F040B" />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M 358 358 A 144 144 0 1 1 256 112 A 144 144 0 0 1 398 278"
+                <circle
+                  cx="100"
+                  cy="100"
+                  r="94"
                   fill="none"
-                  stroke="url(#fallbackSilver)"
-                  strokeWidth="56"
+                  stroke="rgba(217,217,217,0.45)"
+                  strokeWidth="1.2"
+                  strokeDasharray="120 40 30 40"
                   strokeLinecap="round"
-                />
-                <path
-                  d="M 358 358 A 144 144 0 1 1 256 112 A 144 144 0 0 1 398 278"
-                  fill="none"
-                  stroke="url(#fallbackRed)"
-                  strokeWidth="34"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M 218 198 L 280 144 L 280 368 L 232 368 L 232 224 L 194 224 Z"
-                  fill="url(#fallbackSilver)"
-                  stroke="url(#fallbackSilver)"
-                  strokeWidth="16"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M 218 198 L 280 144 L 280 368 L 232 368 L 232 224 L 194 224 Z"
-                  fill="url(#fallbackRed)"
-                  stroke="url(#fallbackRed)"
-                  strokeWidth="4"
-                  strokeLinejoin="round"
                 />
               </svg>
+
+              {/* Original ONEWALL 3D-Shaded Metallic Emblem */}
+              <div
+                data-fallback-emblem
+                className="relative w-full h-full [transform-style:preserve-3d]"
+              >
+                <svg
+                  viewBox="0 0 512 512"
+                  aria-hidden="true"
+                  className="w-full h-full drop-shadow-[0_18px_38px_rgba(229,9,20,0.45)]"
+                >
+                  <defs>
+                    <linearGradient id="fallbackSilver" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#FFFFFF" />
+                      <stop offset="45%" stopColor="#D9D9D9" />
+                      <stop offset="100%" stopColor="#707078" />
+                    </linearGradient>
+                    <linearGradient id="fallbackRed" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#FF4752" />
+                      <stop offset="52%" stopColor="#E50914" />
+                      <stop offset="100%" stopColor="#7D030A" />
+                    </linearGradient>
+                    <linearGradient id="emblemSheenBand" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
+                      <stop offset="50%" stopColor="#FFFFFF" stopOpacity="0.85" />
+                      <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+                    </linearGradient>
+                    <mask id="emblemMetalMask">
+                      <rect width="512" height="512" fill="black" />
+                      <path
+                        d="M 358 358 A 144 144 0 1 1 256 112 A 144 144 0 0 1 398 278"
+                        fill="none"
+                        stroke="white"
+                        strokeWidth="60"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d="M 218 198 L 280 144 L 280 368 L 232 368 L 232 224 L 194 224 Z"
+                        fill="white"
+                        stroke="white"
+                        strokeWidth="18"
+                        strokeLinejoin="round"
+                      />
+                    </mask>
+                  </defs>
+                  {/* Silver Metallic Bevel Chassis */}
+                  <path
+                    d="M 358 358 A 144 144 0 1 1 256 112 A 144 144 0 0 1 398 278"
+                    fill="none"
+                    stroke="url(#fallbackSilver)"
+                    strokeWidth="60"
+                    strokeLinecap="round"
+                  />
+                  {/* Vivid ONEWALL Red Metallic Inlay */}
+                  <path
+                    d="M 358 358 A 144 144 0 1 1 256 112 A 144 144 0 0 1 398 278"
+                    fill="none"
+                    stroke="url(#fallbackRed)"
+                    strokeWidth="36"
+                    strokeLinecap="round"
+                  />
+                  {/* Geometric '1' Silver Chassis */}
+                  <path
+                    d="M 218 198 L 280 144 L 280 368 L 232 368 L 232 224 L 194 224 Z"
+                    fill="url(#fallbackSilver)"
+                    stroke="url(#fallbackSilver)"
+                    strokeWidth="18"
+                    strokeLinejoin="round"
+                  />
+                  {/* Geometric '1' Vivid Red Plate */}
+                  <path
+                    d="M 218 198 L 280 144 L 280 368 L 232 368 L 232 224 L 194 224 Z"
+                    fill="url(#fallbackRed)"
+                    stroke="url(#fallbackRed)"
+                    strokeWidth="5"
+                    strokeLinejoin="round"
+                  />
+                  {/* Vector-Masked Metallic Sheen Sweep (only illuminates logo metal) */}
+                  <g mask="url(#emblemMetalMask)">
+                    <rect
+                      data-fallback-emblem-sheen
+                      x="0"
+                      y="-120"
+                      width="140"
+                      height="750"
+                      transform="rotate(20 256 256)"
+                      fill="url(#emblemSheenBand)"
+                    />
+                  </g>
+                </svg>
+              </div>
             </div>
 
-            {/* Metallic Wordmark Lockup */}
-            <div className="relative mt-7 overflow-hidden px-3 py-1">
-              <div className="tracking-[0.2em] [font-kerning:none] font-serif text-3xl sm:text-5xl font-bold leading-none whitespace-nowrap">
+            {/* Metallic Wordmark Lockup + Glyph-Clipped Light Sweep */}
+            <div className="relative mt-8 sm:mt-9 px-3 py-1 [perspective:700px]">
+              <div className="tracking-[0.22em] [font-kerning:none] font-serif text-4xl sm:text-6xl font-bold leading-none whitespace-nowrap drop-shadow-[0_6px_18px_rgba(0,0,0,0.85)]">
                 {'ONE'.split('').map((ch, idx) => (
                   <span
                     key={`silver-${idx}`}
                     data-fallback-letter
-                    className="inline-block bg-gradient-to-b from-white via-[#D9D9D9] to-[#8C8C8C] bg-clip-text text-transparent"
+                    className="inline-block bg-gradient-to-b from-white via-[#D9D9D9] to-[#7D7D85] bg-clip-text text-transparent"
                   >
                     {ch}
                   </span>
@@ -756,7 +997,7 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
                   <span
                     key={`red-${idx}`}
                     data-fallback-letter
-                    className="inline-block bg-gradient-to-b from-[#FF4D57] via-[#E50914] to-[#96050D] bg-clip-text text-transparent"
+                    className="inline-block bg-gradient-to-b from-[#FF545E] via-[#E50914] to-[#8C040B] bg-clip-text text-transparent"
                   >
                     {ch}
                   </span>
@@ -765,10 +1006,10 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
               <div
                 data-fallback-sweep
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 px-3 py-1 tracking-[0.2em] [font-kerning:none] font-serif text-3xl sm:text-5xl font-bold leading-none whitespace-nowrap bg-clip-text text-transparent opacity-0"
+                className="pointer-events-none absolute inset-0 px-3 py-1 tracking-[0.22em] [font-kerning:none] font-serif text-4xl sm:text-6xl font-bold leading-none whitespace-nowrap bg-clip-text text-transparent opacity-0"
                 style={{
                   backgroundImage:
-                    'linear-gradient(110deg, transparent 36%, rgba(255,255,255,0.95) 50%, transparent 64%)',
+                    'linear-gradient(110deg, transparent 36%, rgba(255,255,255,0.96) 50%, transparent 64%)',
                   backgroundSize: '260% 100%',
                   backgroundRepeat: 'no-repeat',
                   backgroundPosition: '120% 0%',
@@ -777,6 +1018,18 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
                 ONEWALL
               </div>
             </div>
+
+            {/* Reflective Studio Floor Horizon Glow */}
+            <div
+              data-fallback-floor
+              aria-hidden="true"
+              className="pointer-events-none mt-4 w-64 sm:w-96 h-6 rounded-full"
+              style={{
+                background:
+                  'radial-gradient(ellipse at center, rgba(229,9,20,0.34) 0%, rgba(217,217,217,0.08) 45%, rgba(5,5,5,0) 75%)',
+                filter: 'blur(6px)',
+              }}
+            />
           </div>
         </div>
       )}
