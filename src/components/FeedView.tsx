@@ -100,6 +100,7 @@ import {
 } from '../services/storiesService';
 import type { VerificationMap } from '../services/verificationService';
 import type { ConfessionRecord, SaveItemInput } from '../types/features';
+import type { MarketplaceItemRecord } from '../types/marketplace';
 import {
   type FeedFilterMode,
   type FeedMediaType,
@@ -188,6 +189,7 @@ interface FeedViewProps {
   posts: FeedPostRecord[];
   stories?: UserStoryRecord[];
   confessions?: ConfessionRecord[];
+  marketplaceItems?: MarketplaceItemRecord[];
   isLoading: boolean;
   isRefreshing: boolean;
   setupReason: FeedSetupReason | null;
@@ -211,6 +213,7 @@ interface FeedViewProps {
   onOpenVerifyModal: () => void;
   onOpenProfile: (userId: string) => void;
   onOpenConfession?: (confessionId: string) => void;
+  onOpenMarketplaceItem?: (itemId: string) => void;
   onStartPrivateMessage?: (userId: string) => void;
   onStartPrivateCall?: (member: ResolvedMemberProfile, withVideo: boolean) => void;
   onToggleFollow: (userId: string) => void;
@@ -306,6 +309,15 @@ function formatBytes(bytes?: number): string {
     return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   }
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function formatMarketplacePrice(price: number, currency: 'PHP' | 'USD'): string {
+  if (!price || price <= 0) return 'Free';
+  const symbol = currency === 'USD' ? '$' : '₱';
+  const formatted = new Intl.NumberFormat('en-US', {
+    maximumFractionDigits: price % 1 === 0 ? 0 : 2,
+  }).format(price);
+  return `${symbol}${formatted}`;
 }
 
 function AutoPlayVideo({ src, className }: { src: string; className?: string }) {
@@ -491,6 +503,7 @@ export function FeedView({
   onOpenVerifyModal,
   onOpenProfile,
   onOpenConfession,
+  onOpenMarketplaceItem,
   onStartPrivateMessage,
   onStartPrivateCall,
   onToggleFollow,
@@ -503,6 +516,7 @@ export function FeedView({
   onOpenSection,
   composeTrigger = 0,
   confessions = [],
+  marketplaceItems = [],
 }: FeedViewProps) {
   const { showToast } = useToast();
   const { safety, toggleBlockUser, toggleMuteUser } = useUserSafety(user.id);
@@ -1235,33 +1249,12 @@ export function FeedView({
     [activeSpacePosts, user.id],
   );
 
-  const recentDocuments = useMemo(() => {
-    const docs: Array<{
-      postId: string;
-      name: string;
-      url: string;
-      ext?: string;
-      authorName: string;
-    }> = [];
-    for (const post of activeSpacePosts) {
-      for (const m of post.media) {
-        if (m.type === 'document') {
-          docs.push({
-            postId: post.id,
-            name: m.name,
-            url: m.url,
-            ext: m.ext,
-            authorName:
-              post.is_anonymous || post.author_name === 'Anonymous'
-                ? resolveAnonDisplayLabel(post.author_name, post.user_id === user.id)
-                : resolvePublicAuthor(post.user_id, post.author_name, post.author_avatar).name,
-          });
-          if (docs.length >= 5) return docs;
-        }
-      }
-    }
-    return docs;
-  }, [activeSpacePosts, anonNickname, user.id, displayName, membersMap]);
+  const latestFourMarketplace = useMemo(() => {
+    return [...marketplaceItems]
+      .filter((item) => !blockedSet.has(item.user_id))
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+      .slice(0, 4);
+  }, [marketplaceItems, blockedSet]);
 
   const filteredPosts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -5890,82 +5883,162 @@ export function FeedView({
               </div>
             )}
 
-            {/* Shared Files */}
-            <div className={`rounded-2xl p-4 space-y-2.5 ${cardSurface}`}>
-              <div className="flex items-center justify-between gap-2">
-                <h2
-                  className={`text-[13px] font-bold uppercase tracking-wider ${
-                    isAnonSpace ? 'text-zinc-200' : 'text-[#5C434B] dark:text-zinc-300'
-                  }`}
-                >
-                  Shared Files
-                </h2>
-                {recentDocuments.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => onFilterChange('files')}
-                    className={`text-xs font-semibold hover:underline cursor-pointer ${
-                      isAnonSpace ? 'text-[#F6DF8D]' : 'text-[#881337] dark:text-rose-300'
-                    }`}
-                  >
-                    See all
-                  </button>
-                )}
-              </div>
+            {/* Latest 4 Marketplace Posts */}
+            {(isOwner || featureFlags?.marketplace !== false) && (
+              <div className={`rounded-2xl p-4 space-y-2.5 ${cardSurface}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <Store
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        isAnonSpace ? 'text-[#F6DF8D]' : 'text-[#881337] dark:text-rose-300'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <h2
+                      className={`text-[13px] font-bold uppercase tracking-wider truncate ${
+                        isAnonSpace ? 'text-zinc-200' : 'text-[#5C434B] dark:text-zinc-300'
+                      }`}
+                    >
+                      Marketplace
+                    </h2>
+                  </div>
+                  {onOpenSection && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenSection('marketplace')}
+                      className={`text-xs font-semibold hover:underline cursor-pointer shrink-0 ${
+                        isAnonSpace ? 'text-[#F6DF8D]' : 'text-[#881337] dark:text-rose-300'
+                      }`}
+                    >
+                      See all
+                    </button>
+                  )}
+                </div>
 
-              {recentDocuments.length === 0 ? (
-                <p
-                  className={`text-xs leading-[1.6] ${
-                    isAnonSpace ? 'text-zinc-300' : 'text-[#4A353C] dark:text-zinc-300'
-                  }`}
-                >
-                  PDFs, Word docs, spreadsheets, and slides in this feed appear here.
-                </p>
-              ) : (
-                <div className="space-y-1.5">
-                  {recentDocuments.map((doc, idx) => {
-                    const meta = getDocumentMeta(doc.name, doc.ext);
-                    return (
-                      <a
-                        key={`${doc.postId}-${idx}`}
-                        href={doc.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={`flex items-center justify-between gap-2 p-2.5 rounded-xl transition-colors ${
+                {latestFourMarketplace.length === 0 ? (
+                  <div className="space-y-2">
+                    <p
+                      className={`text-xs leading-[1.6] ${
+                        isAnonSpace ? 'text-zinc-300' : 'text-[#4A353C] dark:text-zinc-300'
+                      }`}
+                    >
+                      No marketplace listings yet. Post items, books, or services for students.
+                    </p>
+                    {onOpenSection && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenSection('marketplace')}
+                        className={`w-full py-2 px-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                           isAnonSpace
-                            ? 'bg-[#0E0B16]/80 hover:bg-[#1E182D] border border-purple-400/15'
-                            : 'glass-subtle hover:bg-white/80 dark:hover:bg-white/10'
+                            ? 'bg-[#0E0B16]/80 hover:bg-[#1E182D] border border-purple-400/20 text-[#F6DF8D]'
+                            : 'glass-subtle hover:bg-white/80 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300'
                         }`}
                       >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className={`inline-flex items-center gap-1 px-1.5 py-1 rounded border text-[11px] font-mono font-semibold shrink-0 ${meta.badgeBg} ${meta.badgeText}`}
-                          >
-                            <DocumentKindIcon kind={meta.kind} />
-                          </span>
-                          <div className="min-w-0">
-                            <p className="text-xs font-semibold truncate dark:text-white">{doc.name}</p>
-                            <p
-                              className={`text-[11px] truncate ${
-                                isAnonSpace ? 'text-zinc-300' : 'text-[#5C434B] dark:text-zinc-400'
+                        Browse Marketplace
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    {latestFourMarketplace.map((item) => {
+                      const thumb = item.media.find((m) => m.type === 'image' || m.type === 'video');
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            if (onOpenMarketplaceItem) {
+                              onOpenMarketplaceItem(item.id);
+                            } else {
+                              onOpenSection?.('marketplace');
+                            }
+                          }}
+                          className={`w-full text-left p-2 rounded-xl transition-colors cursor-pointer flex items-center gap-2.5 ${
+                            isAnonSpace
+                              ? 'bg-[#0E0B16]/80 hover:bg-[#1E182D] border border-purple-400/15'
+                              : 'glass-subtle hover:bg-white/80 dark:hover:bg-white/10'
+                          }`}
+                        >
+                          {thumb ? (
+                            thumb.type === 'video' ? (
+                              <video
+                                src={thumb.url}
+                                muted
+                                playsInline
+                                preload="metadata"
+                                className="w-11 h-11 rounded-lg object-cover shrink-0 bg-black border border-black/10 dark:border-white/10"
+                              />
+                            ) : (
+                              <img
+                                src={thumb.url}
+                                alt={item.title}
+                                referrerPolicy="no-referrer"
+                                className="w-11 h-11 rounded-lg object-cover shrink-0 border border-black/10 dark:border-white/10"
+                              />
+                            )
+                          ) : (
+                            <div
+                              className={`w-11 h-11 rounded-lg flex items-center justify-center shrink-0 ${
+                                isAnonSpace
+                                  ? 'bg-[#2D141B] text-[#F6DF8D]'
+                                  : 'bg-[#881337]/10 dark:bg-rose-500/15 text-[#881337] dark:text-rose-300'
                               }`}
                             >
-                              by {doc.authorName}
+                              <Store className="w-4 h-4" aria-hidden="true" />
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <p
+                              className={`text-xs font-semibold truncate ${
+                                isAnonSpace ? 'text-zinc-100' : 'text-[#1C1014] dark:text-zinc-100'
+                              }`}
+                            >
+                              {item.title}
                             </p>
+                            <div className="flex items-center gap-1.5 text-[11px]">
+                              <span
+                                className={`font-bold tabular-nums shrink-0 ${
+                                  isAnonSpace
+                                    ? 'text-[#F6DF8D]'
+                                    : 'text-[#881337] dark:text-rose-300'
+                                }`}
+                              >
+                                {formatMarketplacePrice(item.price, item.currency)}
+                              </span>
+                              {item.status !== 'available' && (
+                                <span
+                                  className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide shrink-0 ${
+                                    item.status === 'sold'
+                                      ? 'bg-zinc-500/20 text-zinc-500 dark:text-zinc-400'
+                                      : 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                                  }`}
+                                >
+                                  {item.status}
+                                </span>
+                              )}
+                              <span
+                                className={`truncate ${
+                                  isAnonSpace ? 'text-zinc-400' : 'text-[#6B5058] dark:text-zinc-400'
+                                }`}
+                              >
+                                · {item.category}
+                              </span>
+                            </div>
                           </div>
-                        </div>
-                        <ExternalLink
-                          className={`w-3.5 h-3.5 shrink-0 ${
-                            isAnonSpace ? 'text-[#F6DF8D]' : 'text-[#881337] dark:text-rose-300'
-                          }`}
-                          aria-hidden="true"
-                        />
-                      </a>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+                          <span
+                            className={`text-[10px] shrink-0 tabular-nums self-start pt-0.5 ${
+                              isAnonSpace ? 'text-zinc-400' : 'text-[#7A626A] dark:text-zinc-400'
+                            }`}
+                          >
+                            {formatRelativeOrClock(item.created_at)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
           </aside>
         </motion.div>
       </AnimatePresence>

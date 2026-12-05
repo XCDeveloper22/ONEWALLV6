@@ -4283,6 +4283,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             posts={feedPosts}
             stories={stories}
             confessions={confessions}
+            marketplaceItems={marketplaceItems}
             isLoading={isLoadingFeed}
             isRefreshing={isRefreshingFeed}
             setupReason={feedSetupReason}
@@ -4321,6 +4322,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             onOpenConfession={(confessionId) => {
               setSelectedConfessionId(confessionId);
               void handleSwitchSpace('confessions');
+            }}
+            onOpenMarketplaceItem={(itemId) => {
+              setSelectedMarketplaceItemId(itemId);
+              void handleSwitchSpace('marketplace');
             }}
             onStartPrivateMessage={handleStartPrivateMessage}
             onStartPrivateCall={handleStartPrivateCall}
