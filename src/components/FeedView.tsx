@@ -99,8 +99,7 @@ import {
   subscribeToStoryViews,
 } from '../services/storiesService';
 import type { VerificationMap } from '../services/verificationService';
-import type { SaveItemInput } from '../types/features';
-import type { MarketplaceItemRecord } from '../types/marketplace';
+import type { ConfessionRecord, SaveItemInput } from '../types/features';
 import {
   type FeedFilterMode,
   type FeedMediaType,
@@ -188,7 +187,7 @@ interface FeedViewProps {
   comments: FeedCommentRecord[];
   posts: FeedPostRecord[];
   stories?: UserStoryRecord[];
-  marketplaceItems?: MarketplaceItemRecord[];
+  confessions?: ConfessionRecord[];
   isLoading: boolean;
   isRefreshing: boolean;
   setupReason: FeedSetupReason | null;
@@ -211,7 +210,7 @@ interface FeedViewProps {
   onSocialError: (err: unknown) => void;
   onOpenVerifyModal: () => void;
   onOpenProfile: (userId: string) => void;
-  onOpenMarketplaceItem?: (itemId: string) => void;
+  onOpenConfession?: (confessionId: string) => void;
   onStartPrivateMessage?: (userId: string) => void;
   onStartPrivateCall?: (member: ResolvedMemberProfile, withVideo: boolean) => void;
   onToggleFollow: (userId: string) => void;
@@ -307,15 +306,6 @@ function formatBytes(bytes?: number): string {
     return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   }
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function formatMarketplacePrice(price: number, currency: 'PHP' | 'USD'): string {
-  if (!price || price <= 0) return 'Free';
-  const symbol = currency === 'USD' ? '$' : '₱';
-  const formatted = new Intl.NumberFormat('en-US', {
-    maximumFractionDigits: price % 1 === 0 ? 0 : 2,
-  }).format(price);
-  return `${symbol}${formatted}`;
 }
 
 function AutoPlayVideo({ src, className }: { src: string; className?: string }) {
@@ -500,7 +490,7 @@ export function FeedView({
   onSocialError,
   onOpenVerifyModal,
   onOpenProfile,
-  onOpenMarketplaceItem,
+  onOpenConfession,
   onStartPrivateMessage,
   onStartPrivateCall,
   onToggleFollow,
@@ -512,7 +502,7 @@ export function FeedView({
   onToggleSave,
   onOpenSection,
   composeTrigger = 0,
-  marketplaceItems = [],
+  confessions = [],
 }: FeedViewProps) {
   const { showToast } = useToast();
   const { safety, toggleBlockUser, toggleMuteUser } = useUserSafety(user.id);
@@ -1217,12 +1207,18 @@ export function FeedView({
     });
   };
 
-  const latestFourMarketplace = useMemo(() => {
-    return [...marketplaceItems]
-      .filter((item) => !blockedSet.has(item.user_id))
+  const latestFourConfessions = useMemo(() => {
+    const chronological = [...confessions].sort(
+      (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+    );
+    const numbered = chronological.map((item, idx) => ({
+      ...item,
+      displayNumber: item.confession_number > 0 ? item.confession_number : idx + 1,
+    }));
+    return numbered
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
       .slice(0, 4);
-  }, [marketplaceItems, blockedSet]);
+  }, [confessions]);
 
   const filesPostsCount = useMemo(
     () =>
@@ -5764,12 +5760,12 @@ export function FeedView({
               </div>
             )}
 
-            {/* Latest 4 Marketplace Posts */}
-            {(isOwner || featureFlags?.marketplace !== false) && (
+            {/* Latest 4 Confessions */}
+            {(isOwner || featureFlags?.confessions !== false) && (
               <div className={`rounded-2xl p-4 space-y-2.5 ${cardSurface}`}>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <Store
+                    <EyeOff
                       className={`w-3.5 h-3.5 shrink-0 ${
                         isAnonSpace ? 'text-[#F6DF8D]' : 'text-[#881337] dark:text-rose-300'
                       }`}
@@ -5780,13 +5776,13 @@ export function FeedView({
                         isAnonSpace ? 'text-zinc-200' : 'text-[#5C434B] dark:text-zinc-300'
                       }`}
                     >
-                      Marketplace
+                      Latest Confessions
                     </h2>
                   </div>
                   {onOpenSection && (
                     <button
                       type="button"
-                      onClick={() => onOpenSection('marketplace')}
+                      onClick={() => onOpenSection('confessions')}
                       className={`text-xs font-semibold hover:underline cursor-pointer shrink-0 ${
                         isAnonSpace ? 'text-[#F6DF8D]' : 'text-[#881337] dark:text-rose-300'
                       }`}
@@ -5796,123 +5792,96 @@ export function FeedView({
                   )}
                 </div>
 
-                {latestFourMarketplace.length === 0 ? (
+                {latestFourConfessions.length === 0 ? (
                   <div className="space-y-2">
                     <p
                       className={`text-xs leading-[1.6] ${
                         isAnonSpace ? 'text-zinc-300' : 'text-[#4A353C] dark:text-zinc-300'
                       }`}
                     >
-                      No marketplace listings yet. Post items, books, or services for students.
+                      No anonymous confessions yet. Be the first to share one.
                     </p>
                     {onOpenSection && (
                       <button
                         type="button"
-                        onClick={() => onOpenSection('marketplace')}
+                        onClick={() => onOpenSection('confessions')}
                         className={`w-full py-2 px-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                           isAnonSpace
                             ? 'bg-[#0E0B16]/80 hover:bg-[#1E182D] border border-purple-400/20 text-[#F6DF8D]'
                             : 'glass-subtle hover:bg-white/80 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300'
                         }`}
                       >
-                        Browse Marketplace
+                        Post a Confession
                       </button>
                     )}
                   </div>
                 ) : (
                   <div className="space-y-1.5">
-                    {latestFourMarketplace.map((item) => {
-                      const thumb = item.media.find((m) => m.type === 'image' || m.type === 'video');
+                    {latestFourConfessions.map((confession) => {
+                      const preview =
+                        confession.content.trim() ||
+                        (confession.media.length > 0
+                          ? 'Shared an image attachment'
+                          : 'Anonymous confession');
                       return (
                         <button
-                          key={item.id}
+                          key={confession.id}
                           type="button"
                           onClick={() => {
-                            if (onOpenMarketplaceItem) {
-                              onOpenMarketplaceItem(item.id);
+                            if (onOpenConfession) {
+                              onOpenConfession(confession.id);
                             } else {
-                              onOpenSection?.('marketplace');
+                              onOpenSection?.('confessions');
                             }
                           }}
-                          className={`w-full text-left p-2 rounded-xl transition-colors cursor-pointer flex items-center gap-2.5 ${
+                          className={`w-full text-left p-2.5 rounded-xl transition-colors cursor-pointer space-y-1 ${
                             isAnonSpace
                               ? 'bg-[#0E0B16]/80 hover:bg-[#1E182D] border border-purple-400/15'
                               : 'glass-subtle hover:bg-white/80 dark:hover:bg-white/10'
                           }`}
                         >
-                          {thumb ? (
-                            thumb.type === 'video' ? (
-                              <video
-                                src={thumb.url}
-                                muted
-                                playsInline
-                                preload="metadata"
-                                className="w-11 h-11 rounded-lg object-cover shrink-0 bg-black border border-black/10 dark:border-white/10"
-                              />
-                            ) : (
-                              <img
-                                src={thumb.url}
-                                alt={item.title}
-                                referrerPolicy="no-referrer"
-                                className="w-11 h-11 rounded-lg object-cover shrink-0 border border-black/10 dark:border-white/10"
-                              />
-                            )
-                          ) : (
-                            <div
-                              className={`w-11 h-11 rounded-lg flex items-center justify-center shrink-0 ${
-                                isAnonSpace
-                                  ? 'bg-[#2D141B] text-[#F6DF8D]'
-                                  : 'bg-[#881337]/10 dark:bg-rose-500/15 text-[#881337] dark:text-rose-300'
-                              }`}
-                            >
-                              <Store className="w-4 h-4" aria-hidden="true" />
-                            </div>
-                          )}
-                          <div className="min-w-0 flex-1 space-y-0.5">
-                            <p
-                              className={`text-xs font-semibold truncate ${
-                                isAnonSpace ? 'text-zinc-100' : 'text-[#1C1014] dark:text-zinc-100'
-                              }`}
-                            >
-                              {item.title}
-                            </p>
-                            <div className="flex items-center gap-1.5 text-[11px]">
+                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                            <div className="flex items-center gap-1.5 min-w-0">
                               <span
-                                className={`font-bold tabular-nums shrink-0 ${
+                                className={`font-bold shrink-0 ${
                                   isAnonSpace
                                     ? 'text-[#F6DF8D]'
                                     : 'text-[#881337] dark:text-rose-300'
                                 }`}
                               >
-                                {formatMarketplacePrice(item.price, item.currency)}
+                                #{confession.displayNumber}
                               </span>
-                              {item.status !== 'available' && (
-                                <span
-                                  className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide shrink-0 ${
-                                    item.status === 'sold'
-                                      ? 'bg-zinc-500/20 text-zinc-500 dark:text-zinc-400'
-                                      : 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
-                                  }`}
-                                >
-                                  {item.status}
-                                </span>
-                              )}
                               <span
-                                className={`truncate ${
-                                  isAnonSpace ? 'text-zinc-400' : 'text-[#6B5058] dark:text-zinc-400'
+                                className={`truncate font-medium ${
+                                  isAnonSpace ? 'text-zinc-300' : 'text-[#6B5058] dark:text-zinc-400'
                                 }`}
                               >
-                                · {item.category}
+                                {confession.category}
                               </span>
+                              {confession.media.length > 0 && (
+                                <ImageIcon
+                                  className={`w-3 h-3 shrink-0 ${
+                                    isAnonSpace ? 'text-zinc-400' : 'text-[#7A626A] dark:text-zinc-400'
+                                  }`}
+                                  aria-hidden="true"
+                                />
+                              )}
                             </div>
+                            <span
+                              className={`shrink-0 tabular-nums ${
+                                isAnonSpace ? 'text-zinc-400' : 'text-[#7A626A] dark:text-zinc-400'
+                              }`}
+                            >
+                              {formatRelativeOrClock(confession.created_at)}
+                            </span>
                           </div>
-                          <span
-                            className={`text-[10px] shrink-0 tabular-nums self-start pt-0.5 ${
-                              isAnonSpace ? 'text-zinc-400' : 'text-[#7A626A] dark:text-zinc-400'
+                          <p
+                            className={`text-xs leading-snug line-clamp-2 ${
+                              isAnonSpace ? 'text-zinc-100' : 'text-[#1C1014] dark:text-zinc-200'
                             }`}
                           >
-                            {formatRelativeOrClock(item.created_at)}
-                          </span>
+                            {preview}
+                          </p>
                         </button>
                       );
                     })}
