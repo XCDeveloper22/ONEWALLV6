@@ -99,7 +99,7 @@ import {
   subscribeToStoryViews,
 } from '../services/storiesService';
 import type { VerificationMap } from '../services/verificationService';
-import type { SaveItemInput } from '../types/features';
+import type { ConfessionRecord, SaveItemInput } from '../types/features';
 import {
   type FeedFilterMode,
   type FeedMediaType,
@@ -187,6 +187,7 @@ interface FeedViewProps {
   comments: FeedCommentRecord[];
   posts: FeedPostRecord[];
   stories?: UserStoryRecord[];
+  confessions?: ConfessionRecord[];
   isLoading: boolean;
   isRefreshing: boolean;
   setupReason: FeedSetupReason | null;
@@ -209,6 +210,7 @@ interface FeedViewProps {
   onSocialError: (err: unknown) => void;
   onOpenVerifyModal: () => void;
   onOpenProfile: (userId: string) => void;
+  onOpenConfession?: (confessionId: string) => void;
   onStartPrivateMessage?: (userId: string) => void;
   onStartPrivateCall?: (member: ResolvedMemberProfile, withVideo: boolean) => void;
   onToggleFollow: (userId: string) => void;
@@ -488,6 +490,7 @@ export function FeedView({
   onSocialError,
   onOpenVerifyModal,
   onOpenProfile,
+  onOpenConfession,
   onStartPrivateMessage,
   onStartPrivateCall,
   onToggleFollow,
@@ -499,6 +502,7 @@ export function FeedView({
   onToggleSave,
   onOpenSection,
   composeTrigger = 0,
+  confessions = [],
 }: FeedViewProps) {
   const { showToast } = useToast();
   const { safety, toggleBlockUser, toggleMuteUser } = useUserSafety(user.id);
@@ -1203,15 +1207,18 @@ export function FeedView({
     });
   };
 
-  const mediaPostsCount = useMemo(
-    () =>
-      activeSpacePosts.filter((p) => {
-        const { repost } = parseFeedRepostCaption(p.caption);
-        const media = p.media.length > 0 ? p.media : (repost?.media ?? []);
-        return media.some((m) => m.type === 'image' || m.type === 'video');
-      }).length,
-    [activeSpacePosts],
-  );
+  const latestFourConfessions = useMemo(() => {
+    const chronological = [...confessions].sort(
+      (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+    );
+    const numbered = chronological.map((item, idx) => ({
+      ...item,
+      displayNumber: item.confession_number > 0 ? item.confession_number : idx + 1,
+    }));
+    return numbered
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+      .slice(0, 4);
+  }, [confessions]);
 
   const filesPostsCount = useMemo(
     () =>
@@ -5753,56 +5760,135 @@ export function FeedView({
               </div>
             )}
 
-            {/* Wall Summary */}
-            <div className={`rounded-2xl p-4 space-y-2.5 ${cardSurface}`}>
-              <h2
-                className={`text-[13px] font-bold uppercase tracking-wider ${
-                  isAnonSpace ? 'text-zinc-200' : 'text-[#5C434B] dark:text-zinc-300'
-                }`}
-              >
-                {isAnonSpace ? 'Anonymous Activity' : 'Wall Summary'}
-              </h2>
-              <div
-                className={`divide-y text-xs ${
-                  isAnonSpace ? 'divide-purple-400/20' : 'divide-black/[0.07] dark:divide-white/[0.09]'
-                }`}
-              >
-                <div className="py-2 flex items-center justify-between">
-                  <span className={isAnonSpace ? 'text-zinc-200' : 'text-[#4A353C] dark:text-zinc-300'}>
-                    {isAnonSpace ? 'Anonymous Posts' : 'Public Posts'}
-                  </span>
-                  <span className="font-mono font-bold tabular-nums dark:text-white">
-                    {activeSpacePosts.length}
-                  </span>
+            {/* Latest 4 Confessions */}
+            {(isOwner || featureFlags?.confessions !== false) && (
+              <div className={`rounded-2xl p-4 space-y-2.5 ${cardSurface}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <EyeOff
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        isAnonSpace ? 'text-[#F6DF8D]' : 'text-[#881337] dark:text-rose-300'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <h2
+                      className={`text-[13px] font-bold uppercase tracking-wider truncate ${
+                        isAnonSpace ? 'text-zinc-200' : 'text-[#5C434B] dark:text-zinc-300'
+                      }`}
+                    >
+                      Latest Confessions
+                    </h2>
+                  </div>
+                  {onOpenSection && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenSection('confessions')}
+                      className={`text-xs font-semibold hover:underline cursor-pointer shrink-0 ${
+                        isAnonSpace ? 'text-[#F6DF8D]' : 'text-[#881337] dark:text-rose-300'
+                      }`}
+                    >
+                      See all
+                    </button>
+                  )}
                 </div>
-                <div className="py-2 flex items-center justify-between">
-                  <span className={isAnonSpace ? 'text-zinc-200' : 'text-[#4A353C] dark:text-zinc-300'}>
-                    Photos &amp; Videos
-                  </span>
-                  <span
-                    className={`font-mono font-bold tabular-nums ${
-                      isAnonSpace ? 'text-[#F6DF8D]' : 'text-[#881337] dark:text-rose-300'
-                    }`}
-                  >
-                    {mediaPostsCount}
-                  </span>
-                </div>
-                <div className="py-2 flex items-center justify-between">
-                  <span className={isAnonSpace ? 'text-zinc-200' : 'text-[#4A353C] dark:text-zinc-300'}>
-                    Shared Documents
-                  </span>
-                  <span className="font-mono font-bold tabular-nums dark:text-white">{filesPostsCount}</span>
-                </div>
-                <div className="py-2 flex items-center justify-between">
-                  <span className={isAnonSpace ? 'text-zinc-200' : 'text-[#4A353C] dark:text-zinc-300'}>
-                    Your Posts
-                  </span>
-                  <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                    {myPostsCount}
-                  </span>
-                </div>
+
+                {latestFourConfessions.length === 0 ? (
+                  <div className="space-y-2">
+                    <p
+                      className={`text-xs leading-[1.6] ${
+                        isAnonSpace ? 'text-zinc-300' : 'text-[#4A353C] dark:text-zinc-300'
+                      }`}
+                    >
+                      No anonymous confessions yet. Be the first to share one.
+                    </p>
+                    {onOpenSection && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenSection('confessions')}
+                        className={`w-full py-2 px-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                          isAnonSpace
+                            ? 'bg-[#0E0B16]/80 hover:bg-[#1E182D] border border-purple-400/20 text-[#F6DF8D]'
+                            : 'glass-subtle hover:bg-white/80 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300'
+                        }`}
+                      >
+                        Post a Confession
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    {latestFourConfessions.map((confession) => {
+                      const preview =
+                        confession.content.trim() ||
+                        (confession.media.length > 0
+                          ? 'Shared an image attachment'
+                          : 'Anonymous confession');
+                      return (
+                        <button
+                          key={confession.id}
+                          type="button"
+                          onClick={() => {
+                            if (onOpenConfession) {
+                              onOpenConfession(confession.id);
+                            } else {
+                              onOpenSection?.('confessions');
+                            }
+                          }}
+                          className={`w-full text-left p-2.5 rounded-xl transition-colors cursor-pointer space-y-1 ${
+                            isAnonSpace
+                              ? 'bg-[#0E0B16]/80 hover:bg-[#1E182D] border border-purple-400/15'
+                              : 'glass-subtle hover:bg-white/80 dark:hover:bg-white/10'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span
+                                className={`font-bold shrink-0 ${
+                                  isAnonSpace
+                                    ? 'text-[#F6DF8D]'
+                                    : 'text-[#881337] dark:text-rose-300'
+                                }`}
+                              >
+                                #{confession.displayNumber}
+                              </span>
+                              <span
+                                className={`truncate font-medium ${
+                                  isAnonSpace ? 'text-zinc-300' : 'text-[#6B5058] dark:text-zinc-400'
+                                }`}
+                              >
+                                {confession.category}
+                              </span>
+                              {confession.media.length > 0 && (
+                                <ImageIcon
+                                  className={`w-3 h-3 shrink-0 ${
+                                    isAnonSpace ? 'text-zinc-400' : 'text-[#7A626A] dark:text-zinc-400'
+                                  }`}
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </div>
+                            <span
+                              className={`shrink-0 tabular-nums ${
+                                isAnonSpace ? 'text-zinc-400' : 'text-[#7A626A] dark:text-zinc-400'
+                              }`}
+                            >
+                              {formatRelativeOrClock(confession.created_at)}
+                            </span>
+                          </div>
+                          <p
+                            className={`text-xs leading-snug line-clamp-2 ${
+                              isAnonSpace ? 'text-zinc-100' : 'text-[#1C1014] dark:text-zinc-200'
+                            }`}
+                          >
+                            {preview}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-            </div>
+            )}
 
             {/* Shared Files */}
             <div className={`rounded-2xl p-4 space-y-2.5 ${cardSurface}`}>

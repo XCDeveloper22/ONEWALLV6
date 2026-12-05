@@ -4283,6 +4283,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             comments={feedComments}
             posts={feedPosts}
             stories={stories}
+            confessions={confessions}
             isLoading={isLoadingFeed}
             isRefreshing={isRefreshingFeed}
             setupReason={feedSetupReason}
@@ -4318,6 +4319,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             onSocialError={handleSocialServiceError}
             onOpenVerifyModal={() => setIsVerifyModalOpen(true)}
             onOpenProfile={handleOpenProfile}
+            onOpenConfession={(confessionId) => {
+              setSelectedConfessionId(confessionId);
+              void handleSwitchSpace('confessions');
+            }}
             onStartPrivateMessage={handleStartPrivateMessage}
             onStartPrivateCall={handleStartPrivateCall}
             onToggleFollow={handleToggleFollow}
