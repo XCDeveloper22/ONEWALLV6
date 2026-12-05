@@ -9,6 +9,7 @@ import {
   Copy,
   CornerUpLeft,
   Download,
+  Eraser,
   ExternalLink,
   Flag,
   ImagePlus,
@@ -111,7 +112,7 @@ interface PrivateMessagesViewProps {
   onBackToThreads?: () => void;
   onStartPrivateCall?: (member: ResolvedMemberProfile, withVideo: boolean) => void;
   onOpenFeedPost?: (postId: string) => void;
-  onRequestDeleteChat?: (partnerId: string) => void;
+  onRequestDeleteChat?: (partnerId: string, mode?: 'delete' | 'clear') => void;
   worldChatOnlineCount?: number;
   unreadWorldChatCount?: number;
   worldChatPreview?: string;
@@ -1061,17 +1062,30 @@ export function PrivateMessagesView({
                 <span>{isPartnerMuted ? 'Unmute Conversation' : 'Mute Conversation'}</span>
               </button>
               {onRequestDeleteChat && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowOptionsMenu(false);
-                    onRequestDeleteChat(selectedPartnerId);
-                  }}
-                  className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-red-700 dark:text-red-400 hover:bg-red-500/10 flex items-center gap-2.5 cursor-pointer"
-                >
-                  <Trash2 className="w-4 h-4" aria-hidden="true" />
-                  <span>Delete Chat</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowOptionsMenu(false);
+                      onRequestDeleteChat(selectedPartnerId, 'clear');
+                    }}
+                    className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-[#1C1014] dark:text-zinc-100 hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <Eraser className="w-4 h-4 text-[#5C434B] dark:text-zinc-400" aria-hidden="true" />
+                    <span>Clear History</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowOptionsMenu(false);
+                      onRequestDeleteChat(selectedPartnerId, 'delete');
+                    }}
+                    className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-red-700 dark:text-red-400 hover:bg-red-500/10 flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                    <span>Delete Chat</span>
+                  </button>
+                </>
               )}
               <div className="my-1 border-t border-black/[0.06] dark:border-white/[0.08]" />
               <button

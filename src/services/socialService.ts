@@ -1894,6 +1894,92 @@ export function isDirectMessageVisible(
   return msgMs > cutoffMs;
 }
 
+export function stageLocalDeletedChat(input: {
+  user: User;
+  partnerId: string;
+  threadMessages: DirectMessageRecord[];
+  currentDeletedChats?: DeletedChatsMap;
+}): {
+  nextDeletedChats: DeletedChatsMap;
+  previousEntry: DeletedChatEntry | undefined;
+} {
+  const currentUserId = input.user.id;
+  const existingMap = input.currentDeletedChats ?? readDeletedChats(input.user);
+  const previousEntry = existingMap[input.partnerId];
+  const nowMs = Date.now();
+  const cutoffIso = new Date(nowMs).toISOString();
+
+  const futureSkewedIds = input.threadMessages
+    .filter((m) => {
+      const msgMs = new Date(m.created_at).getTime();
+      return !Number.isNaN(msgMs) && msgMs > nowMs;
+    })
+    .map((m) => m.id)
+    .slice(-25);
+
+  const mergedHiddenIds = Array.from(
+    new Set([...(previousEntry?.hiddenIds ?? []), ...futureSkewedIds]),
+  );
+
+  const nextDeletedChats: DeletedChatsMap = {
+    ...existingMap,
+    [input.partnerId]:
+      mergedHiddenIds.length > 0
+        ? { deletedAt: cutoffIso, hiddenIds: mergedHiddenIds }
+        : { deletedAt: cutoffIso },
+  };
+
+  writeLocalDeletedChats(currentUserId, nextDeletedChats);
+  return { nextDeletedChats, previousEntry };
+}
+
+export function restoreLocalDeletedChat(input: {
+  userId: string;
+  partnerId: string;
+  previousEntry: DeletedChatEntry | undefined;
+  currentDeletedChats?: DeletedChatsMap;
+}): DeletedChatsMap {
+  const baseMap = input.currentDeletedChats ?? readLocalDeletedChats(input.userId);
+  const restored: DeletedChatsMap = { ...baseMap };
+  if (input.previousEntry) {
+    restored[input.partnerId] = input.previousEntry;
+  } else {
+    delete restored[input.partnerId];
+  }
+  writeLocalDeletedChats(input.userId, restored);
+  return restored;
+}
+
+export async function commitDeletedChatsMetadata(input: {
+  user: User;
+  partnerId: string;
+  deletedChats: DeletedChatsMap;
+}): Promise<User | null> {
+  const metadataCutoffs: Record<string, string> = {};
+  for (const [pid, entry] of Object.entries(input.deletedChats)) {
+    if (entry.deletedAt) metadataCutoffs[pid] = entry.deletedAt;
+  }
+
+  let updatedUser: User | null = null;
+  try {
+    const { data: authData } = await supabase.auth.updateUser({
+      data: {
+        onewall_deleted_chats: metadataCutoffs,
+      },
+    });
+    updatedUser = authData?.user ?? null;
+  } catch {
+    // Non-blocking metadata sync; local storage still persists immediately
+  }
+
+  await Promise.all([
+    markConversationAsRead(input.user.id, input.partnerId),
+    markDmNotificationsFromActorRead(input.user.id, input.partnerId).catch(() => undefined),
+  ]);
+
+  return updatedUser;
+}
+
 export async function deleteDirectConversation(input: {
   user: User;
   partnerId: string;
@@ -1908,18 +1994,6 @@ export async function deleteDirectConversation(input: {
   if (!currentUserId || !input.partnerId) {
     throw new Error('Select a conversation to delete.');
   }
-
-  const nowMs = Date.now();
-  const cutoffIso = new Date(nowMs).toISOString();
-
-  // Capture any messages whose created_at happens to be ahead of the local clock
-  const futureSkewedIds = input.threadMessages
-    .filter((m) => {
-      const msgMs = new Date(m.created_at).getTime();
-      return !Number.isNaN(msgMs) && msgMs > nowMs;
-    })
-    .map((m) => m.id)
-    .slice(-25);
 
   const deletedSentIds: string[] = [];
   if (input.alsoDeleteSentMessages) {
@@ -1951,44 +2025,17 @@ export async function deleteDirectConversation(input: {
     }
   }
 
-  const existingMap = readDeletedChats(input.user);
-  const prevEntry = existingMap[input.partnerId];
-  const mergedHiddenIds = Array.from(
-    new Set([...(prevEntry?.hiddenIds ?? []), ...futureSkewedIds]),
-  ).filter((id) => !deletedSentIds.includes(id));
+  const { nextDeletedChats } = stageLocalDeletedChat({
+    user: input.user,
+    partnerId: input.partnerId,
+    threadMessages: input.threadMessages.filter((m) => !deletedSentIds.includes(m.id)),
+  });
 
-  const nextDeletedChats: DeletedChatsMap = {
-    ...existingMap,
-    [input.partnerId]:
-      mergedHiddenIds.length > 0
-        ? { deletedAt: cutoffIso, hiddenIds: mergedHiddenIds }
-        : { deletedAt: cutoffIso },
-  };
-
-  writeLocalDeletedChats(currentUserId, nextDeletedChats);
-
-  // Sync compact cutoff timestamps to Supabase user metadata so deletions persist across devices
-  const metadataCutoffs: Record<string, string> = {};
-  for (const [pid, entry] of Object.entries(nextDeletedChats)) {
-    if (entry.deletedAt) metadataCutoffs[pid] = entry.deletedAt;
-  }
-
-  let updatedUser: User | null = null;
-  try {
-    const { data: authData } = await supabase.auth.updateUser({
-      data: {
-        onewall_deleted_chats: metadataCutoffs,
-      },
-    });
-    updatedUser = authData?.user ?? null;
-  } catch {
-    // Non-blocking metadata sync; local storage still persists immediately
-  }
-
-  await Promise.all([
-    markConversationAsRead(currentUserId, input.partnerId),
-    markDmNotificationsFromActorRead(currentUserId, input.partnerId).catch(() => undefined),
-  ]);
+  const updatedUser = await commitDeletedChatsMetadata({
+    user: input.user,
+    partnerId: input.partnerId,
+    deletedChats: nextDeletedChats,
+  });
 
   return { nextDeletedChats, deletedSentIds, updatedUser };
 }

@@ -15,6 +15,7 @@ import {
   ChevronDown,
   ChevronRight,
   Crown,
+  Eraser,
   ExternalLink,
   EyeOff,
   Gamepad2,
@@ -37,6 +38,7 @@ import {
   Plus,
   Radio,
   RefreshCw,
+  RotateCcw,
   Search,
   Settings,
   ShieldCheck,
@@ -133,6 +135,8 @@ import {
   subscribeToActiveUsers,
 } from '../services/presenceService';
 import {
+  commitDeletedChatsMetadata,
+  type DeletedChatEntry,
   type DeletedChatsMap,
   createNotification,
   deleteDirectConversation,
@@ -152,9 +156,11 @@ import {
   markNotificationRead,
   mergeDeletedChatsMaps,
   readDeletedChats,
+  restoreLocalDeletedChat,
   sendDirectMessage,
   SocialSetupError,
   type SocialSetupReason,
+  stageLocalDeletedChat,
   subscribeToDirectMessages,
   subscribeToFeedComments,
   subscribeToFeedReactions,
@@ -220,7 +226,7 @@ import { AdminControlModal } from './AdminControlModal';
 import { AiAssistantModal } from './AiAssistantModal';
 import { AndroidApkDownloadButton } from './AndroidApkDownloadButton';
 import { ConfessionsView } from './ConfessionsView';
-import { DeleteChatModal } from './DeleteChatModal';
+import { DeleteChatModal, type DeleteChatMode } from './DeleteChatModal';
 import { FeedView } from './FeedView';
 import { FirstTimeProfileSetupModal } from './FirstTimeProfileSetupModal';
 import { LegalPagesModal } from './LegalPagesModal';
@@ -355,7 +361,18 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   const [directMessages, setDirectMessages] = useState<DirectMessageRecord[]>([]);
   const [deletedChats, setDeletedChats] = useState<DeletedChatsMap>(() => readDeletedChats(user));
   const [chatRowMenuPartnerId, setChatRowMenuPartnerId] = useState<string | null>(null);
-  const [deleteChatTargetPartnerId, setDeleteChatTargetPartnerId] = useState<string | null>(null);
+  const [deleteChatTarget, setDeleteChatTarget] = useState<{
+    partnerId: string;
+    mode: DeleteChatMode;
+  } | null>(null);
+  const [pendingDeleteUndo, setPendingDeleteUndo] = useState<{
+    partnerId: string;
+    partnerName: string;
+    mode: DeleteChatMode;
+    previousEntry: DeletedChatEntry | undefined;
+    wasSelectedPartner: boolean;
+    secondsLeft: number;
+  } | null>(null);
   const [isDeletingChat, setIsDeletingChat] = useState(false);
   const [feedReactions, setFeedReactions] = useState<FeedReactionRecord[]>([]);
   const [feedComments, setFeedComments] = useState<FeedCommentRecord[]>([]);
@@ -542,6 +559,38 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   const desktopHeaderRef = useRef<HTMLDivElement | null>(null);
   const desktopNavRef = useRef<HTMLElement | null>(null);
   const navMoreRef = useRef<HTMLDivElement | null>(null);
+  const deletedChatsRef = useRef(deletedChats);
+  deletedChatsRef.current = deletedChats;
+  const pendingDeleteUndoRef = useRef(pendingDeleteUndo);
+  pendingDeleteUndoRef.current = pendingDeleteUndo;
+
+  const commitPendingUndoNow = useCallback(
+    (item: NonNullable<typeof pendingDeleteUndo>) => {
+      void commitDeletedChatsMetadata({
+        user: latestUserRef.current,
+        partnerId: item.partnerId,
+        deletedChats: deletedChatsRef.current,
+      }).then((updatedUser) => {
+        if (updatedUser) onUserRefreshed?.(updatedUser);
+      });
+    },
+    [onUserRefreshed],
+  );
+
+  useEffect(() => {
+    if (!pendingDeleteUndo) return;
+    const timer = window.setInterval(() => {
+      setPendingDeleteUndo((cur) => {
+        if (!cur) return null;
+        if (cur.secondsLeft <= 1) {
+          commitPendingUndoNow(cur);
+          return null;
+        }
+        return { ...cur, secondsLeft: cur.secondsLeft - 1 };
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [Boolean(pendingDeleteUndo), pendingDeleteUndo?.partnerId, commitPendingUndoNow]);
 
   useEffect(() => {
     const headerEl = desktopHeaderRef.current;
@@ -3723,6 +3772,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                       return (
                         <div
                           key={conv.partnerId}
+                          onContextMenu={(e) => {
+                            e.preventDefault();
+                            setChatRowMenuPartnerId(conv.partnerId);
+                          }}
                           className={`relative group flex items-center gap-1 rounded-xl transition-colors ${
                             isSelected
                               ? 'bg-[#881337]/10 dark:bg-rose-500/15 ring-1 ring-[#881337]/20 dark:ring-rose-500/30'
@@ -3937,7 +3990,18 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                                 type="button"
                                 onClick={() => {
                                   setChatRowMenuPartnerId(null);
-                                  setDeleteChatTargetPartnerId(conv.partnerId);
+                                  setDeleteChatTarget({ partnerId: conv.partnerId, mode: 'clear' });
+                                }}
+                                className="w-full px-3.5 py-2 text-left text-xs font-semibold text-[#1C1014] dark:text-zinc-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center gap-2.5 cursor-pointer"
+                              >
+                                <Eraser className="w-3.5 h-3.5 text-[#5C434B] dark:text-zinc-400" aria-hidden="true" />
+                                <span>Clear history</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setChatRowMenuPartnerId(null);
+                                  setDeleteChatTarget({ partnerId: conv.partnerId, mode: 'delete' });
                                 }}
                                 className="w-full px-3.5 py-2 text-left text-xs font-semibold text-red-700 dark:text-red-400 hover:bg-red-500/10 flex items-center gap-2.5 cursor-pointer"
                               >
@@ -4118,7 +4182,9 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                   }}
                   onOpenProfile={handleOpenProfile}
                   onOpenFeedPost={handleOpenFeedPost}
-                  onRequestDeleteChat={(partnerId) => setDeleteChatTargetPartnerId(partnerId)}
+                  onRequestDeleteChat={(partnerId, mode = 'delete') =>
+                    setDeleteChatTarget({ partnerId, mode })
+                  }
                   onMessageSent={(created) => {
                     setDirectMessages((prev) => [...prev.filter((m) => m.id !== created.id), created]);
                   }}
@@ -4832,41 +4898,164 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
 
       {/* Floating Chat AI Button intentionally hidden */}
 
+      {/* Telegram-style 5-second Undo Toast Bar for local chat deletion / history clearing */}
+      <AnimatePresence>
+        {pendingDeleteUndo && (
+          <motion.div
+            initial={{ opacity: 0, y: 20, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.96 }}
+            transition={{ duration: 0.18 }}
+            className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 w-[min(92vw,380px)] px-4 py-2.5 rounded-2xl bg-[#1C1014]/95 dark:bg-zinc-900/95 backdrop-blur-md text-white border border-white/15 shadow-2xl flex items-center justify-between gap-3"
+            role="status"
+            aria-live="polite"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="relative w-6 h-6 shrink-0 flex items-center justify-center">
+                <svg className="w-6 h-6 -rotate-90" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle
+                    cx="12"
+                    cy="12"
+                    r="9.5"
+                    fill="none"
+                    stroke="rgba(255,255,255,0.22)"
+                    strokeWidth="2.2"
+                  />
+                  <circle
+                    cx="12"
+                    cy="12"
+                    r="9.5"
+                    fill="none"
+                    stroke="#FDA4AF"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeDasharray={2 * Math.PI * 9.5}
+                    strokeDashoffset={
+                      2 * Math.PI * 9.5 * (1 - pendingDeleteUndo.secondsLeft / 5)
+                    }
+                    className="transition-[stroke-dashoffset] duration-700 ease-linear"
+                  />
+                </svg>
+                <span className="absolute text-[10px] font-bold tabular-nums">
+                  {pendingDeleteUndo.secondsLeft}
+                </span>
+              </div>
+              <span className="text-[13px] font-medium truncate">
+                {pendingDeleteUndo.mode === 'clear'
+                  ? `History with ${pendingDeleteUndo.partnerName} cleared`
+                  : `Chat with ${pendingDeleteUndo.partnerName} deleted`}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const currentUndo = pendingDeleteUndoRef.current;
+                if (!currentUndo) return;
+                setPendingDeleteUndo(null);
+                const restored = restoreLocalDeletedChat({
+                  userId: user.id,
+                  partnerId: currentUndo.partnerId,
+                  previousEntry: currentUndo.previousEntry,
+                  currentDeletedChats: deletedChatsRef.current,
+                });
+                setDeletedChats(restored);
+                if (currentUndo.wasSelectedPartner) {
+                  setDmChannel('private');
+                  setSelectedDmPartnerId(currentUndo.partnerId);
+                  setMobileMessagesPane('conversation');
+                }
+              }}
+              className="px-2.5 py-1 rounded-lg text-[13px] font-bold text-rose-300 hover:text-rose-200 hover:bg-white/10 inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
+            >
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Undo</span>
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <DeleteChatModal
-        isOpen={Boolean(deleteChatTargetPartnerId)}
+        isOpen={Boolean(deleteChatTarget)}
+        mode={deleteChatTarget?.mode ?? 'delete'}
         partnerName={
-          (deleteChatTargetPartnerId && membersMap[deleteChatTargetPartnerId]?.display_name) ||
+          (deleteChatTarget && membersMap[deleteChatTarget.partnerId]?.display_name) ||
           'ONEWALL Member'
         }
         partnerAvatar={
-          (deleteChatTargetPartnerId && membersMap[deleteChatTargetPartnerId]?.avatar_url) || null
+          (deleteChatTarget && membersMap[deleteChatTarget.partnerId]?.avatar_url) || null
         }
         ownSentCount={
-          deleteChatTargetPartnerId
+          deleteChatTarget
             ? visibleDirectMessages.filter(
-                (m) => m.sender_id === user.id && m.recipient_id === deleteChatTargetPartnerId,
+                (m) => m.sender_id === user.id && m.recipient_id === deleteChatTarget.partnerId,
               ).length
             : 0
         }
         isDeleting={isDeletingChat}
         onCancel={() => {
-          if (!isDeletingChat) setDeleteChatTargetPartnerId(null);
+          if (!isDeletingChat) setDeleteChatTarget(null);
         }}
-        onConfirm={(alsoDeleteSent) => {
-          if (!deleteChatTargetPartnerId || isDeletingChat) return;
-          const targetId = deleteChatTargetPartnerId;
+        onConfirm={(alsoDeleteForPartner) => {
+          if (!deleteChatTarget || isDeletingChat) return;
+          const { partnerId: targetId, mode: targetMode } = deleteChatTarget;
           const targetName = membersMap[targetId]?.display_name || 'ONEWALL Member';
           const threadMsgs = visibleDirectMessages.filter(
             (m) =>
               (m.sender_id === user.id && m.recipient_id === targetId) ||
               (m.sender_id === targetId && m.recipient_id === user.id),
           );
+
+          if (pendingDeleteUndoRef.current) {
+            commitPendingUndoNow(pendingDeleteUndoRef.current);
+            setPendingDeleteUndo(null);
+          }
+
+          if (!alsoDeleteForPartner) {
+            const wasSelectedPartner = selectedDmPartnerId === targetId;
+            const { nextDeletedChats, previousEntry } = stageLocalDeletedChat({
+              user,
+              partnerId: targetId,
+              threadMessages: threadMsgs,
+              currentDeletedChats: deletedChatsRef.current,
+            });
+            setDeletedChats(nextDeletedChats);
+            const readNow = new Date().toISOString();
+            setDirectMessages((prev) =>
+              prev.map((m) =>
+                m.sender_id === targetId && m.recipient_id === user.id && !m.read_at
+                  ? { ...m, read_at: readNow }
+                  : m,
+              ),
+            );
+            setNotifications((prev) =>
+              prev.map((n) =>
+                n.type === 'dm' && n.actor_id === targetId && !n.is_read
+                  ? { ...n, is_read: true }
+                  : n,
+              ),
+            );
+            if (targetMode === 'delete' && selectedDmPartnerId === targetId) {
+              setSelectedDmPartnerId(null);
+              setMobileMessagesPane('threads');
+            }
+            setDeleteChatTarget(null);
+            setPendingDeleteUndo({
+              partnerId: targetId,
+              partnerName: targetName,
+              mode: targetMode,
+              previousEntry,
+              wasSelectedPartner,
+              secondsLeft: 5,
+            });
+            return;
+          }
+
           setIsDeletingChat(true);
           void deleteDirectConversation({
             user,
             partnerId: targetId,
             threadMessages: threadMsgs,
-            alsoDeleteSentMessages: alsoDeleteSent,
+            alsoDeleteSentMessages: true,
           })
             .then(({ nextDeletedChats, deletedSentIds, updatedUser }) => {
               setDeletedChats((prev) => mergeDeletedChatsMaps(prev, nextDeletedChats));
@@ -4887,20 +5076,21 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                     : n,
                 ),
               );
-              if (selectedDmPartnerId === targetId) {
+              if (targetMode === 'delete' && selectedDmPartnerId === targetId) {
                 setSelectedDmPartnerId(null);
                 setMobileMessagesPane('threads');
               }
               if (updatedUser) {
                 onUserRefreshed?.(updatedUser);
               }
-              setDeleteChatTargetPartnerId(null);
+              setDeleteChatTarget(null);
               showToast({
                 type: 'info',
-                title: 'Chat deleted',
-                message: alsoDeleteSent
-                  ? `Conversation with ${targetName} removed and your sent messages unsent.`
-                  : `Conversation with ${targetName} removed from your inbox.`,
+                title: targetMode === 'clear' ? 'History cleared' : 'Chat deleted',
+                message:
+                  targetMode === 'clear'
+                    ? `History with ${targetName} cleared and your sent messages deleted for both sides.`
+                    : `Chat with ${targetName} deleted for you and your sent messages removed for both sides.`,
               });
             })
             .catch((err) => {
