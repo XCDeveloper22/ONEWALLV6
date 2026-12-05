@@ -1,6 +1,7 @@
 import { sanitizeWebsiteAvatarUrl } from '../lib/identity';
 import { supabase } from '../supabaseClient';
 import {
+  isVideoMediaUrl,
   STORY_CAPTION_MAX,
   STORY_TTL_HOURS,
   type StoryBackdropTone,
@@ -139,6 +140,10 @@ export function normalizeStoryRecord(raw: Record<string, unknown>): UserStoryRec
   const defaultExpires = new Date(
     new Date(createdAt).getTime() + STORY_TTL_HOURS * 60 * 60 * 1000,
   ).toISOString();
+  const mediaUrl = typeof raw.media_url === 'string' ? raw.media_url : '';
+  const mediaPath = typeof raw.media_path === 'string' ? raw.media_path : '';
+  const mediaType =
+    raw.media_type === 'video' || isVideoMediaUrl(mediaUrl, mediaPath) ? 'video' : 'image';
   return {
     id: String(raw.id ?? ''),
     user_id: String(raw.user_id ?? ''),
@@ -147,8 +152,9 @@ export function normalizeStoryRecord(raw: Record<string, unknown>): UserStoryRec
       typeof raw.author_avatar === 'string' ? sanitizeWebsiteAvatarUrl(raw.author_avatar) : '',
     author_is_owner: Boolean(raw.author_is_owner),
     author_is_verified: Boolean(raw.author_is_verified),
-    media_url: typeof raw.media_url === 'string' ? raw.media_url : '',
-    media_path: typeof raw.media_path === 'string' ? raw.media_path : '',
+    media_url: mediaUrl,
+    media_path: mediaPath,
+    media_type: mediaType,
     caption: typeof raw.caption === 'string' ? raw.caption : '',
     bg_tone: normalizeTone(raw.bg_tone),
     created_at: createdAt,
@@ -343,7 +349,7 @@ export async function createUserStory(input: {
   bgTone?: StoryBackdropTone;
 }): Promise<UserStoryRecord> {
   if (!input.mediaUrl.trim()) {
-    throw new Error('Choose a photo from your gallery to post to My Story.');
+    throw new Error('Choose a photo or video from your gallery to post to My Story.');
   }
 
   const now = new Date();

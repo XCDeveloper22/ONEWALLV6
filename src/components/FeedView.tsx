@@ -47,6 +47,7 @@ import {
   UserCheck,
   UserPlus,
   Video as VideoIcon,
+  Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
@@ -115,6 +116,7 @@ import {
   type UserFollowRecord,
 } from '../types/social';
 import {
+  isVideoStory,
   STORY_CAPTION_MAX,
   type StoryAuthorGroup,
   type StoryBackdropTone,
@@ -584,10 +586,12 @@ export function FeedView({
   const [stagedStory, setStagedStory] = useState<{
     file: File;
     previewUrl: string;
+    mediaType: 'image' | 'video';
   } | null>(null);
   const [storyCaption, setStoryCaption] = useState('');
   const [storyTone, setStoryTone] = useState<StoryBackdropTone>('obsidian');
   const [isPublishingStory, setIsPublishingStory] = useState(false);
+  const [storyUploadPercent, setStoryUploadPercent] = useState<number | null>(null);
   const [storyError, setStoryError] = useState<string | null>(null);
   const [viewerState, setViewerState] = useState<{
     groupIndex: number;
@@ -595,6 +599,7 @@ export function FeedView({
   } | null>(null);
   const [storyProgress, setStoryProgress] = useState(0);
   const [isStoryPaused, setIsStoryPaused] = useState(false);
+  const [isStoryMuted, setIsStoryMuted] = useState(false);
   const [storyReplyText, setStoryReplyText] = useState('');
   const [isSendingStoryReply, setIsSendingStoryReply] = useState(false);
   const [storyReplyNotice, setStoryReplyNotice] = useState<string | null>(null);
@@ -618,6 +623,7 @@ export function FeedView({
 
   const imageInputRef = useRef<HTMLInputElement>(null);
   const storyFileInputRef = useRef<HTMLInputElement>(null);
+  const storyVideoRef = useRef<HTMLVideoElement>(null);
   const recordedStoryViewIdsRef = useRef<Set<string>>(new Set());
   const videoInputRef = useRef<HTMLInputElement>(null);
   const documentInputRef = useRef<HTMLInputElement>(null);
@@ -1101,8 +1107,42 @@ export function FeedView({
     isVerified,
   ]);
 
+  const activeViewerIsVideo = isVideoStory(activeViewerStory);
+
   useEffect(() => {
-    if (!viewerState || !activeViewerStory || isStoryPaused || showStoryViewersSheet) return;
+    setStoryProgress(0);
+  }, [activeViewerStory?.id]);
+
+  useEffect(() => {
+    if (!viewerState || !activeViewerStory || !activeViewerIsVideo) return;
+    const video = storyVideoRef.current;
+    if (!video) return;
+    video.muted = isStoryMuted;
+    if (isStoryPaused || showStoryViewersSheet) {
+      video.pause();
+      return;
+    }
+    const playPromise = video.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        if (!video.muted) {
+          video.muted = true;
+          setIsStoryMuted(true);
+          void video.play().catch(() => {});
+        }
+      });
+    }
+  }, [
+    viewerState,
+    activeViewerStory?.id,
+    activeViewerIsVideo,
+    isStoryPaused,
+    showStoryViewersSheet,
+    isStoryMuted,
+  ]);
+
+  useEffect(() => {
+    if (!viewerState || !activeViewerStory || activeViewerIsVideo || isStoryPaused || showStoryViewersSheet) return;
     setStoryProgress(0);
     const durationMs = 5500;
     const tickMs = 50;
@@ -1130,7 +1170,7 @@ export function FeedView({
       });
     }, tickMs);
     return () => window.clearInterval(timer);
-  }, [viewerState, activeViewerStory?.id, isStoryPaused, showStoryViewersSheet, storyGroups]);
+  }, [viewerState, activeViewerStory?.id, activeViewerIsVideo, isStoryPaused, showStoryViewersSheet, storyGroups]);
 
   const stepStory = (dir: 'prev' | 'next') => {
     setStoryProgress(0);
@@ -1626,10 +1666,13 @@ export function FeedView({
     const check = validateFeedFile(file);
     if ('error' in check) {
       setStoryError(check.error);
+      showToast({ type: 'error', title: 'Unsupported story file', message: check.error });
       return;
     }
-    if (check.type !== 'image') {
-      setStoryError('Please pick a photo from your gallery for My Story.');
+    if (check.type !== 'image' && check.type !== 'video') {
+      const msg = 'Please pick a photo or video from your gallery for My Story.';
+      setStoryError(msg);
+      showToast({ type: 'error', title: 'Unsupported story file', message: msg });
       return;
     }
     setStoryError(null);
@@ -1639,19 +1682,25 @@ export function FeedView({
     setStagedStory({
       file,
       previewUrl: URL.createObjectURL(file),
+      mediaType: check.type,
     });
   }
 
   async function handlePublishStory() {
     if (!stagedStory || isPublishingStory) return;
     setIsPublishingStory(true);
+    setStoryUploadPercent(0);
     setStoryError(null);
 
     try {
-      const uploaded = await uploadFeedMediaFiles(user.id, [stagedStory.file]);
+      const uploaded = await uploadFeedMediaFiles(user.id, [stagedStory.file], (completed, total, pct) => {
+        setStoryUploadPercent(
+          typeof pct === 'number' ? pct : Math.round((completed / Math.max(1, total)) * 100),
+        );
+      });
       const mediaItem = uploaded[0];
       if (!mediaItem?.url) {
-        throw new Error('Could not upload story photo.');
+        throw new Error('Could not upload story media.');
       }
 
       const created = await createUserStory({
@@ -1674,6 +1723,7 @@ export function FeedView({
       setStoryError(err instanceof Error ? err.message : 'Could not share story.');
     } finally {
       setIsPublishingStory(false);
+      setStoryUploadPercent(null);
     }
   }
 
@@ -2155,11 +2205,11 @@ export function FeedView({
           : 'bg-transparent'
       }`}
     >
-      {/* Hidden Phone Gallery Input for Facebook "My Story" (No capture attribute so mobile opens Photo Gallery picker) */}
+      {/* Hidden Phone Gallery Input for Facebook "My Story" (No capture attribute so mobile opens Photo/Video Gallery picker) */}
       <input
         ref={storyFileInputRef}
         type="file"
-        accept="image/*"
+        accept="image/*,video/*"
         className="hidden"
         onChange={(e) => {
           handleStoryGalleryPicked(e.target.files);
@@ -2760,6 +2810,7 @@ export function FeedView({
 
                   {storyGroups.map((group, gIndex) => {
                     const latest = group.stories[group.stories.length - 1];
+                    const latestIsVideo = isVideoStory(latest);
                     const isOwnGroup = group.user_id === user.id;
                     const ownTotalViews = isOwnGroup
                       ? group.stories.reduce(
@@ -2780,13 +2831,23 @@ export function FeedView({
                         }}
                         className="w-[104px] sm:w-[116px] h-[174px] sm:h-[190px] shrink-0 rounded-2xl bg-zinc-900 border border-black/[0.08] dark:border-white/[0.12] shadow-sm overflow-hidden relative group cursor-pointer text-left"
                       >
-                        <img
-                          src={latest.media_url}
-                          alt={group.author_name}
-                          referrerPolicy="no-referrer"
-                          loading="lazy"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
+                        {latestIsVideo ? (
+                          <video
+                            src={latest.media_url}
+                            muted
+                            playsInline
+                            preload="metadata"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        ) : (
+                          <img
+                            src={latest.media_url}
+                            alt={group.author_name}
+                            referrerPolicy="no-referrer"
+                            loading="lazy"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        )}
                         <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/10 to-black/80" />
                         <div className="absolute top-2.5 left-2.5 ring-[3px] ring-[#881337] dark:ring-rose-400 rounded-full shadow-sm">
                           <AvatarBadge
@@ -2795,11 +2856,21 @@ export function FeedView({
                             size="xs"
                           />
                         </div>
-                        {group.stories.length > 1 && (
-                          <span className="absolute top-2.5 right-2 rounded-md glass-icon-overlay text-[10px] font-bold px-1.5 py-0.5 tabular-nums">
-                            {group.stories.length}
-                          </span>
-                        )}
+                        <div className="absolute top-2.5 right-2 flex items-center gap-1">
+                          {latestIsVideo && (
+                            <span
+                              className="rounded-md glass-icon-overlay w-5 h-5 flex items-center justify-center"
+                              aria-label="Video story"
+                            >
+                              <Play className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
+                            </span>
+                          )}
+                          {group.stories.length > 1 && (
+                            <span className="rounded-md glass-icon-overlay text-[10px] font-bold px-1.5 py-0.5 tabular-nums">
+                              {group.stories.length}
+                            </span>
+                          )}
+                        </div>
                         <div className="absolute bottom-2 left-2.5 right-2 space-y-0.5">
                           {isOwnGroup && ownTotalViews > 0 && (
                             <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-white/90 tabular-nums drop-shadow-sm">
@@ -5853,13 +5924,25 @@ export function FeedView({
                     storyTone,
                   )} flex items-center justify-center`}
                 >
-                  <img
-                    src={stagedStory.previewUrl}
-                    alt="Story preview"
-                    className="w-full h-full object-contain"
-                  />
+                  {stagedStory.mediaType === 'video' ? (
+                    <video
+                      src={stagedStory.previewUrl}
+                      controls
+                      playsInline
+                      autoPlay
+                      loop
+                      muted
+                      className="w-full h-full object-contain"
+                    />
+                  ) : (
+                    <img
+                      src={stagedStory.previewUrl}
+                      alt="Story preview"
+                      className="w-full h-full object-contain"
+                    />
+                  )}
                   {storyCaption.trim() && (
-                    <div className="absolute bottom-4 inset-x-4 px-3.5 py-2 rounded-xl bg-black/60 backdrop-blur-xs text-white text-sm font-medium text-center">
+                    <div className="absolute bottom-4 inset-x-4 px-3.5 py-2 rounded-xl bg-black/60 backdrop-blur-xs text-white text-sm font-medium text-center pointer-events-none">
                       {storyCaption}
                     </div>
                   )}
@@ -5909,7 +5992,7 @@ export function FeedView({
                   onClick={() => storyFileInputRef.current?.click()}
                   className="px-3.5 py-2 min-h-[40px] rounded-lg text-xs font-semibold text-[#050505] dark:text-white glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 cursor-pointer"
                 >
-                  Change Photo
+                  Change Photo / Video
                 </button>
                 <button
                   type="button"
@@ -5920,7 +6003,11 @@ export function FeedView({
                   {isPublishingStory ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                      <span>Sharing...</span>
+                      <span>
+                        {storyUploadPercent !== null && stagedStory.mediaType === 'video'
+                          ? `Uploading ${storyUploadPercent}%...`
+                          : 'Sharing...'}
+                      </span>
                     </>
                   ) : (
                     <span>Share to Story</span>
@@ -6026,7 +6113,11 @@ export function FeedView({
                   </div>
                 </button>
 
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div
+                  className="flex items-center gap-1.5 shrink-0"
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onTouchStart={(e) => e.stopPropagation()}
+                >
                   {activeViewerGroup.user_id === user.id && (
                     <>
                       <button
@@ -6045,12 +6136,27 @@ export function FeedView({
                       <button
                         type="button"
                         onClick={() => storyFileInputRef.current?.click()}
-                        title="Add another story photo"
+                        title="Add another photo or video story"
                         className="w-8 h-8 rounded-full glass-icon-overlay flex items-center justify-center cursor-pointer"
                       >
                         <Plus className="w-4 h-4" aria-hidden="true" />
                       </button>
                     </>
+                  )}
+                  {activeViewerIsVideo && (
+                    <button
+                      type="button"
+                      onClick={() => setIsStoryMuted((m) => !m)}
+                      aria-label={isStoryMuted ? 'Unmute video story' : 'Mute video story'}
+                      title={isStoryMuted ? 'Unmute video' : 'Mute video'}
+                      className="w-8 h-8 rounded-full glass-icon-overlay flex items-center justify-center cursor-pointer"
+                    >
+                      {isStoryMuted ? (
+                        <VolumeX className="w-4 h-4" aria-hidden="true" />
+                      ) : (
+                        <Volume2 className="w-4 h-4" aria-hidden="true" />
+                      )}
+                    </button>
                   )}
                   <button
                     type="button"
@@ -6089,13 +6195,33 @@ export function FeedView({
                 </div>
               </div>
 
-              {/* Story Image + Tap Left/Right Zones */}
+              {/* Story Media + Tap Left/Right Zones */}
               <div className="relative flex-1 min-h-0 flex items-center justify-center">
-                <img
-                  src={activeViewerStory.media_url}
-                  alt={activeViewerStory.caption || 'Story photo'}
-                  className="w-full h-full object-contain"
-                />
+                {activeViewerIsVideo ? (
+                  <video
+                    key={activeViewerStory.id}
+                    ref={storyVideoRef}
+                    src={activeViewerStory.media_url}
+                    playsInline
+                    autoPlay
+                    muted={isStoryMuted}
+                    preload="auto"
+                    onTimeUpdate={(e) => {
+                      const v = e.currentTarget;
+                      if (v.duration > 0 && Number.isFinite(v.duration)) {
+                        setStoryProgress(Math.min(100, (v.currentTime / v.duration) * 100));
+                      }
+                    }}
+                    onEnded={() => stepStory('next')}
+                    className="w-full h-full object-contain"
+                  />
+                ) : (
+                  <img
+                    src={activeViewerStory.media_url}
+                    alt={activeViewerStory.caption || 'Story photo'}
+                    className="w-full h-full object-contain"
+                  />
+                )}
 
                 <button
                   type="button"

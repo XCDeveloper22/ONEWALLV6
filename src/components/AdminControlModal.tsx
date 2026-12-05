@@ -146,7 +146,7 @@ import type {
   FeedReactionRecord,
   PinnedAnnouncementBanner,
 } from '../types/social';
-import type { UserStoryRecord } from '../types/stories';
+import { isVideoStory, type UserStoryRecord } from '../types/stories';
 import { AdminVoiceAssistant } from './AdminVoiceAssistant';
 import type { ResolvedMemberProfile } from './ProfileView';
 import { UserBadges } from './RoleBadge';
@@ -2549,11 +2549,21 @@ export function AdminControlModal({
                               >
                                 <div className="flex items-center gap-3 min-w-0">
                                   {story.media_url ? (
-                                    <img
-                                      src={story.media_url}
-                                      alt={story.author_name}
-                                      className="w-11 h-14 rounded-lg object-cover border border-black/10 dark:border-white/10 shrink-0"
-                                    />
+                                    isVideoStory(story) ? (
+                                      <video
+                                        src={story.media_url}
+                                        muted
+                                        playsInline
+                                        preload="metadata"
+                                        className="w-11 h-14 rounded-lg object-cover border border-black/10 dark:border-white/10 shrink-0 bg-black"
+                                      />
+                                    ) : (
+                                      <img
+                                        src={story.media_url}
+                                        alt={story.author_name}
+                                        className="w-11 h-14 rounded-lg object-cover border border-black/10 dark:border-white/10 shrink-0"
+                                      />
+                                    )
                                   ) : (
                                     <div className="w-11 h-14 rounded-lg bg-[#881337]/15 flex items-center justify-center shrink-0">
                                       <Camera className="w-4 h-4 text-[#881337]" aria-hidden="true" />
@@ -2568,7 +2578,7 @@ export function AdminControlModal({
                                       {story.author_name}
                                     </button>
                                     <p className="text-xs text-[#4A323A] dark:text-zinc-300 line-clamp-1">
-                                      {story.caption || 'Photo Story'}
+                                      {story.caption || (isVideoStory(story) ? 'Video Story' : 'Photo Story')}
                                     </p>
                                     <p className="text-[11px] text-[#6B5058] dark:text-zinc-400 tabular-nums">
                                       Posted {formatDateShort(story.created_at)} · Expires{' '}

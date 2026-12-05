@@ -67,6 +67,7 @@ import {
 } from '../services/socialService';
 import type { VerificationMap } from '../services/verificationService';
 import { type DirectMessageRecord, type UserFollowRecord } from '../types/social';
+import { isVideoMediaUrl } from '../types/stories';
 import { ExpandableText } from './ExpandableText';
 import { LinkPreviewCard } from './LinkPreviewCard';
 import { MessageReactionPicker, MessageReactionPills } from './MessageReactions';
@@ -475,7 +476,13 @@ export function PrivateMessagesView({
     );
 
     return Object.values(membersMap)
-      .filter((m) => m.user_id !== user.id && !safety.blockedUserIds.includes(m.user_id))
+      .filter(
+        (m) =>
+          m.user_id !== user.id &&
+          !safety.blockedUserIds.includes(m.user_id) &&
+          myFollowing.has(m.user_id) &&
+          myFollowers.has(m.user_id),
+      )
       .filter((m) => {
         if (!q) return true;
         return (
@@ -711,7 +718,7 @@ export function PrivateMessagesView({
                 New Message
               </h1>
               <p className="text-xs sm:text-sm text-[#5C434B] dark:text-zinc-400">
-                Choose someone on ONEWALL to message or open World Chat.
+                Choose a friend on ONEWALL to message or open World Chat.
               </p>
             </div>
           </div>
@@ -725,7 +732,7 @@ export function PrivateMessagesView({
               type="search"
               value={memberPickerQuery}
               onChange={(e) => setMemberPickerQuery(e.target.value)}
-              placeholder="To: Search people by name or @username..."
+              placeholder="To: Search friends by name or @username..."
               className="w-full pl-10 pr-4 py-2 min-h-[42px] text-sm glass-input focus:border-[#881337] rounded-full focus:outline-none text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400"
             />
           </div>
@@ -768,7 +775,9 @@ export function PrivateMessagesView({
 
           {otherMembers.length === 0 ? (
             <div className="glass-surface rounded-2xl p-8 text-center text-sm text-[#5C434B] dark:text-zinc-400">
-              No members match your search.
+              {memberPickerQuery.trim()
+                ? 'No friends match your search.'
+                : 'No mutual friends yet. Follow each other on ONEWALL to chat privately, or open World Chat above.'}
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1236,9 +1245,12 @@ export function PrivateMessagesView({
                   : 'Audio call log'
                 : repliedSharedPost
                   ? `Shared post from ${repliedSharedPost.author}`
-                  : msg.reply_to_preview || 'Photo attachment';
+                  : msg.reply_to_preview ||
+                    (repliedMsg?.media.some((m) => m.type === 'video' || isVideoMediaUrl(m.url, m.path))
+                      ? 'Video attachment'
+                      : 'Photo attachment');
               const replyThumbnailUrl =
-                repliedMsg?.media.find((m) => m.type === 'image')?.url ?? null;
+                repliedMsg?.media.find((m) => m.type !== 'video' && !isVideoMediaUrl(m.url, m.path))?.url ?? null;
               const isHighlighted = highlightedId === msg.id;
               const swipeOffset = swipeReplyOffset?.id === msg.id ? swipeReplyOffset.offset : 0;
 
@@ -1252,8 +1264,12 @@ export function PrivateMessagesView({
                       : 'Audio call log'
                     : sharedPost
                       ? `Shared post from ${sharedPost.author}`
-                      : msg.body.trim() || 'Photo attachment',
-                  thumbnailUrl: msg.media.find((m) => m.type === 'image')?.url ?? null,
+                      : msg.body.trim() ||
+                        (msg.media.some((m) => m.type === 'video' || isVideoMediaUrl(m.url, m.path))
+                          ? 'Video attachment'
+                          : 'Photo attachment'),
+                  thumbnailUrl:
+                    msg.media.find((m) => m.type !== 'video' && !isVideoMediaUrl(m.url, m.path))?.url ?? null,
                 });
                 window.requestAnimationFrame(() => textareaRef.current?.focus());
               };
@@ -1584,24 +1600,41 @@ export function PrivateMessagesView({
 
                       {msg.media.length > 0 && (
                         <div className="space-y-1.5">
-                          {msg.media.map((m, idx) => (
-                            <button
-                              key={`${m.url}-${idx}`}
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setLightboxUrl({ url: m.url, name: m.name });
-                              }}
-                              className="block rounded-xl overflow-hidden border border-black/10 dark:border-white/10 cursor-zoom-in"
-                            >
-                              <img
-                                src={m.url}
-                                alt={m.name || 'Attachment'}
-                                referrerPolicy="no-referrer"
-                                className="max-h-56 max-w-full object-cover"
-                              />
-                            </button>
-                          ))}
+                          {msg.media.map((m, idx) => {
+                            const isVideoAttachment =
+                              m.type === 'video' || isVideoMediaUrl(m.url, m.path);
+                            if (isVideoAttachment) {
+                              return (
+                                <video
+                                  key={`${m.url}-${idx}`}
+                                  src={m.url}
+                                  controls
+                                  playsInline
+                                  preload="metadata"
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="max-h-64 max-w-full rounded-xl border border-black/10 dark:border-white/10 bg-black"
+                                />
+                              );
+                            }
+                            return (
+                              <button
+                                key={`${m.url}-${idx}`}
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setLightboxUrl({ url: m.url, name: m.name });
+                                }}
+                                className="block rounded-xl overflow-hidden border border-black/10 dark:border-white/10 cursor-zoom-in"
+                              >
+                                <img
+                                  src={m.url}
+                                  alt={m.name || 'Attachment'}
+                                  referrerPolicy="no-referrer"
+                                  className="max-h-56 max-w-full object-cover"
+                                />
+                              </button>
+                            );
+                          })}
                         </div>
                       )}
 

@@ -5,6 +5,7 @@ import {
   Eye,
   History,
   Loader2,
+  Play,
   Repeat2,
   Sparkles,
   Trash2,
@@ -21,7 +22,12 @@ import {
   subscribeToStoryViews,
 } from '../services/storiesService';
 import type { VerificationMap } from '../services/verificationService';
-import type { StoryBackdropTone, StoryViewRecord, UserStoryRecord } from '../types/stories';
+import {
+  isVideoStory,
+  type StoryBackdropTone,
+  type StoryViewRecord,
+  type UserStoryRecord,
+} from '../types/stories';
 import type { ResolvedMemberProfile } from './ProfileView';
 import { UserBadges } from './RoleBadge';
 import { useToast } from './ToastProvider';
@@ -381,12 +387,22 @@ export function StoryArchiveModal({
                         selectedStory.bg_tone,
                       )} border border-black/[0.08] dark:border-white/[0.14] shadow-lg flex items-center justify-center`}
                     >
-                      <img
-                        src={selectedStory.media_url}
-                        alt={selectedStory.caption || 'Archived story'}
-                        className="w-full h-full object-contain"
-                      />
-                      <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                      {isVideoStory(selectedStory) ? (
+                        <video
+                          key={selectedStory.id}
+                          src={selectedStory.media_url}
+                          controls
+                          playsInline
+                          className="w-full h-full object-contain"
+                        />
+                      ) : (
+                        <img
+                          src={selectedStory.media_url}
+                          alt={selectedStory.caption || 'Archived story'}
+                          className="w-full h-full object-contain"
+                        />
+                      )}
+                      <div className="absolute top-3 left-3 flex items-center gap-1.5 pointer-events-none">
                         {new Date(selectedStory.expires_at).getTime() > Date.now() ? (
                           <span className="px-2 py-0.5 rounded-md bg-emerald-600/90 text-white text-[10px] font-bold uppercase tracking-wide">
                             Active 24h
@@ -398,7 +414,7 @@ export function StoryArchiveModal({
                         )}
                       </div>
                       {selectedStory.caption && (
-                        <div className="absolute bottom-3 inset-x-3 px-3 py-2 rounded-xl bg-black/65 backdrop-blur-xs text-white text-xs sm:text-sm font-medium text-center">
+                        <div className="absolute bottom-3 inset-x-3 px-3 py-2 rounded-xl bg-black/65 backdrop-blur-xs text-white text-xs sm:text-sm font-medium text-center pointer-events-none">
                           {selectedStory.caption}
                         </div>
                       )}
@@ -571,7 +587,7 @@ export function StoryArchiveModal({
                         : 'Your Story Archive is empty'}
                   </h3>
                   <p className="text-xs text-[#6B5058] dark:text-zinc-400 leading-relaxed">
-                    Every photo you share to My Story is automatically saved here after 24 hours so
+                    Every photo or video you share to My Story is automatically saved here after 24 hours so
                     you can revisit memories and check who saw them.
                   </p>
                 </div>
@@ -579,6 +595,7 @@ export function StoryArchiveModal({
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                   {filteredStories.map((story) => {
                     const isActive = new Date(story.expires_at).getTime() > Date.now();
+                    const isVideo = isVideoStory(story);
                     const viewerList = viewsByStory[story.id] ?? [];
                     return (
                       <button
@@ -590,23 +607,43 @@ export function StoryArchiveModal({
                         }}
                         className="group relative aspect-[9/14] rounded-2xl overflow-hidden bg-zinc-900 border border-black/[0.08] dark:border-white/[0.12] text-left cursor-pointer shadow-sm hover:shadow-lg transition-all"
                       >
-                        <img
-                          src={story.media_url}
-                          alt={story.caption || 'Archived story'}
-                          loading="lazy"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
+                        {isVideo ? (
+                          <video
+                            src={story.media_url}
+                            muted
+                            playsInline
+                            preload="metadata"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        ) : (
+                          <img
+                            src={story.media_url}
+                            alt={story.caption || 'Archived story'}
+                            loading="lazy"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        )}
                         <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-transparent to-black/80" />
 
                         <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1">
                           <span className="px-2 py-0.5 rounded-md bg-black/55 backdrop-blur-md text-white text-[10px] font-semibold">
                             {formatArchiveDate(story.created_at)}
                           </span>
-                          {isActive && (
-                            <span className="px-1.5 py-0.5 rounded-md bg-emerald-600/90 text-white text-[9px] font-bold uppercase tracking-wide">
-                              Live
-                            </span>
-                          )}
+                          <div className="flex items-center gap-1">
+                            {isVideo && (
+                              <span
+                                className="w-5 h-5 rounded-md bg-black/60 backdrop-blur-md text-white flex items-center justify-center"
+                                aria-label="Video story"
+                              >
+                                <Play className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
+                              </span>
+                            )}
+                            {isActive && (
+                              <span className="px-1.5 py-0.5 rounded-md bg-emerald-600/90 text-white text-[9px] font-bold uppercase tracking-wide">
+                                Live
+                              </span>
+                            )}
+                          </div>
                         </div>
 
                         <div className="absolute bottom-2.5 left-2.5 right-2.5 space-y-1">
