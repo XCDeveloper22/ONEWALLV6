@@ -1973,16 +1973,16 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
         (m) =>
           m.recipient_id === user.id &&
           !m.read_at &&
-          mutualFriendIdSet.has(m.sender_id),
+          !blockedUserIdSet.has(m.sender_id),
       ).length,
-    [visibleDirectMessages, user.id, mutualFriendIdSet],
+    [visibleDirectMessages, user.id, blockedUserIdSet],
   );
 
   const unreadDmNotificationCount = useMemo(
     () =>
       notifications.filter((n) => {
         if (n.type !== 'dm' || n.is_read) return false;
-        if (!mutualFriendIdSet.has(n.actor_id)) return false;
+        if (blockedUserIdSet.has(n.actor_id)) return false;
         const entry = deletedChats[n.actor_id];
         if (!entry) return true;
         const cutoffMs = new Date(entry.deletedAt).getTime();
@@ -1990,7 +1990,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
         if (Number.isNaN(cutoffMs) || Number.isNaN(notifMs)) return true;
         return notifMs > cutoffMs;
       }).length,
-    [notifications, deletedChats, mutualFriendIdSet],
+    [notifications, deletedChats, blockedUserIdSet],
   );
 
   const unreadChatCount = useMemo(() => {
@@ -2078,7 +2078,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
           new Date(a.lastMessage.created_at).getTime(),
       )
       .filter((item) => {
-        if (!mutualFriendIdSet.has(item.partnerId)) return false;
         const member = membersMap[item.partnerId];
         if (railFilter === 'unread' && item.unreadCount === 0) return false;
         if (railFilter === 'online' && !member?.is_online) return false;
