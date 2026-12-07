@@ -49,6 +49,7 @@ import {
   hasConfiguredAnonNickname,
   useAnonymousNickname,
 } from '../lib/pixelAvatar';
+import { AdSenseUnit } from './AdSenseUnit';
 import { AnonymousNicknameModal } from './AnonymousNicknameModal';
 import { ExpandableText } from './ExpandableText';
 import type { ResolvedMemberProfile } from './ProfileView';
@@ -1158,6 +1159,11 @@ export function ConfessionsView({
               })}
             </AnimatePresence>
           )}
+
+          <AdSenseUnit
+            adClient="ca-pub-3254626386978617"
+            adSlot="7983765248"
+          />
         </div>
       </div>
 

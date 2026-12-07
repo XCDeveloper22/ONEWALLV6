@@ -44,6 +44,7 @@ import {
   type MarketplaceItemRecord,
   type MarketplaceStatus,
 } from '../types/marketplace';
+import { AdSenseUnit } from './AdSenseUnit';
 import { ExpandableText } from './ExpandableText';
 import type { ResolvedMemberProfile } from './ProfileView';
 import { UserBadges } from './RoleBadge';
@@ -1102,6 +1103,11 @@ export function MarketplaceView({
             </AnimatePresence>
           </div>
         )}
+
+        <AdSenseUnit
+          adClient="ca-pub-3254626386978617"
+          adSlot="7983765248"
+        />
       </div>
 
       {/* Product Detail Modal */}

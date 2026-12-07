@@ -124,6 +124,7 @@ import {
   type StoryViewRecord,
   type UserStoryRecord,
 } from '../types/stories';
+import { AdSenseUnit } from './AdSenseUnit';
 import { AnonymousNicknameModal } from './AnonymousNicknameModal';
 import { DiscordIcon } from './DiscordIcon';
 import { ExpandableText } from './ExpandableText';
@@ -2571,6 +2572,12 @@ export function FeedView({
                 <span>Refresh</span>
               </button>
             </div>
+
+            <AdSenseUnit
+              adClient="ca-pub-3254626386978617"
+              adSlot="7983765248"
+              isDarkSurface={isAnonSpace}
+            />
           </aside>
 
           {/* Center Feed Column */}
@@ -3572,7 +3579,12 @@ export function FeedView({
               ) : (
                 <div className="space-y-4">
                   <AnimatePresence initial={false}>
-                    {paginatedPosts.map((post) => {
+                    {paginatedPosts.flatMap((post, postIndex) => {
+                      const showInlineAdAfterPost =
+                        (paginatedPosts.length >= 3 && postIndex === 2) ||
+                        (paginatedPosts.length > 0 &&
+                          paginatedPosts.length < 3 &&
+                          postIndex === paginatedPosts.length - 1);
                       const isOwn = post.user_id === user.id;
                       const isAnon =
                         Boolean(post.is_anonymous) || post.author_name === 'Anonymous';
@@ -3652,7 +3664,7 @@ export function FeedView({
                       const repostDocs = (repost?.media ?? []).filter((m) => m.type === 'document');
                       const summaryPreview = summarizeSharedPostPreview(post.caption);
 
-                      return (
+                      const postCardNode = (
                         <motion.article
                           key={post.id}
                           ref={(el) => {
@@ -5593,6 +5605,17 @@ export function FeedView({
                           })()}
                         </motion.article>
                       );
+                      return showInlineAdAfterPost
+                        ? [
+                            postCardNode,
+                            <AdSenseUnit
+                              key="feed-inline-adsense-unit-2"
+                              adClient="ca-pub-3254626386978617"
+                              adSlot="7983765248"
+                              isDarkSurface={isAnonSpace}
+                            />,
+                          ]
+                        : [postCardNode];
                     })}
                   </AnimatePresence>
 
