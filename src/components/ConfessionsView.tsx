@@ -468,10 +468,10 @@ export function ConfessionsView({
   return (
     <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden bg-transparent">
       {/* Left Sidebar */}
-      <aside className="w-full lg:w-80 xl:w-[340px] lg:shrink-0 glass-bar lg:bg-white/55 dark:lg:bg-zinc-950/45 border-b lg:border-b-0 lg:border-r border-black/[0.06] dark:border-white/[0.08] p-4 sm:p-5 space-y-4 lg:overflow-y-auto">
+      <aside className="w-full lg:w-80 xl:w-[340px] lg:shrink-0 glass-bar lg:bg-white/55 dark:lg:bg-zinc-950/45 border-b lg:border-b-0 lg:border-r border-black/[0.06] dark:border-white/[0.08] p-3.5 sm:p-5 space-y-3 sm:space-y-4 lg:overflow-y-auto">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#1C1014] dark:text-white">Confessions</h1>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1C1014] dark:text-white">Confessions</h1>
             <p className="text-xs sm:text-sm text-[#6B5058] dark:text-zinc-200 mt-0.5">
               Anonymous wall · Confession #1 to #{Math.max(1, nextConfessionNumber - 1)}
             </p>
@@ -482,7 +482,7 @@ export function ConfessionsView({
             onClick={onRefresh}
             disabled={isRefreshing}
             aria-label="Refresh confessions"
-            className="w-10 h-10 rounded-full glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 text-[#4C0519] dark:text-white inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60 shrink-0"
+            className="w-11 h-11 lg:w-10 lg:h-10 rounded-full glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 text-[#4C0519] dark:text-white inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60 shrink-0"
           >
             <RefreshCw
               className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#881337] dark:text-rose-300' : ''}`}
@@ -535,7 +535,7 @@ export function ConfessionsView({
           <p className="hidden lg:block px-1 text-xs font-bold uppercase tracking-wide text-[#6B5058] dark:text-zinc-200">
             Topics
           </p>
-          <div className="flex lg:flex-col items-center lg:items-stretch gap-1.5 lg:gap-1 overflow-x-auto pb-1 lg:pb-0">
+          <div className="flex lg:flex-col items-center lg:items-stretch gap-1.5 lg:gap-1 overflow-x-auto scrollbar-none pb-1 lg:pb-0">
             <button
               type="button"
               onClick={() => setFilterMode('all')}
@@ -589,7 +589,7 @@ export function ConfessionsView({
         </div>
 
         {/* Privacy Notice + Optional Cloud Sync SQL */}
-        <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] space-y-2.5 text-xs text-[#5C434B] dark:text-zinc-200">
+        <div className="hidden lg:block pt-2 border-t border-black/[0.06] dark:border-white/[0.08] space-y-2.5 text-xs text-[#5C434B] dark:text-zinc-200">
           <div className="flex items-start gap-2">
             <ShieldCheck className="w-4 h-4 text-[#881337] dark:text-rose-300 shrink-0 mt-0.5" aria-hidden="true" />
             <p className="leading-relaxed">
@@ -614,7 +614,7 @@ export function ConfessionsView({
       </aside>
 
       {/* Right Main Confessions Stream */}
-      <div className="lg:flex-1 min-w-0 lg:min-h-0 lg:overflow-y-auto p-4 sm:p-6">
+      <div className="lg:flex-1 min-w-0 lg:min-h-0 lg:overflow-y-auto p-3 sm:p-6">
         <div className="max-w-2xl mx-auto space-y-4 pb-8">
           {/* Composer Card */}
           <form

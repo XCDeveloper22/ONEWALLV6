@@ -408,7 +408,7 @@ export function OnlineUsersView({
               <button
                 type="button"
                 onClick={onOpenVerifyModal}
-                className="h-9 px-3 rounded-full bg-sky-500/15 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/25 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                className="min-h-[44px] h-11 px-3 rounded-full bg-sky-500/15 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/25 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
               >
                 <BadgeCheck className="w-3.5 h-3.5 fill-sky-500 text-white" aria-hidden="true" />
                 <span>Verify</span>
@@ -419,7 +419,7 @@ export function OnlineUsersView({
               onClick={onRefresh}
               disabled={isRefreshing}
               aria-label="Sync online members"
-              className="w-9 h-9 rounded-full glass-subtle hover:bg-white/75 dark:hover:bg-zinc-800/75 text-zinc-900 dark:text-zinc-100 inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60 shrink-0"
+              className="w-11 h-11 rounded-full glass-subtle hover:bg-white/75 dark:hover:bg-zinc-800/75 text-zinc-900 dark:text-zinc-100 inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60 shrink-0"
             >
               <RefreshCw
                 className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-emerald-600 dark:text-emerald-400' : ''}`}
@@ -431,7 +431,7 @@ export function OnlineUsersView({
 
         {/* Segmented Pill Tabs: Online | Offline */}
         <div
-          className="flex items-center gap-2"
+          className="flex items-center gap-2 overflow-x-auto scrollbar-none"
           role="tablist"
           aria-label="Filter members by online or offline status"
         >
@@ -444,7 +444,7 @@ export function OnlineUsersView({
                 role="tab"
                 aria-selected={active}
                 onClick={() => onFilterChange(tab.id)}
-                className={`px-4 py-2 min-h-[38px] rounded-full inline-flex items-center gap-2 text-[15px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                className={`px-4 py-2 min-h-[42px] rounded-full inline-flex items-center gap-2 text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   active
                     ? 'bg-[#881337]/12 text-[#881337] dark:bg-emerald-500/20 dark:text-emerald-300 border border-[#881337]/20 dark:border-emerald-500/30'
                     : 'glass-subtle text-zinc-900 dark:text-zinc-200 hover:bg-white/75 dark:hover:bg-zinc-800/75'
@@ -481,7 +481,7 @@ export function OnlineUsersView({
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={`Search ${filterMode === 'online' ? 'online' : 'offline'} members...`}
             aria-label="Search members"
-            className="w-full pl-9 pr-4 py-2 min-h-[40px] text-[15px] glass-input focus:border-[#881337] dark:focus:border-emerald-500 focus:outline-none rounded-full text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-500 dark:placeholder:text-zinc-400 transition-colors"
+            className="w-full pl-9 pr-4 py-2 min-h-[44px] text-sm glass-input focus:border-[#881337] dark:focus:border-emerald-500 focus:outline-none rounded-full text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-500 dark:placeholder:text-zinc-400 transition-colors"
           />
         </div>
       </div>

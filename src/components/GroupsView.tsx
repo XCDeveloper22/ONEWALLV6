@@ -573,7 +573,7 @@ export function GroupsView({
               </div>
 
               {/* Inner Navigation Tabs */}
-              <div className="px-4 sm:px-5 pb-3 border-t border-black/[0.06] dark:border-white/[0.08] pt-3 flex items-center gap-2 overflow-x-auto">
+              <div className="px-4 sm:px-5 pb-3 border-t border-black/[0.06] dark:border-white/[0.08] pt-3 flex items-center gap-2 overflow-x-auto scrollbar-none">
                 {(
                   [
                     { id: 'feed', label: `Feed (${posts.length})`, icon: FileText },
@@ -1344,7 +1344,7 @@ export function GroupsView({
 
               <div>
                 <label className="block text-xs font-semibold mb-1.5">Cover Tone</label>
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {(['maroon', 'emerald', 'indigo', 'amber'] as const).map((tone) => (
                     <button
                       key={tone}

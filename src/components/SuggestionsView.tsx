@@ -416,10 +416,10 @@ export function SuggestionsView({
   return (
     <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden bg-transparent">
       {/* Left Sidebar: Search · Filters · Composer */}
-      <aside className="w-full lg:w-80 xl:w-[370px] lg:shrink-0 glass-bar lg:bg-white/55 dark:lg:bg-zinc-950/45 border-b lg:border-b-0 lg:border-r border-black/[0.06] dark:border-white/[0.08] p-4 sm:p-5 space-y-4 lg:overflow-y-auto">
+      <aside className="w-full lg:w-80 xl:w-[370px] lg:shrink-0 glass-bar lg:bg-white/55 dark:lg:bg-zinc-950/45 border-b lg:border-b-0 lg:border-r border-black/[0.06] dark:border-white/[0.08] p-3.5 sm:p-5 space-y-3 sm:space-y-4 lg:overflow-y-auto">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#1C1014] dark:text-white">Ideas Box</h1>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1C1014] dark:text-white">Ideas Box</h1>
             <p className="text-xs sm:text-sm text-[#6B5058] dark:text-zinc-200 mt-0.5">
               {totalVotes} total upvotes · {openCount} open
             </p>
@@ -429,7 +429,7 @@ export function SuggestionsView({
             onClick={onRefresh}
             disabled={isRefreshing}
             aria-label="Refresh suggestions"
-            className="w-10 h-10 rounded-full glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 text-[#4C0519] dark:text-white inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60 shrink-0"
+            className="w-11 h-11 lg:w-10 lg:h-10 rounded-full glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 text-[#4C0519] dark:text-white inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60 shrink-0"
           >
             <RefreshCw
               className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#881337] dark:text-rose-300' : ''}`}
@@ -449,12 +449,12 @@ export function SuggestionsView({
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search suggestions or keywords..."
             aria-label="Search suggestions"
-            className="w-full pl-9 pr-4 py-2.5 min-h-[42px] text-sm glass-input focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none rounded-full text-[#1C1014] dark:text-white placeholder:text-[#7A6169] dark:placeholder:text-zinc-300"
+            className="w-full pl-9 pr-4 py-2.5 min-h-[44px] sm:min-h-[42px] text-sm glass-input focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none rounded-full text-[#1C1014] dark:text-white placeholder:text-[#7A6169] dark:placeholder:text-zinc-300"
           />
         </div>
 
         <div
-          className="grid grid-cols-4 lg:grid-cols-2 gap-1.5"
+          className="grid grid-cols-2 min-[360px]:grid-cols-4 lg:grid-cols-2 gap-1.5"
           role="tablist"
           aria-label="Filter suggestions"
         >

@@ -511,15 +511,15 @@ export function MarketplaceView({
   return (
     <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden bg-transparent">
       {/* Left Sidebar */}
-      <aside className="w-full lg:w-80 xl:w-[340px] lg:shrink-0 glass-bar lg:bg-white/55 dark:lg:bg-zinc-950/45 border-b lg:border-b-0 lg:border-r border-black/[0.06] dark:border-white/[0.08] p-4 sm:p-5 space-y-4 lg:overflow-y-auto">
+      <aside className="w-full lg:w-80 xl:w-[340px] lg:shrink-0 glass-bar lg:bg-white/55 dark:lg:bg-zinc-950/45 border-b lg:border-b-0 lg:border-r border-black/[0.06] dark:border-white/[0.08] p-3.5 sm:p-5 space-y-3 sm:space-y-4 lg:overflow-y-auto">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="text-2xl font-bold tracking-tight text-[#1C1014] dark:text-white">Marketplace</h1>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1C1014] dark:text-white">Marketplace</h1>
           <div className="flex items-center gap-1.5">
             {!isVerified && !isOwner && (
               <button
                 type="button"
                 onClick={onOpenVerifyModal}
-                className="px-3 py-1.5 min-h-[38px] text-xs font-semibold text-sky-700 dark:text-sky-200 bg-sky-50/80 dark:bg-sky-950/60 hover:bg-sky-100/80 dark:hover:bg-sky-900/60 border border-sky-200/80 dark:border-sky-800/80 backdrop-blur-md rounded-full transition-colors whitespace-nowrap cursor-pointer"
+                className="px-3 py-1.5 min-h-[40px] text-xs font-semibold text-sky-700 dark:text-sky-200 bg-sky-50/80 dark:bg-sky-950/60 hover:bg-sky-100/80 dark:hover:bg-sky-900/60 border border-sky-200/80 dark:border-sky-800/80 backdrop-blur-md rounded-full transition-colors whitespace-nowrap cursor-pointer"
               >
                 Verify
               </button>
@@ -529,7 +529,7 @@ export function MarketplaceView({
               onClick={onRefresh}
               disabled={isRefreshing}
               aria-label="Refresh marketplace"
-              className="w-10 h-10 rounded-full glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 text-[#4C0519] dark:text-white inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60 shrink-0"
+              className="w-11 h-11 lg:w-10 lg:h-10 rounded-full glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 text-[#4C0519] dark:text-white inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60 shrink-0"
             >
               <RefreshCw
                 className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#881337] dark:text-rose-300' : ''}`}
@@ -551,7 +551,7 @@ export function MarketplaceView({
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search Marketplace..."
             aria-label="Search marketplace listings"
-            className="w-full pl-9 pr-4 py-2.5 min-h-[42px] text-sm glass-input focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none rounded-full text-[#1C1014] dark:text-white placeholder:text-[#7A6169] dark:placeholder:text-zinc-300"
+            className="w-full pl-9 pr-4 py-2.5 min-h-[44px] sm:min-h-[42px] text-sm glass-input focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none rounded-full text-[#1C1014] dark:text-white placeholder:text-[#7A6169] dark:placeholder:text-zinc-300"
           />
         </div>
 
@@ -577,7 +577,7 @@ export function MarketplaceView({
 
         {/* Status Navigation Menu */}
         <div
-          className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-1 gap-1 pt-1 border-t border-black/[0.06] dark:border-white/[0.08]"
+          className="flex lg:flex-col items-center lg:items-stretch gap-1 overflow-x-auto scrollbar-none pt-1.5 border-t border-black/[0.06] dark:border-white/[0.08]"
           role="tablist"
           aria-label="Filter marketplace status"
         >
@@ -598,7 +598,7 @@ export function MarketplaceView({
                 role="tab"
                 aria-selected={active}
                 onClick={() => onFilterChange(tab.id)}
-                className={`px-2.5 lg:px-3 py-2 min-h-[40px] rounded-xl flex items-center justify-center lg:justify-between gap-2 text-xs lg:text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                className={`px-3 py-2 min-h-[40px] rounded-xl flex items-center justify-center lg:justify-between gap-2 text-xs lg:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
                     ? 'bg-white/80 dark:bg-zinc-800/80 text-[#881337] dark:text-rose-300 shadow-xs'
                     : 'text-[#2D141B] dark:text-zinc-100 hover:bg-white/55 dark:hover:bg-white/[0.06]'
@@ -621,7 +621,7 @@ export function MarketplaceView({
           <p className="hidden lg:block px-1 text-xs font-bold uppercase tracking-wide text-[#6B5058] dark:text-zinc-200">
             Categories
           </p>
-          <div className="flex lg:flex-col items-center lg:items-stretch gap-1.5 lg:gap-1 overflow-x-auto pb-1 lg:pb-0">
+          <div className="flex lg:flex-col items-center lg:items-stretch gap-1.5 lg:gap-1 overflow-x-auto scrollbar-none pb-0.5 lg:pb-0">
             {(['All', ...MARKETPLACE_CATEGORIES] as const).map((cat) => {
               const active = selectedCategory === cat;
               return (
@@ -644,7 +644,7 @@ export function MarketplaceView({
       </aside>
 
       {/* Right Fullscreen Marketplace Product Grid */}
-      <div className="lg:flex-1 min-w-0 lg:min-h-0 lg:overflow-y-auto p-4 sm:p-6 space-y-5">
+      <div className="lg:flex-1 min-w-0 lg:min-h-0 lg:overflow-y-auto p-3 sm:p-6 space-y-4 sm:space-y-5">
         {errorBanner && (
           <div
             role="alert"
@@ -1134,7 +1134,7 @@ export function MarketplaceView({
               exit={{ opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-2xl max-h-[90vh] overflow-y-auto glass-modal rounded-3xl"
+              className="w-full max-w-2xl max-h-[92dvh] overflow-y-auto glass-modal rounded-3xl"
             >
               <div className="sticky top-0 z-10 px-5 py-3.5 glass-bar border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2 min-w-0 text-xs font-mono text-[#6B5058] dark:text-zinc-200">

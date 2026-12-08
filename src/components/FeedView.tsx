@@ -2681,7 +2681,7 @@ export function FeedView({
               </div>
 
               <div
-                className={`grid grid-cols-5 gap-1 p-1 rounded-xl ${
+                className={`flex items-center gap-1 overflow-x-auto scrollbar-none p-1 rounded-xl ${
                   isAnonSpace ? 'bg-[#0E0B16]/85 border border-[#2C233F]' : 'glass-subtle'
                 }`}
                 role="tablist"
@@ -2696,7 +2696,7 @@ export function FeedView({
                       role="tab"
                       aria-selected={active}
                       onClick={() => onFilterChange(tab.id)}
-                      className={`px-2 py-1.5 min-h-[36px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                      className={`flex-1 min-w-[60px] px-3 py-1.5 min-h-[38px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         isAnonSpace
                           ? active
                             ? 'bg-[#2D141B] text-[#F6DF8D]'
@@ -3196,7 +3196,7 @@ export function FeedView({
                           ? 'grid-cols-1'
                           : mediaAttachments.length <= 4
                             ? 'grid-cols-2'
-                            : 'grid-cols-4 sm:grid-cols-5 max-h-[300px] overflow-y-auto pr-1'
+                            : 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 max-h-[300px] overflow-y-auto pr-1'
                       }`}
                     >
                       {mediaAttachments.map((item) => (
@@ -3473,7 +3473,7 @@ export function FeedView({
                 <button
                   type="submit"
                   disabled={!canSubmit}
-                  className={`ml-auto inline-flex items-center gap-2 px-5 py-2 min-h-[40px] text-sm font-semibold rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 ${
+                  className={`w-full min-[380px]:w-auto min-[380px]:ml-auto inline-flex items-center justify-center gap-2 px-5 py-2 min-h-[44px] sm:min-h-[40px] text-sm font-semibold rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 ${
                     isAnonSpace
                       ? 'bg-[#F6DF8D] text-[#140F1C] hover:bg-[#F8E7A6]'
                       : 'text-white bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 shadow-sm disabled:bg-none disabled:bg-black/[0.08] dark:disabled:bg-white/[0.1] disabled:text-[#6B5058] dark:disabled:text-zinc-500'
@@ -6208,7 +6208,7 @@ export function FeedView({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-zinc-950/95 backdrop-blur-md flex items-center justify-center p-2 sm:p-6"
+            className="fixed inset-0 z-50 bg-zinc-950/95 backdrop-blur-md flex items-center justify-center p-0 sm:p-6"
             role="dialog"
             aria-modal="true"
             aria-label="Story viewer"
@@ -6224,9 +6224,9 @@ export function FeedView({
             </button>
 
             <div
-              className={`relative w-full max-w-[430px] h-[90vh] max-h-[820px] rounded-2xl overflow-hidden bg-gradient-to-b ${getStoryBgClass(
+              className={`relative w-full max-w-[430px] h-[100dvh] sm:h-[90dvh] sm:max-h-[820px] rounded-none sm:rounded-2xl pt-safe pb-safe overflow-hidden bg-gradient-to-b ${getStoryBgClass(
                 activeViewerStory.bg_tone,
-              )} shadow-2xl flex flex-col border border-white/15`}
+              )} shadow-2xl flex flex-col border-0 sm:border border-white/15`}
               onMouseDown={() => setIsStoryPaused(true)}
               onMouseUp={() => setIsStoryPaused(false)}
               onTouchStart={() => setIsStoryPaused(true)}
@@ -6311,7 +6311,7 @@ export function FeedView({
                         }}
                         title="Open Story Archive"
                         aria-label="Open Story Archive"
-                        className="w-8 h-8 rounded-full glass-icon-overlay flex items-center justify-center cursor-pointer"
+                        className="w-10 h-10 sm:w-8 sm:h-8 rounded-full glass-icon-overlay flex items-center justify-center cursor-pointer"
                       >
                         <History className="w-4 h-4" aria-hidden="true" />
                       </button>
@@ -6319,7 +6319,7 @@ export function FeedView({
                         type="button"
                         onClick={() => storyFileInputRef.current?.click()}
                         title="Add another photo or video story"
-                        className="w-8 h-8 rounded-full glass-icon-overlay flex items-center justify-center cursor-pointer"
+                        className="w-10 h-10 sm:w-8 sm:h-8 rounded-full glass-icon-overlay flex items-center justify-center cursor-pointer"
                       >
                         <Plus className="w-4 h-4" aria-hidden="true" />
                       </button>
@@ -6331,7 +6331,7 @@ export function FeedView({
                       onClick={() => setIsStoryMuted((m) => !m)}
                       aria-label={isStoryMuted ? 'Unmute video story' : 'Mute video story'}
                       title={isStoryMuted ? 'Unmute video' : 'Mute video'}
-                      className="w-8 h-8 rounded-full glass-icon-overlay flex items-center justify-center cursor-pointer"
+                      className="w-10 h-10 sm:w-8 sm:h-8 rounded-full glass-icon-overlay flex items-center justify-center cursor-pointer"
                     >
                       {isStoryMuted ? (
                         <VolumeX className="w-4 h-4" aria-hidden="true" />
@@ -6344,7 +6344,7 @@ export function FeedView({
                     type="button"
                     onClick={() => setIsStoryPaused((p) => !p)}
                     aria-label={isStoryPaused ? 'Resume story' : 'Pause story'}
-                    className="w-8 h-8 rounded-full glass-icon-overlay flex items-center justify-center cursor-pointer"
+                    className="w-10 h-10 sm:w-8 sm:h-8 rounded-full glass-icon-overlay flex items-center justify-center cursor-pointer"
                   >
                     {isStoryPaused ? (
                       <Play className="w-4 h-4" aria-hidden="true" />
@@ -6358,7 +6358,7 @@ export function FeedView({
                       disabled={deletingStoryId === activeViewerStory.id}
                       onClick={() => void handleDeleteStory(activeViewerStory)}
                       aria-label="Delete story"
-                      className="w-8 h-8 rounded-full glass-icon-overlay hover:bg-red-600/85! flex items-center justify-center cursor-pointer"
+                      className="w-10 h-10 sm:w-8 sm:h-8 rounded-full glass-icon-overlay hover:bg-red-600/85! flex items-center justify-center cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -6370,7 +6370,7 @@ export function FeedView({
                       setViewerState(null);
                     }}
                     aria-label="Close story viewer"
-                    className="w-8 h-8 rounded-full glass-icon-overlay flex items-center justify-center cursor-pointer"
+                    className="w-10 h-10 sm:w-8 sm:h-8 rounded-full glass-icon-overlay flex items-center justify-center cursor-pointer"
                   >
                     <X className="w-4 h-4" aria-hidden="true" />
                   </button>
@@ -7009,13 +7009,13 @@ export function FeedView({
               exit={{ opacity: 0, scale: 0.97 }}
               transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
               onClick={(e) => e.stopPropagation()}
-              className="max-w-5xl w-full max-h-[90vh] flex flex-col items-center gap-3"
+              className="max-w-5xl w-full max-h-[90dvh] flex flex-col items-center gap-3"
             >
               <img
                 src={lightbox.images[lightbox.index]?.url}
                 alt={lightbox.images[lightbox.index]?.alt}
                 referrerPolicy="no-referrer"
-                className="max-w-full max-h-[72vh] object-contain rounded-xl"
+                className="max-w-full max-h-[72dvh] object-contain rounded-xl"
               />
               {lightbox.images.length > 1 && (
                 <>

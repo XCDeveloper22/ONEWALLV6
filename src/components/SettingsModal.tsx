@@ -188,10 +188,10 @@ export function SettingsModal({
               exit={{ opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-lg max-h-[90vh] flex flex-col glass-modal rounded-3xl overflow-hidden text-[#1C1014] dark:text-zinc-100"
+              className="w-full max-w-lg max-h-[92dvh] flex flex-col glass-modal rounded-3xl overflow-hidden text-[#1C1014] dark:text-zinc-100"
             >
               {/* Header */}
-              <div className="shrink-0 px-5 py-4 bg-gradient-to-r from-[#4C0519]/95 via-[#7B1113]/95 to-[#9F1239]/95 backdrop-blur-md text-white flex items-center justify-between gap-3 border-b border-white/15">
+              <div className="shrink-0 px-4 sm:px-5 py-3.5 sm:py-4 bg-gradient-to-r from-[#4C0519]/95 via-[#7B1113]/95 to-[#9F1239]/95 backdrop-blur-md text-white flex items-center justify-between gap-3 border-b border-white/15">
                 <div className="flex items-center gap-2.5">
                   <Settings className="w-5 h-5 text-white/95" aria-hidden="true" />
                   <h2 id="settings-modal-title" className="font-serif text-lg font-semibold">
@@ -202,7 +202,7 @@ export function SettingsModal({
                   type="button"
                   onClick={onClose}
                   aria-label="Close settings"
-                  className="w-9 h-9 rounded-lg hover:bg-white/15 flex items-center justify-center transition-colors cursor-pointer"
+                  className="w-11 h-11 sm:w-9 sm:h-9 rounded-xl hover:bg-white/15 flex items-center justify-center transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>

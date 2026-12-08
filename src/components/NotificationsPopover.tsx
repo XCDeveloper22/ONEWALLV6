@@ -116,30 +116,30 @@ export function NotificationsPopover({
             exit={{ y: -12, opacity: 0 }}
             transition={{ duration: 0.18 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md h-full md:mt-16 md:mr-4 md:h-[min(640px,calc(100vh-5rem))] glass-modal md:rounded-3xl flex flex-col overflow-hidden text-[#1C1014] dark:text-zinc-100"
+            className="w-full max-w-md h-[100dvh] md:mt-16 md:mr-4 md:h-[min(640px,calc(100dvh-5rem))] pt-safe pb-safe md:pt-0 md:pb-0 glass-modal md:rounded-3xl flex flex-col overflow-hidden text-[#1C1014] dark:text-zinc-100"
           >
             {/* Header */}
-            <div className="px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] bg-white/50 dark:bg-zinc-950/45 backdrop-blur-xl flex items-center justify-between gap-2 shrink-0">
-              <div className="flex items-center gap-2">
-                <Bell className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
-                <h2 className="font-serif text-lg font-semibold text-[#1C1014] dark:text-zinc-100">
+            <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-black/[0.06] dark:border-white/[0.08] bg-white/50 dark:bg-zinc-950/45 backdrop-blur-xl flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <Bell className="w-4 h-4 text-[#881337] dark:text-rose-400 shrink-0" aria-hidden="true" />
+                <h2 className="font-serif text-lg font-semibold text-[#1C1014] dark:text-zinc-100 truncate">
                   Notifications
                 </h2>
                 {unreadCount > 0 && (
-                  <span className="px-2 py-0.5 text-[11px] font-mono font-semibold text-white bg-[#881337] rounded-full tabular-nums">
+                  <span className="px-2 py-0.5 text-[11px] font-mono font-semibold text-white bg-[#881337] rounded-full tabular-nums shrink-0">
                     {unreadCount}
                   </span>
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1 shrink-0">
                 {onToggleSound && (
                   <button
                     type="button"
                     onClick={onToggleSound}
                     title={soundMuted ? 'Unmute notification sound' : 'Mute notification sound'}
                     aria-label={soundMuted ? 'Unmute notification sound' : 'Mute notification sound'}
-                    className={`p-2 min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl transition-colors cursor-pointer ${
+                    className={`p-2 min-h-[44px] min-w-[44px] md:min-h-[36px] md:min-w-[36px] flex items-center justify-center rounded-xl transition-colors cursor-pointer ${
                       soundMuted
                         ? 'text-[#8E737B] dark:text-zinc-400 hover:text-[#1C1014] dark:hover:text-zinc-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
                         : 'text-[#881337] dark:text-rose-300 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800'
@@ -163,17 +163,18 @@ export function NotificationsPopover({
                         message: 'Marked all notifications as read.',
                       });
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] text-xs font-medium text-[#4C0519] dark:text-rose-300 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[44px] md:min-h-[36px] text-xs font-medium text-[#4C0519] dark:text-rose-300 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Mark all read</span>
+                    <span className="hidden min-[360px]:inline">Mark all read</span>
+                    <span className="min-[360px]:hidden">Read all</span>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="Close notifications"
-                  className="p-2 min-h-[36px] min-w-[36px] flex items-center justify-center text-[#5C434B] dark:text-zinc-400 hover:text-[#1C1014] dark:hover:text-zinc-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] rounded-xl cursor-pointer"
+                  className="p-2 min-h-[44px] min-w-[44px] md:min-h-[36px] md:min-w-[36px] flex items-center justify-center text-[#5C434B] dark:text-zinc-400 hover:text-[#1C1014] dark:hover:text-zinc-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] rounded-xl cursor-pointer"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>

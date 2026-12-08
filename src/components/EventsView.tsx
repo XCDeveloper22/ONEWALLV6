@@ -431,18 +431,19 @@ export function EventsView({
               </div>
             </div>
 
-            <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-mono uppercase text-[#6B5058] dark:text-zinc-400">
+            <div className="grid grid-cols-7 gap-1 sm:gap-1.5 text-center text-[10px] sm:text-[11px] font-mono uppercase text-[#6B5058] dark:text-zinc-400">
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
                 <div key={d} className="py-1">
-                  {d}
+                  <span className="sm:hidden">{d.slice(0, 1)}</span>
+                  <span className="hidden sm:inline">{d}</span>
                 </div>
               ))}
             </div>
 
-            <div className="grid grid-cols-7 gap-1.5">
+            <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
               {calendarDays.map((cell, idx) => {
                 if (!cell) {
-                  return <div key={`empty-${idx}`} className="min-h-[68px] rounded-xl" />;
+                  return <div key={`empty-${idx}`} className="min-h-[48px] sm:min-h-[68px] rounded-xl" />;
                 }
                 const isSelected = selectedDayIso === cell.dateIso;
                 const hasEvents = cell.events.length > 0;
@@ -453,7 +454,7 @@ export function EventsView({
                     onClick={() =>
                       setSelectedDayIso((prev) => (prev === cell.dateIso ? null : cell.dateIso))
                     }
-                    className={`min-h-[68px] p-2 rounded-xl border text-left flex flex-col justify-between transition-colors cursor-pointer ${
+                    className={`min-h-[48px] sm:min-h-[68px] p-1 sm:p-2 rounded-lg sm:rounded-xl border text-left flex flex-col justify-between transition-colors cursor-pointer ${
                       isSelected
                         ? 'bg-[#881337] text-white border-[#881337] shadow-sm'
                         : hasEvents
@@ -461,14 +462,17 @@ export function EventsView({
                           : 'glass-subtle'
                     }`}
                   >
-                    <span className="text-xs font-mono font-bold tabular-nums">{cell.dayNum}</span>
+                    <span className="text-[11px] sm:text-xs font-mono font-bold tabular-nums">{cell.dayNum}</span>
                     {hasEvents && (
                       <span
-                        className={`text-[10px] font-semibold truncate ${
+                        className={`text-[9px] sm:text-[10px] font-semibold truncate ${
                           isSelected ? 'text-white' : 'text-[#881337] dark:text-rose-300'
                         }`}
                       >
-                        {cell.events.length} {cell.events.length === 1 ? 'event' : 'events'}
+                        <span className="sm:hidden">{cell.events.length}•</span>
+                        <span className="hidden sm:inline">
+                          {cell.events.length} {cell.events.length === 1 ? 'event' : 'events'}
+                        </span>
                       </span>
                     )}
                   </button>
@@ -660,7 +664,7 @@ export function EventsView({
           <form
             onClick={(e) => e.stopPropagation()}
             onSubmit={handleCreateEvent}
-            className="w-full max-w-lg glass-modal rounded-3xl p-5 sm:p-6 space-y-4"
+            className="w-full max-w-lg max-h-[92dvh] overflow-y-auto glass-modal rounded-3xl p-4 sm:p-6 space-y-4"
           >
             <div className="flex items-center justify-between">
               <h2 className="font-serif text-xl font-bold">Create Campus Event</h2>
@@ -752,7 +756,7 @@ export function EventsView({
 
               <div>
                 <label className="block text-xs font-semibold mb-1.5">Theme Banner</label>
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {(['maroon', 'emerald', 'indigo', 'amber'] as const).map((tone) => (
                     <button
                       key={tone}

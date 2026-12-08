@@ -27,7 +27,7 @@ export function MessengerReplyThread({
         }`}
       >
         <CornerUpLeft className="w-3 h-3 shrink-0 opacity-80" aria-hidden="true" />
-        <span className="truncate max-w-[230px] sm:max-w-[300px]">{label}</span>
+        <span className="truncate max-w-full sm:max-w-[300px]">{label}</span>
       </div>
 
       <button
@@ -37,7 +37,7 @@ export function MessengerReplyThread({
           onJumpToOriginal?.();
         }}
         title="Jump to original message"
-        className={`group/reply relative z-0 inline-flex items-center gap-2 max-w-[260px] sm:max-w-[340px] px-3 pt-2 pb-3 rounded-[18px] text-[12.5px] leading-snug text-left transition-all glass-subtle text-[#47333A] dark:text-zinc-300 ${
+        className={`group/reply relative z-0 inline-flex items-center gap-2 max-w-full sm:max-w-[340px] px-3 pt-2 pb-3 rounded-[18px] text-[12.5px] leading-snug text-left transition-all glass-subtle text-[#47333A] dark:text-zinc-300 ${
           onJumpToOriginal ? 'cursor-pointer hover:opacity-100 active:scale-[0.99]' : 'cursor-default'
         } opacity-90`}
       >

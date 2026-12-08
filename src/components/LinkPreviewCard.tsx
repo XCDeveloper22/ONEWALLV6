@@ -80,7 +80,7 @@ function OnewallProfilePreviewCard({
   if (loading) {
     return (
       <div
-        className={`relative rounded-xl border p-3 flex items-center gap-3 min-w-[220px] max-w-full ${
+        className={`relative rounded-xl border p-3 flex items-center gap-3 w-full min-w-0 max-w-full ${
           darkSurface
             ? 'bg-black/25 backdrop-blur-md border-white/15'
             : 'glass-subtle'
@@ -103,7 +103,7 @@ function OnewallProfilePreviewCard({
     const labelHandle = result?.identifier ? `@${result.identifier}` : 'OneWall Profile';
     return (
       <div
-        className={`relative group rounded-xl border overflow-hidden transition-colors min-w-[210px] max-w-full ${
+        className={`relative group rounded-xl border overflow-hidden transition-colors w-full min-w-0 max-w-full ${
           darkSurface
             ? 'bg-black/25 backdrop-blur-md border-white/15 hover:border-white/30 text-white'
             : 'glass-surface hover:border-[#881337]/30 text-[#1C1014] dark:text-zinc-100'
@@ -165,7 +165,7 @@ function OnewallProfilePreviewCard({
 
   return (
     <div
-      className={`relative group rounded-2xl border overflow-hidden transition-all min-w-[230px] max-w-full ${
+      className={`relative group rounded-2xl border overflow-hidden transition-all w-full min-w-0 max-w-full ${
         darkSurface
           ? 'bg-black/25 backdrop-blur-md border-white/20 hover:border-white/35 text-white shadow-xs'
           : 'glass-surface hover:border-[#881337]/35 text-[#1C1014] dark:text-zinc-100'

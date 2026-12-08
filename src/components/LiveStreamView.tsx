@@ -3405,7 +3405,7 @@ export function LiveStreamView({
 
         {/* Join by Link/Code + Filters */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
             {(
               [
                 { id: 'all', label: 'All Live' },
@@ -3420,7 +3420,7 @@ export function LiveStreamView({
                   key={tab.id}
                   type="button"
                   onClick={() => setSourceFilter(tab.id)}
-                  className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`min-h-[42px] sm:min-h-[38px] px-3.5 rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     active
                       ? 'bg-[#881337] text-white shadow-xs'
                       : 'glass-subtle text-[#5C434B] dark:text-zinc-100 hover:bg-black/5 dark:hover:bg-white/10'
@@ -3450,7 +3450,7 @@ export function LiveStreamView({
               value={joinInput}
               onChange={(e) => setJoinInput(e.target.value)}
               placeholder="Paste live link or LIVE-code..."
-              className="flex-1 sm:w-64 min-h-[40px] px-3.5 rounded-full glass-input text-xs text-[#1C1014] dark:text-white placeholder:text-[#6F545D] dark:placeholder:text-zinc-300 focus:outline-none focus:border-[#881337]"
+              className="flex-1 sm:w-64 min-h-[44px] sm:min-h-[40px] px-3.5 rounded-full glass-input text-xs text-[#1C1014] dark:text-white placeholder:text-[#6F545D] dark:placeholder:text-zinc-300 focus:outline-none focus:border-[#881337]"
             />
             <button
               type="submit"

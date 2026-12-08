@@ -1024,19 +1024,19 @@ export function WorldChatView({
 
       {/* Sleek Single-Row Header (~56px tall) */}
       <div
-        className={`px-3 sm:px-4 h-[56px] border-b flex items-center justify-between gap-2 shrink-0 transition-colors ${
+        className={`px-2 sm:px-4 h-[56px] border-b flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 transition-colors ${
           isAnonChat
             ? 'bg-[#161221]/92 border-[#2C233F] text-white backdrop-blur-xl'
             : 'glass-bar border-black/[0.06] dark:border-white/[0.08]'
         }`}
       >
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1">
           {onBackToThreads && (
             <button
               type="button"
               onClick={onBackToThreads}
               aria-label="Back to chats"
-              className={`md:hidden w-10 h-10 -ml-1 rounded-full flex items-center justify-center shrink-0 cursor-pointer ${
+              className={`md:hidden w-11 h-11 -ml-1 rounded-full flex items-center justify-center shrink-0 cursor-pointer ${
                 isAnonChat
                   ? 'text-[#F6DF8D] hover:bg-white/10'
                   : 'text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10'
@@ -1060,9 +1060,9 @@ export function WorldChatView({
               <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white/80 dark:ring-zinc-900" />
             </div>
           )}
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h1
-              className={`text-[15px] font-bold truncate leading-tight ${
+              className={`text-[14.5px] sm:text-[15px] font-bold truncate leading-tight ${
                 isAnonChat ? 'text-white' : 'text-[#1C1014] dark:text-zinc-100'
               }`}
             >
@@ -1074,13 +1074,13 @@ export function WorldChatView({
               }`}
             >
               {isAnonChat
-                ? `${onlineCount} active · Chatting as ${anonNickname || 'Anonymous'}`
-                : `${onlineCount} active now · Community Group`}
+                ? `${onlineCount} active · ${anonNickname || 'Anonymous'}`
+                : `${onlineCount} active now · Community`}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
           {canPostAnonymously && (
             <button
               type="button"
@@ -1093,7 +1093,7 @@ export function WorldChatView({
               aria-label={
                 isAnonChat ? 'Exit Anonymous World Chat' : 'Enter Anonymous World Chat'
               }
-              className={`h-10 px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer ${
+              className={`h-11 sm:h-10 w-11 sm:w-auto sm:px-3 rounded-full inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-all cursor-pointer ${
                 isAnonChat
                   ? 'bg-[#2D141B] text-[#F6DF8D] border border-[#F6DF8D]/35 hover:bg-[#3A1A23]'
                   : 'glass-subtle text-[#5C434B] dark:text-zinc-200 hover:text-[#1C1014] dark:hover:text-white'
@@ -1119,7 +1119,7 @@ export function WorldChatView({
             title="Search & filter messages"
             aria-label="Search and filter messages"
             aria-expanded={isSearchOpen}
-            className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+            className={`w-11 h-11 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
               isAnonChat
                 ? isSearchOpen || searchQuery || filterMode !== 'all'
                   ? 'bg-white/15 text-[#F6DF8D]'
@@ -1137,7 +1137,7 @@ export function WorldChatView({
             onClick={onOpenOnlineUsers}
             title={`${onlineCount} active online`}
             aria-label="View online members"
-            className={`h-10 px-2.5 rounded-full inline-flex items-center gap-1 text-xs font-semibold transition-colors cursor-pointer ${
+            className={`h-11 sm:h-10 px-2 sm:px-2.5 rounded-full inline-flex items-center gap-1 text-xs font-semibold transition-colors cursor-pointer ${
               isAnonChat
                 ? 'hover:bg-white/10 text-white/90'
                 : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300'
@@ -1153,7 +1153,7 @@ export function WorldChatView({
               onClick={onOpenVerifyModal}
               title="Get Verified"
               aria-label="Get Verified"
-              className="w-10 h-10 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300 flex items-center justify-center cursor-pointer"
+              className="hidden sm:flex w-10 h-10 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300 items-center justify-center cursor-pointer"
             >
               <BadgeCheck className="w-[18px] h-[18px]" aria-hidden="true" />
             </button>
@@ -1165,7 +1165,7 @@ export function WorldChatView({
             disabled={isRefreshing}
             title="Refresh"
             aria-label="Refresh chat"
-            className={`w-10 h-10 rounded-full flex items-center justify-center cursor-pointer disabled:opacity-60 ${
+            className={`w-11 h-11 sm:w-10 sm:h-10 rounded-full flex items-center justify-center cursor-pointer disabled:opacity-60 ${
               isAnonChat
                 ? 'hover:bg-white/10 text-white/85'
                 : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300'
@@ -2198,7 +2198,7 @@ export function WorldChatView({
               disabled={isSending || isChatLockedForUser}
               title="Attach image"
               aria-label="Attach image"
-              className="h-10 w-10 flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300 rounded-full transition-colors shrink-0 cursor-pointer disabled:opacity-60"
+              className="h-11 w-11 md:h-10 md:w-10 flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300 rounded-full transition-colors shrink-0 cursor-pointer disabled:opacity-60"
             >
               <ImagePlus className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -2209,7 +2209,7 @@ export function WorldChatView({
               disabled={isChatLockedForUser}
               aria-label="Toggle emoji picker"
               aria-expanded={showEmojiPicker}
-              className={`h-10 w-10 flex items-center justify-center rounded-full shrink-0 cursor-pointer disabled:opacity-60 ${
+              className={`h-11 w-11 md:h-10 md:w-10 flex items-center justify-center rounded-full shrink-0 cursor-pointer disabled:opacity-60 ${
                 showEmojiPicker
                   ? 'bg-[#881337]/12 text-[#881337] dark:bg-rose-950/50 dark:text-rose-300'
                   : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300'
@@ -2236,7 +2236,7 @@ export function WorldChatView({
                     : 'Message, paste a photo, or paste a link...'
               }
               aria-label={isAnonChat ? 'Message Anonymous World Chat' : 'Message World Chat'}
-              className="flex-1 min-w-0 min-h-[42px] max-h-[112px] leading-[1.42] resize-none px-3.5 py-2.5 text-[15px] glass-input focus:border-[#881337]/50 focus:outline-none rounded-2xl text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400 disabled:opacity-60"
+              className="flex-1 min-w-0 min-h-[44px] md:min-h-[42px] max-h-[112px] leading-[1.42] resize-none px-3.5 py-2.5 text-[15px] glass-input focus:border-[#881337]/50 focus:outline-none rounded-2xl text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400 disabled:opacity-60"
             />
 
             <motion.button
@@ -2245,7 +2245,7 @@ export function WorldChatView({
               disabled={isSending || isChatLockedForUser || (!draftBody.trim() && !stagedImage)}
               whileTap={{ scale: 0.94 }}
               aria-label="Send message"
-              className={`h-10 w-10 inline-flex items-center justify-center rounded-full transition-colors shrink-0 cursor-pointer disabled:opacity-40 ${
+              className={`h-11 w-11 md:h-10 md:w-10 inline-flex items-center justify-center rounded-full transition-colors shrink-0 cursor-pointer disabled:opacity-40 ${
                 isAnonChat
                   ? 'bg-[#2D141B] hover:bg-[#3A1A23] text-[#F6DF8D] border border-[#F6DF8D]/35'
                   : 'bg-[#881337] hover:bg-[#6B0F2B] text-white'

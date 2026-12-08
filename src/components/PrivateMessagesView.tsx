@@ -891,7 +891,7 @@ export function PrivateMessagesView({
               type="button"
               onClick={onBackToThreads}
               aria-label="Back to chats"
-              className="md:hidden w-9 h-9 -ml-0.5 rounded-full text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center shrink-0 cursor-pointer"
+              className="md:hidden w-11 h-11 -ml-1 rounded-full text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center shrink-0 cursor-pointer"
             >
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -977,7 +977,7 @@ export function PrivateMessagesView({
                 }
                 title={`Audio call ${partnerName}`}
                 aria-label={`Audio call ${partnerName}`}
-                className="w-10 h-10 rounded-full text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-11 h-11 md:w-10 md:h-10 rounded-full text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
               >
                 <Phone className="w-[18px] h-[18px]" aria-hidden="true" />
               </button>
@@ -1004,7 +1004,7 @@ export function PrivateMessagesView({
                 }
                 title={`Video call ${partnerName}`}
                 aria-label={`Video call ${partnerName}`}
-                className="w-10 h-10 rounded-full text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-11 h-11 md:w-10 md:h-10 rounded-full text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
               >
                 <Video className="w-[19px] h-[19px]" aria-hidden="true" />
               </button>
@@ -1945,7 +1945,7 @@ export function PrivateMessagesView({
               onClick={() => fileInputRef.current?.click()}
               disabled={isSending}
               aria-label="Attach image"
-              className="h-10 w-10 flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300 rounded-full shrink-0 cursor-pointer"
+              className="h-11 w-11 md:h-10 md:w-10 flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300 rounded-full shrink-0 cursor-pointer"
             >
               <ImagePlus className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -1955,7 +1955,7 @@ export function PrivateMessagesView({
               onClick={() => setShowEmojiPicker((prev) => !prev)}
               aria-label="Toggle emoji picker"
               aria-expanded={showEmojiPicker}
-              className={`h-10 w-10 flex items-center justify-center rounded-full shrink-0 cursor-pointer ${
+              className={`h-11 w-11 md:h-10 md:w-10 flex items-center justify-center rounded-full shrink-0 cursor-pointer ${
                 showEmojiPicker
                   ? 'bg-[#881337]/12 text-[#881337] dark:bg-rose-950/50 dark:text-rose-300'
                   : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300'
@@ -1979,7 +1979,7 @@ export function PrivateMessagesView({
                 }
               }}
               placeholder="Message, paste a photo, or paste a link..."
-              className="flex-1 min-w-0 min-h-[42px] max-h-[112px] leading-[1.42] resize-none px-3.5 py-2.5 text-[15px] glass-input focus:border-[#881337]/50 focus:outline-none rounded-2xl text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400"
+              className="flex-1 min-w-0 min-h-[44px] md:min-h-[42px] max-h-[112px] leading-[1.42] resize-none px-3.5 py-2.5 text-[15px] glass-input focus:border-[#881337]/50 focus:outline-none rounded-2xl text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400"
             />
 
             <button
@@ -1987,7 +1987,7 @@ export function PrivateMessagesView({
               onClick={() => void handleSend()}
               disabled={isSending || (!draftBody.trim() && !stagedImage)}
               aria-label="Send message"
-              className="h-10 w-10 inline-flex items-center justify-center bg-[#881337] hover:bg-[#6B0F2B] text-white rounded-full shrink-0 cursor-pointer disabled:opacity-40 transition-colors"
+              className="h-11 w-11 md:h-10 md:w-10 inline-flex items-center justify-center bg-[#881337] hover:bg-[#6B0F2B] text-white rounded-full shrink-0 cursor-pointer disabled:opacity-40 transition-colors"
             >
               {isSending ? (
                 <Loader2 className="w-4.5 h-4.5 animate-spin" aria-hidden="true" />

@@ -419,9 +419,9 @@ export function LoginView({ initialError = null }: LoginViewProps) {
               </div>
             </motion.div>
 
-            <div className="relative w-full glass-modal rounded-3xl p-6 sm:p-8">
+            <div className="relative w-full glass-modal rounded-3xl p-5 sm:p-8">
               <div className="text-center">
-                <h1 className="font-serif text-2xl sm:text-[26px] font-bold tracking-tight text-[#1C1014] dark:text-white">
+                <h1 className="font-serif text-[22px] sm:text-[26px] font-bold tracking-tight text-[#1C1014] dark:text-white">
                   Sign in to ONEWALL
                 </h1>
                 <p className="mt-1.5 text-sm leading-relaxed text-[#4A353C] dark:text-zinc-300 max-w-[32ch] mx-auto">
@@ -429,7 +429,7 @@ export function LoginView({ initialError = null }: LoginViewProps) {
                 </p>
               </div>
 
-              <div className="mt-6">
+              <div className="mt-5 sm:mt-6">
                 {isInIframe && oauthUrl ? (
                   <motion.a
                     href={oauthUrl}
@@ -484,33 +484,33 @@ export function LoginView({ initialError = null }: LoginViewProps) {
               </div>
 
               {/* Single Non-Redundant Footer Links */}
-              <div className="mt-6 pt-4 border-t glass-divider flex flex-col sm:flex-row items-center justify-between gap-x-3 gap-y-2.5 text-xs text-[#5C434B] dark:text-zinc-400">
-                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1.5">
+              <div className="mt-5 sm:mt-6 pt-3.5 border-t glass-divider flex flex-col sm:flex-row items-center justify-between gap-x-3 gap-y-2 text-xs text-[#5C434B] dark:text-zinc-400">
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1">
                   <button
                     type="button"
                     onClick={() => setLegalModalTab('about')}
-                    className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
+                    className="min-h-[36px] px-1.5 inline-flex items-center hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
                   >
                     About
                   </button>
                   <button
                     type="button"
                     onClick={() => setLegalModalTab('guidelines')}
-                    className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
+                    className="min-h-[36px] px-1.5 inline-flex items-center hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
                   >
                     Guidelines
                   </button>
                   <button
                     type="button"
                     onClick={() => setLegalModalTab('terms')}
-                    className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
+                    className="min-h-[36px] px-1.5 inline-flex items-center hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
                   >
                     Terms
                   </button>
                   <button
                     type="button"
                     onClick={() => setLegalModalTab('privacy')}
-                    className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
+                    className="min-h-[36px] px-1.5 inline-flex items-center hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
                   >
                     Privacy
                   </button>
@@ -520,7 +520,7 @@ export function LoginView({ initialError = null }: LoginViewProps) {
                   href={DISCORD_SERVER_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 font-semibold text-[#881337] dark:text-rose-300 hover:underline underline-offset-4"
+                  className="min-h-[36px] inline-flex items-center gap-1.5 font-semibold text-[#881337] dark:text-rose-300 hover:underline underline-offset-4"
                 >
                   <DiscordIcon className="w-3.5 h-3.5 shrink-0" />
                   <span>Join Discord</span>
@@ -531,15 +531,15 @@ export function LoginView({ initialError = null }: LoginViewProps) {
           </div>
 
           {/* Mobile Symmetrical Bottom Feature Row */}
-          <div className="grid grid-cols-2 gap-2.5 mt-3.5 md:hidden pointer-events-none select-none">
-            <div className="flex items-center gap-2.5 px-3 py-2 rounded-2xl glass-modal border border-white/60 dark:border-white/20 shadow-lg min-w-0">
+          <div className="grid grid-cols-2 gap-2 mt-3 md:hidden pointer-events-none select-none">
+            <div className="flex items-center gap-2 px-2.5 py-2 rounded-2xl glass-modal border border-white/60 dark:border-white/20 shadow-lg min-w-0">
               <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-[#580B1F] to-[#881337] text-white flex items-center justify-center shrink-0 shadow-xs">
                 <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
               </div>
               <p className="text-xs font-bold text-[#1C1014] dark:text-white leading-tight truncate">Study & Notes</p>
             </div>
 
-            <div className="flex items-center gap-2.5 px-3 py-2 rounded-2xl glass-modal border border-white/60 dark:border-white/20 shadow-lg min-w-0">
+            <div className="flex items-center gap-2 px-2.5 py-2 rounded-2xl glass-modal border border-white/60 dark:border-white/20 shadow-lg min-w-0">
               <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-rose-600 via-rose-700 to-amber-600 text-white flex items-center justify-center shrink-0 shadow-xs">
                 <Users className="w-3.5 h-3.5" aria-hidden="true" />
               </div>

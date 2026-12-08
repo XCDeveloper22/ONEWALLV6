@@ -74,6 +74,7 @@ export function useViewport(): ViewportInfo {
     window.addEventListener('resize', handleUpdate);
     window.addEventListener('orientationchange', handleUpdate);
     window.visualViewport?.addEventListener('resize', handleUpdate);
+    window.visualViewport?.addEventListener('scroll', handleUpdate);
 
     return () => {
       if (rafId !== null) {
@@ -82,6 +83,7 @@ export function useViewport(): ViewportInfo {
       window.removeEventListener('resize', handleUpdate);
       window.removeEventListener('orientationchange', handleUpdate);
       window.visualViewport?.removeEventListener('resize', handleUpdate);
+      window.visualViewport?.removeEventListener('scroll', handleUpdate);
     };
   }, []);
 

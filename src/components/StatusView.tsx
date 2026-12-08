@@ -231,12 +231,12 @@ export function StatusView({ onBackToLogin }: StatusViewProps) {
           </div>
 
           <div className="pt-2">
-            <div className="grid grid-cols-30 sm:grid-cols-45 md:grid-cols-90 gap-1" aria-label="90 day uptime visualization">
+            <div className="grid grid-cols-15 min-[380px]:grid-cols-30 sm:grid-cols-45 md:grid-cols-90 gap-0.5 sm:gap-1" aria-label="90 day uptime visualization">
               {Array.from({ length: 90 }).map((_, i) => (
                 <div
                   key={i}
                   title={`Day ${90 - i} ago: Operational (100% uptime)`}
-                  className="h-8 rounded-xs bg-emerald-500 hover:brightness-110 transition-all cursor-pointer"
+                  className="h-6 sm:h-8 rounded-xs bg-emerald-500 hover:brightness-110 transition-all cursor-pointer"
                 />
               ))}
             </div>

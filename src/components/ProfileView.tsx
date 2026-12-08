@@ -1400,7 +1400,7 @@ export function ProfileView({
                   ? `View ${activeProfile.display_name}'s cover photo`
                   : undefined
             }
-            className={`group aspect-[16/9] max-h-[210px] sm:max-h-[280px] lg:max-h-[340px] w-full bg-gradient-to-r ${BANNER_GRADIENTS[activeProfile.banner_tone]} relative z-0 overflow-hidden px-4 sm:px-7 py-3.5 sm:py-4 flex items-start justify-between gap-2 sm:rounded-b-2xl ${
+            className={`group aspect-[16/9] max-h-[200px] sm:max-h-[280px] lg:max-h-[340px] w-full bg-gradient-to-r ${BANNER_GRADIENTS[activeProfile.banner_tone]} relative z-0 overflow-hidden px-3 sm:px-7 py-3 sm:py-4 flex flex-wrap items-start justify-between content-between gap-2 sm:rounded-b-2xl ${
               isOwnProfile ? 'cursor-pointer' : resolvedCoverUrl ? 'cursor-zoom-in' : ''
             }`}
           >
@@ -1417,7 +1417,7 @@ export function ProfileView({
               <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/40 pointer-events-none" />
             )}
 
-            <div className="relative z-10 inline-flex items-center gap-1.5 text-xs font-mono text-white bg-zinc-950/65 backdrop-blur-md border border-white/20 px-2.5 py-1 rounded-lg shadow-sm">
+            <div className="relative z-10 inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-mono text-white bg-zinc-950/65 backdrop-blur-md border border-white/20 px-2.5 py-1.5 rounded-lg shadow-sm shrink-0">
               {activeProfile.is_online ? (
                 <>
                   <span className="w-2 h-2 rounded-full bg-emerald-400" />
@@ -1426,7 +1426,8 @@ export function ProfileView({
               ) : (
                 <>
                   <Globe2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>ONEWALL Member</span>
+                  <span className="sm:hidden">Member</span>
+                  <span className="hidden sm:inline">ONEWALL Member</span>
                 </>
               )}
             </div>
@@ -1438,13 +1439,14 @@ export function ProfileView({
                   e.stopPropagation();
                   setMediaModalMode('cover');
                 }}
-                className="relative z-10 inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs sm:text-sm font-semibold glass-icon-overlay rounded-xl cursor-pointer shadow-md"
+                className="relative z-10 inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 min-h-[40px] text-xs sm:text-sm font-semibold glass-icon-overlay rounded-xl cursor-pointer shadow-md shrink-0"
               >
                 <Camera className="w-4 h-4 text-rose-300" aria-hidden="true" />
-                <span>{resolvedCoverUrl ? 'Change Cover Photo' : 'Add Cover Photo'}</span>
+                <span className="sm:hidden">{resolvedCoverUrl ? 'Edit Cover' : 'Add Cover'}</span>
+                <span className="hidden sm:inline">{resolvedCoverUrl ? 'Change Cover Photo' : 'Add Cover Photo'}</span>
               </button>
             ) : (
-              <div className="relative z-10 flex items-center gap-2">
+              <div className="relative z-10 flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
                 {resolvedCoverUrl && (
                   <button
                     type="button"
@@ -1455,10 +1457,10 @@ export function ProfileView({
                         `${activeProfile.display_name}'s Cover Photo`,
                       );
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs sm:text-sm font-semibold glass-icon-overlay rounded-xl whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[38px] text-xs sm:text-sm font-semibold glass-icon-overlay rounded-xl whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <ImageIcon className="w-4 h-4" aria-hidden="true" />
-                    <span>View Cover</span>
+                    <span className="hidden min-[380px]:inline">View Cover</span>
                   </button>
                 )}
                 <button
@@ -1467,9 +1469,10 @@ export function ProfileView({
                     e.stopPropagation();
                     onSelectUser(user.id);
                   }}
-                  className="px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#4C0519] bg-white/90 hover:bg-white backdrop-blur-md border border-white/70 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-md"
+                  className="px-3 sm:px-3.5 py-1.5 min-h-[38px] text-xs sm:text-sm font-semibold text-[#4C0519] bg-white/90 hover:bg-white backdrop-blur-md border border-white/70 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-md"
                 >
-                  Back to My Profile
+                  <span className="sm:hidden">My Profile</span>
+                  <span className="hidden sm:inline">Back to My Profile</span>
                 </button>
               </div>
             )}
@@ -1861,7 +1864,7 @@ export function ProfileView({
                     key={tab.id}
                     type="button"
                     onClick={() => setProfileTab(tab.id)}
-                    className={`relative px-4 py-2.5 text-sm font-semibold whitespace-nowrap rounded-xl transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                    className={`relative px-3.5 sm:px-4 py-2.5 min-h-[44px] text-sm font-semibold whitespace-nowrap rounded-xl transition-colors cursor-pointer inline-flex items-center gap-1.5 shrink-0 ${
                       active
                         ? 'text-[#881337] dark:text-rose-300 bg-[#881337]/10 dark:bg-rose-500/15'
                         : 'text-[#5C434B] dark:text-zinc-400 hover:bg-black/5 dark:hover:bg-white/10 hover:text-[#1C1014] dark:hover:text-white'

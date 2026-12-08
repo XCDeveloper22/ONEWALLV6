@@ -394,12 +394,12 @@ export function PhotoViewerModal({
           src={photo.image_url}
           alt={photo.caption || `${owner.display_name}'s photo`}
           referrerPolicy="no-referrer"
-          className="max-w-full max-h-[55vh] lg:max-h-[90vh] object-contain rounded-xl shadow-2xl"
+          className="max-w-full max-h-[52dvh] lg:max-h-[90dvh] object-contain rounded-xl shadow-2xl"
         />
       </div>
 
       {/* Right Details & Engagement Panel */}
-      <aside className="w-full lg:w-[400px] xl:w-[430px] max-h-[52vh] lg:max-h-full flex flex-col bg-white/95 dark:bg-zinc-950/95 backdrop-blur-xl border-t lg:border-t-0 lg:border-l border-black/10 dark:border-white/10 text-[#1C1014] dark:text-zinc-100">
+      <aside className="w-full lg:w-[400px] xl:w-[430px] max-h-[48dvh] lg:max-h-full flex flex-col bg-white/95 dark:bg-zinc-950/95 backdrop-blur-xl border-t lg:border-t-0 lg:border-l border-black/10 dark:border-white/10 text-[#1C1014] dark:text-zinc-100">
         {/* Owner Header */}
         <div className="p-4 border-b border-black/[0.07] dark:border-white/[0.08] flex items-center justify-between gap-2.5">
           <button

@@ -714,21 +714,21 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
               }}
               placeholder="Search games..."
               aria-label="Search games"
-              className="w-full min-h-[40px] pl-10 pr-9 rounded-full glass-input text-sm text-[#1C1E21] dark:text-[#E4E6EB] placeholder-[#65676B] dark:placeholder-[#B0B3B8] focus:outline-none focus:border-[#1877F2]"
+              className="w-full min-h-[44px] sm:min-h-[40px] pl-10 pr-9 rounded-full glass-input text-sm text-[#1C1E21] dark:text-[#E4E6EB] placeholder-[#65676B] dark:placeholder-[#B0B3B8] focus:outline-none focus:border-[#1877F2]"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
                 aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full hover:bg-black/[0.06] dark:hover:bg-white/[0.08] flex items-center justify-center cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full hover:bg-black/[0.06] dark:hover:bg-white/[0.08] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
             {(
               [
                 { id: 'home', label: 'Play Games' },
@@ -1118,13 +1118,13 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                     </div>
 
                     {/* Mobile Category Filter Strip */}
-                    <div className="flex lg:hidden items-center gap-1 overflow-x-auto max-w-full">
+                    <div className="flex lg:hidden items-center gap-1 overflow-x-auto scrollbar-none max-w-full">
                       {CATEGORY_OPTIONS.map((cat) => (
                         <button
                           key={cat.id}
                           type="button"
                           onClick={() => setCategory(cat.id)}
-                          className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                          className={`min-h-[38px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                             category === cat.id
                               ? 'bg-[#1877F2]/12 border border-[#1877F2]/25 text-[#1877F2] dark:text-[#66A9FF]'
                               : 'glass-subtle text-[#65676B] dark:text-[#B0B3B8]'
