@@ -717,7 +717,7 @@ export function PrivateMessagesView({
 
   if (!selectedPartnerId) {
     return (
-      <div className="flex-1 min-h-0 overflow-y-auto px-3.5 sm:px-6 lg:px-8 pt-[max(0.75rem,env(safe-area-inset-top))] md:pt-5 pb-[max(1rem,env(safe-area-inset-bottom))] bg-white dark:bg-[#0B0C0E] md:bg-transparent">
+      <div className="flex-1 min-h-0 overflow-y-auto px-3.5 sm:px-6 lg:px-8 pt-[max(0.75rem,env(safe-area-inset-top))] md:pt-5 pb-[max(1rem,env(safe-area-inset-bottom))] bg-[#FCF9FA] dark:bg-zinc-950 md:bg-transparent">
         <div className="max-w-3xl mx-auto space-y-4">
           <div className="flex items-center gap-3">
             {onBackToThreads && (
@@ -725,16 +725,16 @@ export function PrivateMessagesView({
                 type="button"
                 onClick={onBackToThreads}
                 aria-label="Back to Chats"
-                className="md:hidden w-11 h-11 rounded-full bg-[#F0F2F5] dark:bg-[#262729] text-[#0084FF] flex items-center justify-center shrink-0 cursor-pointer"
+                className="md:hidden w-11 h-11 rounded-full glass-subtle text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0 cursor-pointer"
               >
                 <ArrowLeft className="w-5 h-5" aria-hidden="true" />
               </button>
             )}
             <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-[#050505] dark:text-white">
+              <h1 className="text-xl sm:text-2xl font-bold text-[#1C1014] dark:text-zinc-100">
                 New message
               </h1>
-              <p className="text-xs sm:text-sm text-[#65676B] dark:text-[#B0B3B8]">
+              <p className="text-xs sm:text-sm text-[#5C434B] dark:text-zinc-400">
                 Choose a friend on ONEWALL to message or open World Chat.
               </p>
             </div>
@@ -742,7 +742,7 @@ export function PrivateMessagesView({
 
           <div className="relative">
             <Search
-              className="w-4 h-4 text-[#65676B] dark:text-[#B0B3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[#5C434B] dark:text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -750,7 +750,7 @@ export function PrivateMessagesView({
               value={memberPickerQuery}
               onChange={(e) => setMemberPickerQuery(e.target.value)}
               placeholder="To: Search friends by name or @username..."
-              className="w-full pl-10 pr-4 py-2 min-h-[44px] text-[16px] md:text-sm bg-[#F0F2F5] dark:bg-[#262729] border border-transparent focus:border-[#0084FF]/40 rounded-full focus:outline-none text-[#050505] dark:text-[#E4E6EB] placeholder:text-[#65676B] dark:placeholder:text-[#B0B3B8]"
+              className="w-full pl-10 pr-4 py-2 min-h-[44px] text-[16px] md:text-sm glass-input border border-transparent focus:border-[#881337]/40 rounded-full focus:outline-none text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400"
             />
           </div>
 
@@ -758,34 +758,34 @@ export function PrivateMessagesView({
             <button
               type="button"
               onClick={onOpenWorldChat}
-              className="w-full flex items-center justify-between gap-3 p-3.5 bg-[#F0F2F5]/70 dark:bg-[#1C1E21] hover:bg-[#EBF5FF] dark:hover:bg-[#0084FF]/15 border border-black/[0.05] dark:border-white/[0.08] rounded-2xl text-left transition-all cursor-pointer"
+              className="w-full flex items-center justify-between gap-3 p-3.5 glass-surface hover:border-[#881337]/30 rounded-2xl text-left transition-all cursor-pointer"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="relative w-11 h-11 rounded-full bg-gradient-to-br from-[#00B2FF] via-[#0084FF] to-[#006AFF] text-white flex items-center justify-center shrink-0">
+                <div className="relative w-11 h-11 rounded-full bg-gradient-to-br from-[#580B1F] via-[#881337] to-[#9F1239] text-white flex items-center justify-center shrink-0">
                   <MessageCircle className="w-5 h-5" aria-hidden="true" />
-                  <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-[#31A24C] ring-2 ring-white dark:ring-[#0B0C0E]" />
+                  <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-[#FCF9FA] dark:ring-zinc-950" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-[15px] font-bold text-[#050505] dark:text-white">
+                    <span className="text-[15px] font-bold text-[#1C1014] dark:text-zinc-100">
                       World Chat
                     </span>
-                    <span className="text-xs font-medium text-[#31A24C] tabular-nums">
+                    <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400 tabular-nums">
                       · {worldChatOnlineCount} online
                     </span>
                   </div>
-                  <p className="text-xs text-[#65676B] dark:text-[#B0B3B8] truncate">
+                  <p className="text-xs text-[#5C434B] dark:text-zinc-400 truncate">
                     {worldChatPreview || 'Open global community group chat'}
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 {unreadWorldChatCount > 0 && (
-                  <span className="min-w-[20px] h-[20px] px-1.5 inline-flex items-center justify-center text-[11px] font-bold text-white bg-[#0084FF] rounded-full tabular-nums">
+                  <span className="min-w-[20px] h-[20px] px-1.5 inline-flex items-center justify-center text-[11px] font-bold text-white bg-[#881337] rounded-full tabular-nums">
                     {unreadWorldChatCount > 99 ? '99+' : unreadWorldChatCount}
                   </span>
                 )}
-                <span className="text-xs font-semibold text-[#0084FF]">Open</span>
+                <span className="text-xs font-semibold text-[#881337] dark:text-rose-300">Open</span>
               </div>
             </button>
           )}
@@ -899,15 +899,15 @@ export function PrivateMessagesView({
           </div>
         </div>
       )}
-      {/* Facebook Messenger Conversation Header */}
-      <div className="px-2 sm:px-4 pt-[max(0.35rem,env(safe-area-inset-top))] md:pt-1.5 pb-1.5 min-h-[56px] bg-white/95 dark:bg-[#0B0C0E]/95 md:glass-bar backdrop-blur-md border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
+      {/* Messenger Conversation Header (Original Maroon/Rose Palette) */}
+      <div className="px-2 sm:px-4 pt-[max(0.35rem,env(safe-area-inset-top))] md:pt-1.5 pb-1.5 min-h-[56px] glass-bar backdrop-blur-md border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
           {onBackToThreads && (
             <button
               type="button"
               onClick={onBackToThreads}
               aria-label="Back to chats"
-              className="md:hidden w-11 h-11 -ml-1 rounded-full text-[#0084FF] hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center shrink-0 cursor-pointer"
+              className="md:hidden w-11 h-11 -ml-1 rounded-full text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center shrink-0 cursor-pointer"
             >
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -926,17 +926,17 @@ export function PrivateMessagesView({
                   className="w-9 h-9 rounded-full object-cover border border-black/[0.06] dark:border-white/[0.10]"
                 />
               ) : (
-                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#0099FF] to-[#0066FF] text-white text-xs font-bold flex items-center justify-center">
+                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-xs font-bold flex items-center justify-center">
                   {getInitials(partnerName)}
                 </div>
               )}
               {activePartner?.is_online && (
-                <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-[#31A24C] ring-2 ring-white dark:ring-[#0B0C0E]" />
+                <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-[#FCF9FA] dark:ring-zinc-950" />
               )}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1 min-w-0">
-                <h1 className="text-[15px] font-bold text-[#050505] dark:text-white truncate group-hover:underline leading-tight">
+                <h1 className="text-[15px] font-bold text-[#1C1014] dark:text-zinc-100 truncate group-hover:underline leading-tight">
                   {partnerName}
                 </h1>
                 <UserBadges
@@ -946,10 +946,10 @@ export function PrivateMessagesView({
                   compact
                 />
                 {isPartnerMuted && (
-                  <VolumeX className="w-3.5 h-3.5 text-[#65676B] dark:text-[#B0B3B8] shrink-0" aria-label="Muted" />
+                  <VolumeX className="w-3.5 h-3.5 text-[#5C434B] dark:text-zinc-400 shrink-0" aria-label="Muted" />
                 )}
               </div>
-              <p className="text-[12px] font-medium text-[#65676B] dark:text-[#B0B3B8] truncate leading-tight">
+              <p className="text-[12px] font-medium text-[#5C434B] dark:text-zinc-400 truncate leading-tight">
                 {isPartnerBlocked
                   ? 'Blocked conversation'
                   : isPartnerTyping
@@ -993,7 +993,7 @@ export function PrivateMessagesView({
                 }
                 title={`Audio call ${partnerName}`}
                 aria-label={`Audio call ${partnerName}`}
-                className="w-11 h-11 md:w-10 md:h-10 rounded-full text-[#0084FF] hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-11 h-11 md:w-10 md:h-10 rounded-full text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
               >
                 <Phone className="w-[19px] h-[19px]" aria-hidden="true" />
               </button>
@@ -1020,7 +1020,7 @@ export function PrivateMessagesView({
                 }
                 title={`Video call ${partnerName}`}
                 aria-label={`Video call ${partnerName}`}
-                className="w-11 h-11 md:w-10 md:h-10 rounded-full text-[#0084FF] hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-11 h-11 md:w-10 md:h-10 rounded-full text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
               >
                 <Video className="w-[20px] h-[20px]" aria-hidden="true" />
               </button>
@@ -1033,7 +1033,7 @@ export function PrivateMessagesView({
             title="Chat options"
             aria-label="Conversation options"
             aria-expanded={showOptionsMenu}
-            className="w-11 h-11 md:w-10 md:h-10 rounded-full text-[#0084FF] hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-11 h-11 md:w-10 md:h-10 rounded-full text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
           >
             <MoreVertical className="w-[19px] h-[19px]" aria-hidden="true" />
           </button>
@@ -1158,7 +1158,7 @@ export function PrivateMessagesView({
                   value={inChatQuery}
                   onChange={(e) => setInChatQuery(e.target.value)}
                   placeholder={`Search messages with ${partnerName}...`}
-                  className="w-full pl-8 pr-3 py-1.5 min-h-[38px] text-[16px] md:text-xs bg-[#F0F2F5] dark:bg-[#262729] rounded-full focus:outline-none focus:ring-1 focus:ring-[#0084FF] text-[#050505] dark:text-zinc-100"
+                  className="w-full pl-8 pr-3 py-1.5 min-h-[38px] text-[16px] md:text-xs glass-input rounded-full focus:outline-none focus:ring-1 focus:ring-[#881337] text-[#1C1014] dark:text-zinc-100"
                 />
               </div>
               <button
@@ -1167,7 +1167,7 @@ export function PrivateMessagesView({
                   setInChatQuery('');
                   setShowInChatSearch(false);
                 }}
-                className="px-2.5 py-1 text-xs font-semibold text-[#0084FF] hover:opacity-80 cursor-pointer"
+                className="px-2.5 py-1 text-xs font-semibold text-[#881337] dark:text-rose-300 hover:opacity-80 cursor-pointer"
               >
                 Close
               </button>
@@ -1184,7 +1184,7 @@ export function PrivateMessagesView({
       )}
 
       {/* Clustered Left/Right Messenger Message Stream + Contained Jump Button */}
-      <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden bg-white dark:bg-[#0B0C0E] md:bg-transparent">
+      <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden bg-[#FCF9FA] dark:bg-zinc-950 md:bg-transparent">
       <div
         ref={scrollRef}
         onScroll={handleScroll}
@@ -1586,10 +1586,10 @@ export function PrivateMessagesView({
                           sharedPost && !remainingText && msg.media.length === 0
                             ? 'p-1.5 bg-transparent'
                             : isOwn
-                              ? 'px-3.5 py-2 bg-gradient-to-b from-[#0099FF] to-[#0078FF] text-white shadow-xs'
-                              : 'px-3.5 py-2 bg-[#F0F2F5] dark:bg-[#262729] text-[#050505] dark:text-[#E4E6EB]'
+                              ? 'px-3.5 py-2 bg-gradient-to-br from-[#6B0F2B] via-[#881337] to-[#9F1239] text-white shadow-xs'
+                              : 'px-3.5 py-2 glass-surface text-[#1C1014] dark:text-zinc-100'
                         } text-[15px] leading-[1.42] space-y-2 transition-all ${
-                          isHighlighted ? 'ring-2 ring-[#0084FF] ring-offset-2' : ''
+                          isHighlighted ? 'ring-2 ring-[#881337] ring-offset-2' : ''
                         }`}
                       >
 
@@ -1797,15 +1797,15 @@ export function PrivateMessagesView({
                                   className="w-3.5 h-3.5 rounded-full object-cover"
                                 />
                               ) : (
-                                <CheckCheck className="w-3 h-3 text-[#0084FF]" aria-hidden="true" />
+                                <CheckCheck className="w-3 h-3 text-[#881337] dark:text-rose-400" aria-hidden="true" />
                               )}
-                              <span className="text-[#65676B] dark:text-[#B0B3B8] font-medium">
+                              <span className="text-[#5C434B] dark:text-zinc-400 font-medium">
                                 Seen
                               </span>
                             </>
                           ) : (
                             <>
-                              <Check className="w-3 h-3 text-[#65676B] dark:text-[#B0B3B8]" aria-hidden="true" />
+                              <Check className="w-3 h-3 text-[#7A626A] dark:text-zinc-500" aria-hidden="true" />
                               <span>Sent</span>
                             </>
                           )}
@@ -1817,7 +1817,7 @@ export function PrivateMessagesView({
               );
             })}
 
-            {/* Facebook Messenger Live Typing Dots Bubble */}
+            {/* Messenger Live Typing Dots Bubble */}
             {isPartnerTyping && (
               <div className="mt-3 flex items-end gap-2 justify-start" aria-live="polite">
                 <div className="w-7 shrink-0 flex items-end">
@@ -1829,15 +1829,15 @@ export function PrivateMessagesView({
                       className="w-7 h-7 rounded-full object-cover border border-black/[0.06] dark:border-white/[0.10]"
                     />
                   ) : (
-                    <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#0099FF] to-[#0066FF] text-white text-[10px] font-bold flex items-center justify-center">
+                    <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-[10px] font-bold flex items-center justify-center">
                       {getInitials(partnerName)}
                     </div>
                   )}
                 </div>
-                <div className="px-3.5 py-2.5 rounded-[20px] bg-[#F0F2F5] dark:bg-[#262729] inline-flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-[#65676B] dark:bg-[#B0B3B8] animate-bounce [animation-delay:-0.25s]" />
-                  <span className="w-2 h-2 rounded-full bg-[#65676B] dark:bg-[#B0B3B8] animate-bounce [animation-delay:-0.12s]" />
-                  <span className="w-2 h-2 rounded-full bg-[#65676B] dark:bg-[#B0B3B8] animate-bounce" />
+                <div className="px-3.5 py-2.5 rounded-[20px] glass-surface inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-[#881337] dark:bg-rose-400 animate-bounce [animation-delay:-0.25s]" />
+                  <span className="w-2 h-2 rounded-full bg-[#881337] dark:bg-rose-400 animate-bounce [animation-delay:-0.12s]" />
+                  <span className="w-2 h-2 rounded-full bg-[#881337] dark:bg-rose-400 animate-bounce" />
                 </div>
               </div>
             )}
@@ -1854,7 +1854,7 @@ export function PrivateMessagesView({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             onClick={() => scrollToBottom('smooth')}
-            className="absolute right-3 bottom-3 z-20 inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-[#0084FF] bg-white/95 dark:bg-[#262729]/95 border border-black/[0.08] dark:border-white/[0.10] shadow-lg rounded-full cursor-pointer"
+            className="absolute right-3 bottom-3 z-20 inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-[#881337] dark:text-rose-300 glass-modal rounded-full cursor-pointer"
           >
             <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Latest</span>
@@ -1865,8 +1865,8 @@ export function PrivateMessagesView({
 
       {/* Bottom Composer with Attachment, Emoji Picker, Link Previews & Mentions */}
       {isPartnerBlocked ? (
-        <div className="px-4 py-3 bg-white dark:bg-[#0B0C0E] md:glass-bar border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
-          <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+        <div className="px-4 py-3 glass-bar border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
+          <p className="text-xs text-[#5C434B] dark:text-zinc-400">
             You blocked {partnerName}. Unblock to continue messaging.
           </p>
           <button
@@ -1875,7 +1875,7 @@ export function PrivateMessagesView({
               toggleBlockUser(selectedPartnerId);
               showToast({ type: 'info', title: `Unblocked ${partnerName}` });
             }}
-            className="px-3.5 py-2 min-h-[38px] rounded-full text-xs font-semibold bg-[#0084FF] text-white cursor-pointer shrink-0"
+            className="px-3.5 py-2 min-h-[38px] rounded-full text-xs font-semibold bg-[#881337] hover:bg-[#6B0F2B] text-white cursor-pointer shrink-0"
           >
             Unblock
           </button>
@@ -1890,7 +1890,7 @@ export function PrivateMessagesView({
         <div
           className={`px-2 sm:px-3.5 pt-2 ${
             viewport.isKeyboardOpen ? 'pb-2' : 'pb-[max(0.5rem,env(safe-area-inset-bottom))]'
-          } bg-white dark:bg-[#0B0C0E] md:glass-bar border-t border-black/[0.06] dark:border-white/[0.08] shrink-0 space-y-1.5 relative`}
+          } glass-bar border-t border-black/[0.06] dark:border-white/[0.08] shrink-0 space-y-1.5 relative`}
         >
           {activeMention && (
             <MentionSuggestionsPopover
@@ -2001,7 +2001,7 @@ export function PrivateMessagesView({
               onClick={() => fileInputRef.current?.click()}
               disabled={isSending}
               aria-label="Attach image"
-              className="h-11 w-11 md:h-10 md:w-10 flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 text-[#0084FF] rounded-full shrink-0 cursor-pointer"
+              className="h-11 w-11 md:h-10 md:w-10 flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300 rounded-full shrink-0 cursor-pointer"
             >
               <ImagePlus className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -2013,8 +2013,8 @@ export function PrivateMessagesView({
               aria-expanded={showEmojiPicker}
               className={`h-11 w-11 md:h-10 md:w-10 flex items-center justify-center rounded-full shrink-0 cursor-pointer ${
                 showEmojiPicker
-                  ? 'bg-[#E7F3FF] dark:bg-[#0084FF]/20 text-[#0084FF]'
-                  : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#0084FF]'
+                  ? 'bg-[#881337]/12 text-[#881337] dark:bg-rose-950/50 dark:text-rose-300'
+                  : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300'
               }`}
             >
               <Smile className="w-5 h-5" aria-hidden="true" />
@@ -2048,7 +2048,7 @@ export function PrivateMessagesView({
               }}
               placeholder="Aa"
               aria-label="Message"
-              className="flex-1 min-w-0 min-h-[44px] md:min-h-[40px] max-h-[112px] leading-[1.38] resize-none px-4 py-2.5 text-[16px] md:text-[15px] bg-[#F0F2F5] dark:bg-[#262729] border border-transparent focus:border-[#0084FF]/35 focus:outline-none rounded-[22px] text-[#050505] dark:text-[#E4E6EB] placeholder:text-[#65676B] dark:placeholder:text-[#B0B3B8]"
+              className="flex-1 min-w-0 min-h-[44px] md:min-h-[40px] max-h-[112px] leading-[1.38] resize-none px-4 py-2.5 text-[16px] md:text-[15px] glass-input border border-transparent focus:border-[#881337]/45 focus:outline-none rounded-[22px] text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400"
             />
 
             {draftBody.trim() || stagedImage ? (
@@ -2057,7 +2057,7 @@ export function PrivateMessagesView({
                 onClick={() => void handleSend()}
                 disabled={isSending}
                 aria-label="Send message"
-                className="h-11 w-11 md:h-10 md:w-10 inline-flex items-center justify-center bg-[#0084FF] hover:bg-[#0073E6] text-white rounded-full shrink-0 cursor-pointer disabled:opacity-40 transition-colors"
+                className="h-11 w-11 md:h-10 md:w-10 inline-flex items-center justify-center bg-[#881337] hover:bg-[#6B0F2B] text-white rounded-full shrink-0 cursor-pointer disabled:opacity-40 transition-colors"
               >
                 {isSending ? (
                   <Loader2 className="w-4.5 h-4.5 animate-spin" aria-hidden="true" />
@@ -2072,7 +2072,7 @@ export function PrivateMessagesView({
                 disabled={isSending}
                 aria-label="Send thumbs up"
                 title="Send like"
-                className="h-11 w-11 md:h-10 md:w-10 inline-flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 text-[#0084FF] rounded-full shrink-0 cursor-pointer disabled:opacity-40 transition-colors"
+                className="h-11 w-11 md:h-10 md:w-10 inline-flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300 rounded-full shrink-0 cursor-pointer disabled:opacity-40 transition-colors"
               >
                 {isSending ? (
                   <Loader2 className="w-4.5 h-4.5 animate-spin" aria-hidden="true" />

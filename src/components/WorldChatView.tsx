@@ -1038,12 +1038,12 @@ export function WorldChatView({
         </div>
       )}
 
-      {/* Facebook Messenger-inspired Single-Row Header */}
+      {/* Messenger-inspired Single-Row Header (Original Maroon/Rose Palette) */}
       <div
         className={`px-2 sm:px-4 min-h-[56px] pt-[max(0.25rem,env(safe-area-inset-top))] md:pt-0 pb-1 md:pb-0 border-b flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 transition-colors ${
           isAnonChat
             ? 'bg-[#161221]/95 border-[#2C233F] text-white backdrop-blur-xl'
-            : 'bg-white/95 dark:bg-[#0B0C0E]/95 md:glass-bar border-black/[0.06] dark:border-white/[0.08]'
+            : 'glass-bar border-black/[0.06] dark:border-white/[0.08]'
         }`}
       >
         <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1">
@@ -1055,7 +1055,7 @@ export function WorldChatView({
               className={`md:hidden w-11 h-11 -ml-1 rounded-full flex items-center justify-center shrink-0 cursor-pointer ${
                 isAnonChat
                   ? 'text-[#F6DF8D] hover:bg-white/10'
-                  : 'text-[#0084FF] hover:bg-black/5 dark:hover:bg-white/10'
+                  : 'text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10'
               }`}
             >
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
@@ -1068,25 +1068,25 @@ export function WorldChatView({
                 alt={anonNickname || 'Anonymous'}
                 className="w-9 h-9 rounded-full border border-[#F6DF8D]/40 bg-[#1A102B]"
               />
-              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#31A24C] ring-2 ring-[#161221]" />
+              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#161221]" />
             </div>
           ) : (
-            <div className="relative w-9 h-9 rounded-full bg-gradient-to-br from-[#00B2FF] via-[#0084FF] to-[#006AFF] text-white flex items-center justify-center shrink-0 shadow-xs">
+            <div className="relative w-9 h-9 rounded-full bg-gradient-to-br from-[#580B1F] via-[#881337] to-[#9F1239] text-white flex items-center justify-center shrink-0 shadow-xs">
               <Globe2 className="w-4.5 h-4.5" aria-hidden="true" />
-              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#31A24C] ring-2 ring-white dark:ring-[#0B0C0E]" />
+              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-[#FCF9FA] dark:ring-zinc-950" />
             </div>
           )}
           <div className="min-w-0 flex-1">
             <h1
               className={`text-[15px] font-bold truncate leading-tight ${
-                isAnonChat ? 'text-white' : 'text-[#050505] dark:text-[#E4E6EB]'
+                isAnonChat ? 'text-white' : 'text-[#1C1014] dark:text-zinc-100'
               }`}
             >
               {isAnonChat ? 'Anonymous World Chat' : 'World Chat'}
             </h1>
             <p
               className={`text-[11px] font-medium truncate leading-tight tabular-nums ${
-                isAnonChat ? 'text-white/70' : 'text-[#65676B] dark:text-[#B0B3B8]'
+                isAnonChat ? 'text-white/70' : 'text-[#5C434B] dark:text-zinc-400'
               }`}
             >
               {isAnonChat
@@ -1112,7 +1112,7 @@ export function WorldChatView({
               className={`h-11 sm:h-9 w-11 sm:w-auto sm:px-3 rounded-full inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-all cursor-pointer ${
                 isAnonChat
                   ? 'bg-[#2D141B] text-[#F6DF8D] border border-[#F6DF8D]/35 hover:bg-[#3A1A23]'
-                  : 'bg-[#F0F2F5] dark:bg-[#262729] text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB] dark:hover:bg-[#3A3B3C]'
+                  : 'glass-subtle text-[#5C434B] dark:text-zinc-200 hover:text-[#1C1014] dark:hover:text-white'
               }`}
             >
               {isAnonChat ? (
@@ -1122,7 +1122,7 @@ export function WorldChatView({
                 </>
               ) : (
                 <>
-                  <EyeOff className="w-4 h-4 shrink-0 text-[#0084FF]" aria-hidden="true" />
+                  <EyeOff className="w-4 h-4 shrink-0 text-[#881337] dark:text-rose-300" aria-hidden="true" />
                   <span className="hidden sm:inline">Anonymous</span>
                 </>
               )}
@@ -1141,8 +1141,8 @@ export function WorldChatView({
                   ? 'bg-white/15 text-[#F6DF8D]'
                   : 'text-white/80 hover:bg-white/10'
                 : isSearchOpen || searchQuery || filterMode !== 'all'
-                  ? 'bg-[#E7F3FF] text-[#0084FF] dark:bg-[#0084FF]/20'
-                  : 'text-[#0084FF] hover:bg-black/5 dark:hover:bg-white/10'
+                  ? 'bg-[#881337]/12 text-[#881337] dark:bg-rose-950/50 dark:text-rose-300'
+                  : 'text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10'
             }`}
           >
             <Search className="w-[18px] h-[18px]" aria-hidden="true" />
@@ -1156,7 +1156,7 @@ export function WorldChatView({
             className={`h-11 sm:h-9 px-2 sm:px-2.5 rounded-full inline-flex items-center gap-1 text-xs font-semibold transition-colors cursor-pointer ${
               isAnonChat
                 ? 'hover:bg-white/10 text-white/90'
-                : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#0084FF]'
+                : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300'
             }`}
           >
             <Users className="w-[17px] h-[17px]" aria-hidden="true" />
@@ -1169,7 +1169,7 @@ export function WorldChatView({
               onClick={onOpenVerifyModal}
               title="Get Verified"
               aria-label="Get Verified"
-              className="hidden sm:flex w-9 h-9 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#0084FF] items-center justify-center cursor-pointer"
+              className="hidden sm:flex w-9 h-9 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300 items-center justify-center cursor-pointer"
             >
               <BadgeCheck className="w-[18px] h-[18px]" aria-hidden="true" />
             </button>
@@ -1184,7 +1184,7 @@ export function WorldChatView({
             className={`w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center cursor-pointer disabled:opacity-60 ${
               isAnonChat
                 ? 'hover:bg-white/10 text-white/85'
-                : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#0084FF]'
+                : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300'
             }`}
           >
             <RefreshCw
@@ -1242,7 +1242,7 @@ export function WorldChatView({
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="overflow-hidden border-b border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#0B0C0E] md:glass-bar shrink-0"
+            className="overflow-hidden border-b border-black/[0.06] dark:border-white/[0.08] glass-bar shrink-0"
           >
             <div className="px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1">
@@ -1261,8 +1261,8 @@ export function WorldChatView({
                       onClick={() => onFilterChange(tab.id)}
                       className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-colors cursor-pointer ${
                         active
-                          ? 'bg-[#E7F3FF] text-[#0084FF] dark:bg-[#0084FF]/20'
-                          : 'bg-[#F0F2F5] dark:bg-[#262729] text-[#65676B] dark:text-[#B0B3B8] hover:text-[#050505]'
+                          ? 'bg-gradient-to-r from-[#580B1F] to-[#881337] text-white'
+                          : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014]'
                       }`}
                     >
                       {tab.label}
@@ -1274,7 +1274,7 @@ export function WorldChatView({
               {onSearchChange && (
                 <div className="relative flex-1 min-w-[180px] sm:max-w-[260px]">
                   <Search
-                    className="w-3.5 h-3.5 text-[#65676B] dark:text-[#B0B3B8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-3.5 h-3.5 text-[#5C434B] dark:text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                     aria-hidden="true"
                   />
                   <input
@@ -1282,7 +1282,7 @@ export function WorldChatView({
                     value={searchQuery}
                     onChange={(e) => onSearchChange(e.target.value)}
                     placeholder="Search in conversation..."
-                    className="w-full pl-8 pr-3 py-1.5 min-h-[38px] text-[16px] md:text-xs bg-[#F0F2F5] dark:bg-[#262729] border border-transparent focus:border-[#0084FF]/40 focus:outline-none rounded-full text-[#050505] dark:text-[#E4E6EB] placeholder:text-[#65676B] dark:placeholder:text-[#B0B3B8]"
+                    className="w-full pl-8 pr-3 py-1.5 min-h-[38px] text-[16px] md:text-xs glass-input border border-transparent focus:border-[#881337]/45 focus:outline-none rounded-full text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400"
                   />
                 </div>
               )}
@@ -1301,7 +1301,7 @@ export function WorldChatView({
       {/* Compact Clustered Chat Stream + Contained Latest Button */}
       <div
         className={`relative flex-1 min-h-0 flex flex-col overflow-hidden ${
-          isAnonChat ? 'bg-transparent' : 'bg-white dark:bg-[#0B0C0E] md:bg-transparent'
+          isAnonChat ? 'bg-transparent' : 'bg-[#FCF9FA] dark:bg-zinc-950 md:bg-transparent'
         }`}
       >
       <div
@@ -1824,13 +1824,13 @@ export function WorldChatView({
                             : isOwn
                               ? isAnon
                                 ? 'px-3.5 py-2 bg-[#2D141B] text-white border border-[#F6DF8D]/25'
-                                : 'px-3.5 py-2 bg-gradient-to-b from-[#0099FF] to-[#0078FF] text-white shadow-xs'
-                              : 'px-3.5 py-2 bg-[#F0F2F5] dark:bg-[#262729] text-[#050505] dark:text-[#E4E6EB]'
+                                : 'px-3.5 py-2 bg-gradient-to-br from-[#6B0F2B] via-[#881337] to-[#9F1239] text-white shadow-xs'
+                              : 'px-3.5 py-2 glass-surface text-[#1C1014] dark:text-zinc-100'
                         } text-[15px] leading-[1.42] space-y-2 transition-all ${
                           isHighlighted
                             ? isAnon
                               ? 'ring-2 ring-[#F6DF8D] ring-offset-2'
-                              : 'ring-2 ring-[#0084FF] ring-offset-2'
+                              : 'ring-2 ring-[#881337] ring-offset-2'
                             : ''
                         }`}
                       >
@@ -2059,7 +2059,7 @@ export function WorldChatView({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             onClick={() => scrollToBottom('smooth')}
-            className="absolute right-3 bottom-3 z-20 inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-[#0084FF] bg-white/95 dark:bg-[#262729]/95 border border-black/[0.08] dark:border-white/[0.10] shadow-lg rounded-full cursor-pointer"
+            className="absolute right-3 bottom-3 z-20 inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-[#881337] dark:text-rose-300 glass-modal rounded-full cursor-pointer"
           >
             <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Latest</span>
@@ -2078,23 +2078,23 @@ export function WorldChatView({
             className={`px-4 py-1.5 border-t border-black/[0.06] dark:border-white/[0.08] text-[12px] flex items-center gap-2 shrink-0 ${
               isAnonChat
                 ? 'bg-[#161221]/95 text-white/75'
-                : 'bg-white dark:bg-[#0B0C0E] md:glass-bar text-[#65676B] dark:text-[#B0B3B8]'
+                : 'glass-bar text-[#5C434B] dark:text-zinc-400'
             }`}
           >
             <span className="inline-flex items-center gap-0.5" aria-hidden="true">
               <span
                 className={`w-1.5 h-1.5 rounded-full animate-bounce [animation-delay:-0.2s] ${
-                  isAnonChat ? 'bg-[#F6DF8D]' : 'bg-[#0084FF]'
+                  isAnonChat ? 'bg-[#F6DF8D]' : 'bg-[#881337] dark:bg-rose-400'
                 }`}
               />
               <span
                 className={`w-1.5 h-1.5 rounded-full animate-bounce [animation-delay:-0.1s] ${
-                  isAnonChat ? 'bg-[#F6DF8D]' : 'bg-[#0084FF]'
+                  isAnonChat ? 'bg-[#F6DF8D]' : 'bg-[#881337] dark:bg-rose-400'
                 }`}
               />
               <span
                 className={`w-1.5 h-1.5 rounded-full animate-bounce ${
-                  isAnonChat ? 'bg-[#F6DF8D]' : 'bg-[#0084FF]'
+                  isAnonChat ? 'bg-[#F6DF8D]' : 'bg-[#881337] dark:bg-rose-400'
                 }`}
               />
             </span>
@@ -2116,7 +2116,7 @@ export function WorldChatView({
         } ${
           isAnonChat
             ? 'bg-[#161221]/95 border-[#2C233F]'
-            : 'bg-white dark:bg-[#0B0C0E] md:glass-bar border-black/[0.06] dark:border-white/[0.08]'
+            : 'glass-bar border-black/[0.06] dark:border-white/[0.08]'
         } border-t shrink-0`}
       >
         <div className="w-full space-y-1.5 relative">
@@ -2251,7 +2251,7 @@ export function WorldChatView({
               className={`h-11 w-11 md:h-10 md:w-10 flex items-center justify-center rounded-full transition-colors shrink-0 cursor-pointer disabled:opacity-60 ${
                 isAnonChat
                   ? 'hover:bg-white/10 text-[#F6DF8D]'
-                  : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#0084FF]'
+                  : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300'
               }`}
             >
               <ImagePlus className="w-5 h-5" aria-hidden="true" />
@@ -2269,8 +2269,8 @@ export function WorldChatView({
                     ? 'bg-white/15 text-[#F6DF8D]'
                     : 'hover:bg-white/10 text-[#F6DF8D]'
                   : showEmojiPicker
-                    ? 'bg-[#E7F3FF] dark:bg-[#0084FF]/20 text-[#0084FF]'
-                    : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#0084FF]'
+                    ? 'bg-[#881337]/12 text-[#881337] dark:bg-rose-950/50 dark:text-rose-300'
+                    : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300'
               }`}
             >
               <Smile className="w-5 h-5" aria-hidden="true" />
@@ -2309,7 +2309,7 @@ export function WorldChatView({
               className={`flex-1 min-w-0 min-h-[44px] md:min-h-[40px] max-h-[112px] leading-[1.38] resize-none px-4 py-2.5 text-[16px] md:text-[15px] rounded-[22px] focus:outline-none disabled:opacity-60 ${
                 isAnonChat
                   ? 'bg-[#251E36] border border-white/10 focus:border-[#F6DF8D]/40 text-white placeholder:text-white/50'
-                  : 'bg-[#F0F2F5] dark:bg-[#262729] border border-transparent focus:border-[#0084FF]/35 text-[#050505] dark:text-[#E4E6EB] placeholder:text-[#65676B] dark:placeholder:text-[#B0B3B8]'
+                  : 'glass-input border border-transparent focus:border-[#881337]/45 text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400'
               }`}
             />
 
@@ -2323,7 +2323,7 @@ export function WorldChatView({
                 className={`h-11 w-11 md:h-10 md:w-10 inline-flex items-center justify-center rounded-full transition-colors shrink-0 cursor-pointer disabled:opacity-40 ${
                   isAnonChat
                     ? 'bg-[#2D141B] hover:bg-[#3A1A23] text-[#F6DF8D] border border-[#F6DF8D]/35'
-                    : 'bg-[#0084FF] hover:bg-[#0073E6] text-white'
+                    : 'bg-[#881337] hover:bg-[#6B0F2B] text-white'
                 }`}
               >
                 {isSending ? (
@@ -2343,7 +2343,7 @@ export function WorldChatView({
                 className={`h-11 w-11 md:h-10 md:w-10 inline-flex items-center justify-center rounded-full transition-colors shrink-0 cursor-pointer disabled:opacity-40 ${
                   isAnonChat
                     ? 'hover:bg-white/10 text-[#F6DF8D]'
-                    : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#0084FF]'
+                    : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300'
                 }`}
               >
                 {isSending ? (
