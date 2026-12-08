@@ -644,13 +644,7 @@ export function FeedView({
   const dragCounterRef = useRef(0);
   const reactionHoverTimerRef = useRef<number | null>(null);
   const feedScrollRef = useRef<HTMLDivElement>(null);
-  const centerFeedScrollRef = useRef<HTMLDivElement>(null);
   const composerFormRef = useRef<HTMLFormElement>(null);
-
-  const scrollFeedToTop = () => {
-    feedScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-    centerFeedScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-  };
 
   attachmentsRef.current = attachments;
 
@@ -661,7 +655,7 @@ export function FeedView({
       if (composerFormRef.current) {
         composerFormRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
       } else {
-        scrollFeedToTop();
+        feedScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
       }
       composerInputRef.current?.focus();
     }, 80);
@@ -758,7 +752,7 @@ export function FeedView({
       onFilterChange('all');
       setConfirmDeleteId(null);
       setOpenPickerPostId(null);
-      scrollFeedToTop();
+      feedScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     }, 170);
     window.setTimeout(() => {
       setSpaceTransitionTo(null);
@@ -2196,27 +2190,7 @@ export function FeedView({
   return (
     <div
       ref={feedScrollRef}
-      onWheel={(e) => {
-        if (typeof window === 'undefined' || window.innerWidth < 1024) return;
-        const centerEl = centerFeedScrollRef.current;
-        if (!centerEl) return;
-        const targetEl = e.target as HTMLElement | null;
-        if (targetEl && centerEl.contains(targetEl)) return;
-        // Let scrollable sidebars/popovers scroll themselves when they have overflow
-        let cursor: HTMLElement | null = targetEl;
-        while (cursor && cursor !== e.currentTarget) {
-          const style = window.getComputedStyle(cursor);
-          const isScrollableY =
-            (style.overflowY === 'auto' || style.overflowY === 'scroll') &&
-            cursor.scrollHeight > cursor.clientHeight + 2;
-          if (isScrollableY) {
-            return;
-          }
-          cursor = cursor.parentElement;
-        }
-        centerEl.scrollTop += e.deltaY;
-      }}
-      className={`flex-1 min-h-0 overflow-y-auto lg:overflow-hidden px-2.5 sm:px-5 lg:px-6 py-4 lg:py-0 transition-colors duration-500 relative ${
+      className={`flex-1 min-h-0 overflow-y-auto px-2.5 sm:px-5 lg:px-6 py-4 transition-colors duration-500 relative ${
         isAnonSpace
           ? 'bg-[radial-gradient(ellipse_at_top,#1D142B_0%,#0B0912_65%)]'
           : 'bg-transparent'
@@ -2289,12 +2263,17 @@ export function FeedView({
         )}
       </AnimatePresence>
 
-      <div
-        key={feedSpace}
-        className="w-full max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 items-start lg:items-stretch pb-10 lg:pb-0 lg:h-full lg:min-h-0"
-      >
-        {/* Left Navigation Rail */}
-        <aside className="hidden lg:flex lg:col-span-3 flex-col gap-3 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:py-4 lg:pr-1 scrollbar-none">
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={feedSpace}
+          initial={{ opacity: 0, y: 12, scale: 0.99 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -8, scale: 0.99 }}
+          transition={{ duration: 0.26, ease: EASE_OUT_EXPO }}
+          className="w-full max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 items-start pb-10"
+        >
+          {/* Left Navigation Rail */}
+          <aside className="hidden lg:flex lg:col-span-3 flex-col gap-3 sticky top-4">
             {/* Dedicated Dashboard Mode Switcher */}
             <div className={`rounded-2xl p-2 ${cardSurface}`}>
               <div
@@ -2592,10 +2571,7 @@ export function FeedView({
           </aside>
 
           {/* Center Feed Column */}
-          <div
-            ref={centerFeedScrollRef}
-            className="lg:col-span-6 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:py-4 lg:pr-1 space-y-4 min-w-0"
-          >
+          <div className="lg:col-span-6 space-y-4 min-w-0">
             {/* Mobile Space Switcher + Search + Sort + Filter Strip */}
             <div className={`lg:hidden rounded-2xl p-3 space-y-2.5 ${cardSurface}`}>
               <div
@@ -4077,7 +4053,7 @@ export function FeedView({
                                 onOpenProfile={onOpenProfile}
                                 onHashtagClick={(tag) => {
                                   onSearchChange(tag);
-                                  scrollFeedToTop();
+                                  feedScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
                                 }}
                                 className={
                                   isShortStatusOnly
@@ -4205,7 +4181,10 @@ export function FeedView({
                                       onOpenProfile={onOpenProfile}
                                       onHashtagClick={(tag) => {
                                         onSearchChange(tag);
-                                        scrollFeedToTop();
+                                        feedScrollRef.current?.scrollTo({
+                                          top: 0,
+                                          behavior: 'smooth',
+                                        });
                                       }}
                                       className="text-[15px] leading-[1.48] text-[#050505] dark:text-white"
                                     />
@@ -5135,7 +5114,10 @@ export function FeedView({
                                                     onOpenProfile={onOpenProfile}
                                                     onHashtagClick={(tag) => {
                                                       onSearchChange(tag);
-                                                      scrollFeedToTop();
+                                                      feedScrollRef.current?.scrollTo({
+                                                        top: 0,
+                                                        behavior: 'smooth',
+                                                      });
                                                     }}
                                                     className="text-[15px] leading-[1.42] mt-0.5"
                                                   />
@@ -5648,7 +5630,7 @@ export function FeedView({
           </div>
 
           {/* Right Rail (Public Contacts vs Anonymous Space Summary) */}
-          <aside className="hidden lg:flex lg:col-span-3 flex-col gap-3.5 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:py-4 lg:pl-1 scrollbar-none">
+          <aside className="hidden lg:flex lg:col-span-3 flex-col gap-3.5 sticky top-4">
             {isAnonSpace ? (
               <div className={`rounded-xl p-4 space-y-3 ${cardSurface}`}>
                 <div className="flex items-center gap-2 text-[#F6DF8D]">
@@ -6068,7 +6050,8 @@ export function FeedView({
               </div>
             )}
           </aside>
-      </div>
+        </motion.div>
+      </AnimatePresence>
 
       {/* Facebook Create Story Modal (After picking a photo from Phone Gallery) */}
       <AnimatePresence>

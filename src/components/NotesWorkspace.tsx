@@ -3056,16 +3056,12 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   return (
     <motion.div
       key="notes-workspace"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: isSigningOut ? 0.45 : 1, ...(isSigningOut ? { scale: 0.99 } : {}) }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.25, ease: EASE_OUT_EXPO }}
-      style={
-        viewport.isMobile || viewport.isTouchDevice
-          ? { height: `${viewport.visualHeight}px` }
-          : undefined
-      }
-      className="fixed inset-0 w-full h-[100dvh] flex flex-col overflow-hidden glass-canvas text-[#1C1014] dark:text-zinc-100 px-safe print:static! print:h-auto! print:overflow-visible"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: isSigningOut ? 0.45 : 1, y: 0, scale: isSigningOut ? 0.99 : 1 }}
+      exit={{ opacity: 0, scale: 0.985, y: -8 }}
+      transition={{ duration: 0.3, ease: EASE_OUT_EXPO }}
+      style={{ height: `${viewport.visualHeight}px` }}
+      className="relative w-full h-[100dvh] flex flex-col overflow-hidden glass-canvas text-[#1C1014] dark:text-zinc-100 px-safe print:h-auto! print:overflow-visible"
     >
       <div
         aria-hidden="true"
@@ -3073,7 +3069,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       />
       {/* Clean Modern ONEWALL Top Navigation Bar (Hidden in Fullscreen Messenger) */}
       {spaceMode !== 'messages' && (
-        <header className="sticky top-0 shrink-0 pt-safe glass-bar border-b border-black/[0.06] dark:border-white/[0.08] shadow-[0_1px_12px_rgba(15,23,42,0.04)] z-30 print:hidden">
+        <header className="relative shrink-0 pt-safe glass-bar border-b border-black/[0.06] dark:border-white/[0.08] shadow-[0_1px_12px_rgba(15,23,42,0.04)] z-30 print:hidden">
         {/* Mobile Row 1: Compact Brand Left · Notifications, Profile, Menu Right */}
         <div className="md:hidden h-[46px] px-2.5 flex items-center justify-between gap-1.5 min-w-0">
           <button
