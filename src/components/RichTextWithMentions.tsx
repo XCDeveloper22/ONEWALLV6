@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { ResolvedMemberProfile } from './ProfileView';
 import { UserBadges } from './RoleBadge';
+import { UserAvatar } from './UserAvatar';
 
 export function findMentionQuery(
   text: string,
@@ -109,18 +110,12 @@ export function MentionSuggestionsPopover({
                 : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.08]'
             }`}
           >
-            {member.avatar_url ? (
-              <img
-                src={member.avatar_url}
-                alt={member.display_name}
-                referrerPolicy="no-referrer"
-                className="w-7 h-7 rounded-full object-cover shrink-0 border border-black/10"
-              />
-            ) : (
-              <span className="w-7 h-7 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
-                {(member.display_name[0] || 'U').toUpperCase()}
-              </span>
-            )}
+            <UserAvatar
+              src={member.avatar_url}
+              name={member.display_name}
+              className="w-7 h-7 shrink-0 border border-black/10"
+              initialsClassName="text-[11px]"
+            />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1 min-w-0">
                 <span className="text-xs font-semibold truncate">{member.display_name}</span>

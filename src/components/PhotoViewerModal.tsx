@@ -37,6 +37,7 @@ import {
 import { type FeedReactionType, REACTION_OPTIONS } from '../types/social';
 import { UserBadges } from './RoleBadge';
 import { useToast } from './ToastProvider';
+import { UserAvatar } from './UserAvatar';
 
 export interface PhotoOwnerSummary {
   user_id: string;
@@ -410,18 +411,11 @@ export function PhotoViewerModal({
             }}
             className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
           >
-            {owner.avatar_url ? (
-              <img
-                src={owner.avatar_url}
-                alt={owner.display_name}
-                referrerPolicy="no-referrer"
-                className="w-10 h-10 rounded-full object-cover border border-[#DEC7CE] dark:border-zinc-700 shrink-0"
-              />
-            ) : (
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-xs font-bold flex items-center justify-center shrink-0">
-                {getInitials(owner.display_name)}
-              </div>
-            )}
+            <UserAvatar
+              src={owner.avatar_url}
+              name={owner.display_name}
+              className="w-10 h-10 border border-[#DEC7CE] dark:border-zinc-700 shrink-0"
+            />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="text-sm font-bold truncate">{owner.display_name}</span>
@@ -626,18 +620,13 @@ export function PhotoViewerModal({
             ) : (
               photoComments.map((c) => (
                 <div key={c.id} className="flex items-start gap-2.5 group">
-                  {c.author_avatar ? (
-                    <img
-                      src={c.author_avatar}
-                      alt={c.author_name}
-                      referrerPolicy="no-referrer"
-                      className="w-7 h-7 rounded-full object-cover border border-[#DEC7CE] dark:border-zinc-700 shrink-0"
-                    />
-                  ) : (
-                    <span className="w-7 h-7 rounded-full bg-[#881337] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
-                      {getInitials(c.author_name)}
-                    </span>
-                  )}
+                  <UserAvatar
+                    src={c.author_avatar}
+                    name={c.author_name}
+                    className="w-7 h-7 border border-[#DEC7CE] dark:border-zinc-700 shrink-0"
+                    fallbackClassName="bg-[#881337] text-white font-bold shrink-0"
+                    initialsClassName="text-[10px]"
+                  />
                   <div className="min-w-0 flex-1 rounded-xl glass-subtle px-3 py-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold truncate">{c.author_name}</span>

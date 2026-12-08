@@ -1,6 +1,7 @@
 import { Check, Loader2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
+import { UserAvatar } from './UserAvatar';
 
 export type DeleteChatMode = 'delete' | 'clear';
 
@@ -86,18 +87,11 @@ export function DeleteChatModal({
             <div className="px-5 pt-5 pb-3.5 space-y-3.5">
               {/* Telegram-style compact header with partner avatar */}
               <div className="flex items-center gap-3 min-w-0">
-                {partnerAvatar ? (
-                  <img
-                    src={partnerAvatar}
-                    alt={partnerName}
-                    referrerPolicy="no-referrer"
-                    className="w-10 h-10 rounded-full object-cover border border-black/10 dark:border-white/15 shrink-0"
-                  />
-                ) : (
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-xs font-bold flex items-center justify-center shrink-0">
-                    {getInitials(partnerName)}
-                  </div>
-                )}
+                <UserAvatar
+                  src={partnerAvatar}
+                  name={partnerName}
+                  className="w-10 h-10 border border-black/10 dark:border-white/15 shrink-0"
+                />
                 <h2
                   id="delete-chat-modal-title"
                   className="text-[17px] font-semibold text-[#1C1014] dark:text-zinc-100 truncate"

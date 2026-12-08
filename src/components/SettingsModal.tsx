@@ -41,6 +41,7 @@ import type { ResolvedMemberProfile } from './ProfileView';
 import { PWAInstallButton } from './PWAInstallButton';
 import { UserBadges } from './RoleBadge';
 import { useToast } from './ToastProvider';
+import { UserAvatar } from './UserAvatar';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -215,18 +216,13 @@ export function SettingsModal({
                     Account Profile
                   </span>
                   <div className="flex items-center gap-3">
-                    {cleanAvatar ? (
-                      <img
-                        src={cleanAvatar}
-                        alt={displayName}
-                        referrerPolicy="no-referrer"
-                        className="w-12 h-12 rounded-full object-cover border border-[#DEC7CE] dark:border-zinc-700 shrink-0"
-                      />
-                    ) : (
-                      <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-sm font-bold flex items-center justify-center shrink-0">
-                        {getInitials(displayName)}
-                      </div>
-                    )}
+                    <UserAvatar
+                      src={cleanAvatar}
+                      name={displayName}
+                      user={user}
+                      className="w-12 h-12 border border-[#DEC7CE] dark:border-zinc-700 shrink-0"
+                      initialsClassName="text-sm"
+                    />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <p className="text-sm font-bold break-words leading-snug">{displayName}</p>

@@ -15,7 +15,12 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useViewport } from '../hooks/useViewport';
-import { isDeveloperEmail, isOwnerEmail } from '../lib/identity';
+import {
+  isDeveloperEmail,
+  isOwnerEmail,
+  sanitizeWebsiteAvatarUrl,
+  sanitizeWebsiteCoverUrl,
+} from '../lib/identity';
 import type { VerificationMap } from '../services/verificationService';
 import type {
   OnlineUserPresence,
@@ -116,15 +121,23 @@ function FacebookMobileAvatar({
   name: string;
   isOnline: boolean;
 }) {
+  const cleanAvatarUrl = sanitizeWebsiteAvatarUrl(avatarUrl);
   const [avatarFailed, setAvatarFailed] = useState(false);
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [cleanAvatarUrl]);
 
   return (
     <div className="relative w-14 h-14 shrink-0">
-      {avatarUrl && !avatarFailed ? (
+      {cleanAvatarUrl && !avatarFailed ? (
         <img
-          src={avatarUrl}
+          src={cleanAvatarUrl}
           alt={name}
           referrerPolicy="no-referrer"
+          onLoad={(e) => {
+            if (e.currentTarget.naturalWidth === 0) setAvatarFailed(true);
+          }}
           onError={() => setAvatarFailed(true)}
           className="w-full h-full rounded-full object-cover border border-zinc-200 dark:border-zinc-700"
         />
@@ -158,25 +171,41 @@ function FacebookCardPhoto({
   name: string;
   isOnline: boolean;
 }) {
+  const cleanAvatarUrl = sanitizeWebsiteAvatarUrl(avatarUrl);
+  const cleanCoverUrl = sanitizeWebsiteCoverUrl(coverUrl);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [coverFailed, setCoverFailed] = useState(false);
 
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [cleanAvatarUrl]);
+
+  useEffect(() => {
+    setCoverFailed(false);
+  }, [cleanCoverUrl]);
+
   return (
     <div className="relative w-full aspect-square overflow-hidden bg-zinc-100 dark:bg-zinc-800">
-      {avatarUrl && !avatarFailed ? (
+      {cleanAvatarUrl && !avatarFailed ? (
         <img
-          src={avatarUrl}
+          src={cleanAvatarUrl}
           alt={name}
           referrerPolicy="no-referrer"
+          onLoad={(e) => {
+            if (e.currentTarget.naturalWidth === 0) setAvatarFailed(true);
+          }}
           onError={() => setAvatarFailed(true)}
           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
         />
-      ) : coverUrl && !coverFailed ? (
+      ) : cleanCoverUrl && !coverFailed ? (
         <div className="relative w-full h-full">
           <img
-            src={coverUrl}
+            src={cleanCoverUrl}
             alt={name}
             referrerPolicy="no-referrer"
+            onLoad={(e) => {
+              if (e.currentTarget.naturalWidth === 0) setCoverFailed(true);
+            }}
             onError={() => setCoverFailed(true)}
             className="w-full h-full object-cover opacity-50 blur-[1px]"
           />

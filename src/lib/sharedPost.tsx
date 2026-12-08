@@ -1,4 +1,5 @@
 import { ArrowUpRight, FileText, Image as ImageIcon, Video } from 'lucide-react';
+import { UserAvatar } from '../components/UserAvatar';
 import type { FeedMediaItem, FeedPostRecord } from '../types/feed';
 import { summarizeCallLogPreview } from './callLog';
 import { AnonymousPixelAvatar, deriveAnonPixelSeed } from './pixelAvatar';
@@ -242,17 +243,13 @@ export function SharedPostCard({
               alt={post.author}
               className="w-7 h-7 rounded-full border border-[#F6DF8D]/35 bg-[#1A102B]"
             />
-          ) : post.avatar ? (
-            <img
-              src={post.avatar}
-              alt={post.author}
-              referrerPolicy="no-referrer"
-              className="w-7 h-7 rounded-full object-cover border border-[#DEC7CE] dark:border-zinc-700 shrink-0"
-            />
           ) : (
-            <span className="w-7 h-7 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
-              {initials}
-            </span>
+            <UserAvatar
+              src={post.avatar}
+              name={post.author}
+              className="w-7 h-7 border border-[#DEC7CE] dark:border-zinc-700 shrink-0"
+              initialsClassName="text-[11px]"
+            />
           )}
           <div className="min-w-0">
             <p className="text-xs font-bold truncate dark:text-white">{post.author}</p>
@@ -275,6 +272,9 @@ export function SharedPostCard({
             alt={post.caption || 'Shared post preview'}
             referrerPolicy="no-referrer"
             loading="lazy"
+            onError={(e) => {
+              (e.currentTarget as HTMLImageElement).style.display = 'none';
+            }}
             className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
           />
           {post.mediaCount && post.mediaCount > 1 && (

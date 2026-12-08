@@ -86,6 +86,7 @@ export function FirstTimeProfileSetupModal({
   // Avatar file & interactive crop state
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null);
+  const [avatarPreviewFailed, setAvatarPreviewFailed] = useState(false);
   const [avatarZoom, setAvatarZoom] = useState(1);
   const [avatarOffsetX, setAvatarOffsetX] = useState(0);
   const [avatarOffsetY, setAvatarOffsetY] = useState(0);
@@ -93,8 +94,17 @@ export function FirstTimeProfileSetupModal({
   // Cover file & drag-to-position state
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null);
+  const [coverPreviewFailed, setCoverPreviewFailed] = useState(false);
   const [coverPosX, setCoverPosX] = useState(50);
   const [coverPosY, setCoverPosY] = useState(50);
+
+  useEffect(() => {
+    setAvatarPreviewFailed(false);
+  }, [avatarPreviewUrl]);
+
+  useEffect(() => {
+    setCoverPreviewFailed(false);
+  }, [coverPreviewUrl]);
 
   const [isSaving, setIsSaving] = useState(false);
   const [isSkipping, setIsSkipping] = useState(false);
@@ -358,11 +368,15 @@ export function FirstTimeProfileSetupModal({
                 coverPreviewUrl ? 'cursor-grab active:cursor-grabbing' : ''
               }`}
             >
-              {coverPreviewUrl && (
+              {coverPreviewUrl && !coverPreviewFailed && (
                 <img
                   src={coverPreviewUrl}
                   alt="Cover preview"
                   draggable={false}
+                  onLoad={(e) => {
+                    if (e.currentTarget.naturalWidth === 0) setCoverPreviewFailed(true);
+                  }}
+                  onError={() => setCoverPreviewFailed(true)}
                   style={{ objectPosition: `${parsedPos.x}% ${parsedPos.y}%` }}
                   className="w-full h-full object-cover"
                 />
@@ -448,11 +462,15 @@ export function FirstTimeProfileSetupModal({
                         : ''
                     }`}
                   >
-                    {avatarPreviewUrl ? (
+                    {avatarPreviewUrl && !avatarPreviewFailed ? (
                       <img
                         src={avatarPreviewUrl}
                         alt="Profile photo preview"
                         draggable={false}
+                        onLoad={(e) => {
+                          if (e.currentTarget.naturalWidth === 0) setAvatarPreviewFailed(true);
+                        }}
+                        onError={() => setAvatarPreviewFailed(true)}
                         style={
                           avatarFile?.type === 'image/gif'
                             ? undefined

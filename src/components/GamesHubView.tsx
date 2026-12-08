@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { sanitizeWebsiteAvatarUrl } from '../lib/identity';
 import { emitBadgeMetricsUpdated } from '../services/communityPlusService';
 
 const Game2048 = lazy(() =>
@@ -227,6 +228,10 @@ function ResilientGameBanner({
 }) {
   const [failed, setFailed] = useState(false);
 
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
   if (failed) {
     return (
       <div
@@ -243,6 +248,9 @@ function ResilientGameBanner({
       src={src}
       alt={alt}
       referrerPolicy="no-referrer"
+      onLoad={(e) => {
+        if (e.currentTarget.naturalWidth === 0) setFailed(true);
+      }}
       onError={() => setFailed(true)}
       className={`w-full h-full object-cover ${className}`}
     />
@@ -258,15 +266,23 @@ function PlayerAvatar({
   avatarUrl?: string | null;
   sizeClass?: string;
 }) {
+  const cleanAvatarUrl = sanitizeWebsiteAvatarUrl(avatarUrl);
   const [imgFailed, setImgFailed] = useState(false);
   const initial = (name.trim().charAt(0) || 'P').toUpperCase();
 
-  if (avatarUrl && !imgFailed) {
+  useEffect(() => {
+    setImgFailed(false);
+  }, [cleanAvatarUrl]);
+
+  if (cleanAvatarUrl && !imgFailed) {
     return (
       <img
-        src={avatarUrl}
+        src={cleanAvatarUrl}
         alt={name}
         referrerPolicy="no-referrer"
+        onLoad={(e) => {
+          if (e.currentTarget.naturalWidth === 0) setImgFailed(true);
+        }}
         onError={() => setImgFailed(true)}
         className={`${sizeClass} rounded-full object-cover shrink-0 bg-[#E4E6EB] dark:bg-[#3A3B3C]`}
       />

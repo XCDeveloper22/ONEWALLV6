@@ -608,7 +608,7 @@ export async function createFeedPost(input: {
     author_name: isAnon
       ? input.authorName.trim().slice(0, 40) || 'Anonymous'
       : input.authorName.trim().slice(0, 80),
-    author_avatar: isAnon ? '' : input.authorAvatar.slice(0, 500),
+    author_avatar: isAnon ? '' : input.authorAvatar.slice(0, 2000),
     caption: cleanCaption,
     media: input.media,
     created_at: now,

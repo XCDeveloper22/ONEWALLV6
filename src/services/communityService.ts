@@ -524,7 +524,7 @@ export async function createLostFoundItem(input: {
     .insert({
       user_id: input.userId,
       author_name: input.authorName.trim().slice(0, 80),
-      author_avatar: input.authorAvatar.slice(0, 500),
+      author_avatar: input.authorAvatar.slice(0, 2000),
       report_type: input.reportType,
       title: cleanTitle,
       description: input.description.trim(),

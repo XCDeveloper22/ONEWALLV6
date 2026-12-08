@@ -321,7 +321,7 @@ export async function createMarketplaceItem(input: {
     .insert({
       user_id: input.userId,
       seller_name: input.sellerName.trim().slice(0, 80),
-      seller_avatar: input.sellerAvatar.slice(0, 500),
+      seller_avatar: input.sellerAvatar.slice(0, 2000),
       seller_is_owner: input.sellerIsOwner,
       seller_is_verified: input.sellerIsVerified,
       title: cleanTitle,

@@ -68,6 +68,7 @@ import {
 } from '../lib/identity';
 import { ANON_NICKNAME_EVENT, useAnonymousNickname } from '../lib/pixelAvatar';
 import { DiscordIcon } from './DiscordIcon';
+import { UserAvatar } from './UserAvatar';
 import {
   initNotificationAudioUnlock,
   isNotificationSoundMuted,
@@ -516,6 +517,9 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     initialRoute.section === 'chat' || Boolean(initialRoute.noteId) ? 'conversation' : 'threads',
   );
   const [avatarFailed, setAvatarFailed] = useState(false);
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [user.id, user.user_metadata]);
   const [lastSeenChatAt, setLastSeenChatAt] = useState<string>(() => {
     const fallback = new Date().toISOString();
     if (typeof window === 'undefined') return fallback;
@@ -3693,18 +3697,12 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                             className="flex flex-col items-center gap-1 w-14 shrink-0 cursor-pointer group"
                           >
                             <div className="relative">
-                              {person.avatar_url ? (
-                                <img
-                                  src={person.avatar_url}
-                                  alt={person.display_name}
-                                  referrerPolicy="no-referrer"
-                                  className="w-13 h-13 rounded-full object-cover border border-black/[0.06] dark:border-white/[0.10] group-hover:opacity-90"
-                                />
-                              ) : (
-                                <div className="w-13 h-13 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-sm font-bold flex items-center justify-center">
-                                  {getInitialsFromName(person.display_name)}
-                                </div>
-                              )}
+                              <UserAvatar
+                                src={person.avatar_url}
+                                name={person.display_name}
+                                className="w-13 h-13 border border-black/[0.06] dark:border-white/[0.10] group-hover:opacity-90"
+                                initialsClassName="text-sm font-bold"
+                              />
                               <span className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-emerald-500 ring-[2.5px] ring-[#FCF9FA] dark:ring-zinc-950" />
                             </div>
                             <span className="text-[11px] font-medium text-[#1C1014] dark:text-zinc-200 truncate w-full text-center">
@@ -3872,18 +3870,12 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                             className="flex-1 min-w-0 text-left pl-2.5 pr-1 py-2.5 min-h-[68px] cursor-pointer flex items-center gap-3"
                           >
                             <div className="relative shrink-0">
-                              {partner?.avatar_url ? (
-                                <img
-                                  src={partner.avatar_url}
-                                  alt={partnerName}
-                                  referrerPolicy="no-referrer"
-                                  className="w-14 h-14 rounded-full object-cover border border-black/[0.06] dark:border-white/[0.10]"
-                                />
-                              ) : (
-                                <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-sm font-bold flex items-center justify-center">
-                                  {getInitialsFromName(partnerName)}
-                                </div>
-                              )}
+                              <UserAvatar
+                                src={partner?.avatar_url}
+                                name={partnerName}
+                                className="w-14 h-14 border border-black/[0.06] dark:border-white/[0.10]"
+                                initialsClassName="text-sm font-bold"
+                              />
                               {partner?.is_online && (
                                 <span className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-emerald-500 ring-[2.5px] ring-[#FCF9FA] dark:ring-zinc-950" />
                               )}
@@ -4084,18 +4076,12 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                           }`}
                         >
                           <div className="relative shrink-0">
-                            {member.avatar_url ? (
-                              <img
-                                src={member.avatar_url}
-                                alt={member.display_name}
-                                referrerPolicy="no-referrer"
-                                className="w-11 h-11 rounded-full object-cover border border-black/[0.06] dark:border-white/[0.10]"
-                              />
-                            ) : (
-                              <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-xs font-bold flex items-center justify-center">
-                                {getInitialsFromName(member.display_name)}
-                              </div>
-                            )}
+                            <UserAvatar
+                              src={member.avatar_url}
+                              name={member.display_name}
+                              className="w-11 h-11 border border-black/[0.06] dark:border-white/[0.10]"
+                              initialsClassName="text-xs font-bold"
+                            />
                             {member.is_online && (
                               <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-[#FCF9FA] dark:ring-zinc-950" />
                             )}
@@ -5458,6 +5444,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                       src={avatarUrl}
                       alt={displayName}
                       referrerPolicy="no-referrer"
+                      onError={() => setAvatarFailed(true)}
                       className="w-11 h-11 rounded-full object-cover border border-[#DEC7CE] dark:border-zinc-700 shrink-0"
                     />
                   ) : (
@@ -5709,17 +5696,13 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                 className="flex-1 min-w-0 flex items-start gap-3 text-left cursor-pointer"
               >
                 <div className="relative shrink-0">
-                  {toastNotification.actor_avatar ? (
-                    <img
-                      src={toastNotification.actor_avatar}
-                      alt=""
-                      className="w-11 h-11 rounded-full object-cover border border-black/[0.08] dark:border-white/[0.12]"
-                    />
-                  ) : (
-                    <div className="w-11 h-11 rounded-full bg-[#881337] text-white flex items-center justify-center text-sm font-bold">
-                      {getInitialsFromName(toastNotification.actor_name)}
-                    </div>
-                  )}
+                  <UserAvatar
+                    src={toastNotification.actor_avatar}
+                    name={toastNotification.actor_name}
+                    ariaHidden
+                    className="w-11 h-11 border border-black/[0.08] dark:border-white/[0.12]"
+                    initialsClassName="text-sm font-bold"
+                  />
                   <span
                     className={`absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full text-white border-2 border-white dark:border-zinc-900 flex items-center justify-center ${
                       toastNotification.type === 'dm' ? 'bg-[#4C0519]' : 'bg-[#881337]'
@@ -5790,6 +5773,9 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                   alt=""
                   aria-hidden="true"
                   referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
                   className="absolute inset-0 w-full h-full object-cover scale-125 blur-3xl opacity-25 pointer-events-none"
                 />
               )}
@@ -5811,18 +5797,12 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                 <div className="relative mt-5">
                   <span className="absolute -inset-3 rounded-full border-2 border-emerald-400/50 animate-ping" />
                   <span className="absolute -inset-5 rounded-full border border-emerald-400/25" />
-                  {incomingCall.caller_avatar ? (
-                    <img
-                      src={incomingCall.caller_avatar}
-                      alt={incomingCall.caller_name}
-                      referrerPolicy="no-referrer"
-                      className="relative w-24 h-24 rounded-full object-cover border-2 border-white/30 shadow-2xl"
-                    />
-                  ) : (
-                    <div className="relative w-24 h-24 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-2xl font-bold flex items-center justify-center border-2 border-white/30 shadow-2xl">
-                      {getInitialsFromName(incomingCall.caller_name)}
-                    </div>
-                  )}
+                  <UserAvatar
+                    src={incomingCall.caller_avatar}
+                    name={incomingCall.caller_name}
+                    className="relative w-24 h-24 border-2 border-white/30 shadow-2xl"
+                    initialsClassName="text-2xl font-bold"
+                  />
                 </div>
 
                 <div className="mt-4 flex items-center gap-1.5 justify-center flex-wrap">

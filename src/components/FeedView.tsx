@@ -139,6 +139,7 @@ import {
 import { UserBadges } from './RoleBadge';
 import { StoryArchiveModal } from './StoryArchiveModal';
 import { useToast } from './ToastProvider';
+import { UserAvatar } from './UserAvatar';
 
 interface FeedDraftItem {
   id: string;
@@ -432,33 +433,22 @@ function AvatarBadge({
   name: string;
   size?: 'xs' | 'sm' | 'md';
 }) {
-  const [failed, setFailed] = useState(false);
   const dim =
     size === 'xs'
-      ? 'w-7 h-7 text-[11px]'
+      ? 'w-7 h-7'
       : size === 'sm'
-        ? 'w-9 h-9 text-xs'
-        : 'w-10 h-10 text-xs';
-
-  if (avatarUrl && !failed) {
-    return (
-      <img
-        src={avatarUrl}
-        alt={name}
-        referrerPolicy="no-referrer"
-        onError={() => setFailed(true)}
-        className={`${dim} rounded-full object-cover border border-zinc-200 dark:border-zinc-700 shrink-0`}
-      />
-    );
-  }
+        ? 'w-9 h-9'
+        : 'w-10 h-10';
+  const initialsSize = size === 'xs' ? 'text-[11px]' : 'text-xs';
 
   return (
-    <div
-      className={`${dim} rounded-full bg-gradient-to-br from-[#4C0519] to-[#881337] text-white font-semibold flex items-center justify-center shrink-0`}
-      aria-hidden="true"
-    >
-      {getInitials(name)}
-    </div>
+    <UserAvatar
+      src={avatarUrl}
+      name={name}
+      className={`${dim} border border-zinc-200 dark:border-zinc-700 shrink-0`}
+      fallbackClassName="bg-gradient-to-br from-[#4C0519] to-[#881337] text-white font-semibold shrink-0"
+      initialsClassName={initialsSize}
+    />
   );
 }
 
@@ -2791,18 +2781,15 @@ export function FeedView({
                     className="w-[104px] sm:w-[116px] h-[174px] sm:h-[190px] shrink-0 rounded-2xl glass-surface overflow-hidden flex flex-col group cursor-pointer"
                   >
                     <div className="flex-1 w-full bg-[#E4E6EB] dark:bg-zinc-800 overflow-hidden relative">
-                      {avatarUrl ? (
-                        <img
-                          src={avatarUrl}
-                          alt={displayName}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                      ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-[#4C0519] to-[#881337] flex items-center justify-center text-white text-xl font-bold">
-                          {getInitials(displayName)}
-                        </div>
-                      )}
+                      <UserAvatar
+                        src={avatarUrl}
+                        name={displayName}
+                        user={user}
+                        roundedClassName="rounded-none"
+                        className="w-full h-full group-hover:scale-105 transition-transform duration-300"
+                        fallbackClassName="bg-gradient-to-br from-[#4C0519] to-[#881337] text-white font-bold"
+                        initialsClassName="text-xl"
+                      />
                     </div>
                     <div className="relative bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md border-t border-black/[0.06] dark:border-white/[0.08] pt-5 pb-2 px-1.5 text-center shrink-0">
                       <span className="absolute -top-4 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-[#881337] text-white border-[3px] border-white dark:border-zinc-900 flex items-center justify-center shadow-md">
@@ -6458,21 +6445,15 @@ export function FeedView({
                                   v.viewer_name,
                                   v.viewer_avatar,
                                 );
-                                return resolvedViewer.avatar ? (
-                                  <img
+                                return (
+                                  <UserAvatar
                                     key={v.viewer_id}
                                     src={resolvedViewer.avatar}
-                                    alt={resolvedViewer.name}
-                                    referrerPolicy="no-referrer"
-                                    className="w-6 h-6 rounded-full object-cover ring-2 ring-black/70"
+                                    name={resolvedViewer.name}
+                                    className="w-6 h-6 ring-2 ring-black/70"
+                                    fallbackClassName="bg-[#881337] text-white font-bold"
+                                    initialsClassName="text-[10px]"
                                   />
-                                ) : (
-                                  <span
-                                    key={v.viewer_id}
-                                    className="w-6 h-6 rounded-full bg-[#881337] text-[10px] font-bold flex items-center justify-center ring-2 ring-black/70"
-                                  >
-                                    {getInitials(resolvedViewer.name)}
-                                  </span>
                                 );
                               })}
                             </div>

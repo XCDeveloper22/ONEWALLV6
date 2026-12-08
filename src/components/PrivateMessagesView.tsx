@@ -40,6 +40,7 @@ import {
 import { useViewport } from '../hooks/useViewport';
 import { CallLogCard, parseCallLogMessage } from '../lib/callLog';
 import { isOwnerEmail } from '../lib/identity';
+import { UserAvatar } from './UserAvatar';
 import {
   copyPictureToClipboard,
   detectClipboardCopiedPictureUrl,
@@ -815,18 +816,12 @@ export function PrivateMessagesView({
                     className="flex items-center gap-3 p-3 glass-surface hover:border-[#881337]/30 rounded-2xl text-left transition-all cursor-pointer"
                   >
                     <div className="relative shrink-0">
-                      {member.avatar_url ? (
-                        <img
-                          src={member.avatar_url}
-                          alt={member.display_name}
-                          referrerPolicy="no-referrer"
-                          className="w-11 h-11 rounded-full object-cover border border-[#DEC7CE] dark:border-zinc-700"
-                        />
-                      ) : (
-                        <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-sm font-bold flex items-center justify-center">
-                          {getInitials(member.display_name)}
-                        </div>
-                      )}
+                      <UserAvatar
+                        src={member.avatar_url}
+                        name={member.display_name}
+                        className="w-11 h-11 border border-[#DEC7CE] dark:border-zinc-700"
+                        initialsClassName="text-sm font-bold"
+                      />
                       {member.is_online && (
                         <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-zinc-900" />
                       )}
@@ -918,18 +913,12 @@ export function PrivateMessagesView({
             className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer group"
           >
             <div className="relative shrink-0">
-              {partnerAvatar ? (
-                <img
-                  src={partnerAvatar}
-                  alt={partnerName}
-                  referrerPolicy="no-referrer"
-                  className="w-9 h-9 rounded-full object-cover border border-black/[0.06] dark:border-white/[0.10]"
-                />
-              ) : (
-                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-xs font-bold flex items-center justify-center">
-                  {getInitials(partnerName)}
-                </div>
-              )}
+              <UserAvatar
+                src={partnerAvatar}
+                name={partnerName}
+                className="w-9 h-9 border border-black/[0.06] dark:border-white/[0.10]"
+                initialsClassName="text-xs font-bold"
+              />
               {activePartner?.is_online && (
                 <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-[#FCF9FA] dark:ring-zinc-950" />
               )}
@@ -1197,18 +1186,12 @@ export function PrivateMessagesView({
           </div>
         ) : threadMessages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center py-8 px-4">
-            {partnerAvatar ? (
-              <img
-                src={partnerAvatar}
-                alt={partnerName}
-                referrerPolicy="no-referrer"
-                className="w-16 h-16 rounded-full object-cover border border-[#DEC7CE] dark:border-zinc-700 mb-3"
-              />
-            ) : (
-              <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-lg font-bold flex items-center justify-center mb-3">
-                {getInitials(partnerName)}
-              </div>
-            )}
+            <UserAvatar
+              src={partnerAvatar}
+              name={partnerName}
+              className="w-16 h-16 border border-[#DEC7CE] dark:border-zinc-700 mb-3"
+              initialsClassName="text-lg font-bold"
+            />
             <h2 className="font-serif text-base font-bold text-[#1C1014] dark:text-zinc-100">
               {inChatQuery ? 'No matching messages' : partnerName}
             </h2>
@@ -1411,18 +1394,12 @@ export function PrivateMessagesView({
                       <div className="w-7 shrink-0 flex items-end">
                         {!sameAsNext ? (
                           <div className="relative">
-                            {partnerAvatar ? (
-                              <img
-                                src={partnerAvatar}
-                                alt={partnerName}
-                                referrerPolicy="no-referrer"
-                                className="w-7 h-7 rounded-full object-cover border border-[#DEC7CE] dark:border-zinc-700"
-                              />
-                            ) : (
-                              <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-[10px] font-bold flex items-center justify-center">
-                                {getInitials(partnerName)}
-                              </div>
-                            )}
+                            <UserAvatar
+                              src={partnerAvatar}
+                              name={partnerName}
+                              className="w-7 h-7 border border-[#DEC7CE] dark:border-zinc-700"
+                              initialsClassName="text-[10px] font-bold"
+                            />
                           </div>
                         ) : null}
                       </div>
@@ -1789,16 +1766,15 @@ export function PrivateMessagesView({
                         <span className="inline-flex items-center gap-1">
                           {msg.read_at ? (
                             <>
-                              {partnerAvatar ? (
-                                <img
-                                  src={partnerAvatar}
-                                  alt="Seen"
-                                  referrerPolicy="no-referrer"
-                                  className="w-3.5 h-3.5 rounded-full object-cover"
-                                />
-                              ) : (
-                                <CheckCheck className="w-3 h-3 text-[#881337] dark:text-rose-400" aria-hidden="true" />
-                              )}
+                              <UserAvatar
+                                src={partnerAvatar}
+                                name={partnerName}
+                                alt="Seen"
+                                className="w-3.5 h-3.5"
+                                customFallback={
+                                  <CheckCheck className="w-3 h-3 text-[#881337] dark:text-rose-400" aria-hidden="true" />
+                                }
+                              />
                               <span className="text-[#5C434B] dark:text-zinc-400 font-medium">
                                 Seen
                               </span>
@@ -1821,18 +1797,12 @@ export function PrivateMessagesView({
             {isPartnerTyping && (
               <div className="mt-3 flex items-end gap-2 justify-start" aria-live="polite">
                 <div className="w-7 shrink-0 flex items-end">
-                  {partnerAvatar ? (
-                    <img
-                      src={partnerAvatar}
-                      alt={partnerName}
-                      referrerPolicy="no-referrer"
-                      className="w-7 h-7 rounded-full object-cover border border-black/[0.06] dark:border-white/[0.10]"
-                    />
-                  ) : (
-                    <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-[10px] font-bold flex items-center justify-center">
-                      {getInitials(partnerName)}
-                    </div>
-                  )}
+                  <UserAvatar
+                    src={partnerAvatar}
+                    name={partnerName}
+                    className="w-7 h-7 border border-black/[0.06] dark:border-white/[0.10]"
+                    initialsClassName="text-[10px] font-bold"
+                  />
                 </div>
                 <div className="px-3.5 py-2.5 rounded-[20px] glass-surface inline-flex items-center gap-1">
                   <span className="w-2 h-2 rounded-full bg-[#881337] dark:bg-rose-400 animate-bounce [animation-delay:-0.25s]" />

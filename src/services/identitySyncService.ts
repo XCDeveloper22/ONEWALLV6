@@ -98,7 +98,7 @@ export async function syncPublicProfileAcrossPastContent(input: {
   if (!userId) return;
 
   const cleanName = input.displayName.trim().slice(0, 80) || 'ONEWALL Member';
-  const cleanAvatar = sanitizeWebsiteAvatarUrl(input.avatarUrl).slice(0, 500);
+  const cleanAvatar = sanitizeWebsiteAvatarUrl(input.avatarUrl).slice(0, 2000);
   const now = new Date().toISOString();
 
   // Update local fallback caches immediately

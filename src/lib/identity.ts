@@ -62,6 +62,45 @@ export function isGoogleOAuthAvatarUrl(
   return false;
 }
 
+export function isExpiredSignedStorageUrl(url: string): boolean {
+  if (!/\/storage\/v1\/object\/sign\//i.test(url)) return false;
+  try {
+    const parsed = new URL(url, 'https://placeholder.local');
+    const token = parsed.searchParams.get('token');
+    if (!token) return false;
+    const parts = token.split('.');
+    if (parts.length < 2) return true;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    const json = atob(padded);
+    const payload = JSON.parse(json) as { exp?: unknown };
+    if (typeof payload.exp === 'number' && Number.isFinite(payload.exp)) {
+      // Treat as expired if already past or within 5 seconds of expiry
+      return payload.exp * 1000 <= Date.now() + 5000;
+    }
+    return false;
+  } catch {
+    // Truncated or corrupted signed JWT token
+    return true;
+  }
+}
+
+export function isUsableProfileMediaUrl(url?: string | null): boolean {
+  if (!url) return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  // Ephemeral local blob: URLs break across sessions/devices/users
+  if (/^blob:/i.test(trimmed)) return false;
+  if (/^data:image\//i.test(trimmed)) {
+    // Reject obviously truncated data URLs
+    return trimmed.includes(',') && trimmed.length >= 24;
+  }
+  const isHttpOrRelative = /^https?:\/\/[^/\s]+/i.test(trimmed) || trimmed.startsWith('/');
+  if (!isHttpOrRelative) return false;
+  if (isExpiredSignedStorageUrl(trimmed)) return false;
+  return true;
+}
+
 export function sanitizeWebsiteAvatarUrl(
   url?: string | null,
   user?: User | null,
@@ -69,6 +108,14 @@ export function sanitizeWebsiteAvatarUrl(
   if (!url) return '';
   const trimmed = url.trim();
   if (!trimmed || isGoogleOAuthAvatarUrl(trimmed, user)) return '';
+  if (!isUsableProfileMediaUrl(trimmed)) return '';
+  return trimmed;
+}
+
+export function sanitizeWebsiteCoverUrl(url?: string | null): string {
+  if (!url) return '';
+  const trimmed = url.trim();
+  if (!isUsableProfileMediaUrl(trimmed)) return '';
   return trimmed;
 }
 
@@ -90,10 +137,10 @@ export function getWebsiteCoverUrl(user: User | null | undefined): string {
   if (!user) return '';
   const meta = user.user_metadata as Record<string, unknown> | undefined;
   if (typeof meta?.onewall_cover_url === 'string') {
-    return meta.onewall_cover_url.trim();
+    return sanitizeWebsiteCoverUrl(meta.onewall_cover_url);
   }
   if (typeof meta?.cover_url === 'string') {
-    return meta.cover_url.trim();
+    return sanitizeWebsiteCoverUrl(meta.cover_url);
   }
   return '';
 }

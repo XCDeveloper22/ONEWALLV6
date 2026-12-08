@@ -151,6 +151,7 @@ import { AdminVoiceAssistant } from './AdminVoiceAssistant';
 import type { ResolvedMemberProfile } from './ProfileView';
 import { UserBadges } from './RoleBadge';
 import { useToast } from './ToastProvider';
+import { UserAvatar } from './UserAvatar';
 
 interface AdminControlModalProps {
   isOpen: boolean;
@@ -3433,17 +3434,12 @@ export function AdminControlModal({
                           >
                             <div className="flex items-center gap-3 min-w-0">
                               <div className="relative shrink-0">
-                                {member.avatar_url ? (
-                                  <img
-                                    src={member.avatar_url}
-                                    alt={member.display_name}
-                                    className="w-10 h-10 rounded-full object-cover border border-black/10 dark:border-white/15"
-                                  />
-                                ) : (
-                                  <div className="w-10 h-10 rounded-full bg-[#881337] text-white text-xs font-bold flex items-center justify-center">
-                                    {member.display_name.slice(0, 2).toUpperCase()}
-                                  </div>
-                                )}
+                                <UserAvatar
+                                  src={member.avatar_url}
+                                  name={member.display_name}
+                                  className="w-10 h-10 border border-black/10 dark:border-white/15"
+                                  fallbackClassName="bg-[#881337] text-white font-bold"
+                                />
                                 {member.is_online && (
                                   <span
                                     className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-zinc-900"

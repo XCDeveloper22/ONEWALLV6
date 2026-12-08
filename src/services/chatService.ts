@@ -363,7 +363,7 @@ export async function sendWorldChatMessage(input: {
     author_name: input.isAnonymous
       ? input.authorName.trim().slice(0, 40) || 'Anonymous'
       : input.authorName.trim().slice(0, 80),
-    author_avatar: input.isAnonymous ? '' : input.authorAvatar.slice(0, 500),
+    author_avatar: input.isAnonymous ? '' : input.authorAvatar.slice(0, 2000),
     author_is_owner: input.isAnonymous ? false : input.authorIsOwner,
     author_is_verified: input.isAnonymous ? false : input.authorIsVerified,
     is_anonymous: input.isAnonymous,

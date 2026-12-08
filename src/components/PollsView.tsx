@@ -44,6 +44,7 @@ import {
 import { ExpandableText } from './ExpandableText';
 import type { ResolvedMemberProfile } from './ProfileView';
 import { UserBadges } from './RoleBadge';
+import { UserAvatar } from './UserAvatar';
 
 interface PollsViewProps {
   user: User;
@@ -797,18 +798,11 @@ export function PollsView({
                             onClick={() => onOpenProfile(poll.user_id)}
                             className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer group"
                           >
-                            {resolvedCreatorAvatar ? (
-                              <img
-                                src={resolvedCreatorAvatar}
-                                alt={resolvedCreatorName}
-                                referrerPolicy="no-referrer"
-                                className="w-10 h-10 rounded-full object-cover border border-black/10 dark:border-white/15 shrink-0"
-                              />
-                            ) : (
-                              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-xs font-bold flex items-center justify-center shrink-0">
-                                {(resolvedCreatorName || 'M')[0]?.toUpperCase()}
-                              </div>
-                            )}
+                            <UserAvatar
+                              src={resolvedCreatorAvatar}
+                              name={resolvedCreatorName}
+                              className="w-10 h-10 border border-black/10 dark:border-white/15 shrink-0"
+                            />
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 min-w-0">
                                 <span className="text-[15px] font-semibold text-[#1C1014] dark:text-white group-hover:text-[#881337] dark:group-hover:text-rose-300 truncate">

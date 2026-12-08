@@ -51,6 +51,7 @@ import {
 import type { SavedStudyMaterialRecord } from '../types/reviewer';
 import type { ResolvedMemberProfile } from './ProfileView';
 import { useToast } from './ToastProvider';
+import { UserAvatar } from './UserAvatar';
 
 interface GroupsViewProps {
   user: User;
@@ -695,18 +696,12 @@ export function GroupsView({
                             onClick={() => onOpenProfile(post.user_id)}
                             className="flex items-center gap-2.5 text-left cursor-pointer"
                           >
-                            {postAuthorAvatar ? (
-                              <img
-                                src={postAuthorAvatar}
-                                alt={postAuthorName}
-                                referrerPolicy="no-referrer"
-                                className="w-9 h-9 rounded-full object-cover border border-[#DEC7CE] dark:border-zinc-700"
-                              />
-                            ) : (
-                              <span className="w-9 h-9 rounded-full bg-[#881337] text-white text-xs font-bold flex items-center justify-center">
-                                {getInitials(postAuthorName)}
-                              </span>
-                            )}
+                            <UserAvatar
+                              src={postAuthorAvatar}
+                              name={postAuthorName}
+                              className="w-9 h-9 border border-[#DEC7CE] dark:border-zinc-700 shrink-0"
+                              fallbackClassName="bg-[#881337] text-white font-bold shrink-0"
+                            />
                             <div>
                               <p className="text-sm font-semibold">{postAuthorName}</p>
                               <p className="text-xs font-mono text-[#6B5058] dark:text-zinc-400">
@@ -1041,18 +1036,12 @@ export function GroupsView({
                           onClick={() => onOpenProfile(m.user_id)}
                           className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
                         >
-                          {avatar ? (
-                            <img
-                              src={avatar}
-                              alt={name}
-                              referrerPolicy="no-referrer"
-                              className="w-10 h-10 rounded-full object-cover border border-black/[0.08] dark:border-white/[0.1]"
-                            />
-                          ) : (
-                            <span className="w-10 h-10 rounded-full bg-[#881337] text-white text-xs font-bold flex items-center justify-center">
-                              {getInitials(name)}
-                            </span>
-                          )}
+                          <UserAvatar
+                            src={avatar}
+                            name={name}
+                            className="w-10 h-10 border border-black/[0.08] dark:border-white/[0.1] shrink-0"
+                            fallbackClassName="bg-[#881337] text-white font-bold shrink-0"
+                          />
                           <div className="min-w-0">
                             <p className="text-sm font-semibold truncate">{name}</p>
                             <p className="text-xs font-mono text-[#6B5058] dark:text-zinc-400">

@@ -1,5 +1,5 @@
 import { generateThumbnailFile, validatePhotoUploadFile } from '../lib/imageProcessing';
-import { sanitizeWebsiteAvatarUrl } from '../lib/identity';
+import { sanitizeWebsiteAvatarUrl, sanitizeWebsiteCoverUrl } from '../lib/identity';
 import { SUPABASE_PUBLIC_KEY, SUPABASE_URL, supabase } from '../supabaseClient';
 import {
   ALBUM_DESC_MAX,
@@ -340,7 +340,10 @@ export function normalizeProfileMedia(raw: Record<string, unknown>): ProfileMedi
       typeof raw.profile_picture_url === 'string'
         ? sanitizeWebsiteAvatarUrl(raw.profile_picture_url)
         : '',
-    cover_photo_url: typeof raw.cover_photo_url === 'string' ? raw.cover_photo_url.trim() : '',
+    cover_photo_url:
+      typeof raw.cover_photo_url === 'string'
+        ? sanitizeWebsiteCoverUrl(raw.cover_photo_url)
+        : '',
     cover_position:
       typeof raw.cover_position === 'string' && raw.cover_position.trim()
         ? raw.cover_position.trim()
@@ -622,6 +625,78 @@ async function uploadPhotoPairToStorage(input: {
     storagePath: fullObjectPath,
     thumbnailPath: uploadedThumb ? thumbObjectPath : '',
   };
+}
+
+/**
+ * Ensures any profile picture or cover photo URL saved to public profiles is backed by
+ * a non-expiring public URL rather than a 1-hour private signed URL.
+ */
+export async function ensurePermanentPublicProfileMediaUrl(input: {
+  userId: string;
+  url: string;
+  kind: 'avatar' | 'cover';
+  storagePath?: string;
+}): Promise<string> {
+  const cleanUrl = input.url.trim();
+  if (!cleanUrl) return '';
+
+  const privateMatch = cleanUrl.match(/\/storage\/v1\/object\/sign\/user-photos\/([^?#]+)/i);
+  const rawStoragePath = (input.storagePath ?? '').trim();
+  const privateObjectPath = rawStoragePath.startsWith('private:')
+    ? rawStoragePath.slice('private:'.length)
+    : privateMatch
+      ? decodeURIComponent(privateMatch[1])
+      : '';
+
+  // Already a permanent public URL or external non-signed HTTPS URL
+  if (!privateObjectPath) {
+    return cleanUrl;
+  }
+
+  try {
+    let fetchUrl = cleanUrl;
+    const { data: signed } = await supabase.storage
+      .from(USER_PHOTOS_BUCKET)
+      .createSignedUrl(privateObjectPath, 300);
+    if (signed?.signedUrl) {
+      fetchUrl = signed.signedUrl;
+    }
+
+    const response = await fetch(fetchUrl);
+    if (!response.ok) {
+      return cleanUrl;
+    }
+    const blob = await response.blob();
+    if (!blob || blob.size === 0) {
+      return cleanUrl;
+    }
+
+    const mime = blob.type || 'image/jpeg';
+    const ext = mime.includes('png')
+      ? 'png'
+      : mime.includes('webp')
+        ? 'webp'
+        : mime.includes('gif')
+          ? 'gif'
+          : 'jpg';
+    const file = new File([blob], `profile-${input.kind}.${ext}`, { type: mime });
+    const pubObjectPath = `${input.userId}/profile/${input.kind}-${makeUuid()}.${ext}`;
+    const uploaded = await uploadFileViaXhr({
+      bucket: FEED_MEDIA_BUCKET,
+      objectPath: pubObjectPath,
+      file,
+    });
+    if ('ok' in uploaded) {
+      const { data: pubData } = supabase.storage.from(FEED_MEDIA_BUCKET).getPublicUrl(pubObjectPath);
+      if (pubData.publicUrl) {
+        return pubData.publicUrl;
+      }
+    }
+  } catch {
+    // Graceful fallback if copying fails
+  }
+
+  return cleanUrl;
 }
 
 export async function fetchUserPhotos(
@@ -1281,7 +1356,7 @@ export async function togglePhotoReaction(input: {
     photo_id: input.photoId,
     user_id: input.userId,
     user_name: input.userName.trim().slice(0, 80) || 'Member',
-    user_avatar: sanitizeWebsiteAvatarUrl(input.userAvatar).slice(0, 500),
+    user_avatar: sanitizeWebsiteAvatarUrl(input.userAvatar).slice(0, 2000),
     reaction: input.reaction,
     created_at: new Date().toISOString(),
   };
@@ -1329,7 +1404,7 @@ export async function createPhotoComment(input: {
     photo_id: input.photoId,
     user_id: input.userId,
     author_name: input.authorName.trim().slice(0, 80) || 'Member',
-    author_avatar: sanitizeWebsiteAvatarUrl(input.authorAvatar).slice(0, 500),
+    author_avatar: sanitizeWebsiteAvatarUrl(input.authorAvatar).slice(0, 2000),
     author_is_owner: input.authorIsOwner,
     author_is_verified: input.authorIsVerified,
     body: cleanBody,

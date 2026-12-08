@@ -38,10 +38,12 @@ import {
   type ScreenShareFps,
   startDisplayCaptureWithFps,
 } from '../lib/screenShare';
+import { sanitizeWebsiteAvatarUrl } from '../lib/identity';
 import { supabase } from '../supabaseClient';
 import type { PrivateCallRingPayload } from '../types/social';
 import type { ResolvedMemberProfile } from './ProfileView';
 import { UserBadges } from './RoleBadge';
+import { UserAvatar } from './UserAvatar';
 
 export interface PrivateCallSession {
   callId: string;
@@ -1276,18 +1278,12 @@ export function PrivateCallOverlay({
             />
             {!peerHasVideo && (
               <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#2B0914] via-[#151720] to-[#0B0C10] p-3 text-center">
-                {session.peer.avatar_url ? (
-                  <img
-                    src={session.peer.avatar_url}
-                    alt={session.peer.display_name}
-                    referrerPolicy="no-referrer"
-                    className="w-14 h-14 rounded-full object-cover border-2 border-emerald-400/70"
-                  />
-                ) : (
-                  <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] flex items-center justify-center text-base font-bold border-2 border-white/20">
-                    {getInitials(session.peer.display_name)}
-                  </div>
-                )}
+                <UserAvatar
+                  src={session.peer.avatar_url}
+                  name={session.peer.display_name}
+                  className="w-14 h-14 border-2 border-emerald-400/70"
+                  initialsClassName="text-base"
+                />
               </div>
             )}
 
@@ -1492,12 +1488,15 @@ export function PrivateCallOverlay({
 
           {!peerHasVideo && (
             <div className="relative w-full h-full flex flex-col items-center justify-center p-6 text-center overflow-hidden">
-              {session.peer.avatar_url && (
+              {sanitizeWebsiteAvatarUrl(session.peer.avatar_url) && (
                 <img
-                  src={session.peer.avatar_url}
+                  src={sanitizeWebsiteAvatarUrl(session.peer.avatar_url)!}
                   alt=""
                   aria-hidden="true"
                   referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).style.display = 'none';
+                  }}
                   className="absolute inset-0 w-full h-full object-cover scale-125 blur-3xl opacity-30 pointer-events-none select-none"
                 />
               )}
@@ -1514,18 +1513,12 @@ export function PrivateCallOverlay({
                   {peerPresence?.mic_enabled && (
                     <span className="absolute -inset-2 rounded-full border-2 border-emerald-400/45 shadow-[0_0_20px_rgba(52,211,153,0.28)]" />
                   )}
-                  {session.peer.avatar_url ? (
-                    <img
-                      src={session.peer.avatar_url}
-                      alt={session.peer.display_name}
-                      referrerPolicy="no-referrer"
-                      className="relative w-28 h-28 sm:w-36 sm:h-36 rounded-full object-cover border-2 border-white/30 shadow-2xl"
-                    />
-                  ) : (
-                    <div className="relative w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-3xl font-bold flex items-center justify-center border-2 border-white/30 shadow-2xl">
-                      {getInitials(session.peer.display_name)}
-                    </div>
-                  )}
+                  <UserAvatar
+                    src={session.peer.avatar_url}
+                    name={session.peer.display_name}
+                    className="relative w-28 h-28 sm:w-36 sm:h-36 border-2 border-white/30 shadow-2xl"
+                    initialsClassName="text-3xl"
+                  />
 
                   {peerPresence && (
                     <span

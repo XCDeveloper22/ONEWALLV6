@@ -15,6 +15,7 @@ import {
   parseOnewallProfileUrl,
   resolveOnewallProfilePreview,
 } from '../services/profilePreviewService';
+import { sanitizeWebsiteAvatarUrl, sanitizeWebsiteCoverUrl } from '../lib/identity';
 import type { BannerTone } from '../types/social';
 import type { ResolvedMemberProfile } from './ProfileView';
 import { UserBadges } from './RoleBadge';
@@ -161,7 +162,9 @@ function OnewallProfilePreviewCard({
   }
 
   const bannerGradient = PROFILE_BANNER_ACCENTS[profile.banner_tone] || PROFILE_BANNER_ACCENTS.maroon;
-  const showAvatarImg = Boolean(profile.avatar_url) && !avatarFailed;
+  const cleanAvatarUrl = sanitizeWebsiteAvatarUrl(profile.avatar_url);
+  const cleanCoverUrl = sanitizeWebsiteCoverUrl(profile.cover_url);
+  const showAvatarImg = Boolean(cleanAvatarUrl) && !avatarFailed;
 
   return (
     <div
@@ -202,9 +205,9 @@ function OnewallProfilePreviewCard({
       >
         {/* Subtle OneWall Profile Banner Accent */}
         <div className={`h-8 w-full bg-gradient-to-r ${bannerGradient} relative overflow-hidden`}>
-          {profile.cover_url && (
+          {cleanCoverUrl && (
             <img
-              src={profile.cover_url}
+              src={cleanCoverUrl}
               alt=""
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover opacity-65"
@@ -218,11 +221,14 @@ function OnewallProfilePreviewCard({
 
         <div className="px-3 pb-3 -mt-5 relative">
           <div className="flex items-end gap-2.5">
-            {showAvatarImg ? (
+            {showAvatarImg && cleanAvatarUrl ? (
               <img
-                src={profile.avatar_url}
+                src={cleanAvatarUrl}
                 alt={profile.display_name}
                 referrerPolicy="no-referrer"
+                onLoad={(e) => {
+                  if (e.currentTarget.naturalWidth === 0) setAvatarFailed(true);
+                }}
                 onError={() => setAvatarFailed(true)}
                 className={`w-12 h-12 rounded-full object-cover shrink-0 ring-2 shadow-sm ${
                   darkSurface

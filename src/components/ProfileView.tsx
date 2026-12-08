@@ -37,7 +37,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getWebsiteCoverUrl, sanitizeWebsiteAvatarUrl } from '../lib/identity';
+import { getWebsiteCoverUrl, sanitizeWebsiteAvatarUrl, sanitizeWebsiteCoverUrl } from '../lib/identity';
 import {
   answerQaQuestion,
   buildAchievementBadges,
@@ -56,6 +56,7 @@ import {
 import { createFeedPost, uploadFeedMediaFiles } from '../services/feedService';
 import { useUserSafety } from '../services/moderationService';
 import {
+  ensurePermanentPublicProfileMediaUrl,
   fetchPhotoEngagement,
   fetchProfileMediaRecord,
   fetchUserAlbums,
@@ -63,6 +64,7 @@ import {
   subscribeToPhotosAndAlbums,
   upsertProfileMediaRecord,
 } from '../services/photosService';
+import { UserAvatar } from './UserAvatar';
 import { fetchOnewallProfileByIdentifier } from '../services/profilePreviewService';
 import { createUserStory } from '../services/storiesService';
 import type { VerificationMap } from '../services/verificationService';
@@ -329,7 +331,12 @@ export function ProfileView({
     activeProfile.avatar_url,
     isOwnProfile ? user : null,
   );
-  const resolvedCoverUrl = activeProfile.cover_url;
+  const resolvedCoverUrl = sanitizeWebsiteCoverUrl(activeProfile.cover_url);
+  const [coverFailed, setCoverFailed] = useState(false);
+  const [profileAvatarLoadedOk, setProfileAvatarLoadedOk] = useState(Boolean(resolvedAvatarUrl));
+  useEffect(() => {
+    setCoverFailed(false);
+  }, [resolvedCoverUrl]);
   const resolvedNameChangedAt =
     activeProfile.name_changed_at || (isOwnProfile ? metaNameChangedAt : null) || null;
   const nameCooldown = useMemo(
@@ -950,11 +957,17 @@ export function ProfileView({
   async function handleQuickSetPhotoAsMedia(targetMode: 'avatar' | 'cover', photo: UserPhotoRecord) {
     if (!isOwnProfile) return;
     try {
+      const permanentUrl = await ensurePermanentPublicProfileMediaUrl({
+        userId: user.id,
+        url: photo.image_url,
+        kind: targetMode,
+        storagePath: photo.storage_path || undefined,
+      });
       const nextPos = targetMode === 'cover' ? '50% 50%' : coverPosition;
       await upsertProfileMediaRecord({
         userId: user.id,
-        profilePictureUrl: targetMode === 'avatar' ? photo.image_url : resolvedAvatarUrl,
-        coverPhotoUrl: targetMode === 'cover' ? photo.image_url : resolvedCoverUrl,
+        profilePictureUrl: targetMode === 'avatar' ? permanentUrl : resolvedAvatarUrl,
+        coverPhotoUrl: targetMode === 'cover' ? permanentUrl : resolvedCoverUrl,
         coverPosition: nextPos,
       });
       const res = await updateOwnProfileMedia({
@@ -971,8 +984,8 @@ export function ProfileView({
           is_owner: isOwner,
           is_verified: isVerified,
         },
-        avatarUrl: targetMode === 'avatar' ? photo.image_url : undefined,
-        coverUrl: targetMode === 'cover' ? photo.image_url : undefined,
+        avatarUrl: targetMode === 'avatar' ? permanentUrl : undefined,
+        coverUrl: targetMode === 'cover' ? permanentUrl : undefined,
       });
       if (targetMode === 'cover') setCoverPosition(nextPos);
       onProfileSaved(res.profile);
@@ -1404,16 +1417,17 @@ export function ProfileView({
               isOwnProfile ? 'cursor-pointer' : resolvedCoverUrl ? 'cursor-zoom-in' : ''
             }`}
           >
-            {resolvedCoverUrl && (
+            {resolvedCoverUrl && !coverFailed && (
               <img
                 src={resolvedCoverUrl}
                 alt={`${activeProfile.display_name} cover`}
                 referrerPolicy="no-referrer"
+                onError={() => setCoverFailed(true)}
                 style={{ objectPosition: coverPosition }}
                 className="absolute inset-0 w-full h-full object-cover"
               />
             )}
-            {resolvedCoverUrl && (
+            {resolvedCoverUrl && !coverFailed && (
               <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/40 pointer-events-none" />
             )}
 
@@ -1491,24 +1505,19 @@ export function ProfileView({
                       title="Click to change profile picture"
                       className="group relative w-full h-full rounded-full overflow-hidden border-4 border-white dark:border-zinc-900 bg-white shadow-md cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#881337]"
                     >
-                      {resolvedAvatarUrl ? (
-                        <img
-                          src={resolvedAvatarUrl}
-                          alt={activeProfile.display_name}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-3xl font-serif font-semibold flex items-center justify-center">
-                          {getInitials(activeProfile.display_name)}
-                        </div>
-                      )}
+                      <UserAvatar
+                        src={resolvedAvatarUrl}
+                        name={activeProfile.display_name}
+                        user={user}
+                        className="w-full h-full"
+                        initialsClassName="text-3xl font-serif font-semibold"
+                      />
                       <span className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-semibold gap-1">
                         <Camera className="w-4 h-4" aria-hidden="true" />
                         <span>Change</span>
                       </span>
                     </button>
-                  ) : resolvedAvatarUrl ? (
+                  ) : resolvedAvatarUrl && profileAvatarLoadedOk ? (
                     <button
                       type="button"
                       onClick={() =>
@@ -1521,11 +1530,12 @@ export function ProfileView({
                       title="Click to view profile picture"
                       className="w-full h-full rounded-full overflow-hidden border-4 border-white dark:border-zinc-900 bg-white shadow-md cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[#881337]"
                     >
-                      <img
+                      <UserAvatar
                         src={resolvedAvatarUrl}
-                        alt={activeProfile.display_name}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
+                        name={activeProfile.display_name}
+                        className="w-full h-full"
+                        initialsClassName="text-3xl font-serif font-semibold"
+                        onImageStatusChange={setProfileAvatarLoadedOk}
                       />
                     </button>
                   ) : (
@@ -2049,18 +2059,13 @@ export function ProfileView({
                         className="text-left group cursor-pointer space-y-1"
                       >
                         <div className="aspect-square rounded-xl overflow-hidden bg-gradient-to-br from-[#580B1F] to-[#9F1239] border border-black/8 dark:border-white/10">
-                          {friend.avatar_url ? (
-                            <img
-                              src={friend.avatar_url}
-                              alt={friend.display_name}
-                              referrerPolicy="no-referrer"
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center text-white font-serif font-bold text-lg">
-                              {getInitials(friend.display_name)}
-                            </div>
-                          )}
+                          <UserAvatar
+                            src={friend.avatar_url}
+                            name={friend.display_name}
+                            roundedClassName="rounded-none"
+                            className="w-full h-full group-hover:scale-105 transition-transform"
+                            initialsClassName="text-lg font-serif font-bold"
+                          />
                         </div>
                         <p className="text-xs font-semibold truncate text-[#1C1014] dark:text-zinc-200 group-hover:text-[#881337] dark:group-hover:text-rose-300">
                           {friend.display_name}
@@ -2213,18 +2218,12 @@ export function ProfileView({
                                 onClick={() => onSelectUser(wp.author_id)}
                                 className="flex items-center gap-2.5 text-left cursor-pointer"
                               >
-                                {wpAvatar ? (
-                                  <img
-                                    src={wpAvatar}
-                                    alt={wpName}
-                                    referrerPolicy="no-referrer"
-                                    className="w-8 h-8 rounded-full object-cover border border-[#DEC7CE]"
-                                  />
-                                ) : (
-                                  <span className="w-8 h-8 rounded-full bg-[#881337] text-white text-xs font-bold flex items-center justify-center">
-                                    {getInitials(wpName)}
-                                  </span>
-                                )}
+                                <UserAvatar
+                                  src={wpAvatar}
+                                  name={wpName}
+                                  className="w-8 h-8 border border-[#DEC7CE] dark:border-zinc-700 shrink-0"
+                                  initialsClassName="text-xs font-bold"
+                                />
                                 <div>
                                   <p className="text-sm font-semibold">{wpName}</p>
                                   <p className="text-xs font-mono text-[#6B5058] dark:text-zinc-400">
@@ -2286,18 +2285,12 @@ export function ProfileView({
 
                         <div className="flex items-center justify-between gap-2.5">
                           <div className="flex items-center gap-2.5 min-w-0">
-                            {resolvedAvatarUrl ? (
-                              <img
-                                src={resolvedAvatarUrl}
-                                alt={activeProfile.display_name}
-                                referrerPolicy="no-referrer"
-                                className="w-9 h-9 rounded-full object-cover border border-[#DEC7CE] shrink-0"
-                              />
-                            ) : (
-                              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-xs font-semibold flex items-center justify-center shrink-0">
-                                {getInitials(activeProfile.display_name)}
-                              </div>
-                            )}
+                            <UserAvatar
+                              src={resolvedAvatarUrl}
+                              name={activeProfile.display_name}
+                              className="w-9 h-9 border border-[#DEC7CE] dark:border-zinc-700 shrink-0"
+                              initialsClassName="text-xs font-semibold"
+                            />
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className="text-[15px] font-semibold text-[#1C1014] dark:text-zinc-100 break-words leading-snug">
@@ -3105,18 +3098,12 @@ export function ProfileView({
                         className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
                       >
                         <div className="relative shrink-0">
-                          {member.avatar_url ? (
-                            <img
-                              src={member.avatar_url}
-                              alt={member.display_name}
-                              referrerPolicy="no-referrer"
-                              className="w-12 h-12 rounded-full object-cover border border-[#DEC7CE] dark:border-zinc-700"
-                            />
-                          ) : (
-                            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-sm font-semibold flex items-center justify-center">
-                              {getInitials(member.display_name)}
-                            </div>
-                          )}
+                          <UserAvatar
+                            src={member.avatar_url}
+                            name={member.display_name}
+                            className="w-12 h-12 border border-[#DEC7CE] dark:border-zinc-700 shrink-0"
+                            initialsClassName="text-sm font-semibold"
+                          />
                           {member.is_online && (
                             <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-zinc-900" />
                           )}

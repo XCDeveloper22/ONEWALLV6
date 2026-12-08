@@ -25,13 +25,13 @@ import {
   Sun,
   Users,
 } from 'lucide-react';
-import { useState } from 'react';
-import { DISCORD_SERVER_URL, sanitizeWebsiteAvatarUrl } from '../lib/identity';
+import { DISCORD_SERVER_URL } from '../lib/identity';
 import { type FeatureFlags, useThemeMode } from '../services/moderationService';
 import { AndroidApkDownloadButton } from './AndroidApkDownloadButton';
 import { DiscordIcon } from './DiscordIcon';
 import { PWAInstallButton } from './PWAInstallButton';
 import { UserBadges } from './RoleBadge';
+import { UserAvatar } from './UserAvatar';
 
 export type MobileMenuDestination =
   | 'feed'
@@ -105,10 +105,7 @@ export function MobileMenuView({
   onOpenAbout,
   onSignOut,
 }: MobileMenuViewProps) {
-  const [avatarFailed, setAvatarFailed] = useState(false);
   const [theme, , toggleTheme] = useThemeMode();
-
-  const cleanAvatar = sanitizeWebsiteAvatarUrl(avatarUrl, user);
 
   const isFeatureEnabled = (id: MobileMenuDestination): boolean => {
     if (!featureFlags) return true;
@@ -318,19 +315,13 @@ export function MobileMenuView({
           className="w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl glass-surface hover:bg-white/90 dark:hover:bg-zinc-900/85 active:scale-[0.99] transition-all text-left cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
-            {cleanAvatar && !avatarFailed ? (
-              <img
-                src={cleanAvatar}
-                alt={displayName}
-                referrerPolicy="no-referrer"
-                onError={() => setAvatarFailed(true)}
-                className="w-12 h-12 rounded-full object-cover border border-black/10 dark:border-white/15 shrink-0"
-              />
-            ) : (
-              <span className="w-12 h-12 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-sm font-bold flex items-center justify-center shrink-0">
-                {getInitials(displayName)}
-              </span>
-            )}
+            <UserAvatar
+              src={avatarUrl}
+              name={displayName}
+              user={user}
+              className="w-12 h-12 border border-black/10 dark:border-white/15 shrink-0"
+              initialsClassName="text-sm"
+            />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="text-[15px] font-bold text-[#1C1014] dark:text-zinc-100 break-words leading-snug text-left">

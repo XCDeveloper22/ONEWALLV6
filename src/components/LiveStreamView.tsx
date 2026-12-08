@@ -78,6 +78,7 @@ import type {
 } from '../types/livestream';
 import type { ResolvedMemberProfile } from './ProfileView';
 import { UserBadges } from './RoleBadge';
+import { UserAvatar } from './UserAvatar';
 
 interface LiveStreamViewProps {
   user: User;
@@ -2753,18 +2754,11 @@ export function LiveStreamView({
                   onClick={() => watchedStream && onOpenProfile(watchedStream.host_id)}
                   className="shrink-0 cursor-pointer"
                 >
-                  {watchedStream?.host_avatar ? (
-                    <img
-                      src={watchedStream.host_avatar}
-                      alt={watchedStream.host_name}
-                      referrerPolicy="no-referrer"
-                      className="w-8 h-8 rounded-full object-cover ring-2 ring-rose-500"
-                    />
-                  ) : (
-                    <span className="w-8 h-8 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-xs font-bold flex items-center justify-center ring-2 ring-rose-500">
-                      {getInitials(watchedStream?.host_name || 'Live')}
-                    </span>
-                  )}
+                  <UserAvatar
+                    src={watchedStream?.host_avatar}
+                    name={watchedStream?.host_name || 'Live'}
+                    className="w-8 h-8 ring-2 ring-rose-500"
+                  />
                 </button>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1 flex-wrap min-w-0">
@@ -2993,18 +2987,13 @@ export function LiveStreamView({
                     key={msg.id}
                     className="inline-flex items-start gap-2 max-w-full rounded-2xl bg-black/50 backdrop-blur-md border border-white/10 px-3 py-1.5 text-xs leading-snug"
                   >
-                    {msg.author_avatar ? (
-                      <img
-                        src={msg.author_avatar}
-                        alt={msg.author_name}
-                        referrerPolicy="no-referrer"
-                        className="w-5 h-5 rounded-full object-cover shrink-0 mt-0.5"
-                      />
-                    ) : (
-                      <span className="w-5 h-5 rounded-full bg-rose-700 text-white text-[9px] font-bold flex items-center justify-center shrink-0 mt-0.5">
-                        {getInitials(msg.author_name)}
-                      </span>
-                    )}
+                    <UserAvatar
+                      src={msg.author_avatar}
+                      name={msg.author_name}
+                      className="w-5 h-5 shrink-0 mt-0.5"
+                      fallbackClassName="bg-rose-700 text-white font-bold shrink-0"
+                      initialsClassName="text-[9px]"
+                    />
                     <div className="min-w-0 break-words">
                       <span className="font-bold text-rose-300 mr-1.5">{msg.author_name}</span>
                       <span className="text-white/95">{msg.body}</span>
@@ -3308,18 +3297,12 @@ export function LiveStreamView({
               ) : (
                 chatMessages.map((msg) => (
                   <div key={msg.id} className="flex items-start gap-2.5">
-                    {msg.author_avatar ? (
-                      <img
-                        src={msg.author_avatar}
-                        alt={msg.author_name}
-                        referrerPolicy="no-referrer"
-                        className="w-7 h-7 rounded-full object-cover shrink-0 mt-0.5"
-                      />
-                    ) : (
-                      <span className="w-7 h-7 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
-                        {getInitials(msg.author_name)}
-                      </span>
-                    )}
+                    <UserAvatar
+                      src={msg.author_avatar}
+                      name={msg.author_name}
+                      className="w-7 h-7 shrink-0 mt-0.5"
+                      initialsClassName="text-[10px]"
+                    />
                     <div className="min-w-0 flex-1 rounded-2xl bg-white/7 border border-white/8 px-3 py-2 text-xs leading-relaxed break-words">
                       <div className="flex items-start justify-between gap-2 mb-0.5">
                         <span className="font-bold text-rose-300 break-words leading-snug">{msg.author_name}</span>
@@ -3551,18 +3534,11 @@ export function LiveStreamView({
                         onClick={() => onOpenProfile(stream.host_id)}
                         className="shrink-0 cursor-pointer"
                       >
-                        {stream.host_avatar ? (
-                          <img
-                            src={stream.host_avatar}
-                            alt={stream.host_name}
-                            referrerPolicy="no-referrer"
-                            className="w-10 h-10 rounded-full object-cover border border-black/10 dark:border-white/15"
-                          />
-                        ) : (
-                          <span className="w-10 h-10 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-xs font-bold flex items-center justify-center">
-                            {getInitials(stream.host_name)}
-                          </span>
-                        )}
+                        <UserAvatar
+                          src={stream.host_avatar}
+                          name={stream.host_name}
+                          className="w-10 h-10 border border-black/10 dark:border-white/15"
+                        />
                       </button>
                       <div className="min-w-0 flex-1">
                         <h3 className="text-sm font-bold text-[#1C1014] dark:text-white break-words leading-snug">

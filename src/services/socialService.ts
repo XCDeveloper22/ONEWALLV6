@@ -8,7 +8,9 @@ import {
   isDeveloperEmail,
   isGoogleOAuthAvatarUrl,
   isOwnerEmail,
+  isUsableProfileMediaUrl,
   sanitizeWebsiteAvatarUrl,
+  sanitizeWebsiteCoverUrl,
 } from '../lib/identity';
 import { supabase } from '../supabaseClient';
 import type { FeedMediaItem } from '../types/feed';
@@ -31,6 +33,7 @@ import {
 } from '../types/social';
 import { FEED_MEDIA_BUCKET } from './feedService';
 import { syncPublicProfileAcrossPastContent } from './identitySyncService';
+import { ensurePermanentPublicProfileMediaUrl } from './photosService';
 
 export const PROFILE_MEDIA_SETUP_SQL = `-- ONEWALL Profile Photo & Cover Photo Setup SQL
 create table if not exists public.user_profiles (
@@ -542,10 +545,10 @@ export function normalizeProfile(raw: Record<string, unknown>): UserProfileRecor
 
   const resolvedCover = hasCoverColumn
     ? typeof raw.cover_url === 'string'
-      ? raw.cover_url.trim()
+      ? sanitizeWebsiteCoverUrl(raw.cover_url)
       : ''
     : typeof fallback?.cover_url === 'string'
-      ? fallback.cover_url.trim()
+      ? sanitizeWebsiteCoverUrl(fallback.cover_url)
       : '';
 
   const resolvedNameChangedAt = hasNameChangedColumn
@@ -722,7 +725,7 @@ export async function createNotification(input: {
       actor_name: isAnon
         ? input.actorName.trim().slice(0, 40) || 'Anonymous'
         : input.actorName.trim().slice(0, 80),
-      actor_avatar: isAnon ? '' : input.actorAvatar.slice(0, 500),
+      actor_avatar: isAnon ? '' : sanitizeWebsiteAvatarUrl(input.actorAvatar).slice(0, 2000),
       is_anonymous: isAnon,
       type: input.type,
       entity_id: input.entityId.slice(0, 120),
@@ -781,7 +784,7 @@ export async function notifyAllUsersOfOwnerPost(input: {
       recipient_id: recipientId,
       actor_id: input.actorId,
       actor_name: cleanName.slice(0, 80),
-      actor_avatar: input.actorAvatar.slice(0, 500),
+      actor_avatar: sanitizeWebsiteAvatarUrl(input.actorAvatar).slice(0, 2000),
       is_anonymous: false,
       type,
       entity_id: input.postId.slice(0, 120),
@@ -1025,8 +1028,10 @@ export async function syncCurrentUserProfile(user: User, isVerified: boolean): P
     existing = (fullQuery.data as Record<string, unknown> | null) ?? null;
 
     if (existing) {
-      const existingRawAvatar = typeof existing.avatar_url === 'string' ? existing.avatar_url : '';
+      const existingRawAvatar = typeof existing.avatar_url === 'string' ? existing.avatar_url.trim() : '';
       const hasGoogleAvatarLeak = isGoogleOAuthAvatarUrl(existingRawAvatar, user);
+      const hasSignedUserPhotoAvatar = /\/storage\/v1\/object\/sign\/user-photos\//i.test(existingRawAvatar);
+      const hasBrokenLocalUrl = Boolean(existingRawAvatar) && !isUsableProfileMediaUrl(existingRawAvatar);
       const existingDisplayName =
         typeof existing.display_name === 'string' ? existing.display_name.trim() : '';
       const existingOwner = Boolean(existing.is_owner);
@@ -1035,6 +1040,22 @@ export async function syncCurrentUserProfile(user: User, isVerified: boolean): P
 
       const updatePayload: Record<string, unknown> = {};
       if (hasGoogleAvatarLeak) {
+        updatePayload.avatar_url = '';
+      } else if (hasSignedUserPhotoAvatar) {
+        const promoted = await ensurePermanentPublicProfileMediaUrl({
+          userId: user.id,
+          url: existingRawAvatar,
+          kind: 'avatar',
+        });
+        if (promoted && promoted !== existingRawAvatar && !/\/storage\/v1\/object\/sign\/user-photos\//i.test(promoted)) {
+          updatePayload.avatar_url = promoted;
+          void supabase.auth.updateUser({
+            data: { avatar_url: promoted, onewall_avatar_url: promoted },
+          });
+        } else if (hasBrokenLocalUrl) {
+          updatePayload.avatar_url = '';
+        }
+      } else if (hasBrokenLocalUrl) {
         updatePayload.avatar_url = '';
       }
       if (!existingDisplayName) {
@@ -1713,7 +1734,7 @@ export async function sendDirectMessage(input: {
       sender_id: input.senderId,
       recipient_id: input.recipientId,
       sender_name: input.senderName.trim().slice(0, 80),
-      sender_avatar: input.senderAvatar.slice(0, 500),
+      sender_avatar: sanitizeWebsiteAvatarUrl(input.senderAvatar).slice(0, 2000),
       body: cleanBody,
       media: input.media,
       reply_to_id: input.replyTo?.id ?? null,
@@ -2113,7 +2134,7 @@ export async function toggleFeedReaction(input: {
       post_id: input.postId,
       user_id: input.userId,
       user_name: input.userName.trim().slice(0, 80),
-      user_avatar: input.userAvatar.slice(0, 500),
+      user_avatar: sanitizeWebsiteAvatarUrl(input.userAvatar).slice(0, 2000),
       reaction: input.reaction,
       created_at: new Date().toISOString(),
     },
@@ -2208,7 +2229,7 @@ export async function createFeedComment(input: {
     post_id: input.postId,
     user_id: input.userId,
     author_name: input.isAnonymous ? cleanAnonName : input.authorName.trim().slice(0, 80),
-    author_avatar: input.isAnonymous ? '' : input.authorAvatar.slice(0, 500),
+    author_avatar: input.isAnonymous ? '' : sanitizeWebsiteAvatarUrl(input.authorAvatar).slice(0, 2000),
     author_is_owner: input.isAnonymous ? false : input.authorIsOwner,
     author_is_verified: input.isAnonymous ? false : input.authorIsVerified,
     is_anonymous: input.isAnonymous,

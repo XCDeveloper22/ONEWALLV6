@@ -360,7 +360,7 @@ export async function createUserStory(input: {
   const rowPayload = {
     user_id: input.userId,
     author_name: input.authorName.trim().slice(0, 80) || 'Member',
-    author_avatar: input.authorAvatar.slice(0, 500),
+    author_avatar: input.authorAvatar.slice(0, 2000),
     author_is_owner: input.authorIsOwner,
     author_is_verified: input.authorIsVerified,
     media_url: input.mediaUrl.trim(),
@@ -461,7 +461,7 @@ export async function recordStoryView(input: {
     story_id: story.id,
     viewer_id: viewerId,
     viewer_name: input.viewerName.trim().slice(0, 80) || 'Member',
-    viewer_avatar: sanitizeWebsiteAvatarUrl(input.viewerAvatar).slice(0, 500),
+    viewer_avatar: sanitizeWebsiteAvatarUrl(input.viewerAvatar).slice(0, 2000),
     viewer_is_owner: input.viewerIsOwner,
     viewer_is_verified: input.viewerIsVerified,
     viewed_at: new Date().toISOString(),

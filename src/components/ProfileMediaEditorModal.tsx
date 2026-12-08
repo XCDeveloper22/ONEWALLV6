@@ -22,6 +22,7 @@ import {
   validatePhotoUploadFile,
 } from '../lib/imageProcessing';
 import {
+  ensurePermanentPublicProfileMediaUrl,
   PHOTOS_ALBUMS_SETUP_SQL,
   uploadAndCreateUserPhoto,
   upsertProfileMediaRecord,
@@ -101,6 +102,8 @@ export function ProfileMediaEditorModal({
   const [bannerTone, setBannerTone] = useState<BannerTone>(currentProfile.banner_tone);
   const [stagedFile, setStagedFile] = useState<File | null>(null);
   const [stagedPreviewUrl, setStagedPreviewUrl] = useState<string | null>(null);
+  const [selectedPhotoStoragePath, setSelectedPhotoStoragePath] = useState('');
+  const [previewFailed, setPreviewFailed] = useState(false);
 
   // Avatar crop state
   const [avatarZoom, setAvatarZoom] = useState(1);
@@ -143,6 +146,8 @@ export function ProfileMediaEditorModal({
     setCopiedSql(false);
     setStagedFile(null);
     setStagedPreviewUrl(null);
+    setSelectedPhotoStoragePath('');
+    setPreviewFailed(false);
     setAvatarZoom(1);
     setAvatarOffsetX(0);
     setAvatarOffsetY(0);
@@ -159,9 +164,13 @@ export function ProfileMediaEditorModal({
     };
   }, [stagedPreviewUrl]);
 
+  const activePreviewUrl = stagedPreviewUrl || mediaUrlInput.trim();
+  useEffect(() => {
+    setPreviewFailed(false);
+  }, [activePreviewUrl]);
+
   if (!mode) return null;
 
-  const activePreviewUrl = stagedPreviewUrl || mediaUrlInput.trim();
   const isGifFile = stagedFile?.type === 'image/gif';
 
   function handleSelectFile(file: File | null) {
@@ -211,8 +220,16 @@ export function ProfileMediaEditorModal({
         });
         nextUrl = photoRecord.image_url;
         onPhotoAdded?.(photoRecord);
-      } else if (!removeExisting && nextUrl && !/^https?:\/\//i.test(nextUrl)) {
-        throw new Error('Please enter a valid https:// image URL or upload/choose a photo.');
+      } else if (!removeExisting && nextUrl) {
+        if (!/^https?:\/\//i.test(nextUrl)) {
+          throw new Error('Please enter a valid https:// image URL or upload/choose a photo.');
+        }
+        nextUrl = await ensurePermanentPublicProfileMediaUrl({
+          userId: user.id,
+          url: nextUrl,
+          kind: mode,
+          storagePath: selectedPhotoStoragePath || undefined,
+        });
       }
 
       const nextCoverPosition =
@@ -350,11 +367,12 @@ export function ProfileMediaEditorModal({
                   activePreviewUrl ? 'cursor-grab active:cursor-grabbing' : ''
                 }`}
               >
-                {activePreviewUrl && (
+                {activePreviewUrl && !previewFailed && (
                   <img
                     src={activePreviewUrl}
                     alt="Cover preview"
                     draggable={false}
+                    onError={() => setPreviewFailed(true)}
                     style={{ objectPosition: `${Math.round(coverPosX)}% ${Math.round(coverPosY)}%` }}
                     className="w-full h-full object-cover"
                   />
@@ -418,11 +436,12 @@ export function ProfileMediaEditorModal({
                     activePreviewUrl && !isGifFile ? 'cursor-grab active:cursor-grabbing' : ''
                   }`}
                 >
-                  {activePreviewUrl ? (
+                  {activePreviewUrl && !previewFailed ? (
                     <img
                       src={activePreviewUrl}
                       alt="Avatar preview"
                       draggable={false}
+                      onError={() => setPreviewFailed(true)}
                       style={
                         isGifFile
                           ? undefined
@@ -532,6 +551,7 @@ export function ProfileMediaEditorModal({
                         if (stagedPreviewUrl) URL.revokeObjectURL(stagedPreviewUrl);
                         setStagedFile(null);
                         setStagedPreviewUrl(null);
+                        setSelectedPhotoStoragePath(p.storage_path || '');
                         setMediaUrlInput(p.image_url);
                         setCoverPosX(50);
                         setCoverPosY(50);
@@ -572,6 +592,7 @@ export function ProfileMediaEditorModal({
                     setStagedPreviewUrl(null);
                   }
                   setStagedFile(null);
+                  setSelectedPhotoStoragePath('');
                   setMediaUrlInput(e.target.value);
                 }}
                 placeholder="https://example.com/photo.jpg"

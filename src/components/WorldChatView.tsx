@@ -43,6 +43,7 @@ import {
   useState,
 } from 'react';
 import { useViewport } from '../hooks/useViewport';
+import { UserAvatar } from './UserAvatar';
 import {
   copyPictureToClipboard,
   detectClipboardCopiedPictureUrl,
@@ -1636,18 +1637,12 @@ export function WorldChatView({
                               title={shownName}
                               className="relative rounded-full cursor-pointer"
                             >
-                              {shownAvatar ? (
-                                <img
-                                  src={shownAvatar}
-                                  alt={shownName}
-                                  referrerPolicy="no-referrer"
-                                  className="w-7 h-7 rounded-full object-cover border border-[#DEC7CE] dark:border-zinc-700"
-                                />
-                              ) : (
-                                <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-[10px] font-bold flex items-center justify-center">
-                                  {getInitials(shownName)}
-                                </div>
-                              )}
+                              <UserAvatar
+                                src={shownAvatar}
+                                name={shownName}
+                                className="w-7 h-7 border border-[#DEC7CE] dark:border-zinc-700"
+                                initialsClassName="text-[10px] font-bold"
+                              />
                               {isSenderOnline && (
                                 <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-[#FCF9FA] dark:ring-zinc-950" />
                               )}
