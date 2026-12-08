@@ -424,7 +424,7 @@ export function LoginView({ initialError = null }: LoginViewProps) {
                 <h1 className="font-serif text-[22px] sm:text-[26px] font-bold tracking-tight text-[#1C1014] dark:text-white">
                   Sign in to ONEWALL
                 </h1>
-                <p className="mt-1.5 text-sm leading-relaxed text-[#4A353C] dark:text-zinc-300 max-w-[32ch] mx-auto">
+                <p className="mt-1.5 text-sm leading-relaxed text-[#4A353C] dark:text-zinc-300 max-w-[34ch] mx-auto text-balance">
                   Log in with your email account to join your campus wall.
                 </p>
               </div>
@@ -484,33 +484,42 @@ export function LoginView({ initialError = null }: LoginViewProps) {
               </div>
 
               {/* Single Non-Redundant Footer Links */}
-              <div className="mt-5 sm:mt-6 pt-3.5 border-t glass-divider flex flex-col sm:flex-row items-center justify-between gap-x-3 gap-y-2 text-xs text-[#5C434B] dark:text-zinc-400">
-                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1">
+              <div className="mt-5 sm:mt-6 pt-3.5 border-t glass-divider flex flex-col items-center justify-center gap-1.5 text-xs text-[#5C434B] dark:text-zinc-400">
+                <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-1">
                   <button
                     type="button"
                     onClick={() => setLegalModalTab('about')}
-                    className="min-h-[36px] px-1.5 inline-flex items-center hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
+                    className="min-h-[36px] px-2 inline-flex items-center whitespace-nowrap hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
                   >
                     About
                   </button>
+                  <span aria-hidden="true" className="opacity-45 select-none">
+                    ·
+                  </span>
                   <button
                     type="button"
                     onClick={() => setLegalModalTab('guidelines')}
-                    className="min-h-[36px] px-1.5 inline-flex items-center hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
+                    className="min-h-[36px] px-2 inline-flex items-center whitespace-nowrap hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
                   >
                     Guidelines
                   </button>
+                  <span aria-hidden="true" className="opacity-45 select-none">
+                    ·
+                  </span>
                   <button
                     type="button"
                     onClick={() => setLegalModalTab('terms')}
-                    className="min-h-[36px] px-1.5 inline-flex items-center hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
+                    className="min-h-[36px] px-2 inline-flex items-center whitespace-nowrap hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
                   >
                     Terms
                   </button>
+                  <span aria-hidden="true" className="opacity-45 select-none">
+                    ·
+                  </span>
                   <button
                     type="button"
                     onClick={() => setLegalModalTab('privacy')}
-                    className="min-h-[36px] px-1.5 inline-flex items-center hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
+                    className="min-h-[36px] px-2 inline-flex items-center whitespace-nowrap hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
                   >
                     Privacy
                   </button>
@@ -520,11 +529,11 @@ export function LoginView({ initialError = null }: LoginViewProps) {
                   href={DISCORD_SERVER_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[36px] inline-flex items-center gap-1.5 font-semibold text-[#881337] dark:text-rose-300 hover:underline underline-offset-4"
+                  className="min-h-[36px] px-2 inline-flex items-center justify-center gap-1.5 whitespace-nowrap font-semibold text-[#881337] dark:text-rose-300 hover:underline underline-offset-4"
                 >
                   <DiscordIcon className="w-3.5 h-3.5 shrink-0" />
                   <span>Join Discord</span>
-                  <ExternalLink className="w-3 h-3 opacity-75" aria-hidden="true" />
+                  <ExternalLink className="w-3 h-3 shrink-0 opacity-75" aria-hidden="true" />
                 </a>
               </div>
             </div>
