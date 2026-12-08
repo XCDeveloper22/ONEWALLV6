@@ -6,6 +6,9 @@ export interface ViewportInfo {
   width: number;
   height: number;
   visualHeight: number;
+  visualOffsetTop: number;
+  visualOffsetLeft: number;
+  isKeyboardOpen: boolean;
   dpr: number;
   deviceClass: DeviceClass;
   isMobile: boolean;
@@ -21,6 +24,9 @@ function readViewport(): ViewportInfo {
       width: 1440,
       height: 900,
       visualHeight: 900,
+      visualOffsetTop: 0,
+      visualOffsetLeft: 0,
+      isKeyboardOpen: false,
       dpr: 1,
       deviceClass: 'desktop',
       isMobile: false,
@@ -33,19 +39,24 @@ function readViewport(): ViewportInfo {
 
   const width = window.innerWidth;
   const height = window.innerHeight;
-  const visualHeight = window.visualViewport?.height
-    ? Math.round(window.visualViewport.height)
-    : height;
+  const vv = window.visualViewport;
+  const visualHeight = vv?.height ? Math.round(vv.height) : height;
+  const visualOffsetTop = vv?.offsetTop ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+  const visualOffsetLeft = vv?.offsetLeft ? Math.max(0, Math.round(vv.offsetLeft)) : 0;
   const dpr = window.devicePixelRatio || 1;
   const deviceClass: DeviceClass =
     width < 768 ? 'mobile' : width < 1024 ? 'tablet' : 'desktop';
   const isTouchDevice =
     window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+  const isKeyboardOpen = (deviceClass === 'mobile' || isTouchDevice) && height - visualHeight > 120;
 
   return {
     width,
     height,
     visualHeight,
+    visualOffsetTop,
+    visualOffsetLeft,
+    isKeyboardOpen,
     dpr,
     deviceClass,
     isMobile: deviceClass === 'mobile',

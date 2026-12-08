@@ -42,6 +42,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  SquarePen,
   Store,
   Sun,
   Trash2,
@@ -2914,6 +2915,25 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   const isMessagesSplitActive = spaceMode === 'messages';
   const showRailOnMobile = isMessagesSplitActive && mobileMessagesPane === 'threads';
   const showStageOnMobile = isMessagesSplitActive && mobileMessagesPane === 'conversation';
+  const isMobileFullscreenChat = viewport.isMobile && isMessagesSplitActive;
+
+  useEffect(() => {
+    if (!isMobileFullscreenChat || typeof window === 'undefined') return;
+    const resetWindowScroll = () => {
+      if (window.scrollX !== 0 || window.scrollY !== 0) {
+        window.scrollTo(0, 0);
+      }
+    };
+    resetWindowScroll();
+    const handleFocusOut = () => {
+      window.setTimeout(resetWindowScroll, 60);
+      window.setTimeout(resetWindowScroll, 220);
+    };
+    window.addEventListener('focusout', handleFocusOut);
+    return () => {
+      window.removeEventListener('focusout', handleFocusOut);
+    };
+  }, [isMobileFullscreenChat, viewport.visualHeight, viewport.visualOffsetTop]);
   const isViewingOwnProfile =
     spaceMode === 'profile' && (selectedProfileUserId || user.id) === user.id;
   const currentRestriction = !isOwner
@@ -3426,8 +3446,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       </header>
       )}
 
-      {/* Admin / Restriction Notice Bars */}
-      {isOwner && governance.maintenance.enabled && (
+      {/* Admin / Restriction Notice Bars (hidden in fullscreen mobile chat) */}
+      {!isMobileFullscreenChat && isOwner && governance.maintenance.enabled && (
         <div className="shrink-0 px-4 py-1.5 bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 border-b border-amber-300/70 dark:border-amber-800 text-xs font-medium flex items-center justify-between gap-2">
           <span>Maintenance Mode is currently active for non-admin members.</span>
           <button
@@ -3440,7 +3460,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
         </div>
       )}
 
-      {currentRestriction?.status === 'restricted' && (
+      {!isMobileFullscreenChat && currentRestriction?.status === 'restricted' && (
         <div className="shrink-0 px-4 py-1.5 bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border-b border-amber-200 dark:border-amber-800 text-xs font-medium flex items-center gap-2">
           <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span className="truncate">
@@ -3449,7 +3469,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
         </div>
       )}
 
-      {governance.readOnlyMode.enabled && (
+      {!isMobileFullscreenChat && governance.readOnlyMode.enabled && (
         <div className="shrink-0 px-4 py-1.5 bg-zinc-900 dark:bg-zinc-900 text-amber-200 border-b border-amber-400/30 text-xs font-medium flex items-center justify-between gap-2">
           <span className="flex items-center gap-2 min-w-0">
             <Lock className="w-3.5 h-3.5 text-amber-300 shrink-0" aria-hidden="true" />
@@ -3468,7 +3488,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       )}
 
       {/* Pinned Site-Wide Owner Announcement Banner */}
-      {pinnedAnnouncement && dismissedBannerId !== pinnedAnnouncement.id && (
+      {!isMobileFullscreenChat && pinnedAnnouncement && dismissedBannerId !== pinnedAnnouncement.id && (
         <div className="shrink-0 px-3 sm:px-6 py-2 bg-gradient-to-r from-[#4C0519] via-[#7F1D1D] to-[#9F1239] text-white border-b border-amber-300/40 flex items-center justify-between gap-3 z-10">
           <button
             type="button"
@@ -3525,27 +3545,43 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               </div>
             </div>
           ) : spaceMode === 'messages' ? (
-            <div className="flex-1 min-h-0 flex w-full overflow-hidden">
-              {/* Unified Messenger-Style Left Chats Rail with ONEWALL Colors */}
+            <div
+              style={
+                isMobileFullscreenChat
+                  ? {
+                      top: `${viewport.visualOffsetTop}px`,
+                      left: `${viewport.visualOffsetLeft}px`,
+                      height: `${viewport.visualHeight}px`,
+                      width: '100%',
+                    }
+                  : undefined
+              }
+              className={
+                isMobileFullscreenChat
+                  ? 'fixed z-40 flex flex-col overflow-hidden bg-white dark:bg-[#0B0C0E] px-safe'
+                  : 'flex-1 min-h-0 flex w-full overflow-hidden'
+              }
+            >
+              {/* Facebook Messenger-Style Left Chats Rail */}
               <aside
                 className={`${
-                  showRailOnMobile ? 'flex' : 'hidden md:flex'
-                } w-full md:w-76 lg:w-84 xl:w-92 shrink-0 border-r border-black/[0.08] dark:border-white/[0.10] glass-bar flex-col min-h-0 overflow-hidden`}
+                  showRailOnMobile ? 'flex flex-1 min-h-0' : 'hidden md:flex'
+                } w-full md:flex-none md:w-76 lg:w-84 xl:w-92 shrink-0 md:border-r border-black/[0.07] dark:border-white/[0.08] bg-white dark:bg-[#0B0C0E] md:glass-bar flex-col min-h-0 overflow-hidden`}
                 aria-label="Chats list"
               >
-              <div className="px-3.5 pt-3 pb-2.5 border-b border-black/[0.08] dark:border-white/[0.10] space-y-2.5 shrink-0">
+              <div className="px-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] md:pt-3 pb-2.5 border-b border-black/[0.06] dark:border-white/[0.08] space-y-2.5 shrink-0">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2.5">
                     <button
                       type="button"
                       onClick={() => void handleSwitchSpace('feed')}
                       aria-label="Back to Feed"
                       title="Back to Feed"
-                      className="w-10 h-10 min-w-[44px] min-h-[44px] md:min-w-[36px] md:min-h-[36px] md:w-9 md:h-9 flex items-center justify-center glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-[#881337] dark:text-rose-300 rounded-full cursor-pointer shrink-0"
+                      className="w-10 h-10 min-w-[44px] min-h-[44px] md:min-w-[36px] md:min-h-[36px] md:w-9 md:h-9 flex items-center justify-center bg-[#F0F2F5] dark:bg-[#262729] hover:bg-[#E4E6EB] dark:hover:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] rounded-full cursor-pointer shrink-0 transition-colors"
                     >
                       <ArrowLeft className="w-5 h-5" aria-hidden="true" />
                     </button>
-                    <h2 className="font-serif text-[20px] sm:text-[22px] font-bold tracking-tight text-[#1C1014] dark:text-zinc-100">
+                    <h2 className="text-[22px] sm:text-[24px] font-bold tracking-tight text-[#050505] dark:text-white">
                       Chats
                     </h2>
                   </div>
@@ -3559,12 +3595,12 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                       disabled={isRefreshingMessages || isRefreshingChat}
                       aria-label="Refresh conversations"
                       title="Refresh"
-                      className="w-10 h-10 min-w-[44px] min-h-[44px] md:min-w-[36px] md:min-h-[36px] md:w-9 md:h-9 flex items-center justify-center glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-[#1C1014] dark:text-zinc-100 rounded-full cursor-pointer disabled:opacity-60"
+                      className="w-10 h-10 min-w-[44px] min-h-[44px] md:min-w-[36px] md:min-h-[36px] md:w-9 md:h-9 flex items-center justify-center bg-[#F0F2F5] dark:bg-[#262729] hover:bg-[#E4E6EB] dark:hover:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] rounded-full cursor-pointer disabled:opacity-60 transition-colors"
                     >
                       <RefreshCw
                         className={`w-4 h-4 ${
                           isRefreshingMessages || isRefreshingChat
-                            ? 'animate-spin text-[#881337] dark:text-rose-400'
+                            ? 'animate-spin text-[#0084FF]'
                             : ''
                         }`}
                         aria-hidden="true"
@@ -3579,25 +3615,25 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                       }}
                       aria-label="New message"
                       title="New message"
-                      className="w-10 h-10 min-w-[44px] min-h-[44px] md:min-w-[36px] md:min-h-[36px] md:w-9 md:h-9 flex items-center justify-center glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-[#881337] dark:text-rose-400 rounded-full transition-colors cursor-pointer"
+                      className="w-10 h-10 min-w-[44px] min-h-[44px] md:min-w-[36px] md:min-h-[36px] md:w-9 md:h-9 flex items-center justify-center bg-[#F0F2F5] dark:bg-[#262729] hover:bg-[#E4E6EB] dark:hover:bg-[#3A3B3C] text-[#050505] dark:text-[#E4E6EB] rounded-full transition-colors cursor-pointer"
                     >
-                      <MessageSquarePlus className="w-4.5 h-4.5" aria-hidden="true" />
+                      <SquarePen className="w-4.5 h-4.5" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
 
                 <div className="relative">
                   <Search
-                    className="w-4 h-4 text-[#5C434B] dark:text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-4 h-4 text-[#65676B] dark:text-[#B0B3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                     aria-hidden="true"
                   />
                   <input
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search chats"
+                    placeholder="Search"
                     aria-label="Search conversations"
-                    className="w-full pl-9 pr-3 py-2 min-h-[42px] md:min-h-[38px] text-[15px] md:text-[14px] glass-subtle focus:border-[#881337]/50 dark:focus:border-rose-400 focus:bg-white/90 dark:focus:bg-zinc-900/90 focus:outline-none rounded-full text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400"
+                    className="w-full pl-9 pr-3 py-2 min-h-[42px] md:min-h-[38px] text-[16px] md:text-[14px] bg-[#F0F2F5] dark:bg-[#262729] border border-transparent focus:border-[#0084FF]/40 focus:bg-white dark:focus:bg-[#1C1E21] focus:outline-none rounded-full text-[#050505] dark:text-[#E4E6EB] placeholder:text-[#65676B] dark:placeholder:text-[#B0B3B8] transition-colors"
                   />
                 </div>
 
@@ -3617,8 +3653,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                       onClick={() => setRailFilter(filterTab.id)}
                       className={`px-3.5 py-1.5 min-h-[38px] md:min-h-[32px] rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                         railFilter === filterTab.id
-                          ? 'bg-[#881337] text-white'
-                          : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
+                          ? 'bg-[#E7F3FF] dark:bg-[#0084FF]/20 text-[#0084FF] dark:text-[#4EA8FF]'
+                          : 'bg-[#F0F2F5] dark:bg-[#262729] text-[#050505] dark:text-[#E4E6EB] hover:bg-[#E4E6EB] dark:hover:bg-[#3A3B3C]'
                       }`}
                     >
                       {filterTab.label}
@@ -3654,7 +3690,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                               setSelectedDmPartnerId(person.user_id);
                               setMobileMessagesPane('conversation');
                             }}
-                            className="flex flex-col items-center gap-1 w-12 shrink-0 cursor-pointer group"
+                            className="flex flex-col items-center gap-1 w-14 shrink-0 cursor-pointer group"
                           >
                             <div className="relative">
                               {person.avatar_url ? (
@@ -3662,16 +3698,16 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                                   src={person.avatar_url}
                                   alt={person.display_name}
                                   referrerPolicy="no-referrer"
-                                  className="w-11 h-11 rounded-full object-cover border border-[#DEC7CE] dark:border-zinc-700 group-hover:opacity-90"
+                                  className="w-13 h-13 rounded-full object-cover border border-black/[0.06] dark:border-white/[0.10] group-hover:opacity-90"
                                 />
                               ) : (
-                                <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-xs font-bold flex items-center justify-center">
+                                <div className="w-13 h-13 rounded-full bg-gradient-to-br from-[#0099FF] to-[#0066FF] text-white text-sm font-bold flex items-center justify-center">
                                   {getInitialsFromName(person.display_name)}
                                 </div>
                               )}
-                              <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-zinc-900" />
+                              <span className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-[#31A24C] ring-[2.5px] ring-white dark:ring-[#0B0C0E]" />
                             </div>
-                            <span className="text-[11px] font-medium text-[#5C434B] dark:text-zinc-300 truncate w-full text-center">
+                            <span className="text-[11px] font-medium text-[#050505] dark:text-[#E4E6EB] truncate w-full text-center">
                               {firstName}
                             </span>
                           </button>
@@ -3681,43 +3717,49 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                 )}
               </div>
 
-              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-2 py-2 space-y-0.5">
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-2 py-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] space-y-0.5">
                 {/* Pinned World Chat Group Row */}
                 <button
                   type="button"
                   onClick={handleFocusWorldChat}
-                  className={`w-full text-left px-2.5 py-2.5 min-h-[62px] rounded-xl transition-colors cursor-pointer flex items-center gap-3 ${
+                  className={`w-full text-left px-2.5 py-2.5 min-h-[68px] rounded-2xl transition-colors cursor-pointer flex items-center gap-3 ${
                     dmChannel === 'world'
-                      ? 'bg-[#881337]/10 dark:bg-rose-500/15 ring-1 ring-[#881337]/20 dark:ring-rose-500/30'
-                      : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                      ? 'bg-[#EBF5FF] dark:bg-[#0084FF]/15'
+                      : 'hover:bg-[#F2F3F5] dark:hover:bg-white/[0.06]'
                   }`}
                 >
-                  <div className="relative w-12 h-12 rounded-full bg-gradient-to-br from-[#580B1F] via-[#881337] to-[#9F1239] text-white flex items-center justify-center shrink-0">
-                    <MessageCircle className="w-5 h-5" aria-hidden="true" />
-                    <span className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-emerald-500 ring-2 ring-white/90 dark:ring-zinc-900" />
+                  <div className="relative w-14 h-14 rounded-full bg-gradient-to-br from-[#00B2FF] via-[#0084FF] to-[#006AFF] text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <MessageCircle className="w-6 h-6" aria-hidden="true" />
+                    <span className="absolute bottom-0 right-0 w-4 h-4 rounded-full bg-[#31A24C] ring-[2.5px] ring-white dark:ring-[#0B0C0E]" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-1.5 min-w-0">
-                        <span className="text-[15px] font-semibold text-[#1C1014] dark:text-zinc-100 truncate">
+                        <span className="text-[15.5px] font-semibold text-[#050505] dark:text-white truncate">
                           World Chat
                         </span>
-                        <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 shrink-0 tabular-nums">
+                        <span className="text-[12px] font-medium text-[#31A24C] shrink-0 tabular-nums">
                           · {onlineUsers.length} active
                         </span>
                       </span>
                       {latestChatMessage && (
-                        <span className="text-[11px] text-[#5C434B] dark:text-zinc-400 shrink-0 tabular-nums">
+                        <span className="text-[12px] text-[#65676B] dark:text-[#B0B3B8] shrink-0 tabular-nums">
                           {formatMessageClock(latestChatMessage.created_at)}
                         </span>
                       )}
                     </div>
                     <div className="flex items-center justify-between gap-2 mt-0.5">
-                      <p className="text-[13px] text-[#5C434B] dark:text-zinc-400 truncate">
+                      <p
+                        className={`text-[13.5px] truncate ${
+                          unreadChatCount > 0
+                            ? 'font-semibold text-[#050505] dark:text-white'
+                            : 'text-[#65676B] dark:text-[#B0B3B8]'
+                        }`}
+                      >
                         {latestChatPreview}
                       </p>
                       {unreadChatCount > 0 && (
-                        <span className="min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center text-[11px] font-bold text-white bg-[#881337] rounded-full shrink-0 tabular-nums">
+                        <span className="min-w-[20px] h-[20px] px-1.5 inline-flex items-center justify-center text-[11px] font-bold text-white bg-[#0084FF] rounded-full shrink-0 tabular-nums">
                           {unreadChatCount > 99 ? '99+' : unreadChatCount}
                         </span>
                       )}
@@ -3779,10 +3821,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                             e.preventDefault();
                             setChatRowMenuPartnerId(conv.partnerId);
                           }}
-                          className={`relative group flex items-center gap-1 rounded-xl transition-colors ${
+                          className={`relative group flex items-center gap-1 rounded-2xl transition-colors ${
                             isSelected
-                              ? 'bg-[#881337]/10 dark:bg-rose-500/15 ring-1 ring-[#881337]/20 dark:ring-rose-500/30'
-                              : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                              ? 'bg-[#EBF5FF] dark:bg-[#0084FF]/15'
+                              : 'hover:bg-[#F2F3F5] dark:hover:bg-white/[0.06]'
                           }`}
                         >
                           <button
@@ -3827,7 +3869,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                               setSelectedDmPartnerId(conv.partnerId);
                               setMobileMessagesPane('conversation');
                             }}
-                            className="flex-1 min-w-0 text-left pl-2.5 pr-1 py-2.5 min-h-[62px] cursor-pointer flex items-center gap-3"
+                            className="flex-1 min-w-0 text-left pl-2.5 pr-1 py-2.5 min-h-[68px] cursor-pointer flex items-center gap-3"
                           >
                             <div className="relative shrink-0">
                               {partner?.avatar_url ? (
@@ -3835,25 +3877,25 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                                   src={partner.avatar_url}
                                   alt={partnerName}
                                   referrerPolicy="no-referrer"
-                                  className="w-12 h-12 rounded-full object-cover border border-[#DEC7CE] dark:border-zinc-700"
+                                  className="w-14 h-14 rounded-full object-cover border border-black/[0.06] dark:border-white/[0.10]"
                                 />
                               ) : (
-                                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-sm font-bold flex items-center justify-center">
+                                <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#0099FF] to-[#0066FF] text-white text-sm font-bold flex items-center justify-center">
                                   {getInitialsFromName(partnerName)}
                                 </div>
                               )}
                               {partner?.is_online && (
-                                <span className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-emerald-500 ring-2 ring-white/90 dark:ring-zinc-900" />
+                                <span className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-[#31A24C] ring-[2.5px] ring-white dark:ring-[#0B0C0E]" />
                               )}
                             </div>
                             <div className="flex-1 min-w-0">
                               <div className="flex items-start justify-between gap-2">
                                 <span className="flex flex-wrap items-center gap-1 min-w-0 flex-1">
                                   <span
-                                    className={`text-[15px] break-words leading-snug ${
+                                    className={`text-[15.5px] break-words leading-snug ${
                                       conv.unreadCount > 0
-                                        ? 'font-bold text-[#1C1014] dark:text-zinc-50'
-                                        : 'font-semibold text-[#1C1014] dark:text-zinc-100'
+                                        ? 'font-bold text-[#050505] dark:text-white'
+                                        : 'font-semibold text-[#050505] dark:text-[#E4E6EB]'
                                     }`}
                                   >
                                     {partnerName}
@@ -3873,21 +3915,21 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                                   />
                                   {isMuted && (
                                     <VolumeX
-                                      className="w-3 h-3 text-[#7A626A] dark:text-zinc-400 shrink-0"
+                                      className="w-3 h-3 text-[#65676B] dark:text-[#B0B3B8] shrink-0"
                                       aria-label="Muted"
                                     />
                                   )}
                                 </span>
-                                <span className="text-[12px] text-[#5C434B] dark:text-zinc-400 shrink-0 pt-0.5 tabular-nums">
+                                <span className="text-[12px] text-[#65676B] dark:text-[#B0B3B8] shrink-0 pt-0.5 tabular-nums">
                                   {formatMessageClock(conv.lastMessage.created_at)}
                                 </span>
                               </div>
                               <div className="flex items-center justify-between gap-2 mt-0.5">
                                 <p
-                                  className={`text-[14px] truncate ${
+                                  className={`text-[13.5px] truncate ${
                                     conv.unreadCount > 0
-                                      ? 'font-semibold text-[#1C1014] dark:text-zinc-100'
-                                      : 'text-[#5C434B] dark:text-zinc-400'
+                                      ? 'font-semibold text-[#050505] dark:text-white'
+                                      : 'text-[#65676B] dark:text-[#B0B3B8]'
                                   }`}
                                 >
                                   {conv.lastMessage.sender_id === user.id ? 'You: ' : ''}
@@ -3895,7 +3937,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                                     'Sent a photo'}
                                 </p>
                                 {conv.unreadCount > 0 && (
-                                  <span className="min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center text-[11px] font-bold text-white bg-[#881337] rounded-full shrink-0 tabular-nums">
+                                  <span className="min-w-[20px] h-[20px] px-1.5 inline-flex items-center justify-center text-[11px] font-bold text-white bg-[#0084FF] rounded-full shrink-0 tabular-nums">
                                     {conv.unreadCount}
                                   </span>
                                 )}
@@ -4022,7 +4064,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                 {/* Quick Friends Start List */}
                 {railOtherMembers.length > 0 && (
                   <div className="pt-2">
-                    <p className="px-2.5 pb-1 text-[11px] font-bold uppercase tracking-wider text-[#5C434B] dark:text-zinc-400">
+                    <p className="px-2.5 pb-1 text-[11px] font-bold uppercase tracking-wider text-[#65676B] dark:text-[#B0B3B8]">
                       Friends
                     </p>
                     <div className="space-y-0.5">
@@ -4035,10 +4077,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                             setSelectedDmPartnerId(member.user_id);
                             setMobileMessagesPane('conversation');
                           }}
-                          className={`w-full text-left px-2.5 py-2 min-h-[54px] rounded-xl transition-colors cursor-pointer flex items-center gap-3 ${
+                          className={`w-full text-left px-2.5 py-2 min-h-[56px] rounded-xl transition-colors cursor-pointer flex items-center gap-3 ${
                             dmChannel === 'private' && selectedDmPartnerId === member.user_id
-                              ? 'bg-[#881337]/10 dark:bg-rose-500/15 ring-1 ring-[#881337]/20 dark:ring-rose-500/30'
-                              : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                              ? 'bg-[#EBF5FF] dark:bg-[#0084FF]/15'
+                              : 'hover:bg-[#F2F3F5] dark:hover:bg-[#262729]'
                           }`}
                         >
                           <div className="relative shrink-0">
@@ -4047,15 +4089,15 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                                 src={member.avatar_url}
                                 alt={member.display_name}
                                 referrerPolicy="no-referrer"
-                                className="w-10 h-10 rounded-full object-cover border border-black/[0.08] dark:border-white/[0.12]"
+                                className="w-11 h-11 rounded-full object-cover border border-black/[0.06] dark:border-white/[0.10]"
                               />
                             ) : (
-                              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white text-xs font-bold flex items-center justify-center">
+                              <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#0099FF] to-[#0066FF] text-white text-xs font-bold flex items-center justify-center">
                                 {getInitialsFromName(member.display_name)}
                               </div>
                             )}
                             {member.is_online && (
-                              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white/90 dark:ring-zinc-900" />
+                              <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[#31A24C] ring-2 ring-white dark:ring-[#0B0C0E]" />
                             )}
                           </div>
                           <div className="min-w-0 flex-1">
@@ -4092,11 +4134,11 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               </div>
             </aside>
 
-            {/* Unified Right Conversation Stage */}
+            {/* Unified Right Conversation Stage (Fullscreen on Mobile) */}
             <section
               className={`${
                 showStageOnMobile ? 'flex' : 'hidden md:flex'
-              } flex-1 min-w-0 min-h-0 flex-col overflow-hidden bg-transparent`}
+              } flex-1 min-w-0 min-h-0 flex-col overflow-hidden bg-white dark:bg-[#0B0C0E] md:bg-transparent`}
               aria-label="Active conversation"
             >
               {dmChannel === 'world' ? (
@@ -4919,7 +4961,11 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.96 }}
             transition={{ duration: 0.18 }}
-            className="fixed bottom-[max(4.25rem,calc(env(safe-area-inset-bottom)+3.75rem))] md:bottom-5 left-1/2 -translate-x-1/2 z-50 w-[min(92vw,380px)] px-4 py-2.5 rounded-2xl bg-[#1C1014]/95 dark:bg-zinc-900/95 backdrop-blur-md text-white border border-white/15 shadow-2xl flex items-center justify-between gap-3"
+            className={`fixed ${
+              isMobileFullscreenChat
+                ? 'bottom-[max(4.75rem,calc(env(safe-area-inset-bottom)+4.25rem))]'
+                : 'bottom-[max(4.25rem,calc(env(safe-area-inset-bottom)+3.75rem))]'
+            } md:bottom-5 left-1/2 -translate-x-1/2 z-50 w-[min(92vw,380px)] px-4 py-2.5 rounded-2xl bg-[#1C1014]/95 dark:bg-zinc-900/95 backdrop-blur-md text-white border border-white/15 shadow-2xl flex items-center justify-between gap-3`}
             role="status"
             aria-live="polite"
           >

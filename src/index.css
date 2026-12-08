@@ -31,14 +31,6 @@
     touch-action: manipulation;
   }
 
-  @media (max-width: 767px) {
-    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-    select,
-    textarea {
-      font-size: max(16px, 1em);
-    }
-  }
-
   html.dark,
   html.dark body {
     background-color: #06070b;
@@ -419,6 +411,14 @@
 .animate-login-glow {
   animation: login-pulse-glow 5s ease-in-out infinite;
   will-change: transform, opacity;
+}
+
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: max(16px, 1rem);
+  }
 }
 
 @media print {
