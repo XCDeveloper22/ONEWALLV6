@@ -3065,7 +3065,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
           ? { height: `${viewport.visualHeight}px` }
           : undefined
       }
-      className="relative w-full h-[100dvh] flex flex-col overflow-hidden glass-canvas text-[#1C1014] dark:text-zinc-100 px-safe print:h-auto! print:overflow-visible"
+      className="fixed inset-0 w-full h-[100dvh] flex flex-col overflow-hidden glass-canvas text-[#1C1014] dark:text-zinc-100 px-safe print:static! print:h-auto! print:overflow-visible"
     >
       <div
         aria-hidden="true"
