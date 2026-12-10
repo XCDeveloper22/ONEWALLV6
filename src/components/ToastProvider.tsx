@@ -71,7 +71,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={value}>
       {children}
       <div
-        className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-5 right-4 left-4 sm:left-auto sm:w-96 z-[80] pointer-events-none flex flex-col gap-2"
+        className="fixed top-[calc(0.65rem+env(safe-area-inset-top))] left-3 right-3 sm:left-auto sm:right-5 sm:w-96 z-[85] pointer-events-none flex flex-col gap-2"
         aria-live="polite"
         aria-atomic="true"
       >
@@ -100,10 +100,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             return (
               <motion.div
                 key={toast.id}
-                initial={{ opacity: 0, y: 12, scale: 0.96 }}
+                initial={{ opacity: 0, y: -22, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                transition={{ duration: 0.18 }}
+                exit={{ opacity: 0, y: -16, scale: 0.96 }}
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                 className={`pointer-events-auto flex items-start gap-2.5 px-3.5 py-2.5 rounded-2xl shadow-lg ${palette}`}
               >
                 {iconNode}

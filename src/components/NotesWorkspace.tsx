@@ -5670,84 +5670,100 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
         )}
       </AnimatePresence>
 
-      {/* Facebook-style Floating Real-Time Notification Toast (Message vs Post/Activity Separated) */}
+      {/* Mobile-Phone Style Top Heads-Up Notification Banner */}
       <AnimatePresence>
         {toastNotification && (
           <motion.div
             key={toastNotification.id}
-            initial={{ opacity: 0, y: 20, scale: 0.96 }}
+            initial={{ opacity: 0, y: -32, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 14, scale: 0.96 }}
+            exit={{ opacity: 0, y: -26, scale: 0.96 }}
             transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
-            className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-5 left-4 right-4 sm:right-auto sm:w-88 z-50"
+            drag="y"
+            dragConstraints={{ top: -90, bottom: 0 }}
+            dragElastic={{ top: 0.4, bottom: 0.05 }}
+            onDragEnd={(_event, info) => {
+              if (info.offset.y < -28 || info.velocity.y < -300) {
+                setToastNotification(null);
+                if (toastTimerRef.current) {
+                  window.clearTimeout(toastTimerRef.current);
+                  toastTimerRef.current = null;
+                }
+              }
+            }}
+            className="fixed top-[calc(0.65rem+env(safe-area-inset-top))] left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-full sm:max-w-[400px] z-[75] touch-pan-x"
           >
-            <div className="flex items-start gap-3 p-3.5 glass-modal rounded-2xl">
-              <button
-                type="button"
-                onClick={() => {
-                  const target = toastNotification;
-                  setToastNotification(null);
-                  if (toastTimerRef.current) {
-                    window.clearTimeout(toastTimerRef.current);
-                    toastTimerRef.current = null;
-                  }
-                  handleSelectNotification(target);
-                }}
-                className="flex-1 min-w-0 flex items-start gap-3 text-left cursor-pointer"
-              >
-                <div className="relative shrink-0">
-                  <UserAvatar
-                    src={toastNotification.actor_avatar}
-                    name={toastNotification.actor_name}
-                    ariaHidden
-                    className="w-11 h-11 border border-black/[0.08] dark:border-white/[0.12]"
-                    initialsClassName="text-sm font-bold"
-                  />
-                  <span
-                    className={`absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full text-white border-2 border-white dark:border-zinc-900 flex items-center justify-center ${
-                      toastNotification.type === 'dm' ? 'bg-[#4C0519]' : 'bg-[#881337]'
-                    }`}
-                  >
-                    {toastNotification.type === 'dm' ? (
-                      <MessageCircle className="w-2.5 h-2.5" aria-hidden="true" />
-                    ) : (
-                      <Bell className="w-2.5 h-2.5" aria-hidden="true" />
-                    )}
-                  </span>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#881337] dark:text-rose-400">
-                    {toastNotification.type === 'dm' ? 'New Message' : 'New Notification'}
-                  </p>
-                  <p className="text-xs font-semibold text-[#1C1014] dark:text-zinc-100 leading-snug mt-0.5 truncate">
-                    {toastNotification.title}
-                  </p>
-                  {toastNotification.body && (
-                    <p className="text-xs text-[#5A3F47] dark:text-zinc-400 leading-snug mt-0.5 line-clamp-2">
-                      {toastNotification.body}
+            <div className="glass-modal rounded-[20px] px-3.5 pt-3 pb-2 shadow-[0_14px_38px_-10px_rgba(0,0,0,0.35)]">
+              <div className="flex items-start gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = toastNotification;
+                    setToastNotification(null);
+                    if (toastTimerRef.current) {
+                      window.clearTimeout(toastTimerRef.current);
+                      toastTimerRef.current = null;
+                    }
+                    handleSelectNotification(target);
+                  }}
+                  className="flex-1 min-w-0 flex items-start gap-3 text-left cursor-pointer"
+                >
+                  <div className="relative shrink-0 mt-0.5">
+                    <UserAvatar
+                      src={toastNotification.actor_avatar}
+                      name={toastNotification.actor_name}
+                      ariaHidden
+                      className="w-10 h-10 border border-black/[0.08] dark:border-white/[0.12]"
+                      initialsClassName="text-sm font-bold"
+                    />
+                    <span
+                      className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full text-white border-[1.5px] border-white dark:border-zinc-900 flex items-center justify-center ${
+                        toastNotification.type === 'dm' ? 'bg-[#4C0519]' : 'bg-[#881337]'
+                      }`}
+                    >
+                      {toastNotification.type === 'dm' ? (
+                        <MessageCircle className="w-2.5 h-2.5" aria-hidden="true" />
+                      ) : (
+                        <Bell className="w-2.5 h-2.5" aria-hidden="true" />
+                      )}
+                    </span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="font-bold tracking-wide text-[#881337] dark:text-rose-400 truncate">
+                        ONEWALL · {toastNotification.type === 'dm' ? 'Message' : 'Notification'}
+                      </span>
+                      <span className="text-[#7A626A] dark:text-zinc-400 shrink-0">now</span>
+                    </div>
+                    <p className="text-[13px] font-semibold text-[#1C1014] dark:text-zinc-100 leading-snug mt-0.5 truncate">
+                      {toastNotification.title}
                     </p>
-                  )}
-                  <p className="text-[11px] font-medium text-[#881337] dark:text-rose-400 mt-1">
-                    {toastNotification.type === 'dm'
-                      ? 'Just now · Tap to reply'
-                      : 'Just now · Tap to view'}
-                  </p>
-                </div>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setToastNotification(null);
-                  if (toastTimerRef.current) {
-                    window.clearTimeout(toastTimerRef.current);
-                    toastTimerRef.current = null;
-                  }
-                }}
-                className="p-1 rounded-full text-[#8B6F78] dark:text-zinc-400 hover:text-[#1C1014] dark:hover:text-zinc-100 hover:bg-[#FAF3F5] dark:hover:bg-zinc-800 transition-colors shrink-0"
-                aria-label="Dismiss notification"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-              </button>
+                    {toastNotification.body && (
+                      <p className="text-xs text-[#5A3F47] dark:text-zinc-300 leading-snug mt-0.5 line-clamp-2">
+                        {toastNotification.body}
+                      </p>
+                    )}
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setToastNotification(null);
+                    if (toastTimerRef.current) {
+                      window.clearTimeout(toastTimerRef.current);
+                      toastTimerRef.current = null;
+                    }
+                  }}
+                  className="p-1 rounded-full text-[#8B6F78] dark:text-zinc-400 hover:text-[#1C1014] dark:hover:text-zinc-100 hover:bg-[#FAF3F5] dark:hover:bg-zinc-800 transition-colors shrink-0 cursor-pointer"
+                  aria-label="Dismiss notification"
+                >
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
+              <div
+                aria-hidden="true"
+                className="w-9 h-1 rounded-full bg-black/15 dark:bg-white/20 mx-auto mt-2"
+              />
             </div>
           </motion.div>
         )}
