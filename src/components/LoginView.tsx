@@ -23,22 +23,20 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useViewport } from '../hooks/useViewport';
-import { DISCORD_SERVER_URL, FACEBOOK_PAGE_URL } from '../lib/identity';
+import { DISCORD_SERVER_URL } from '../lib/identity';
 import {
   LOGIN_PATH,
   navigateAppUrl,
   SIGNUP_PATH,
   syncCleanUrl,
 } from '../lib/router';
-import {
-  PUBLIC_FOOTER_LINKS,
-  PUBLIC_PRIMARY_NAV_LINKS,
-} from '../lib/seoConfig';
+import { PUBLIC_PRIMARY_NAV_LINKS } from '../lib/seoConfig';
 import { useThemeMode } from '../services/moderationService';
 import { INITIAL_OAUTH_URL_FLAGS, supabase } from '../supabaseClient';
 import { AndroidApkDownloadButton } from './AndroidApkDownloadButton';
 import { DiscordIcon } from './DiscordIcon';
 import { OnewallLogo } from './OnewallLogo';
+import { PublicSiteFooter } from './PublicSiteFooter';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface LoginViewProps {
@@ -300,9 +298,9 @@ interface FaqItem {
 const FAQ_ITEMS: ReadonlyArray<FaqItem> = [
   {
     id: 'what-is-onewall',
-    question: 'What is ONEWALL?',
+    question: 'What is OneWall?',
     answer:
-      'ONEWALL is a student and community hub combining a public and anonymous campus wall, 24h stories, Messenger-style direct messages, World Chat, live streams, and an AI Reviewer study workspace. Read more in our ',
+      'OneWall is a student and community hub combining a public and anonymous campus wall, 24h stories, Messenger-style direct messages, World Chat, live streams, and an AI Reviewer study workspace. Read more in our ',
     hasPolicyLinks: true,
   },
   {
@@ -319,7 +317,7 @@ const FAQ_ITEMS: ReadonlyArray<FaqItem> = [
   },
   {
     id: 'ai-reviewer',
-    question: 'What can ONEWALL AI Reviewer do?',
+    question: 'What can OneWall AI Reviewer do?',
     answer:
       'Upload PDFs, Word documents, PowerPoint decks, text notes, or photos of study material to generate structured reviewers, interactive flashcards, multiple-choice quizzes, and practice exams.',
   },
@@ -985,7 +983,7 @@ export function LoginView({
           >
             <div className="space-y-1.5">
               <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#1C1014] dark:text-white">
-                What you can do on ONEWALL
+                What you can do on OneWall
               </h2>
               <p className="text-sm text-[#5C434B] dark:text-zinc-400 max-w-2xl leading-relaxed">
                 Post your thoughts, discover 24h stories, join school chats, and connect with students publicly or with your codename.
@@ -1041,7 +1039,7 @@ export function LoginView({
                 The feed and composer built for campus talk.
               </h2>
               <p className="text-sm sm:text-base text-[#5C434B] dark:text-zinc-400 leading-relaxed">
-                ONEWALL keeps your feed, anonymous spaces, and AI study hub together in one responsive flow.
+                OneWall keeps your feed, anonymous spaces, and AI study hub together in one responsive flow.
               </p>
             </div>
 
@@ -1181,7 +1179,7 @@ export function LoginView({
                 </h2>
               </div>
               <p className="lg:col-span-6 text-sm sm:text-base text-[#5C434B] dark:text-zinc-400 leading-relaxed">
-                ONEWALL gives students multiple ways to connect: Messenger-style private chats with voice &amp; video calls, a shared World Chat room, and safe codename discussions.
+                OneWall gives students multiple ways to connect: Messenger-style private chats with voice &amp; video calls, a shared World Chat room, and safe codename discussions.
               </p>
             </div>
 
@@ -1431,42 +1429,23 @@ export function LoginView({
           </section>
 
           {/* 8. CRAWLABLE PUBLIC FOOTER */}
-          <footer className="pb-10 pt-4 border-t border-black/[0.08] dark:border-white/[0.08] space-y-3 text-xs text-[#6B5058] dark:text-zinc-400">
-            <nav
-              aria-label="Footer navigation"
-              className="flex flex-wrap items-center gap-x-4 gap-y-2"
-            >
-              {PUBLIC_FOOTER_LINKS.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={(e) => handleLinkClick(e, link.href)}
-                  className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4"
-                >
-                  {link.label}
-                </a>
-              ))}
-              <a
-                href={DISCORD_SERVER_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4"
-              >
-                Discord Community
-              </a>
-              <a
-                href={FACEBOOK_PAGE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4"
-              >
-                Facebook Page
-              </a>
-            </nav>
-            <p className="text-[11px] text-[#7A626A] dark:text-zinc-500">
-              &copy; {new Date().getFullYear()} OneWall · A social platform and digital community for college students.
-            </p>
-          </footer>
+          <PublicSiteFooter
+            onNavigate={(href) => {
+              if (href === '/signup') {
+                openAuthView('signup');
+                return;
+              }
+              if (href === '/login') {
+                openAuthView('login');
+                return;
+              }
+              if (href === '/') {
+                closeAuthView();
+                return;
+              }
+              navigatePublicPath(href);
+            }}
+          />
         </div>
       </div>
     </motion.div>

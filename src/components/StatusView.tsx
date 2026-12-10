@@ -6,8 +6,8 @@ import {
 } from 'lucide-react';
 import { type MouseEvent, useEffect, useState } from 'react';
 import { useViewport } from '../hooks/useViewport';
-import { PUBLIC_FOOTER_LINKS } from '../lib/seoConfig';
 import { OnewallLogo } from './OnewallLogo';
+import { PublicSiteFooter } from './PublicSiteFooter';
 
 interface StatusViewProps {
   onBackToLogin: () => void;
@@ -288,23 +288,7 @@ export function StatusView({ onBackToLogin, onNavigate }: StatusViewProps) {
         </div>
 
         {/* Footer info */}
-        <footer className="pt-6 pb-8 border-t border-black/[0.08] dark:border-white/[0.08] text-xs text-[#6B5058] dark:text-zinc-400 space-y-3">
-          <nav aria-label="Footer navigation" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-            {PUBLIC_FOOTER_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                onClick={(e) => handleLinkClick(e, link.href)}
-                className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4"
-              >
-                {link.label}
-              </a>
-            ))}
-          </nav>
-          <p className="text-center text-[11px]">
-            OneWall · A social platform and digital community for college students.
-          </p>
-        </footer>
+        <PublicSiteFooter onNavigate={onNavigate} />
       </main>
     </div>
   );

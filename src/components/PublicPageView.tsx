@@ -15,7 +15,6 @@ import type { MouseEvent } from 'react';
 import { useViewport } from '../hooks/useViewport';
 import { DISCORD_SERVER_URL, FACEBOOK_PAGE_URL } from '../lib/identity';
 import {
-  PUBLIC_FOOTER_LINKS,
   PUBLIC_PRIMARY_NAV_LINKS,
   PUBLIC_SEO_ROUTES,
   type PublicInfoRouteKey,
@@ -23,6 +22,7 @@ import {
 import { useThemeMode } from '../services/moderationService';
 import { DiscordIcon } from './DiscordIcon';
 import { OnewallLogo } from './OnewallLogo';
+import { PublicSiteFooter } from './PublicSiteFooter';
 
 interface PublicPageViewProps {
   routeKey: PublicInfoRouteKey;
@@ -714,25 +714,9 @@ export function PublicPageView({
       </main>
 
       {/* Consistent Crawlable Footer */}
-      <footer className="border-t border-black/[0.08] dark:border-white/[0.08] mt-8">
-        <div className="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-4 text-xs text-[#5C434B] dark:text-zinc-400">
-          <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            {PUBLIC_FOOTER_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                onClick={(e) => handleLinkClick(e, link.href)}
-                className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4"
-              >
-                {link.label}
-              </a>
-            ))}
-          </nav>
-          <p className="text-[11px] text-[#7A626A] dark:text-zinc-500">
-            &copy; {new Date().getFullYear()} OneWall · A social platform and digital community for college students.
-          </p>
-        </div>
-      </footer>
+      <div className="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+        <PublicSiteFooter onNavigate={onNavigate} />
+      </div>
     </div>
   );
 }

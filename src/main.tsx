@@ -6,9 +6,24 @@ import './index.css';
 // Register the PWA service worker in production; in dev, clean up any stale dev-sw registrations
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   if (import.meta.env.PROD) {
+    let hadController = Boolean(navigator.serviceWorker.controller);
+    let isRefreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController) {
+        hadController = true;
+        return;
+      }
+      if (isRefreshing) return;
+      isRefreshing = true;
+      window.location.reload();
+    });
+
     let visibilityListenerAttached = false;
-    registerSW({
+    const updateSW = registerSW({
       immediate: true,
+      onNeedRefresh() {
+        void updateSW(true);
+      },
       onRegisteredSW(_swUrl, registration) {
         if (!registration) return;
         const safeUpdate = () => {
@@ -25,6 +40,7 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
               safeUpdate();
             }
           });
+          window.addEventListener('focus', safeUpdate);
         }
       },
       onRegisterError() {
