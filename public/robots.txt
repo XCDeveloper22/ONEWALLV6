@@ -1,4 +1,34 @@
 User-agent: *
 Allow: /
+Allow: /about
+Allow: /help
+Allow: /guidelines
+Allow: /terms
+Allow: /privacy
+Allow: /contact
+Allow: /status
+Allow: /login
+Allow: /signup
 
-Sitemap: https://www.onewall.online/sitemap.xml
+Disallow: /api/
+Disallow: /u/
+Disallow: /messages
+Disallow: /saved
+Disallow: /profile
+Disallow: /online
+Disallow: /chat
+Disallow: /feed
+Disallow: /groups
+Disallow: /events
+Disallow: /tutoring
+Disallow: /confessions
+Disallow: /polls
+Disallow: /marketplace
+Disallow: /suggestions
+Disallow: /lost-found
+Disallow: /live
+Disallow: /reviewer
+Disallow: /ai
+Disallow: /games
+
+Sitemap: https://onewall.online/sitemap.xml

@@ -2,21 +2,16 @@ import {
   Activity,
   ArrowLeft,
   CheckCircle2,
-  Clock,
-  ExternalLink,
-  Globe,
-  HardDrive,
   RefreshCw,
-  Server,
-  ShieldCheck,
-  Wifi,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { type MouseEvent, useEffect, useState } from 'react';
 import { useViewport } from '../hooks/useViewport';
+import { PUBLIC_FOOTER_LINKS } from '../lib/seoConfig';
 import { OnewallLogo } from './OnewallLogo';
 
 interface StatusViewProps {
   onBackToLogin: () => void;
+  onNavigate?: (path: string) => void;
 }
 
 interface ServiceStatus {
@@ -27,8 +22,22 @@ interface ServiceStatus {
   latency: string;
 }
 
-export function StatusView({ onBackToLogin }: StatusViewProps) {
+export function StatusView({ onBackToLogin, onNavigate }: StatusViewProps) {
   const viewport = useViewport();
+  const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (
+      !onNavigate ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0
+    ) {
+      return;
+    }
+    event.preventDefault();
+    onNavigate(href);
+  };
   const [isChecking, setIsChecking] = useState(false);
   const [lastChecked, setLastChecked] = useState<string>(() => new Date().toLocaleTimeString());
   const [dbLatency, setDbLatency] = useState<number | null>(null);
@@ -107,7 +116,13 @@ export function StatusView({ onBackToLogin }: StatusViewProps) {
       {/* Header */}
       <header className="sticky top-0 z-30 shrink-0 glass-bar border-b border-black/[0.06] dark:border-white/[0.08] px-3.5 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-2.5 sm:gap-4">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-          <OnewallLogo size="sm" showWordmark={true} />
+          <a
+            href="/"
+            onClick={(e) => handleLinkClick(e, '/')}
+            aria-label="OneWall Home"
+          >
+            <OnewallLogo size="sm" showWordmark={true} />
+          </a>
           <span className="hidden sm:inline-flex text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/12 backdrop-blur-sm text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 items-center gap-1.5 whitespace-nowrap">
             <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" />
             <span>Operational</span>
@@ -123,26 +138,51 @@ export function StatusView({ onBackToLogin }: StatusViewProps) {
             <RefreshCw className={`w-3.5 h-3.5 ${isChecking ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span>{isChecking ? 'Checking...' : 'Refresh'}</span>
           </button>
-          <button
-            type="button"
-            onClick={onBackToLogin}
+          <a
+            href="/"
+            onClick={(e) => {
+              if (onNavigate) {
+                handleLinkClick(e, '/');
+              } else {
+                e.preventDefault();
+                onBackToLogin();
+              }
+            }}
             className="min-h-[38px] px-3.5 sm:px-4 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-bold inline-flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer shadow-xs whitespace-nowrap"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Back</span>
-          </button>
+            <span>Home</span>
+          </a>
         </div>
       </header>
 
       {/* Main Content */}
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+        <nav aria-label="Breadcrumb" className="text-xs text-[#5C434B] dark:text-zinc-400">
+          <ol className="flex items-center gap-2">
+            <li>
+              <a
+                href="/"
+                onClick={(e) => handleLinkClick(e, '/')}
+                className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4"
+              >
+                Home
+              </a>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li aria-current="page" className="font-semibold text-[#1C1014] dark:text-zinc-200">
+              System Status
+            </li>
+          </ol>
+        </nav>
+
         {/* Hero Section */}
         <div className="text-center space-y-3">
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900 shadow-xs mb-1">
             <Activity className="w-7 h-7" aria-hidden="true" />
           </div>
           <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-[#1C1014] dark:text-zinc-100">
-            ONEWALL System Status
+            OneWall System Status
           </h1>
           <p className="text-sm sm:text-base text-[#5C434B] dark:text-zinc-400 max-w-lg mx-auto leading-relaxed">
             Real-time operational health, performance metrics, and uptime logs for all ONEWALL community modules, database services, and ONEWALL AI.
@@ -248,10 +288,23 @@ export function StatusView({ onBackToLogin }: StatusViewProps) {
         </div>
 
         {/* Footer info */}
-        <div className="text-center pt-4 pb-8 text-xs text-[#6B5058] dark:text-zinc-400 space-y-1">
-          <p>ONEWALL · A wall for every voice.</p>
-          <p className="text-[11px]">Securely monitored via Supabase Edge Infrastructure and Google Cloud.</p>
-        </div>
+        <footer className="pt-6 pb-8 border-t border-black/[0.08] dark:border-white/[0.08] text-xs text-[#6B5058] dark:text-zinc-400 space-y-3">
+          <nav aria-label="Footer navigation" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+            {PUBLIC_FOOTER_LINKS.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                onClick={(e) => handleLinkClick(e, link.href)}
+                className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4"
+              >
+                {link.label}
+              </a>
+            ))}
+          </nav>
+          <p className="text-center text-[11px]">
+            OneWall · A social platform and digital community for college students.
+          </p>
+        </footer>
       </main>
     </div>
   );

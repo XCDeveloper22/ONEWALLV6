@@ -21,20 +21,30 @@ import {
   Vote,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useViewport } from '../hooks/useViewport';
-import { DISCORD_SERVER_URL } from '../lib/identity';
-import { isLoginRoute, LOGIN_PATH, syncCleanUrl } from '../lib/router';
+import { DISCORD_SERVER_URL, FACEBOOK_PAGE_URL } from '../lib/identity';
+import {
+  LOGIN_PATH,
+  navigateAppUrl,
+  SIGNUP_PATH,
+  syncCleanUrl,
+} from '../lib/router';
+import {
+  PUBLIC_FOOTER_LINKS,
+  PUBLIC_PRIMARY_NAV_LINKS,
+} from '../lib/seoConfig';
 import { useThemeMode } from '../services/moderationService';
 import { INITIAL_OAUTH_URL_FLAGS, supabase } from '../supabaseClient';
 import { AndroidApkDownloadButton } from './AndroidApkDownloadButton';
 import { DiscordIcon } from './DiscordIcon';
-import { type LegalAndAboutTab, LegalPagesModal } from './LegalPagesModal';
 import { OnewallLogo } from './OnewallLogo';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface LoginViewProps {
   initialError?: string | null;
+  initialAuthMode?: 'signup' | 'login' | null;
+  onNavigatePath?: (path: string) => void;
 }
 
 function getOAuthErrorFromUrl(): string | null {
@@ -321,18 +331,22 @@ const FAQ_ITEMS: ReadonlyArray<FaqItem> = [
   },
 ];
 
-export function LoginView({ initialError = null }: LoginViewProps) {
+export function LoginView({
+  initialError = null,
+  initialAuthMode = null,
+  onNavigatePath,
+}: LoginViewProps) {
   const viewport = useViewport();
   const [theme, , toggleTheme] = useThemeMode();
   const [isSigningIn, setIsSigningIn] = useState(false);
-  const [legalModalTab, setLegalModalTab] = useState<LegalAndAboutTab | null>(null);
   const [oauthUrl, setOauthUrl] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(
     () => initialError ?? getOAuthErrorFromUrl(),
   );
-  const [authViewMode, setAuthViewMode] = useState<'signup' | 'login' | null>(() =>
-    initialError ?? getOAuthErrorFromUrl() ? 'login' : null,
-  );
+  const [authViewMode, setAuthViewMode] = useState<'signup' | 'login' | null>(() => {
+    if (initialAuthMode) return initialAuthMode;
+    return initialError ?? getOAuthErrorFromUrl() ? 'login' : null;
+  });
 
   const [spaceQuery, setSpaceQuery] = useState('');
   const [showAllSpaces, setShowAllSpaces] = useState(false);
@@ -341,30 +355,81 @@ export function LoginView({ initialError = null }: LoginViewProps) {
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
+  const navigatePublicPath = (href: string) => {
+    if (onNavigatePath) {
+      onNavigatePath(href);
+    } else {
+      navigateAppUrl(href, 'push');
+    }
+  };
+
+  const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0
+    ) {
+      return;
+    }
+    event.preventDefault();
+    if (href === '/signup') {
+      openAuthView('signup');
+      return;
+    }
+    if (href === '/login') {
+      openAuthView('login');
+      return;
+    }
+    if (href === '/') {
+      closeAuthView();
+      return;
+    }
+    navigatePublicPath(href);
+  };
+
   const openAuthView = (mode: 'signup' | 'login') => {
     setAuthViewMode(mode);
+    const targetPath = mode === 'signup' ? SIGNUP_PATH : LOGIN_PATH;
+    if (onNavigatePath) {
+      onNavigatePath(targetPath);
+    } else if (!INITIAL_OAUTH_URL_FLAGS.hasAuthCallback) {
+      syncCleanUrl(targetPath, 'push');
+    }
+    scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const closeAuthView = () => {
+    setAuthViewMode(null);
+    if (onNavigatePath) {
+      onNavigatePath('/');
+    } else if (!INITIAL_OAUTH_URL_FLAGS.hasAuthCallback) {
+      syncCleanUrl('/', 'push');
+    }
     scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   useEffect(() => {
-    if (
-      !INITIAL_OAUTH_URL_FLAGS.hasAuthCallback &&
-      !isLoginRoute(window.location.pathname)
-    ) {
-      syncCleanUrl(LOGIN_PATH, 'replace');
+    if (initialAuthMode !== undefined) {
+      setAuthViewMode((prev) => {
+        if (initialAuthMode !== null) return initialAuthMode;
+        if (errorMessage) return prev;
+        return null;
+      });
     }
-  }, []);
+  }, [initialAuthMode, errorMessage]);
 
   useEffect(() => {
-    if (!authViewMode || legalModalTab !== null) return;
+    if (!authViewMode) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setAuthViewMode(null);
+        closeAuthView();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [authViewMode, legalModalTab]);
+  }, [authViewMode]);
 
   const isInIframe =
     typeof window !== 'undefined' &&
@@ -462,13 +527,13 @@ export function LoginView({ initialError = null }: LoginViewProps) {
     sizeClass = 'px-5 py-2.5 min-h-[44px]',
     mode: 'signup' | 'login' = 'signup',
   ) => (
-    <button
-      type="button"
-      onClick={() => openAuthView(mode)}
+    <a
+      href={mode === 'signup' ? SIGNUP_PATH : LOGIN_PATH}
+      onClick={(e) => handleLinkClick(e, mode === 'signup' ? SIGNUP_PATH : LOGIN_PATH)}
       className={`inline-flex items-center justify-center gap-2 ${sizeClass} rounded-xl text-sm font-bold text-white bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 transition-all whitespace-nowrap shadow-sm shadow-[#881337]/25 cursor-pointer`}
     >
-      <span>Sign up</span>
-    </button>
+      <span>{mode === 'signup' ? 'Sign up' : 'Log in'}</span>
+    </a>
   );
 
   const renderGoogleOAuthButton = (label: string) => {
@@ -523,14 +588,14 @@ export function LoginView({ initialError = null }: LoginViewProps) {
         {/* Minimal Auth Top Bar */}
         <header className="w-full px-4 sm:px-6 pt-safe">
           <div className="h-14 flex items-center justify-between gap-4">
-            <button
-              type="button"
-              onClick={() => setAuthViewMode(null)}
+            <a
+              href="/"
+              onClick={(e) => handleLinkClick(e, '/')}
               className="inline-flex items-center gap-2 px-3 py-2 min-h-[40px] rounded-xl text-xs sm:text-sm font-semibold text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.06] transition-colors cursor-pointer whitespace-nowrap"
             >
               <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Back</span>
-            </button>
+            </a>
 
             <button
               type="button"
@@ -548,7 +613,7 @@ export function LoginView({ initialError = null }: LoginViewProps) {
           </div>
         </header>
 
-        {/* Centered Stacked Auth Cards */}
+        {/* Centered Auth Card */}
         <main className="flex-1 flex flex-col items-center justify-center px-4 pb-10 pt-2">
           <div className="w-full max-w-[390px] space-y-3">
             {/* Primary Card */}
@@ -556,12 +621,12 @@ export function LoginView({ initialError = null }: LoginViewProps) {
               <div className="flex flex-col items-center space-y-2.5">
                 <OnewallLogo size="md" showWordmark={true} />
                 <h1 className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-[#1C1014] dark:text-white">
-                  {isSignupMode ? 'Create your account' : 'Log in to ONEWALL'}
+                  {isSignupMode ? 'Create your OneWall account' : 'Log in to OneWall'}
                 </h1>
                 <p className="text-xs sm:text-[13px] text-[#5C434B] dark:text-zinc-400 leading-relaxed max-w-[28ch]">
                   {isSignupMode
-                    ? 'Join your campus space using your Gmail account — no password required.'
-                    : 'Sign back in quickly with your Gmail account.'}
+                    ? 'Join your student community using your Google account — no password required.'
+                    : 'Sign back in quickly with your Google account.'}
                 </p>
               </div>
 
@@ -587,32 +652,26 @@ export function LoginView({ initialError = null }: LoginViewProps) {
 
               <p className="text-xs text-[#6B5058] dark:text-zinc-400 leading-relaxed">
                 By continuing, you agree to the{' '}
-                <button
-                  type="button"
-                  onClick={() => setLegalModalTab('terms')}
-                  className="font-semibold text-[#1C1014] dark:text-zinc-200 hover:underline underline-offset-4 cursor-pointer"
+                <a
+                  href="/terms"
+                  onClick={(e) => handleLinkClick(e, '/terms')}
+                  className="font-semibold text-[#1C1014] dark:text-zinc-200 hover:underline underline-offset-4"
                 >
                   Terms
-                </button>{' '}
+                </a>{' '}
                 and{' '}
-                <button
-                  type="button"
-                  onClick={() => setLegalModalTab('privacy')}
-                  className="font-semibold text-[#1C1014] dark:text-zinc-200 hover:underline underline-offset-4 cursor-pointer"
+                <a
+                  href="/privacy"
+                  onClick={(e) => handleLinkClick(e, '/privacy')}
+                  className="font-semibold text-[#1C1014] dark:text-zinc-200 hover:underline underline-offset-4"
                 >
                   Privacy Policy
-                </button>
+                </a>
                 .
               </p>
             </div>
           </div>
         </main>
-
-        <LegalPagesModal
-          isOpen={legalModalTab !== null}
-          initialTab={legalModalTab ?? 'about'}
-          onClose={() => setLegalModalTab(null)}
-        />
       </motion.div>
     );
   }
@@ -648,42 +707,51 @@ export function LoginView({ initialError = null }: LoginViewProps) {
           </button>
 
           <nav className="flex flex-col items-center gap-2" aria-label="Landing sections">
-            <button
-              type="button"
-              onClick={() => scrollToSection('landing-hero')}
+            <a
+              href="#landing-hero"
+              onClick={(e) => {
+                e.preventDefault();
+                scrollToSection('landing-hero');
+              }}
               title="Home"
               aria-label="Jump to Home"
               className="w-10 h-10 rounded-xl bg-black/[0.06] dark:bg-white/[0.08] text-[#881337] dark:text-rose-300 flex items-center justify-center transition-colors cursor-pointer"
             >
               <Home className="w-[18px] h-[18px]" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('landing-features')}
+            </a>
+            <a
+              href="#landing-features"
+              onClick={(e) => {
+                e.preventDefault();
+                scrollToSection('landing-features');
+              }}
               title="Features"
               aria-label="Jump to Features"
               className="w-10 h-10 rounded-xl text-[#5C434B] dark:text-zinc-400 hover:text-[#1C1014] dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.06] flex items-center justify-center transition-colors cursor-pointer"
             >
               <Layers className="w-[18px] h-[18px]" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('landing-spotlight')}
+            </a>
+            <a
+              href="#landing-spotlight"
+              onClick={(e) => {
+                e.preventDefault();
+                scrollToSection('landing-spotlight');
+              }}
               title="Chat & Live"
               aria-label="Jump to Chat & Live"
               className="w-10 h-10 rounded-xl text-[#5C434B] dark:text-zinc-400 hover:text-[#1C1014] dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.06] flex items-center justify-center transition-colors cursor-pointer"
             >
               <MessageCircle className="w-[18px] h-[18px]" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('landing-faq')}
-              title="FAQ & Help"
-              aria-label="Jump to FAQ"
+            </a>
+            <a
+              href="/help"
+              onClick={(e) => handleLinkClick(e, '/help')}
+              title="Help Center"
+              aria-label="OneWall Help Center"
               className="w-10 h-10 rounded-xl text-[#5C434B] dark:text-zinc-400 hover:text-[#1C1014] dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.06] flex items-center justify-center transition-colors cursor-pointer"
             >
               <HelpCircle className="w-[18px] h-[18px]" aria-hidden="true" />
-            </button>
+            </a>
           </nav>
         </div>
 
@@ -705,7 +773,9 @@ export function LoginView({ initialError = null }: LoginViewProps) {
       {/* Mobile Compact Top Header */}
       <header className="md:hidden sticky top-0 z-30 pt-safe bg-[#F8FAFC]/90 dark:bg-[#07090F]/90 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.08]">
         <div className="h-[52px] px-4 flex items-center justify-between gap-3">
-          <OnewallLogo size="sm" showWordmark={true} />
+          <a href="/" onClick={(e) => handleLinkClick(e, '/')} aria-label="OneWall Home">
+            <OnewallLogo size="sm" showWordmark={true} />
+          </a>
 
           <div className="flex items-center gap-2 shrink-0">
             <button
@@ -720,19 +790,56 @@ export function LoginView({ initialError = null }: LoginViewProps) {
                 <Moon className="w-4 h-4" aria-hidden="true" />
               )}
             </button>
-            <button
-              type="button"
-              onClick={() => openAuthView('login')}
-              className="min-h-[38px] px-3.5 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-bold whitespace-nowrap cursor-pointer"
+            <a
+              href={LOGIN_PATH}
+              onClick={(e) => handleLinkClick(e, LOGIN_PATH)}
+              className="min-h-[38px] px-3.5 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-bold whitespace-nowrap inline-flex items-center"
             >
-              Sign in
-            </button>
+              Log in
+            </a>
           </div>
         </div>
       </header>
 
       {/* Main Content Container (Offset for Desktop Left Rail) */}
       <div className="md:pl-16">
+        {/* Crawlable Public Top Navigation Links Strip */}
+        <nav
+          aria-label="Primary navigation"
+          className="border-b border-black/[0.06] dark:border-white/[0.07]"
+        >
+          <div className="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 h-11 flex items-center justify-between gap-4 text-xs font-medium text-[#5C434B] dark:text-zinc-300">
+            <div className="flex items-center gap-5 overflow-x-auto no-scrollbar">
+              {PUBLIC_PRIMARY_NAV_LINKS.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={(e) => handleLinkClick(e, link.href)}
+                  className="whitespace-nowrap shrink-0 hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
+            <div className="hidden md:flex items-center gap-4 shrink-0">
+              <a
+                href={LOGIN_PATH}
+                onClick={(e) => handleLinkClick(e, LOGIN_PATH)}
+                className="whitespace-nowrap hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4"
+              >
+                Log in
+              </a>
+              <a
+                href={SIGNUP_PATH}
+                onClick={(e) => handleLinkClick(e, SIGNUP_PATH)}
+                className="whitespace-nowrap font-bold text-[#881337] dark:text-rose-300 hover:underline underline-offset-4"
+              >
+                Sign up
+              </a>
+            </div>
+          </div>
+        </nav>
+
         <div className="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8">
           {/* 1. HERO SPLIT SECTION */}
           <section
@@ -857,13 +964,13 @@ export function LoginView({ initialError = null }: LoginViewProps) {
                   )}
                   <p className="text-[#5C434B] dark:text-zinc-400">
                     Ready to join your school?{' '}
-                    <button
-                      type="button"
-                      onClick={() => openAuthView('login')}
-                      className="font-semibold text-[#1C1014] dark:text-zinc-200 underline underline-offset-4 hover:text-[#881337] dark:hover:text-rose-300 cursor-pointer"
+                    <a
+                      href={LOGIN_PATH}
+                      onClick={(e) => handleLinkClick(e, LOGIN_PATH)}
+                      className="font-semibold text-[#1C1014] dark:text-zinc-200 underline underline-offset-4 hover:text-[#881337] dark:hover:text-rose-300"
                     >
-                      Sign in with Google
-                    </button>
+                      Log in with Google
+                    </a>
                     .
                   </p>
                 </div>
@@ -1273,21 +1380,21 @@ export function LoginView({ initialError = null }: LoginViewProps) {
                           <span>{item.answer}</span>
                           {item.hasPolicyLinks && (
                             <>
-                              <button
-                                type="button"
-                                onClick={() => setLegalModalTab('about')}
-                                className="font-semibold text-[#1C1014] dark:text-white underline underline-offset-4 hover:text-[#881337] dark:hover:text-rose-300 cursor-pointer"
+                              <a
+                                href="/about"
+                                onClick={(e) => handleLinkClick(e, '/about')}
+                                className="font-semibold text-[#1C1014] dark:text-white underline underline-offset-4 hover:text-[#881337] dark:hover:text-rose-300"
                               >
-                                About page
-                              </button>
+                                About OneWall
+                              </a>
                               <span>. For community rules, view our </span>
-                              <button
-                                type="button"
-                                onClick={() => setLegalModalTab('guidelines')}
-                                className="font-semibold text-[#1C1014] dark:text-white underline underline-offset-4 hover:text-[#881337] dark:hover:text-rose-300 cursor-pointer"
+                              <a
+                                href="/guidelines"
+                                onClick={(e) => handleLinkClick(e, '/guidelines')}
+                                className="font-semibold text-[#1C1014] dark:text-white underline underline-offset-4 hover:text-[#881337] dark:hover:text-rose-300"
                               >
-                                Guidelines
-                              </button>
+                                Community Guidelines
+                              </a>
                               <span>.</span>
                             </>
                           )}
@@ -1304,11 +1411,11 @@ export function LoginView({ initialError = null }: LoginViewProps) {
           <section className="pb-12">
             <div className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.08] dark:border-white/[0.1] px-5 py-8 sm:py-10 text-center space-y-5">
               <h2 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#1C1014] dark:text-white">
-                Join your campus on ONEWALL.
+                Join your campus on OneWall.
               </h2>
 
               <div className="flex flex-wrap items-center justify-center gap-3">
-                {renderPrimaryAuthButton('px-5 py-2.5 min-h-[44px]')}
+                {renderPrimaryAuthButton('px-5 py-2.5 min-h-[44px]', 'signup')}
                 <a
                   href={DISCORD_SERVER_URL}
                   target="_blank"
@@ -1323,71 +1430,45 @@ export function LoginView({ initialError = null }: LoginViewProps) {
             </div>
           </section>
 
-          {/* 8. MINIMAL FOOTER */}
-          <footer className="pb-10 pt-2 border-t border-black/[0.08] dark:border-white/[0.08] space-y-3 text-xs text-[#6B5058] dark:text-zinc-400">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <button
-                type="button"
-                onClick={() => setLegalModalTab('about')}
-                className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
-              >
-                About
-              </button>
-              <button
-                type="button"
-                onClick={() => setLegalModalTab('guidelines')}
-                className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
-              >
-                Guidelines
-              </button>
-              <button
-                type="button"
-                onClick={() => setLegalModalTab('terms')}
-                className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
-              >
-                Terms
-              </button>
-              <button
-                type="button"
-                onClick={() => setLegalModalTab('privacy')}
-                className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
-              >
-                Privacy
-              </button>
-              <button
-                type="button"
-                onClick={() => setLegalModalTab('cookies')}
-                className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4 cursor-pointer"
-              >
-                Cookies
-              </button>
-              <a
-                href="/status"
-                className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4"
-              >
-                Status
-              </a>
+          {/* 8. CRAWLABLE PUBLIC FOOTER */}
+          <footer className="pb-10 pt-4 border-t border-black/[0.08] dark:border-white/[0.08] space-y-3 text-xs text-[#6B5058] dark:text-zinc-400">
+            <nav
+              aria-label="Footer navigation"
+              className="flex flex-wrap items-center gap-x-4 gap-y-2"
+            >
+              {PUBLIC_FOOTER_LINKS.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={(e) => handleLinkClick(e, link.href)}
+                  className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4"
+                >
+                  {link.label}
+                </a>
+              ))}
               <a
                 href={DISCORD_SERVER_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4"
               >
-                Discord
+                Discord Community
               </a>
-            </div>
+              <a
+                href={FACEBOOK_PAGE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-[#1C1014] dark:hover:text-white hover:underline underline-offset-4"
+              >
+                Facebook Page
+              </a>
+            </nav>
             <p className="text-[11px] text-[#7A626A] dark:text-zinc-500">
-              &copy; {new Date().getFullYear()} ONEWALL
+              &copy; {new Date().getFullYear()} OneWall · A social platform and digital community for college students.
             </p>
           </footer>
         </div>
       </div>
-
-      <LegalPagesModal
-        isOpen={legalModalTab !== null}
-        initialTab={legalModalTab ?? 'about'}
-        onClose={() => setLegalModalTab(null)}
-      />
     </motion.div>
   );
 }

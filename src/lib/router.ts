@@ -1,7 +1,19 @@
+import { type PublicInfoRouteKey, normalizePathname } from './seoConfig';
+
 const SLOT_STORAGE_KEY = 'sulat_url_slot';
 const POST_LOGIN_REDIRECT_KEY = 'onewall_post_login_redirect';
 const DEFAULT_SLOT = '4';
 export const LOGIN_PATH = '/login';
+export const SIGNUP_PATH = '/signup';
+
+const PUBLIC_INFO_ROUTE_SET = new Set<PublicInfoRouteKey>([
+  'about',
+  'help',
+  'guidelines',
+  'terms',
+  'privacy',
+  'contact',
+]);
 
 export interface ParsedAppRoute {
   slot: string;
@@ -62,22 +74,48 @@ function hasOAuthParams(search = '', hash = ''): boolean {
 }
 
 export function isLoginRoute(pathname: string): boolean {
-  const cleanPath = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname || '/';
-  return cleanPath === '/login' || cleanPath === '/login.html';
+  const cleanPath = normalizePathname(pathname);
+  return cleanPath === '/login';
+}
+
+export function isSignupRoute(pathname: string): boolean {
+  const cleanPath = normalizePathname(pathname);
+  return cleanPath === '/signup';
 }
 
 export function isStatusRoute(pathname: string): boolean {
-  const cleanPath = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname || '/';
-  return cleanPath === '/status' || cleanPath === '/status.html';
+  const cleanPath = normalizePathname(pathname);
+  return cleanPath === '/status';
+}
+
+export function getPublicInfoRouteKey(pathname: string): PublicInfoRouteKey | null {
+  const cleanPath = normalizePathname(pathname);
+  const slug = cleanPath.replace(/^\//, '') as PublicInfoRouteKey;
+  return PUBLIC_INFO_ROUTE_SET.has(slug) ? slug : null;
+}
+
+export function isPublicSeoRoute(pathname: string): boolean {
+  const cleanPath = normalizePathname(pathname);
+  return (
+    cleanPath === '/' ||
+    isLoginRoute(cleanPath) ||
+    isSignupRoute(cleanPath) ||
+    isStatusRoute(cleanPath) ||
+    getPublicInfoRouteKey(cleanPath) !== null
+  );
+}
+
+export function isPrivateWorkspaceRoute(pathname: string): boolean {
+  const cleanPath = normalizePathname(pathname);
+  return ROUTE_REGEX.test(cleanPath) || TOP_LEVEL_SECTION_REGEX.test(cleanPath);
 }
 
 export function savePostLoginRedirectPath(pathname: string, search = ''): void {
   if (typeof window === 'undefined') return;
-  const cleanPath = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname || '/';
+  const cleanPath = normalizePathname(pathname);
   if (
     cleanPath === '/' ||
-    cleanPath === '/index.html' ||
-    isLoginRoute(cleanPath) ||
+    isPublicSeoRoute(cleanPath) ||
     isNotFoundRoute(cleanPath, search, '')
   ) {
     return;
@@ -95,7 +133,8 @@ export function consumePostLoginRedirectPath(): string | null {
     const saved = window.sessionStorage.getItem(POST_LOGIN_REDIRECT_KEY);
     if (!saved) return null;
     window.sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY);
-    if (saved.startsWith('/') && !isLoginRoute(saved.split('?')[0])) {
+    const savedPath = saved.split('?')[0];
+    if (saved.startsWith('/') && !isLoginRoute(savedPath) && !isSignupRoute(savedPath)) {
       return saved;
     }
   } catch {
@@ -108,11 +147,11 @@ export function isNotFoundRoute(pathname: string, search = '', hash = ''): boole
   if (hasOAuthParams(search, hash)) {
     return false;
   }
-  const cleanPath = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname || '/';
-  if (cleanPath === '/404' || cleanPath === '/404.html') {
+  const cleanPath = normalizePathname(pathname);
+  if (cleanPath === '/404') {
     return true;
   }
-  if (cleanPath === '/' || cleanPath === '/index.html' || isLoginRoute(cleanPath) || isStatusRoute(cleanPath)) {
+  if (isPublicSeoRoute(cleanPath)) {
     return false;
   }
   if (TOP_LEVEL_SECTION_REGEX.test(cleanPath)) {
@@ -122,6 +161,12 @@ export function isNotFoundRoute(pathname: string, search = '', hash = ''): boole
     return false;
   }
   return true;
+}
+
+export function navigateAppUrl(nextPath: string, mode: 'push' | 'replace' = 'push'): void {
+  if (typeof window === 'undefined') return;
+  syncCleanUrl(nextPath, mode);
+  window.dispatchEvent(new PopStateEvent('popstate'));
 }
 
 function mapRawSection(rawSection: string | undefined): ParsedAppRoute['section'] {

@@ -784,7 +784,7 @@ export function ProfileView({
         44,
         5,
         '#FFFFFF',
-        'bold 34px Georgia, serif',
+        'bold 34px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
       );
       drawWrapped(
         answer,
@@ -794,7 +794,7 @@ export function ProfileView({
         42,
         8,
         '#FCE7F3',
-        '500 30px sans-serif',
+        '500 30px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
       );
 
       const blob = await new Promise<Blob | null>((resolve) =>

@@ -6,24 +6,30 @@ import { LoginView } from './components/LoginView';
 import { NotFoundView } from './components/NotFoundView';
 import { NotesWorkspace } from './components/NotesWorkspace';
 import { OfflineScreen } from './components/OfflineScreen';
+import { PublicPageView } from './components/PublicPageView';
 import { SplashScreen } from './components/SplashScreen';
+import { StatusView } from './components/StatusView';
 import { ToastProvider } from './components/ToastProvider';
+import { installMobileViewportLock } from './lib/mobileViewportLock';
 import {
   buildAppPath,
   consumePostLoginRedirectPath,
+  getPublicInfoRouteKey,
   getSavedAccountSlot,
   installBackNavigationGuard,
   isLoginRoute,
   isNotFoundRoute,
+  isPublicSeoRoute,
+  isSignupRoute,
   isStatusRoute,
   LOGIN_PATH,
+  navigateAppUrl,
   parseAppRoute,
   savePostLoginRedirectPath,
   syncCleanUrl,
 } from './lib/router';
-import { syncSectionMetadata } from './lib/seo';
-import { installMobileViewportLock } from './lib/mobileViewportLock';
-import { StatusView } from './components/StatusView';
+import { syncNotFoundMetadata, syncPublicSeoMetadata } from './lib/seo';
+import { normalizePathname } from './lib/seoConfig';
 import { applyThemeMode, getStoredThemeMode } from './services/moderationService';
 import { INITIAL_OAUTH_URL_FLAGS, supabase } from './supabaseClient';
 import type { WorkspaceSection } from './types/presence';
@@ -50,19 +56,40 @@ function readOAuthErrorFromLocation(): string | null {
   }
 }
 
+function shouldSkipSplashForRouteOrBot(): boolean {
+  if (INITIAL_OAUTH_URL_FLAGS.hasAuthCallback) return true;
+  if (typeof window === 'undefined') return true;
+  const pathname = window.location.pathname;
+  if (
+    getPublicInfoRouteKey(pathname) !== null ||
+    isStatusRoute(pathname) ||
+    isNotFoundRoute(pathname, window.location.search, window.location.hash)
+  ) {
+    return true;
+  }
+  if (typeof navigator !== 'undefined') {
+    if (navigator.webdriver) return true;
+    if (/bot|crawl|spider|google|bing|slurp|duckduckgo|baidu|yandex/i.test(navigator.userAgent)) {
+      return true;
+    }
+  }
+  try {
+    return window.sessionStorage.getItem('onewall_splash_shown_v1') === '1';
+  } catch {
+    return false;
+  }
+}
+
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [initialAuthError] = useState<string | null>(() => readOAuthErrorFromLocation());
-  const [minSplashElapsed, setMinSplashElapsed] = useState<boolean>(() => {
-    if (INITIAL_OAUTH_URL_FLAGS.hasAuthCallback) return true;
-    if (typeof window === 'undefined') return false;
-    try {
-      const shown = window.sessionStorage.getItem('onewall_splash_shown_v1') === '1';
-      return shown;
-    } catch {
-      return false;
-    }
+  const [minSplashElapsed, setMinSplashElapsed] = useState<boolean>(() =>
+    shouldSkipSplashForRouteOrBot(),
+  );
+  const [currentPathname, setCurrentPathname] = useState<string>(() => {
+    if (typeof window === 'undefined') return '/';
+    return normalizePathname(window.location.pathname);
   });
   const [notFoundPath, setNotFoundPath] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
@@ -90,6 +117,8 @@ export default function App() {
   useEffect(() => {
     const handlePopState = () => {
       const path = window.location.pathname;
+      const normalized = normalizePathname(path);
+      setCurrentPathname(normalized);
       const nextNotFound = isNotFoundRoute(
         path,
         window.location.search,
@@ -102,10 +131,12 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  const publicInfoRouteKey = getPublicInfoRouteKey(currentPathname);
+
   useEffect(() => {
-    if (!user || notFoundPath) return;
+    if (!user || notFoundPath || isStatusView || publicInfoRouteKey) return;
     return installBackNavigationGuard();
-  }, [user, notFoundPath]);
+  }, [user, notFoundPath, isStatusView, publicInfoRouteKey]);
 
   useEffect(() => {
     let active = true;
@@ -120,40 +151,64 @@ export default function App() {
       forceFeedLanding = false,
       isAuthenticated = false,
     ) => {
+      const rawPathname = window.location.pathname;
+      const normalizedPath = normalizePathname(rawPathname);
+      setCurrentPathname(normalizedPath);
+
       const currentlyNotFound = isNotFoundRoute(
-        window.location.pathname,
+        rawPathname,
         window.location.search,
         window.location.hash,
       );
       if (currentlyNotFound && !forceFeedLanding) {
-        setNotFoundPath(window.location.pathname);
+        setNotFoundPath(rawPathname);
         return;
       }
       setNotFoundPath(null);
 
-      if (isStatusRoute(window.location.pathname)) {
+      if (isStatusRoute(rawPathname)) {
         setIsStatusView(true);
         return;
       }
       setIsStatusView(false);
 
-      if (!isAuthenticated) {
-        savePostLoginRedirectPath(window.location.pathname, window.location.search);
-        syncCleanUrl(LOGIN_PATH, 'replace');
+      if (getPublicInfoRouteKey(rawPathname) !== null && !forceFeedLanding) {
+        if (rawPathname !== normalizedPath && !window.location.search) {
+          syncCleanUrl(normalizedPath, 'replace');
+        }
         return;
       }
 
-      const currentPath = window.location.pathname;
+      if (!isAuthenticated) {
+        if (isPublicSeoRoute(rawPathname)) {
+          if (
+            rawPathname !== normalizedPath &&
+            !INITIAL_OAUTH_URL_FLAGS.hasAuthCallback &&
+            !window.location.search
+          ) {
+            syncCleanUrl(normalizedPath, 'replace');
+          }
+          return;
+        }
+        savePostLoginRedirectPath(rawPathname, window.location.search);
+        syncCleanUrl(LOGIN_PATH, 'replace');
+        setCurrentPathname(LOGIN_PATH);
+        return;
+      }
+
       const comingFromLoginOrRoot =
-        isLoginRoute(currentPath) || currentPath === '/' || currentPath === '/index.html';
+        isLoginRoute(rawPathname) ||
+        isSignupRoute(rawPathname) ||
+        rawPathname === '/' ||
+        rawPathname === '/index.html';
       const pendingRedirect = comingFromLoginOrRoot || forceFeedLanding
         ? consumePostLoginRedirectPath()
         : null;
 
       if (pendingRedirect) {
-        const [rawPathname, rawSearch = ''] = pendingRedirect.split('?');
+        const [rawPendingPath, rawSearch = ''] = pendingRedirect.split('?');
         const parsedPending = parseAppRoute(
-          rawPathname,
+          rawPendingPath,
           rawSearch ? `?${rawSearch}` : '',
         );
         const cleanPendingPath = buildAppPath({
@@ -162,21 +217,24 @@ export default function App() {
           noteId: parsedPending.noteId,
         });
         syncCleanUrl(cleanPendingPath, 'replace');
+        setCurrentPathname(normalizePathname(cleanPendingPath));
         return;
       }
 
-      const parsed = parseAppRoute(window.location.pathname, window.location.search);
+      const parsed = parseAppRoute(rawPathname, window.location.search);
       const nextSection =
-        isLoginRoute(currentPath) ||
+        isLoginRoute(rawPathname) ||
+        isSignupRoute(rawPathname) ||
         (forceFeedLanding && !parsed.noteId && parsed.section !== 'profile')
           ? 'feed'
           : parsed.section;
       const cleanPath = buildAppPath({
         slot: parsed.slot,
         section: nextSection,
-        noteId: isLoginRoute(currentPath) ? null : parsed.noteId,
+        noteId: isLoginRoute(rawPathname) || isSignupRoute(rawPathname) ? null : parsed.noteId,
       });
       syncCleanUrl(cleanPath, 'replace');
+      setCurrentPathname(normalizePathname(cleanPath));
     };
 
     void supabase.auth
@@ -259,24 +317,52 @@ export default function App() {
 
   useEffect(() => {
     if (isStatusView) {
-      syncSectionMetadata('status');
+      syncPublicSeoMetadata('status');
       return;
     }
-    if (authReady && !user && !notFoundPath) {
-      syncSectionMetadata('login');
+    if (publicInfoRouteKey) {
+      syncPublicSeoMetadata(publicInfoRouteKey);
+      return;
     }
-  }, [authReady, user, notFoundPath, isStatusView]);
+    if (notFoundPath) {
+      syncNotFoundMetadata();
+      return;
+    }
+    if (authReady && !user) {
+      if (isSignupRoute(currentPathname)) {
+        syncPublicSeoMetadata('signup');
+      } else if (isLoginRoute(currentPathname)) {
+        syncPublicSeoMetadata('login');
+      } else {
+        syncPublicSeoMetadata('home');
+      }
+    }
+  }, [authReady, user, notFoundPath, isStatusView, publicInfoRouteKey, currentPathname]);
+
+  const handlePublicNavigate = useCallback(
+    (path: string) => {
+      const normalized = normalizePathname(path);
+      if (user && (normalized === '/' || normalized === '/login' || normalized === '/signup')) {
+        const slot = getSavedAccountSlot();
+        const feedPath = buildAppPath({ slot, section: 'feed', noteId: null });
+        navigateAppUrl(feedPath, 'push');
+        return;
+      }
+      navigateAppUrl(path, 'push');
+    },
+    [user],
+  );
 
   const handleNavigateFromNotFound = useCallback(
     (section: WorkspaceSection) => {
       if (!user) {
-        syncCleanUrl(LOGIN_PATH, 'push');
+        navigateAppUrl('/', 'push');
         setNotFoundPath(null);
         return;
       }
       const slot = getSavedAccountSlot();
       const targetPath = buildAppPath({ slot, section, noteId: null });
-      syncCleanUrl(targetPath, 'push');
+      navigateAppUrl(targetPath, 'push');
       setNotFoundPath(null);
     },
     [user],
@@ -291,6 +377,11 @@ export default function App() {
   }, [handleNavigateFromNotFound]);
 
   const showSplash = !authReady || !minSplashElapsed;
+  const authModeFromRoute = isSignupRoute(currentPathname)
+    ? 'signup'
+    : isLoginRoute(currentPathname)
+      ? 'login'
+      : null;
 
   return (
     <MotionConfig reducedMotion="never">
@@ -304,10 +395,15 @@ export default function App() {
               {isStatusView ? (
                 <StatusView
                   key="status-view"
-                  onBackToLogin={() => {
-                    setIsStatusView(false);
-                    syncCleanUrl(LOGIN_PATH, 'push');
-                  }}
+                  onBackToLogin={() => handlePublicNavigate(user ? '/u/4/apps/feed' : '/')}
+                  onNavigate={handlePublicNavigate}
+                />
+              ) : publicInfoRouteKey ? (
+                <PublicPageView
+                  key={`public-${publicInfoRouteKey}`}
+                  routeKey={publicInfoRouteKey}
+                  isAuthenticated={Boolean(user)}
+                  onNavigate={handlePublicNavigate}
                 />
               ) : notFoundPath ? (
                 <NotFoundView
@@ -315,6 +411,7 @@ export default function App() {
                   pathname={notFoundPath}
                   isAuthenticated={Boolean(user)}
                   onNavigateSection={handleNavigateFromNotFound}
+                  onNavigatePath={handlePublicNavigate}
                   onGoBack={handleGoBackFromNotFound}
                 />
               ) : user ? (
@@ -324,7 +421,12 @@ export default function App() {
                   onUserRefreshed={(freshUser) => setUser(freshUser)}
                 />
               ) : (
-                <LoginView key="login-view" initialError={initialAuthError} />
+                <LoginView
+                  key="login-view"
+                  initialError={initialAuthError}
+                  initialAuthMode={authModeFromRoute}
+                  onNavigatePath={handlePublicNavigate}
+                />
               )}
             </AnimatePresence>
           )}

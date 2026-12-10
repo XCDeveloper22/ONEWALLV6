@@ -7,6 +7,12 @@ import http from 'http';
 import path from 'path';
 import { Readable } from 'stream';
 import { WebSocket, WebSocketServer } from 'ws';
+import { isNotFoundRoute, isPrivateWorkspaceRoute } from './src/lib/router';
+import {
+  applySeoToHtmlTemplate,
+  normalizePathname,
+  resolvePublicSeoRouteKey,
+} from './src/lib/seoConfig';
 
 async function startServer() {
   const app = express();
@@ -2188,16 +2194,88 @@ async function startServer() {
 
   let viteServer: { close: () => Promise<void> } | null = null;
 
+  const resolveSeoHtmlForRequest = (baseHtml: string, req: express.Request) => {
+    const pathname = normalizePathname(req.path);
+    const queryIdx = req.originalUrl.indexOf('?');
+    const search = queryIdx >= 0 ? req.originalUrl.slice(queryIdx) : '';
+    const routeKey = resolvePublicSeoRouteKey(pathname);
+
+    if (routeKey) {
+      return {
+        status: 200,
+        noIndex: false,
+        html: applySeoToHtmlTemplate(baseHtml, { routeKey }),
+      };
+    }
+
+    if (isPrivateWorkspaceRoute(pathname)) {
+      return {
+        status: 200,
+        noIndex: true,
+        html: applySeoToHtmlTemplate(baseHtml, { isPrivateNoIndex: true }),
+      };
+    }
+
+    if (isNotFoundRoute(pathname, search, '')) {
+      return {
+        status: 404,
+        noIndex: true,
+        html: applySeoToHtmlTemplate(baseHtml, { isNotFound: true }),
+      };
+    }
+
+    return {
+      status: 200,
+      noIndex: false,
+      html: applySeoToHtmlTemplate(baseHtml, { routeKey: 'home' }),
+    };
+  };
+
   if (process.env.NODE_ENV === 'production') {
     const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      const indexHtml = path.join(distDir, 'index.html');
-      if (fs.existsSync(indexHtml)) {
-        res.sendFile(indexHtml);
+
+    app.get('/robots.txt', (_req, res) => {
+      const robotsPath = path.join(distDir, 'robots.txt');
+      if (fs.existsSync(robotsPath)) {
+        res.type('text/plain; charset=utf-8').sendFile(robotsPath);
       } else {
-        res.status(404).send('Build not found');
+        res.status(404).end();
       }
+    });
+
+    app.get('/sitemap.xml', (_req, res) => {
+      const sitemapPath = path.join(distDir, 'sitemap.xml');
+      if (fs.existsSync(sitemapPath)) {
+        res.type('application/xml; charset=utf-8').sendFile(sitemapPath);
+      } else {
+        res.status(404).end();
+      }
+    });
+
+    app.use(express.static(distDir, { index: false }));
+
+    app.get('*', (req, res) => {
+      if (req.path.startsWith('/api/') || req.path.startsWith('/assets/')) {
+        res.status(404).json({ error: 'Not found' });
+        return;
+      }
+      const ext = path.extname(req.path).toLowerCase();
+      if (ext && ext !== '.html') {
+        res.status(404).end();
+        return;
+      }
+      const indexHtml = path.join(distDir, 'index.html');
+      if (!fs.existsSync(indexHtml)) {
+        res.status(404).send('Build not found');
+        return;
+      }
+      const baseHtml = fs.readFileSync(indexHtml, 'utf8');
+      const resolved = resolveSeoHtmlForRequest(baseHtml, req);
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      if (resolved.noIndex) {
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      }
+      res.status(resolved.status).type('text/html; charset=utf-8').send(resolved.html);
     });
   } else {
     const { createServer: createViteServer } = await import('vite');
@@ -2287,6 +2365,73 @@ export class ErrorOverlay extends BaseEl {}
       appType: 'spa',
     });
     viteServer = vite;
+
+    app.get('/robots.txt', (_req, res) => {
+      const robotsPath = path.resolve(process.cwd(), 'public', 'robots.txt');
+      if (fs.existsSync(robotsPath)) {
+        res.type('text/plain; charset=utf-8').sendFile(robotsPath);
+      } else {
+        res.status(404).end();
+      }
+    });
+
+    app.get('/sitemap.xml', (_req, res) => {
+      const sitemapPath = path.resolve(process.cwd(), 'public', 'sitemap.xml');
+      if (fs.existsSync(sitemapPath)) {
+        res.type('application/xml; charset=utf-8').sendFile(sitemapPath);
+      } else {
+        res.status(404).end();
+      }
+    });
+
+    app.get('*', async (req, res, next) => {
+      if (
+        req.path.startsWith('/api/') ||
+        req.path.startsWith('/ws/') ||
+        req.path.startsWith('/@') ||
+        req.path.startsWith('/src/') ||
+        req.path.startsWith('/node_modules/') ||
+        req.path.startsWith('/assets/') ||
+        req.path === '/offline.html' ||
+        req.query.import !== undefined
+      ) {
+        next();
+        return;
+      }
+
+      const ext = path.extname(req.path).toLowerCase();
+      if (ext && ext !== '.html') {
+        next();
+        return;
+      }
+
+      const secFetchDest = req.headers['sec-fetch-dest'];
+      if (secFetchDest && secFetchDest !== 'document' && secFetchDest !== 'empty') {
+        next();
+        return;
+      }
+
+      const accept = req.headers.accept || '';
+      if (accept && !accept.includes('text/html') && !accept.includes('*/*')) {
+        next();
+        return;
+      }
+
+      try {
+        const templatePath = path.resolve(process.cwd(), 'index.html');
+        const rawTemplate = fs.readFileSync(templatePath, 'utf8');
+        const transformed = await vite.transformIndexHtml(req.originalUrl, rawTemplate);
+        const resolved = resolveSeoHtmlForRequest(transformed, req);
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        if (resolved.noIndex) {
+          res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        }
+        res.status(resolved.status).type('text/html; charset=utf-8').send(resolved.html);
+      } catch (err) {
+        next(err);
+      }
+    });
+
     app.use(vite.middlewares);
   }
 
