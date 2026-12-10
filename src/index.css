@@ -7,6 +7,85 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+@media (min-width: 768px) {
+  :root {
+    --text-xs: 0.8125rem;
+    --text-xs--line-height: 1.4;
+    --text-sm: 0.9375rem;
+    --text-sm--line-height: 1.45;
+    --text-base: 1.0625rem;
+    --text-base--line-height: 1.5;
+    --text-lg: 1.1875rem;
+    --text-lg--line-height: 1.45;
+    --text-xl: 1.3125rem;
+    --text-xl--line-height: 1.4;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --text-xs: 0.875rem;
+    --text-xs--line-height: 1.4;
+    --text-sm: 1rem;
+    --text-sm--line-height: 1.45;
+    --text-base: 1.125rem;
+    --text-base--line-height: 1.5;
+    --text-lg: 1.25rem;
+    --text-lg--line-height: 1.45;
+    --text-xl: 1.375rem;
+    --text-xl--line-height: 1.4;
+  }
+
+  .text-\[9px\]:not([class*="sm:text-"]):not([class*="md:text-"]):not([class*="lg:text-"]):not([class*="xl:text-"]),
+  .sm\:text-\[9px\]:not([class*="md:text-"]):not([class*="lg:text-"]):not([class*="xl:text-"]),
+  .md\:text-\[9px\]:not([class*="lg:text-"]):not([class*="xl:text-"]),
+  .lg\:text-\[9px\]:not([class*="xl:text-"]) {
+    font-size: 12px;
+  }
+
+  .text-\[10px\]:not([class*="sm:text-"]):not([class*="md:text-"]):not([class*="lg:text-"]):not([class*="xl:text-"]),
+  .sm\:text-\[10px\]:not([class*="md:text-"]):not([class*="lg:text-"]):not([class*="xl:text-"]),
+  .md\:text-\[10px\]:not([class*="lg:text-"]):not([class*="xl:text-"]),
+  .lg\:text-\[10px\]:not([class*="xl:text-"]) {
+    font-size: 12.5px;
+  }
+
+  .text-\[11px\]:not([class*="sm:text-"]):not([class*="md:text-"]):not([class*="lg:text-"]):not([class*="xl:text-"]),
+  .sm\:text-\[11px\]:not([class*="md:text-"]):not([class*="lg:text-"]):not([class*="xl:text-"]),
+  .md\:text-\[11px\]:not([class*="lg:text-"]):not([class*="xl:text-"]),
+  .lg\:text-\[11px\]:not([class*="xl:text-"]) {
+    font-size: 13.5px;
+  }
+
+  .text-\[12px\]:not([class*="sm:text-"]):not([class*="md:text-"]):not([class*="lg:text-"]):not([class*="xl:text-"]),
+  .sm\:text-\[12px\]:not([class*="md:text-"]):not([class*="lg:text-"]):not([class*="xl:text-"]),
+  .md\:text-\[12px\]:not([class*="lg:text-"]):not([class*="xl:text-"]),
+  .lg\:text-\[12px\]:not([class*="xl:text-"]) {
+    font-size: 14px;
+  }
+
+  .text-\[13px\]:not([class*="sm:text-"]):not([class*="md:text-"]):not([class*="lg:text-"]):not([class*="xl:text-"]),
+  .sm\:text-\[13px\]:not([class*="md:text-"]):not([class*="lg:text-"]):not([class*="xl:text-"]),
+  .md\:text-\[13px\]:not([class*="lg:text-"]):not([class*="xl:text-"]),
+  .lg\:text-\[13px\]:not([class*="xl:text-"]) {
+    font-size: 15px;
+  }
+
+  .text-\[14px\]:not([class*="sm:text-"]):not([class*="md:text-"]):not([class*="lg:text-"]):not([class*="xl:text-"]),
+  .sm\:text-\[14px\]:not([class*="md:text-"]):not([class*="lg:text-"]):not([class*="xl:text-"]),
+  .md\:text-\[14px\]:not([class*="lg:text-"]):not([class*="xl:text-"]),
+  .lg\:text-\[14px\]:not([class*="xl:text-"]) {
+    font-size: 16px;
+  }
+
+  .text-\[15px\]:not([class*="sm:text-"]):not([class*="md:text-"]):not([class*="lg:text-"]):not([class*="xl:text-"]),
+  .sm\:text-\[15px\]:not([class*="md:text-"]):not([class*="lg:text-"]):not([class*="xl:text-"]),
+  .md\:text-\[15px\]:not([class*="lg:text-"]):not([class*="xl:text-"]),
+  .lg\:text-\[15px\]:not([class*="xl:text-"]) {
+    font-size: 17px;
+  }
+}
+
 @layer base {
   html,
   body,
