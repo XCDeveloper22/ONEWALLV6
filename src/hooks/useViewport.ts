@@ -72,6 +72,7 @@ export function useViewport(): ViewportInfo {
 
   useEffect(() => {
     let rafId: number | null = null;
+    const timeoutIds = new Set<number>();
 
     const handleUpdate = () => {
       if (rafId !== null) {
@@ -82,8 +83,24 @@ export function useViewport(): ViewportInfo {
       });
     };
 
+    const handleFocusTransition = () => {
+      handleUpdate();
+      const t1 = window.setTimeout(() => {
+        timeoutIds.delete(t1);
+        handleUpdate();
+      }, 120);
+      const t2 = window.setTimeout(() => {
+        timeoutIds.delete(t2);
+        handleUpdate();
+      }, 300);
+      timeoutIds.add(t1);
+      timeoutIds.add(t2);
+    };
+
     window.addEventListener('resize', handleUpdate);
     window.addEventListener('orientationchange', handleUpdate);
+    window.addEventListener('focusin', handleFocusTransition);
+    window.addEventListener('focusout', handleFocusTransition);
     window.visualViewport?.addEventListener('resize', handleUpdate);
     window.visualViewport?.addEventListener('scroll', handleUpdate);
 
@@ -91,8 +108,12 @@ export function useViewport(): ViewportInfo {
       if (rafId !== null) {
         window.cancelAnimationFrame(rafId);
       }
+      timeoutIds.forEach((id) => window.clearTimeout(id));
+      timeoutIds.clear();
       window.removeEventListener('resize', handleUpdate);
       window.removeEventListener('orientationchange', handleUpdate);
+      window.removeEventListener('focusin', handleFocusTransition);
+      window.removeEventListener('focusout', handleFocusTransition);
       window.visualViewport?.removeEventListener('resize', handleUpdate);
       window.visualViewport?.removeEventListener('scroll', handleUpdate);
     };

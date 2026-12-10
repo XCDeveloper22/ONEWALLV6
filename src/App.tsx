@@ -22,6 +22,7 @@ import {
   syncCleanUrl,
 } from './lib/router';
 import { syncSectionMetadata } from './lib/seo';
+import { installMobileViewportLock } from './lib/mobileViewportLock';
 import { StatusView } from './components/StatusView';
 import { applyThemeMode, getStoredThemeMode } from './services/moderationService';
 import { INITIAL_OAUTH_URL_FLAGS, supabase } from './supabaseClient';
@@ -80,6 +81,10 @@ export default function App() {
 
   useEffect(() => {
     applyThemeMode(getStoredThemeMode());
+  }, []);
+
+  useEffect(() => {
+    return installMobileViewportLock();
   }, []);
 
   useEffect(() => {

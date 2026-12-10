@@ -2190,7 +2190,7 @@ export function FeedView({
   return (
     <div
       ref={feedScrollRef}
-      className={`flex-1 min-h-0 overflow-y-auto px-2.5 sm:px-5 lg:px-6 py-4 transition-colors duration-500 relative ${
+      className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2.5 sm:px-5 lg:px-6 py-4 transition-colors duration-500 relative ${
         isAnonSpace
           ? 'bg-[radial-gradient(ellipse_at_top,#1D142B_0%,#0B0912_65%)]'
           : 'bg-transparent'
@@ -2263,17 +2263,12 @@ export function FeedView({
         )}
       </AnimatePresence>
 
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={feedSpace}
-          initial={{ opacity: 0, y: 12, scale: 0.99 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -8, scale: 0.99 }}
-          transition={{ duration: 0.26, ease: EASE_OUT_EXPO }}
-          className="w-full max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 items-start pb-10"
-        >
+      <div
+        key={feedSpace}
+        className="w-full max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 items-start pb-10"
+      >
           {/* Left Navigation Rail */}
-          <aside className="hidden lg:flex lg:col-span-3 flex-col gap-3 sticky top-4">
+          <aside className="hidden lg:flex lg:col-span-3 flex-col gap-3 lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto lg:overscroll-contain scrollbar-none">
             {/* Dedicated Dashboard Mode Switcher */}
             <div className={`rounded-2xl p-2 ${cardSurface}`}>
               <div
@@ -5630,7 +5625,7 @@ export function FeedView({
           </div>
 
           {/* Right Rail (Public Contacts vs Anonymous Space Summary) */}
-          <aside className="hidden lg:flex lg:col-span-3 flex-col gap-3.5 sticky top-4">
+          <aside className="hidden lg:flex lg:col-span-3 flex-col gap-3.5 lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto lg:overscroll-contain scrollbar-none">
             {isAnonSpace ? (
               <div className={`rounded-xl p-4 space-y-3 ${cardSurface}`}>
                 <div className="flex items-center gap-2 text-[#F6DF8D]">
@@ -6050,8 +6045,7 @@ export function FeedView({
               </div>
             )}
           </aside>
-        </motion.div>
-      </AnimatePresence>
+      </div>
 
       {/* Facebook Create Story Modal (After picking a photo from Phone Gallery) */}
       <AnimatePresence>

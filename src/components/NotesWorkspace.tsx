@@ -3056,10 +3056,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   return (
     <motion.div
       key="notes-workspace"
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: isSigningOut ? 0.45 : 1, y: 0, scale: isSigningOut ? 0.99 : 1 }}
-      exit={{ opacity: 0, scale: 0.985, y: -8 }}
-      transition={{ duration: 0.3, ease: EASE_OUT_EXPO }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: isSigningOut ? 0.45 : 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
       style={{ height: `${viewport.visualHeight}px` }}
       className="relative w-full h-[100dvh] flex flex-col overflow-hidden glass-canvas text-[#1C1014] dark:text-zinc-100 px-safe print:h-auto! print:overflow-visible"
     >
@@ -3554,9 +3554,9 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                 isMobileFullscreenChat
                   ? {
                       top: `${viewport.visualOffsetTop}px`,
-                      left: `${viewport.visualOffsetLeft}px`,
+                      left: 0,
+                      right: 0,
                       height: `${viewport.visualHeight}px`,
-                      width: '100%',
                     }
                   : undefined
               }

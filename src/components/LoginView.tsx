@@ -252,8 +252,8 @@ export function LoginView({ initialError = null }: LoginViewProps) {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, scale: 0.99 }}
       transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-      style={{ minHeight: `${viewport.visualHeight}px` }}
-      className="relative w-full glass-canvas text-[#1C1014] dark:text-[#F1F4F9] flex flex-col overflow-x-hidden overflow-y-auto"
+      style={{ height: `${viewport.visualHeight}px` }}
+      className="relative w-full glass-canvas text-[#1C1014] dark:text-[#F1F4F9] flex flex-col overflow-x-hidden overflow-y-auto overscroll-y-contain"
     >
       {/* Animated Moving Background: Drifting Coordinate Grid, Floating Aurora Orbs & Stardust Particles */}
       <LoginAnimatedBackground />

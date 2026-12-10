@@ -1995,7 +1995,7 @@ export function PrivateMessagesView({
               rows={1}
               value={draftBody}
               onFocus={() => {
-                if (viewport.isMobile && typeof window !== 'undefined') {
+                if ((viewport.isMobile || viewport.isTouchDevice) && typeof window !== 'undefined') {
                   window.setTimeout(() => {
                     window.scrollTo(0, 0);
                     if (isAtBottomRef.current) scrollToBottom('auto');

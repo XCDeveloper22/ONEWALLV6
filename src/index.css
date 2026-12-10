@@ -9,14 +9,18 @@
 
 @layer base {
   html,
-  body {
+  body,
+  #root {
     font-family: var(--font-sans);
     background-color: #ffffff;
     color: #1c1014;
-    overflow-x: clip;
+    width: 100%;
     max-width: 100%;
+    overflow-x: clip;
     overscroll-behavior: none;
-    touch-action: pan-y;
+    touch-action: pan-x pan-y;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -28,7 +32,7 @@
   input,
   select,
   textarea {
-    touch-action: manipulation;
+    touch-action: pan-x pan-y;
   }
 
   html.dark,
@@ -413,11 +417,32 @@
   will-change: transform, opacity;
 }
 
-@media (max-width: 767px) {
+@media (pointer: coarse), (max-width: 1023px) {
+  html,
+  body,
+  #root {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+    -webkit-text-size-adjust: 100% !important;
+    text-size-adjust: 100% !important;
+  }
+
+  :where(*, *::before, *::after) {
+    touch-action: pan-x pan-y;
+  }
+
+  input[type="range"] {
+    touch-action: none;
+  }
+
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   select,
-  textarea {
-    font-size: max(16px, 1rem);
+  textarea,
+  [contenteditable="true"] {
+    font-size: max(16px, 1rem) !important;
   }
 }
 

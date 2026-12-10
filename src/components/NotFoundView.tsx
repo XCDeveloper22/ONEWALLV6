@@ -32,8 +32,8 @@ export function NotFoundView({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -6 }}
       transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-      style={{ minHeight: `${viewport.visualHeight}px` }}
-      className="w-full glass-canvas text-[#1C1014] dark:text-zinc-100 flex flex-col items-center justify-center px-4 py-10"
+      style={{ height: `${viewport.visualHeight}px` }}
+      className="w-full overflow-x-hidden overflow-y-auto overscroll-y-contain glass-canvas text-[#1C1014] dark:text-zinc-100 flex flex-col items-center justify-center px-4 py-10"
     >
       <div className="max-w-lg w-full glass-modal rounded-2xl p-6 sm:p-8 text-center space-y-6">
         <div className="flex justify-center">
