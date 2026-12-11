@@ -83,6 +83,53 @@ async function startServer() {
     games: boolean;
     stories: boolean;
     directMessages: boolean;
+    aiAssistant: boolean;
+    voiceVideoCalls: boolean;
+    profileEditing: boolean;
+    profileWallAndQa: boolean;
+    mediaUploads: boolean;
+    linkPreviews: boolean;
+    savedPosts: boolean;
+    onlineDirectory: boolean;
+    androidApkDownload: boolean;
+    pwaInstallPrompt: boolean;
+    adsEnabled: boolean;
+    verificationRequests: boolean;
+  }
+
+  interface ServerGameFlags {
+    tetris: boolean;
+    stickman: boolean;
+    game2048: boolean;
+    snake: boolean;
+    memory: boolean;
+    multiplayerRooms: boolean;
+  }
+
+  interface ServerAccessControl {
+    allowNewSignups: boolean;
+    signupsPausedMessage: string;
+    requireVerifiedToPost: boolean;
+    allowPublicLandingDirectory: boolean;
+    forceThemeMode: 'user' | 'light' | 'dark';
+  }
+
+  interface ServerSiteBranding {
+    heroBadgeText: string;
+    heroHeadline: string;
+    heroSubheadline: string;
+    footerNote: string;
+    statusBannerMode: 'auto' | 'operational' | 'degraded' | 'maintenance';
+    statusBannerMessage: string;
+  }
+
+  interface ServerContentPolicies {
+    maxPostLength: number;
+    maxChatLength: number;
+    maxCommentLength: number;
+    blockExternalLinks: boolean;
+    disableDuplicateSpamGuard: boolean;
+    feedPostCooldownSeconds: number;
   }
 
   interface ServerGovernanceState {
@@ -101,6 +148,12 @@ async function startServer() {
       }
     >;
     featureFlags: ServerFeatureFlags;
+    gameFlags: ServerGameFlags;
+    accessControl: ServerAccessControl;
+    siteBranding: ServerSiteBranding;
+    contentPolicies: ServerContentPolicies;
+    pinnedFeedPostId: string | null;
+    forceReloadNonce: string;
     maintenance: { enabled: boolean; message: string; updatedAt: string };
     readOnlyMode: { enabled: boolean; message: string; updatedAt: string };
     chatSlowModeSeconds: number;
@@ -136,7 +189,53 @@ async function startServer() {
       games: true,
       stories: true,
       directMessages: true,
+      aiAssistant: true,
+      voiceVideoCalls: true,
+      profileEditing: true,
+      profileWallAndQa: true,
+      mediaUploads: true,
+      linkPreviews: true,
+      savedPosts: true,
+      onlineDirectory: true,
+      androidApkDownload: true,
+      pwaInstallPrompt: true,
+      adsEnabled: true,
+      verificationRequests: true,
     },
+    gameFlags: {
+      tetris: true,
+      stickman: true,
+      game2048: true,
+      snake: true,
+      memory: true,
+      multiplayerRooms: true,
+    },
+    accessControl: {
+      allowNewSignups: true,
+      signupsPausedMessage: 'New account registrations are temporarily paused by an administrator.',
+      requireVerifiedToPost: false,
+      allowPublicLandingDirectory: true,
+      forceThemeMode: 'user',
+    },
+    siteBranding: {
+      heroBadgeText: '',
+      heroHeadline: 'A campus space for students.',
+      heroSubheadline:
+        'Post with your name or a codename, chat with your school in real time, and turn study notes into practice quizzes.',
+      footerNote: '',
+      statusBannerMode: 'auto',
+      statusBannerMessage: '',
+    },
+    contentPolicies: {
+      maxPostLength: 5000,
+      maxChatLength: 2000,
+      maxCommentLength: 1000,
+      blockExternalLinks: false,
+      disableDuplicateSpamGuard: false,
+      feedPostCooldownSeconds: 0,
+    },
+    pinnedFeedPostId: null,
+    forceReloadNonce: '',
     maintenance: {
       enabled: false,
       message: 'ONEWALL is undergoing brief scheduled maintenance. We will be right back shortly.',
@@ -155,6 +254,11 @@ async function startServer() {
 
   const GOVERNANCE_FILE_PATH = path.resolve(process.cwd(), '.onewall-governance.json');
 
+  const clampInt = (value: unknown, fallback: number, min: number, max: number): number => {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+    return Math.max(min, Math.min(max, Math.round(value)));
+  };
+
   const sanitizeServerGovernance = (raw: unknown): ServerGovernanceState => {
     const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
     const rawFlags =
@@ -167,6 +271,102 @@ async function startServer() {
         flags[k] = rawFlags[k] as boolean;
       }
     });
+
+    const rawGameFlags =
+      obj.gameFlags && typeof obj.gameFlags === 'object'
+        ? (obj.gameFlags as Record<string, unknown>)
+        : {};
+    const gameFlags: ServerGameFlags = { ...DEFAULT_SERVER_GOVERNANCE.gameFlags };
+    (Object.keys(gameFlags) as Array<keyof ServerGameFlags>).forEach((k) => {
+      if (typeof rawGameFlags[k] === 'boolean') {
+        gameFlags[k] = rawGameFlags[k] as boolean;
+      }
+    });
+
+    const rawAccess =
+      obj.accessControl && typeof obj.accessControl === 'object'
+        ? (obj.accessControl as Record<string, unknown>)
+        : {};
+    const accessControl: ServerAccessControl = {
+      allowNewSignups:
+        typeof rawAccess.allowNewSignups === 'boolean'
+          ? rawAccess.allowNewSignups
+          : DEFAULT_SERVER_GOVERNANCE.accessControl.allowNewSignups,
+      signupsPausedMessage:
+        typeof rawAccess.signupsPausedMessage === 'string' && rawAccess.signupsPausedMessage.trim()
+          ? rawAccess.signupsPausedMessage.trim().slice(0, 300)
+          : DEFAULT_SERVER_GOVERNANCE.accessControl.signupsPausedMessage,
+      requireVerifiedToPost: Boolean(rawAccess.requireVerifiedToPost),
+      allowPublicLandingDirectory:
+        typeof rawAccess.allowPublicLandingDirectory === 'boolean'
+          ? rawAccess.allowPublicLandingDirectory
+          : DEFAULT_SERVER_GOVERNANCE.accessControl.allowPublicLandingDirectory,
+      forceThemeMode:
+        rawAccess.forceThemeMode === 'light' || rawAccess.forceThemeMode === 'dark'
+          ? rawAccess.forceThemeMode
+          : 'user',
+    };
+
+    const rawBranding =
+      obj.siteBranding && typeof obj.siteBranding === 'object'
+        ? (obj.siteBranding as Record<string, unknown>)
+        : {};
+    const siteBranding: ServerSiteBranding = {
+      heroBadgeText:
+        typeof rawBranding.heroBadgeText === 'string'
+          ? rawBranding.heroBadgeText.trim().slice(0, 80)
+          : DEFAULT_SERVER_GOVERNANCE.siteBranding.heroBadgeText,
+      heroHeadline:
+        typeof rawBranding.heroHeadline === 'string' && rawBranding.heroHeadline.trim()
+          ? rawBranding.heroHeadline.trim().slice(0, 160)
+          : DEFAULT_SERVER_GOVERNANCE.siteBranding.heroHeadline,
+      heroSubheadline:
+        typeof rawBranding.heroSubheadline === 'string' && rawBranding.heroSubheadline.trim()
+          ? rawBranding.heroSubheadline.trim().slice(0, 400)
+          : DEFAULT_SERVER_GOVERNANCE.siteBranding.heroSubheadline,
+      footerNote:
+        typeof rawBranding.footerNote === 'string'
+          ? rawBranding.footerNote.trim().slice(0, 200)
+          : DEFAULT_SERVER_GOVERNANCE.siteBranding.footerNote,
+      statusBannerMode:
+        rawBranding.statusBannerMode === 'operational' ||
+        rawBranding.statusBannerMode === 'degraded' ||
+        rawBranding.statusBannerMode === 'maintenance'
+          ? rawBranding.statusBannerMode
+          : 'auto',
+      statusBannerMessage:
+        typeof rawBranding.statusBannerMessage === 'string'
+          ? rawBranding.statusBannerMessage.trim().slice(0, 400)
+          : DEFAULT_SERVER_GOVERNANCE.siteBranding.statusBannerMessage,
+    };
+
+    const rawPolicies =
+      obj.contentPolicies && typeof obj.contentPolicies === 'object'
+        ? (obj.contentPolicies as Record<string, unknown>)
+        : {};
+    const contentPolicies: ServerContentPolicies = {
+      maxPostLength: clampInt(
+        rawPolicies.maxPostLength,
+        DEFAULT_SERVER_GOVERNANCE.contentPolicies.maxPostLength,
+        100,
+        20000,
+      ),
+      maxChatLength: clampInt(
+        rawPolicies.maxChatLength,
+        DEFAULT_SERVER_GOVERNANCE.contentPolicies.maxChatLength,
+        100,
+        10000,
+      ),
+      maxCommentLength: clampInt(
+        rawPolicies.maxCommentLength,
+        DEFAULT_SERVER_GOVERNANCE.contentPolicies.maxCommentLength,
+        100,
+        5000,
+      ),
+      blockExternalLinks: Boolean(rawPolicies.blockExternalLinks),
+      disableDuplicateSpamGuard: Boolean(rawPolicies.disableDuplicateSpamGuard),
+      feedPostCooldownSeconds: clampInt(rawPolicies.feedPostCooldownSeconds, 0, 0, 300),
+    };
 
     const rawRestrictions =
       obj.restrictions && typeof obj.restrictions === 'object'
@@ -207,6 +407,16 @@ async function startServer() {
       auditLogs: Array.isArray(obj.auditLogs) ? obj.auditLogs.slice(0, 300) : [],
       restrictions,
       featureFlags: flags,
+      gameFlags,
+      accessControl,
+      siteBranding,
+      contentPolicies,
+      pinnedFeedPostId:
+        typeof obj.pinnedFeedPostId === 'string' && obj.pinnedFeedPostId.trim()
+          ? obj.pinnedFeedPostId.trim().slice(0, 120)
+          : null,
+      forceReloadNonce:
+        typeof obj.forceReloadNonce === 'string' ? obj.forceReloadNonce.trim().slice(0, 80) : '',
       maintenance: {
         enabled: Boolean(rawMaint.enabled),
         message:
@@ -223,10 +433,7 @@ async function startServer() {
             : DEFAULT_SERVER_GOVERNANCE.readOnlyMode.message,
         updatedAt: typeof rawReadOnly.updatedAt === 'string' ? rawReadOnly.updatedAt : '',
       },
-      chatSlowModeSeconds:
-        typeof obj.chatSlowModeSeconds === 'number' && Number.isFinite(obj.chatSlowModeSeconds)
-          ? Math.max(0, Math.min(300, Math.round(obj.chatSlowModeSeconds)))
-          : 0,
+      chatSlowModeSeconds: clampInt(obj.chatSlowModeSeconds, 0, 0, 300),
       blockedWords: Array.isArray(obj.blockedWords)
         ? Array.from(
             new Set(
@@ -309,6 +516,12 @@ async function startServer() {
     return {
       restrictions: publicRestrictions,
       featureFlags: serverGovernanceState.featureFlags,
+      gameFlags: serverGovernanceState.gameFlags,
+      accessControl: serverGovernanceState.accessControl,
+      siteBranding: serverGovernanceState.siteBranding,
+      contentPolicies: serverGovernanceState.contentPolicies,
+      pinnedFeedPostId: serverGovernanceState.pinnedFeedPostId,
+      forceReloadNonce: serverGovernanceState.forceReloadNonce,
       maintenance: serverGovernanceState.maintenance,
       readOnlyMode: serverGovernanceState.readOnlyMode,
       chatSlowModeSeconds: serverGovernanceState.chatSlowModeSeconds,
@@ -526,8 +739,14 @@ async function startServer() {
     return res.json({ stream: entry.stream });
   });
 
-  app.post('/api/livestreams', (req, res) => {
+  app.post('/api/livestreams', async (req, res) => {
     pruneStaleLiveStreams();
+    if (!serverGovernanceState.featureFlags.live) {
+      const admin = await verifySupabaseAdminRequest(req);
+      if (!admin) {
+        return res.status(403).json({ error: 'Live streaming is currently disabled by an administrator.' });
+      }
+    }
     const body = (req.body || {}) as Record<string, unknown>;
     const hostId = typeof body.host_id === 'string' ? body.host_id.trim() : '';
     if (!hostId) {
@@ -677,6 +896,28 @@ async function startServer() {
     entry.lastHeartbeatMs = Date.now();
     emitToStudioSse(code, 'stream-ended', { reason: 'Ended by ONEWALL administrator' });
     return res.json({ ended: true, stream: entry.stream });
+  });
+
+  app.post('/api/admin/livestreams/end-all', async (req, res) => {
+    const admin = await verifySupabaseAdminRequest(req);
+    if (!admin) {
+      return res.status(403).json({ error: 'Administrator privileges required.' });
+    }
+    let endedCount = 0;
+    const nowIso = new Date().toISOString();
+    for (const [code, entry] of liveStreamsMap.entries()) {
+      if (entry.stream.is_live) {
+        endedCount += 1;
+      }
+      entry.stream.is_live = false;
+      entry.stream.obs_connected = false;
+      entry.stream.viewer_count = 0;
+      entry.stream.ended_at = nowIso;
+      entry.stream.updated_at = nowIso;
+      entry.lastHeartbeatMs = Date.now();
+      emitToStudioSse(code, 'stream-ended', { reason: 'All broadcasts ended by ONEWALL administrator' });
+    }
+    return res.json({ endedCount });
   });
 
   app.get('/api/livestream/studio-events/:code', (req, res) => {
@@ -1310,6 +1551,7 @@ async function startServer() {
     }
 
     let userId = '';
+    let userEmail = '';
     try {
       const authRes = await fetch(`${SUPABASE_AUTH_BASE_URL}/auth/v1/user`, {
         headers: {
@@ -1320,13 +1562,21 @@ async function startServer() {
       if (!authRes.ok) {
         return res.status(401).json({ error: 'Your session expired. Please sign in again.' });
       }
-      const userJson = (await authRes.json()) as { id?: string };
+      const userJson = (await authRes.json()) as { id?: string; email?: string };
       userId = typeof userJson?.id === 'string' ? userJson.id : '';
+      userEmail = typeof userJson?.email === 'string' ? userJson.email.trim().toLowerCase() : '';
       if (!userId) {
         return res.status(401).json({ error: 'Your session expired. Please sign in again.' });
       }
     } catch {
       return res.status(503).json({ error: 'Could not verify your session. Please try again.' });
+    }
+
+    if (!serverGovernanceState.featureFlags.aiAssistant && userEmail !== OWNER_EMAIL_SERVER) {
+      return res.status(503).json({
+        error: 'ONEWALL AI Assistant is currently disabled by an administrator.',
+        code: 'AI_DISABLED',
+      });
     }
 
     const rateLimit = checkServerAiRateLimit(userId);
@@ -1852,6 +2102,120 @@ async function startServer() {
     });
   });
 
+  app.delete('/api/admin/games/leaderboards/all', async (req, res) => {
+    const admin = await verifySupabaseAdminRequest(req);
+    if (!admin) {
+      return res.status(403).json({ error: 'Administrator privileges required.' });
+    }
+    (Object.keys(gameLeaderboards) as GameLeaderboardKey[]).forEach((key) => {
+      gameLeaderboards[key].clear();
+    });
+    return res.json({ cleared: true });
+  });
+
+  app.post('/api/admin/games/rooms/close-all', async (req, res) => {
+    const admin = await verifySupabaseAdminRequest(req);
+    if (!admin) {
+      return res.status(403).json({ error: 'Administrator privileges required.' });
+    }
+    let closedCount = 0;
+    for (const room of tetrisRooms.values()) {
+      closedCount += 1;
+      clearRoomCountdown(room);
+      broadcastRoomPayload(room, {
+        type: 'room:closed',
+        reason: 'All multiplayer rooms were closed by ONEWALL administrator.',
+      });
+      for (const playerId of room.players.keys()) {
+        const client = gameClients.get(playerId);
+        if (client) client.roomCode = null;
+      }
+      room.players.clear();
+    }
+    tetrisRooms.clear();
+    broadcastLobbyRooms();
+    return res.json({ closedCount });
+  });
+
+  app.post('/api/admin/games/rooms/:code/close', async (req, res) => {
+    const admin = await verifySupabaseAdminRequest(req);
+    if (!admin) {
+      return res.status(403).json({ error: 'Administrator privileges required.' });
+    }
+    const code = String(req.params.code || '')
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '')
+      .slice(0, 12);
+    const room = tetrisRooms.get(code);
+    if (!room) {
+      return res.json({ closed: false, activeRoomsCount: tetrisRooms.size });
+    }
+    clearRoomCountdown(room);
+    broadcastRoomPayload(room, {
+      type: 'room:closed',
+      reason: 'Room closed by ONEWALL administrator.',
+    });
+    for (const playerId of room.players.keys()) {
+      const client = gameClients.get(playerId);
+      if (client) client.roomCode = null;
+    }
+    room.players.clear();
+    tetrisRooms.delete(code);
+    broadcastLobbyRooms();
+    return res.json({ closed: true, activeRoomsCount: tetrisRooms.size });
+  });
+
+  app.post('/api/admin/ai/reset-rate-limits', async (req, res) => {
+    const admin = await verifySupabaseAdminRequest(req);
+    if (!admin) {
+      return res.status(403).json({ error: 'Administrator privileges required.' });
+    }
+    const clearedUsers = aiRateLimitBuckets.size;
+    aiRateLimitBuckets.clear();
+    return res.json({ clearedUsers });
+  });
+
+  app.get('/api/admin/runtime', async (req, res) => {
+    const admin = await verifySupabaseAdminRequest(req);
+    if (!admin) {
+      return res.status(403).json({ error: 'Administrator privileges required.' });
+    }
+    pruneStaleLiveStreams();
+    const geminiApiKey =
+      process.env.GEMINI_API_KEY?.trim() || process.env.AI_API_KEY?.trim() || '';
+    const liveStreams = Array.from(liveStreamsMap.values())
+      .map((entry) => entry.stream)
+      .filter((s) => s.is_live);
+    const activeTetrisRooms = Array.from(tetrisRooms.values()).map((room) => ({
+      code: room.code,
+      name: room.name,
+      status: room.status,
+      isPrivate: room.isPrivate,
+      playerCount: room.players.size,
+      maxPlayers: room.maxPlayers,
+      hostName: room.players.get(room.hostClientId)?.name || 'Host',
+      playerNames: Array.from(room.players.values()).map((p) => p.name),
+    }));
+    const totalLeaderboardEntries = (Object.keys(gameLeaderboards) as GameLeaderboardKey[]).reduce(
+      (sum, key) => sum + gameLeaderboards[key].size,
+      0,
+    );
+    return res.json({
+      uptimeSeconds: Math.round(process.uptime()),
+      memoryMb: Math.round(process.memoryUsage().rss / (1024 * 1024)),
+      nodeVersion: process.version,
+      envMode: process.env.NODE_ENV || 'development',
+      aiConfigured: Boolean(geminiApiKey && geminiApiKey !== 'MY_GEMINI_API_KEY'),
+      activeLiveStreamsCount: liveStreams.length,
+      activeTetrisRooms,
+      connectedGameClientsCount: gameClients.size,
+      totalLeaderboardEntries,
+      aiRateLimitUsersCount: aiRateLimitBuckets.size,
+      liveStreams,
+    });
+  });
+
   const httpServer = http.createServer(app);
   const gamesWss = new WebSocketServer({ noServer: true });
 
@@ -1916,6 +2280,17 @@ async function startServer() {
       }
 
       if (type === 'room:create') {
+        if (
+          !serverGovernanceState.featureFlags.games ||
+          !serverGovernanceState.gameFlags.tetris ||
+          !serverGovernanceState.gameFlags.multiplayerRooms
+        ) {
+          sendWsJson(ws, {
+            type: 'error',
+            message: 'Multiplayer Tetris rooms are currently disabled by an administrator.',
+          });
+          return;
+        }
         removeClientFromRoom(client);
         const code = generateRoomCode();
         const rawName = typeof msg.name === 'string' ? msg.name.trim() : '';

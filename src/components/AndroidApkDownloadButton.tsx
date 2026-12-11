@@ -5,6 +5,7 @@ import {
   ANDROID_APK_SIZE_LABEL,
   downloadAndroidApk,
 } from '../lib/apkDownload';
+import { useGovernanceState } from '../services/moderationService';
 import { AndroidIcon } from './AndroidIcon';
 
 interface AndroidApkDownloadButtonProps {
@@ -16,6 +17,7 @@ export function AndroidApkDownloadButton({
   variant = 'login',
   className = '',
 }: AndroidApkDownloadButtonProps) {
+  const governance = useGovernanceState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [completed, setCompleted] = useState(false);
@@ -25,6 +27,10 @@ export function AndroidApkDownloadButton({
     const timer = window.setTimeout(() => setCompleted(false), 4500);
     return () => window.clearTimeout(timer);
   }, [completed]);
+
+  if (!governance.featureFlags.androidApkDownload) {
+    return null;
+  }
 
   async function handleDownload() {
     if (isDownloading) return;

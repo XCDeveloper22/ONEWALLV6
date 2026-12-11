@@ -2449,3 +2449,106 @@ export async function adminDeleteLeaderboardEntry(
   const payload = (await res.json()) as { entries?: AdminArcadeLeaderboardEntry[] };
   return Array.isArray(payload.entries) ? payload.entries : [];
 }
+
+export interface AdminRuntimeRoomSummary {
+  code: string;
+  name: string;
+  status: 'waiting' | 'countdown' | 'playing' | 'finished';
+  isPrivate: boolean;
+  playerCount: number;
+  maxPlayers: number;
+  hostName: string;
+  playerNames: string[];
+}
+
+export interface AdminRuntimeSnapshot {
+  uptimeSeconds: number;
+  memoryMb: number;
+  nodeVersion: string;
+  envMode: string;
+  aiConfigured: boolean;
+  activeLiveStreamsCount: number;
+  activeTetrisRooms: AdminRuntimeRoomSummary[];
+  connectedGameClientsCount: number;
+  totalLeaderboardEntries: number;
+  aiRateLimitUsersCount: number;
+  liveStreams: AdminLiveStreamSummary[];
+}
+
+export async function adminFetchRuntimeSnapshot(): Promise<AdminRuntimeSnapshot> {
+  const token = await getSupabaseBearerToken();
+  const res = await fetch('/api/admin/runtime', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Failed to load server runtime telemetry.');
+  }
+  return (await res.json()) as AdminRuntimeSnapshot;
+}
+
+export async function adminEndAllLiveStreams(): Promise<number> {
+  const token = await getSupabaseBearerToken();
+  const res = await fetch('/api/admin/livestreams/end-all', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Failed to end live streams.');
+  }
+  const payload = (await res.json()) as { endedCount?: number };
+  return Number(payload.endedCount) || 0;
+}
+
+export async function adminCloseTetrisRoom(code: string): Promise<void> {
+  const token = await getSupabaseBearerToken();
+  const res = await fetch(`/api/admin/games/rooms/${encodeURIComponent(code)}/close`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Failed to close multiplayer room.');
+  }
+}
+
+export async function adminCloseAllTetrisRooms(): Promise<number> {
+  const token = await getSupabaseBearerToken();
+  const res = await fetch('/api/admin/games/rooms/close-all', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Failed to close multiplayer rooms.');
+  }
+  const payload = (await res.json()) as { closedCount?: number };
+  return Number(payload.closedCount) || 0;
+}
+
+export async function adminClearAllLeaderboards(): Promise<void> {
+  const token = await getSupabaseBearerToken();
+  const res = await fetch('/api/admin/games/leaderboards/all', {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Failed to clear all leaderboards.');
+  }
+}
+
+export async function adminResetAiRateLimits(): Promise<number> {
+  const token = await getSupabaseBearerToken();
+  const res = await fetch('/api/admin/ai/reset-rate-limits', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Failed to reset AI rate limits.');
+  }
+  const payload = (await res.json()) as { clearedUsers?: number };
+  return Number(payload.clearedUsers) || 0;
+}

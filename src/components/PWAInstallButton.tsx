@@ -2,6 +2,7 @@ import { CheckCircle2, Download, Loader2, PlusSquare, Share, Smartphone, X } fro
 import { useState } from 'react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { useViewport } from '../hooks/useViewport';
+import { useGovernanceState } from '../services/moderationService';
 
 interface PWAInstallButtonProps {
   variant?: 'header' | 'drawer' | 'settings' | 'login';
@@ -9,9 +10,14 @@ interface PWAInstallButtonProps {
 }
 
 export function PWAInstallButton({ variant = 'header', className = '' }: PWAInstallButtonProps) {
+  const governance = useGovernanceState(false);
   const { isInstallable, isInstalled, isIOS, isInstalling, install } = usePWAInstall();
   const viewport = useViewport();
   const [showGuideModal, setShowGuideModal] = useState(false);
+
+  if (!governance.featureFlags.pwaInstallPrompt) {
+    return null;
+  }
 
   const isMobilePlatform =
     typeof navigator !== 'undefined' &&

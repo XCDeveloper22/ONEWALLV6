@@ -32,6 +32,7 @@ import {
   Pause,
   Pencil,
   Phone,
+  Pin,
   Play,
   Plus,
   Presentation,
@@ -80,6 +81,9 @@ import { extractUniqueUrls } from '../services/linkPreviewService';
 import {
   checkDuplicateSpam,
   checkRateLimit,
+  type ContentPolicyConfig,
+  containsExternalUrl,
+  DEFAULT_CONTENT_POLICIES,
   type FeatureFlags,
   findBlockedWordMatch,
   useUserSafety,
@@ -184,6 +188,10 @@ interface FeedViewProps {
   readOnlyMode?: { enabled: boolean; message: string };
   blockedWords?: string[];
   featureFlags?: FeatureFlags;
+  contentPolicies?: ContentPolicyConfig;
+  requireVerifiedToPost?: boolean;
+  pinnedFeedPostId?: string | null;
+  onTogglePinPost?: (postId: string | null) => void;
   follows: UserFollowRecord[];
   onlineUsers?: OnlineUserPresence[];
   reactions: FeedReactionRecord[];
@@ -508,6 +516,10 @@ export function FeedView({
   composeTrigger = 0,
   confessions = [],
   marketplaceItems = [],
+  contentPolicies = DEFAULT_CONTENT_POLICIES,
+  requireVerifiedToPost = false,
+  pinnedFeedPostId = null,
+  onTogglePinPost,
 }: FeedViewProps) {
   const { showToast } = useToast();
   const { safety, toggleBlockUser, toggleMuteUser } = useUserSafety(user.id);
@@ -515,8 +527,14 @@ export function FeedView({
   const mutedSet = useMemo(() => new Set(safety.mutedUserIds), [safety.mutedUserIds]);
 
   const isFeedWriteLocked =
-    !isOwner && (Boolean(readOnlyMode?.enabled) || featureFlags?.feedPosting === false);
+    !isOwner &&
+    (Boolean(readOnlyMode?.enabled) ||
+      featureFlags?.feedPosting === false ||
+      (Boolean(requireVerifiedToPost) && !isVerified));
   const canPostAnonymously = isOwner || featureFlags?.anonymousPosting !== false;
+  const canUploadMedia = isOwner || featureFlags?.mediaUploads !== false;
+  const showLinkPreviews = featureFlags?.linkPreviews !== false;
+  const canSavePosts = featureFlags?.savedPosts !== false;
 
   // Separate Public vs Anonymous Dashboard state + smooth transition state
   const { anonNickname, hasAnonNickname } = useAnonymousNickname(user);
@@ -1289,9 +1307,10 @@ export function FeedView({
       );
     });
 
+    let ordered = list;
     if (sortMode === 'trending') {
       const nowMs = Date.now();
-      return [...list].sort((a, b) => {
+      ordered = [...list].sort((a, b) => {
         const aReact = (reactionsByPostId[a.id] ?? []).length;
         const bReact = (reactionsByPostId[b.id] ?? []).length;
         const aComm = (commentsByPostId[a.id] ?? []).length;
@@ -1304,7 +1323,17 @@ export function FeedView({
       });
     }
 
-    return list;
+    if (pinnedFeedPostId) {
+      const pinnedIdx = ordered.findIndex((p) => p.id === pinnedFeedPostId);
+      if (pinnedIdx > 0) {
+        const next = [...ordered];
+        const [pinnedItem] = next.splice(pinnedIdx, 1);
+        next.unshift(pinnedItem);
+        ordered = next;
+      }
+    }
+
+    return ordered;
   }, [
     activeSpacePosts,
     filterMode,
@@ -1314,6 +1343,7 @@ export function FeedView({
     sortMode,
     reactionsByPostId,
     commentsByPostId,
+    pinnedFeedPostId,
   ]);
 
   const paginatedPosts = useMemo(
@@ -1358,6 +1388,10 @@ export function FeedView({
   }, [membersMap, user.id, shareMemberQuery]);
 
   function addFilesToComposer(fileList: FileList | File[]) {
+    if (!canUploadMedia) {
+      setComposerError('Media uploads are currently disabled by Admin.');
+      return;
+    }
     const incoming = Array.from(fileList);
     if (incoming.length === 0) return;
 
@@ -1428,6 +1462,7 @@ export function FeedView({
   }
 
   function handleDragEnter(event: React.DragEvent<HTMLFormElement>) {
+    if (!canUploadMedia) return;
     if (event.dataTransfer?.types?.includes('Files')) {
       event.preventDefault();
       dragCounterRef.current += 1;
@@ -1436,6 +1471,7 @@ export function FeedView({
   }
 
   function handleDragOver(event: React.DragEvent<HTMLFormElement>) {
+    if (!canUploadMedia) return;
     if (event.dataTransfer?.types?.includes('Files')) {
       event.preventDefault();
       event.dataTransfer.dropEffect = 'copy';
@@ -1444,7 +1480,7 @@ export function FeedView({
   }
 
   function handleDragLeave(event: React.DragEvent<HTMLFormElement>) {
-    if (!event.dataTransfer?.types?.includes('Files')) return;
+    if (!canUploadMedia || !event.dataTransfer?.types?.includes('Files')) return;
     dragCounterRef.current = Math.max(0, dragCounterRef.current - 1);
     if (dragCounterRef.current === 0) {
       setIsDragging(false);
@@ -1455,6 +1491,10 @@ export function FeedView({
     event.preventDefault();
     dragCounterRef.current = 0;
     setIsDragging(false);
+    if (!canUploadMedia) {
+      setComposerError('Media uploads are currently disabled by Admin.');
+      return;
+    }
     if (event.dataTransfer?.files?.length) {
       addFilesToComposer(event.dataTransfer.files);
     }
@@ -1506,7 +1546,9 @@ export function FeedView({
     if (isFeedWriteLocked) {
       const msg = readOnlyMode?.enabled
         ? readOnlyMode.message || 'Community is currently in read-only mode.'
-        : 'Feed posting is temporarily disabled by Admin.';
+        : requireVerifiedToPost && !isVerified
+          ? 'Verified account required by Admin to publish posts.'
+          : 'Feed posting is temporarily disabled by Admin.';
       setComposerError(msg);
       showToast({ type: 'warning', title: 'Posting locked', message: msg });
       return;
@@ -1515,6 +1557,20 @@ export function FeedView({
     const cleanCaption = caption.trim();
     if (!cleanCaption && attachments.length === 0) {
       setComposerError('Write something or attach a picture, video, or document to post.');
+      return;
+    }
+
+    if (!isOwner && cleanCaption.length > contentPolicies.maxPostLength) {
+      const msg = `Post exceeds maximum length of ${contentPolicies.maxPostLength} characters (${cleanCaption.length}).`;
+      setComposerError(msg);
+      showToast({ type: 'warning', title: 'Post too long', message: msg });
+      return;
+    }
+
+    if (!isOwner && contentPolicies.blockExternalLinks && cleanCaption && containsExternalUrl(cleanCaption)) {
+      const msg = 'External links in posts are currently blocked by Admin.';
+      setComposerError(msg);
+      showToast({ type: 'warning', title: 'External links blocked', message: msg });
       return;
     }
 
@@ -1528,6 +1584,20 @@ export function FeedView({
       }
     }
 
+    if (!isOwner && contentPolicies.feedPostCooldownSeconds > 0) {
+      const cooldown = checkRateLimit(
+        `feed-cooldown:${user.id}`,
+        1,
+        contentPolicies.feedPostCooldownSeconds * 1000,
+      );
+      if (!cooldown.allowed) {
+        const msg = `Feed cooldown active (${contentPolicies.feedPostCooldownSeconds}s). Please wait ${cooldown.waitSeconds}s.`;
+        setComposerError(msg);
+        showToast({ type: 'warning', title: 'Cooldown active', message: msg });
+        return;
+      }
+    }
+
     const rate = checkRateLimit(`feed-post:${user.id}`, 5, 60_000);
     if (!rate.allowed) {
       const msg = `Posting too fast. Please wait ${rate.waitSeconds}s before posting again.`;
@@ -1536,7 +1606,7 @@ export function FeedView({
       return;
     }
 
-    if (cleanCaption && checkDuplicateSpam(user.id, cleanCaption)) {
+    if (!contentPolicies.disableDuplicateSpamGuard && cleanCaption && checkDuplicateSpam(user.id, cleanCaption)) {
       const msg = 'Duplicate spam detected. Please wait or edit your post before sending again.';
       setComposerError(msg);
       showToast({ type: 'warning', title: 'Spam protection', message: msg });
@@ -1960,11 +2030,33 @@ export function FeedView({
     const body = (parentId ? (replyDraftByPost[parentId] ?? '') : (commentDraftByPost[post.id] ?? '')).trim();
     if (!body || sendingCommentPostId === post.id) return;
 
-    if (!isOwner && readOnlyMode?.enabled) {
+    if (!isOwner && (readOnlyMode?.enabled || featureFlags?.feedPosting === false || (requireVerifiedToPost && !isVerified))) {
       showToast({
         type: 'warning',
-        title: 'Read-only mode',
-        message: readOnlyMode.message || 'Community is currently in read-only mode.',
+        title: 'Commenting locked',
+        message: readOnlyMode?.enabled
+          ? readOnlyMode.message || 'Community is currently in read-only mode.'
+          : requireVerifiedToPost && !isVerified
+            ? 'Verified account required by Admin to post comments.'
+            : 'Feed commenting is temporarily disabled by Admin.',
+      });
+      return;
+    }
+
+    if (!isOwner && body.length > contentPolicies.maxCommentLength) {
+      showToast({
+        type: 'warning',
+        title: 'Comment too long',
+        message: `Comments are limited to ${contentPolicies.maxCommentLength} characters.`,
+      });
+      return;
+    }
+
+    if (!isOwner && contentPolicies.blockExternalLinks && containsExternalUrl(body)) {
+      showToast({
+        type: 'warning',
+        title: 'External links blocked',
+        message: 'External links in comments are currently blocked by Admin.',
       });
       return;
     }
@@ -1991,7 +2083,7 @@ export function FeedView({
       return;
     }
 
-    if (checkDuplicateSpam(user.id, body)) {
+    if (!contentPolicies.disableDuplicateSpamGuard && checkDuplicateSpam(user.id, body)) {
       showToast({
         type: 'warning',
         title: 'Spam protection',
@@ -3034,7 +3126,7 @@ export function FeedView({
               </div>
 
               {/* Automatic Rich Link Previews in Composer (with Dismiss X) */}
-              {visibleComposerUrls.length > 0 && (
+              {showLinkPreviews && visibleComposerUrls.length > 0 && (
                 <div className="mt-3 space-y-2">
                   {visibleComposerUrls.map((url) => (
                     <LinkPreviewCard
@@ -3347,48 +3439,52 @@ export function FeedView({
                     }}
                   />
 
-                  <button
-                    type="button"
-                    disabled={isPublishing || attachments.length >= MAX_FEED_MEDIA_COUNT}
-                    onClick={() => imageInputRef.current?.click()}
-                    className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 ${
-                      isAnonSpace
-                        ? 'text-zinc-100 hover:bg-[#1E182D]'
-                        : 'text-[#4A353C] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.07]'
-                    }`}
-                  >
-                    <ImagePlus className="w-5 h-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                    <span>Photo</span>
-                  </button>
+                  {canUploadMedia && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={isPublishing || attachments.length >= MAX_FEED_MEDIA_COUNT}
+                        onClick={() => imageInputRef.current?.click()}
+                        className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 ${
+                          isAnonSpace
+                            ? 'text-zinc-100 hover:bg-[#1E182D]'
+                            : 'text-[#4A353C] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.07]'
+                        }`}
+                      >
+                        <ImagePlus className="w-5 h-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                        <span>Photo</span>
+                      </button>
 
-                  <button
-                    type="button"
-                    disabled={isPublishing || attachments.length >= MAX_FEED_MEDIA_COUNT}
-                    onClick={() => videoInputRef.current?.click()}
-                    className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 ${
-                      isAnonSpace
-                        ? 'text-zinc-100 hover:bg-[#1E182D]'
-                        : 'text-[#4A353C] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.07]'
-                    }`}
-                  >
-                    <VideoIcon className="w-5 h-5 text-[#9F1239] dark:text-rose-400" aria-hidden="true" />
-                    <span>Video</span>
-                  </button>
+                      <button
+                        type="button"
+                        disabled={isPublishing || attachments.length >= MAX_FEED_MEDIA_COUNT}
+                        onClick={() => videoInputRef.current?.click()}
+                        className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 ${
+                          isAnonSpace
+                            ? 'text-zinc-100 hover:bg-[#1E182D]'
+                            : 'text-[#4A353C] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.07]'
+                        }`}
+                      >
+                        <VideoIcon className="w-5 h-5 text-[#9F1239] dark:text-rose-400" aria-hidden="true" />
+                        <span>Video</span>
+                      </button>
 
-                  <button
-                    type="button"
-                    disabled={isPublishing || attachments.length >= MAX_FEED_MEDIA_COUNT}
-                    onClick={() => documentInputRef.current?.click()}
-                    title="Attach PDF, Word, Excel, or PowerPoint files"
-                    className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 ${
-                      isAnonSpace
-                        ? 'text-zinc-100 hover:bg-[#1E182D]'
-                        : 'text-[#4A353C] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.07]'
-                    }`}
-                  >
-                    <Paperclip className="w-5 h-5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-                    <span>File</span>
-                  </button>
+                      <button
+                        type="button"
+                        disabled={isPublishing || attachments.length >= MAX_FEED_MEDIA_COUNT}
+                        onClick={() => documentInputRef.current?.click()}
+                        title="Attach PDF, Word, Excel, or PowerPoint files"
+                        className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 ${
+                          isAnonSpace
+                            ? 'text-zinc-100 hover:bg-[#1E182D]'
+                            : 'text-[#4A353C] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.07]'
+                        }`}
+                      >
+                        <Paperclip className="w-5 h-5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                        <span>File</span>
+                      </button>
+                    </>
+                  )}
 
                   {/* Clicking Anonymous switches the dashboard straight into Anonymous Mode (or back to Public Feed) */}
                   <button
@@ -3667,6 +3763,13 @@ export function FeedView({
                                 : ''
                           }`}
                         >
+                          {pinnedFeedPostId === post.id && (
+                            <div className="px-4 py-2 bg-[#881337]/12 dark:bg-rose-500/15 backdrop-blur-md border-b border-[#881337]/20 dark:border-rose-400/20 text-[#881337] dark:text-rose-200 text-xs font-bold flex items-center gap-2">
+                              <Pin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                              <span>Pinned to Top by Admin</span>
+                            </div>
+                          )}
+
                           {isOwnerPost && (
                             <div className="px-4 py-2 bg-amber-500/12 dark:bg-amber-400/12 backdrop-blur-md border-b border-amber-500/20 dark:border-amber-400/20 text-amber-900 dark:text-amber-200 text-xs font-bold flex items-center gap-2">
                               <Crown className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" aria-hidden="true" />
@@ -3834,7 +3937,7 @@ export function FeedView({
                             </div>
 
                             <div className="flex items-center gap-1 shrink-0">
-                              {onToggleSave && (() => {
+                              {canSavePosts && onToggleSave && (() => {
                                 const isAnnouncement =
                                   /announcement|notice|advisory|memo|schedule|reminder/i.test(
                                     summaryPreview,
@@ -3988,6 +4091,26 @@ export function FeedView({
                                   </div>
                                 )}
 
+                              {isOwner && onTogglePinPost && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    onTogglePinPost(pinnedFeedPostId === post.id ? null : post.id)
+                                  }
+                                  title={pinnedFeedPostId === post.id ? 'Unpin from top' : 'Pin post to top'}
+                                  aria-label={pinnedFeedPostId === post.id ? 'Unpin post' : 'Pin post to top'}
+                                  className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                                    pinnedFeedPostId === post.id
+                                      ? 'bg-[#881337] text-white'
+                                      : isAnonSpace
+                                        ? 'text-zinc-300 hover:bg-[#1E182D]'
+                                        : 'text-[#65676B] dark:text-zinc-200 hover:bg-[#F2F3F5] dark:hover:bg-zinc-800'
+                                  }`}
+                                >
+                                  <Pin className="w-4 h-4" aria-hidden="true" />
+                                </button>
+                              )}
+
                               {(isOwn || isOwner) && (
                                 <AnimatePresence mode="wait" initial={false}>
                                   {confirmDeleteId === post.id ? (
@@ -4068,7 +4191,7 @@ export function FeedView({
                           )}
 
                           {/* Rich Link Previews (Deduplicated URLs, respecting author dismissal) */}
-                          {(() => {
+                          {showLinkPreviews && (() => {
                             const postUrls = extractUniqueUrls(displayQuote, 3);
                             const dismissedForPost = new Set(dismissedPreviewsMap[post.id] ?? []);
                             const visibleUrls = postUrls.filter((u) => !dismissedForPost.has(u));

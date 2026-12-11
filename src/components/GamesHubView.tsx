@@ -25,6 +25,7 @@ import type { ComponentType } from 'react';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { sanitizeWebsiteAvatarUrl } from '../lib/identity';
 import { emitBadgeMetricsUpdated } from '../services/communityPlusService';
+import { DEFAULT_GAME_FLAGS, type GameFlags } from '../services/moderationService';
 
 const Game2048 = lazy(() =>
   import('./games/Game2048').then((m) => ({ default: m.Game2048 })),
@@ -99,6 +100,7 @@ interface GamesHubViewProps {
   user: User;
   displayName: string;
   avatarUrl: string | null;
+  gameFlags?: GameFlags;
 }
 
 const GAME_CATALOG: GameCatalogItem[] = [
@@ -307,7 +309,12 @@ function readLocalBest(keyPrefix: string, userId: string): number {
   }
 }
 
-export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps) {
+export function GamesHubView({
+  user,
+  displayName,
+  avatarUrl,
+  gameFlags = DEFAULT_GAME_FLAGS,
+}: GamesHubViewProps) {
   const [activeGame, setActiveGame] = useState<ActiveMiniGame>('hub');
   const [tetrisLaunchConfig, setTetrisLaunchConfig] = useState<{
     mode: 'solo' | 'multiplayer';
@@ -446,11 +453,26 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
     [user.id],
   );
 
+  const enabledCatalog = useMemo(
+    () =>
+      GAME_CATALOG.filter((game) => {
+        if (game.id === 'tetris') return gameFlags.tetris;
+        if (game.id === 'stickman') return gameFlags.stickman;
+        if (game.id === '2048') return gameFlags.game2048;
+        if (game.id === 'snake') return gameFlags.snake;
+        if (game.id === 'memory') return gameFlags.memory;
+        return true;
+      }),
+    [gameFlags],
+  );
+  const multiplayerAllowed = gameFlags.tetris && gameFlags.multiplayerRooms;
+
   const launchGame = useCallback(
     (
       gameId: PlayableGameId,
       options?: { tetrisMode?: 'solo' | 'multiplayer'; roomCode?: string },
     ) => {
+      if (!enabledCatalog.some((g) => g.id === gameId)) return;
       setRecentGames((prev) => {
         const next = [gameId, ...prev.filter((id) => id !== gameId)].slice(0, 5);
         if (typeof window !== 'undefined') {
@@ -467,15 +489,17 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
       });
 
       if (gameId === 'tetris') {
+        const nextMode =
+          options?.tetrisMode === 'multiplayer' && multiplayerAllowed ? 'multiplayer' : 'solo';
         setTetrisLaunchConfig((prev) => ({
-          mode: options?.tetrisMode ?? 'solo',
-          roomCode: options?.roomCode,
+          mode: nextMode,
+          roomCode: nextMode === 'multiplayer' ? options?.roomCode : undefined,
           launchSeq: prev.launchSeq + 1,
         }));
       }
       setActiveGame(gameId);
     },
-    [user.id],
+    [enabledCatalog, multiplayerAllowed, user.id],
   );
 
   const submitScore = useCallback(
@@ -505,7 +529,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
 
   const filteredGames = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return GAME_CATALOG.filter((game) => {
+    return enabledCatalog.filter((game) => {
       if (category !== 'all' && !game.categories.includes(category)) {
         return false;
       }
@@ -516,30 +540,30 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
         game.description.toLowerCase().includes(q)
       );
     });
-  }, [category, searchQuery]);
+  }, [category, enabledCatalog, searchQuery]);
 
-  const featuredGames = useMemo(() => GAME_CATALOG.slice(0, 3), []);
-  const currentFeatured = featuredGames[featuredIndex % featuredGames.length];
+  const featuredGames = useMemo(() => enabledCatalog.slice(0, 3), [enabledCatalog]);
+  const currentFeatured = featuredGames.length > 0 ? featuredGames[featuredIndex % featuredGames.length] : null;
 
   const bookmarkedGames = useMemo(
     () =>
       bookmarks
-        .map((id) => GAME_CATALOG.find((g) => g.id === id))
+        .map((id) => enabledCatalog.find((g) => g.id === id))
         .filter((g): g is GameCatalogItem => Boolean(g)),
-    [bookmarks],
+    [bookmarks, enabledCatalog],
   );
 
   const recentCatalogGames = useMemo(
     () =>
       recentGames
-        .map((id) => GAME_CATALOG.find((g) => g.id === id))
+        .map((id) => enabledCatalog.find((g) => g.id === id))
         .filter((g): g is GameCatalogItem => Boolean(g)),
-    [recentGames],
+    [enabledCatalog, recentGames],
   );
 
   const activeGameMeta = useMemo(
-    () => GAME_CATALOG.find((g) => g.id === activeGame) || null,
-    [activeGame],
+    () => enabledCatalog.find((g) => g.id === activeGame) || null,
+    [activeGame, enabledCatalog],
   );
 
   const totalPersonalGamesPlayed = useMemo(() => {
@@ -600,7 +624,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              {activeGameMeta.id === 'tetris' && (
+              {activeGameMeta.id === 'tetris' && multiplayerAllowed && (
                 <button
                   type="button"
                   onClick={() =>
@@ -749,7 +773,9 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
               [
                 { id: 'home', label: 'Play Games' },
                 { id: 'your-games', label: 'Your Games' },
-                { id: 'multiplayer', label: `Rooms (${activeRoomsCount})` },
+                ...(multiplayerAllowed
+                  ? ([{ id: 'multiplayer', label: `Rooms (${activeRoomsCount})` }] as const)
+                  : []),
                 { id: 'leaderboards', label: 'Leaderboards' },
               ] as const
             ).map((tab) => (
@@ -819,9 +845,11 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
             <nav aria-label="Games navigation" className="space-y-1">
               {(
                 [
-                  { id: 'home', label: 'Play Games', icon: LayoutGrid, count: GAME_CATALOG.length },
+                  { id: 'home', label: 'Play Games', icon: LayoutGrid, count: enabledCatalog.length },
                   { id: 'your-games', label: 'Your Games', icon: Bookmark, count: bookmarkedGames.length },
-                  { id: 'multiplayer', label: 'Multiplayer Rooms', icon: Swords, count: activeRoomsCount },
+                  ...(multiplayerAllowed
+                    ? ([{ id: 'multiplayer', label: 'Multiplayer Rooms', icon: Swords, count: activeRoomsCount }] as const)
+                    : []),
                   { id: 'leaderboards', label: 'Leaderboards', icon: Trophy, count: null },
                 ] as const
               ).map((item) => {
@@ -870,8 +898,8 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
               {CATEGORY_OPTIONS.map((cat) => {
                 const count =
                   cat.id === 'all'
-                    ? GAME_CATALOG.length
-                    : GAME_CATALOG.filter((g) =>
+                    ? enabledCatalog.length
+                    : enabledCatalog.filter((g) =>
                         g.categories.includes(cat.id as Exclude<GameCategory, 'all'>),
                       ).length;
                 const isSelected = section === 'home' && category === cat.id;
@@ -1022,7 +1050,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                           >
                             Play Now
                           </button>
-                          {currentFeatured.id === 'tetris' && (
+                          {currentFeatured.id === 'tetris' && multiplayerAllowed && (
                             <button
                               type="button"
                               onClick={() =>
@@ -1257,7 +1285,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                                 >
                                   Play
                                 </button>
-                                {game.id === 'tetris' && (
+                                {game.id === 'tetris' && multiplayerAllowed && (
                                   <button
                                     type="button"
                                     onClick={() =>
@@ -1382,7 +1410,7 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
                     </h3>
                   </div>
                   <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
-                    {GAME_CATALOG.map((game) => {
+                    {enabledCatalog.map((game) => {
                       const Icon = game.icon;
                       const best = localBests[game.id];
                       return (
@@ -1426,7 +1454,17 @@ export function GamesHubView({ user, displayName, avatarUrl }: GamesHubViewProps
             )}
 
             {/* MULTIPLAYER ROOMS VIEW */}
-            {section === 'multiplayer' && (
+            {section === 'multiplayer' && !multiplayerAllowed && (
+              <section className="glass-surface rounded-2xl p-8 text-center space-y-2">
+                <h2 className="text-lg font-bold text-[#1C1E21] dark:text-[#E4E6EB]">
+                  Multiplayer Rooms Paused
+                </h2>
+                <p className="text-xs text-[#65676B] dark:text-[#B0B3B8]">
+                  Multiplayer Tetris rooms are currently paused by an administrator.
+                </p>
+              </section>
+            )}
+            {section === 'multiplayer' && multiplayerAllowed && (
               <section className="space-y-4">
                 <div className="glass-surface rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs">
                   <div>

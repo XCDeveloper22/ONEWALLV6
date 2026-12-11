@@ -1,6 +1,6 @@
 import type { User } from '@supabase/supabase-js';
 import { AnimatePresence, MotionConfig } from 'motion/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LoginView } from './components/LoginView';
 import { NotFoundView } from './components/NotFoundView';
@@ -10,6 +10,7 @@ import { PublicPageView } from './components/PublicPageView';
 import { SplashScreen } from './components/SplashScreen';
 import { StatusView } from './components/StatusView';
 import { ToastProvider } from './components/ToastProvider';
+import { isOwnerEmail } from './lib/identity';
 import { installMobileViewportLock } from './lib/mobileViewportLock';
 import {
   buildAppPath,
@@ -30,7 +31,11 @@ import {
 } from './lib/router';
 import { syncNotFoundMetadata, syncPublicSeoMetadata } from './lib/seo';
 import { normalizePathname } from './lib/seoConfig';
-import { applyThemeMode, getStoredThemeMode } from './services/moderationService';
+import {
+  applyThemeMode,
+  getStoredThemeMode,
+  useGovernanceState,
+} from './services/moderationService';
 import { INITIAL_OAUTH_URL_FLAGS, supabase } from './supabaseClient';
 import type { WorkspaceSection } from './types/presence';
 
@@ -106,9 +111,51 @@ export default function App() {
     return isStatusRoute(window.location.pathname);
   });
 
+  const isOwner = Boolean(isOwnerEmail(user?.email));
+  const governance = useGovernanceState(isOwner);
+  const mountTimeRef = useRef<number>(Date.now());
+  const seenReloadNonceRef = useRef<string>('');
+
   useEffect(() => {
-    applyThemeMode(getStoredThemeMode());
-  }, []);
+    const forced = governance.accessControl.forceThemeMode;
+    if (forced === 'light' || forced === 'dark') {
+      applyThemeMode(forced, false);
+    } else {
+      applyThemeMode(getStoredThemeMode(), false);
+    }
+  }, [governance.accessControl.forceThemeMode]);
+
+  useEffect(() => {
+    const nonce = governance.forceReloadNonce?.trim() || '';
+    if (!nonce || typeof window === 'undefined') return;
+    let storedNonce = '';
+    try {
+      storedNonce = window.localStorage.getItem('onewall_last_reload_nonce_v1') || '';
+    } catch {
+      // Ignore storage access errors
+    }
+    const isInitialHydration = Date.now() - mountTimeRef.current < 3000;
+    if (isInitialHydration || !seenReloadNonceRef.current) {
+      seenReloadNonceRef.current = nonce;
+      try {
+        window.localStorage.setItem('onewall_last_reload_nonce_v1', nonce);
+      } catch {
+        // Ignore
+      }
+      return;
+    }
+    if (nonce !== seenReloadNonceRef.current && nonce !== storedNonce) {
+      seenReloadNonceRef.current = nonce;
+      try {
+        window.localStorage.setItem('onewall_last_reload_nonce_v1', nonce);
+      } catch {
+        // Ignore
+      }
+      if (!isOwner) {
+        window.location.reload();
+      }
+    }
+  }, [governance.forceReloadNonce, isOwner]);
 
   useEffect(() => {
     return installMobileViewportLock();

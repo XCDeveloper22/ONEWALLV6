@@ -59,6 +59,53 @@ export interface FeatureFlags {
   games: boolean;
   stories: boolean;
   directMessages: boolean;
+  aiAssistant: boolean;
+  voiceVideoCalls: boolean;
+  profileEditing: boolean;
+  profileWallAndQa: boolean;
+  mediaUploads: boolean;
+  linkPreviews: boolean;
+  savedPosts: boolean;
+  onlineDirectory: boolean;
+  androidApkDownload: boolean;
+  pwaInstallPrompt: boolean;
+  adsEnabled: boolean;
+  verificationRequests: boolean;
+}
+
+export interface GameFlags {
+  tetris: boolean;
+  stickman: boolean;
+  game2048: boolean;
+  snake: boolean;
+  memory: boolean;
+  multiplayerRooms: boolean;
+}
+
+export interface AccessControlConfig {
+  allowNewSignups: boolean;
+  signupsPausedMessage: string;
+  requireVerifiedToPost: boolean;
+  allowPublicLandingDirectory: boolean;
+  forceThemeMode: 'user' | 'light' | 'dark';
+}
+
+export interface SiteBrandingConfig {
+  heroBadgeText: string;
+  heroHeadline: string;
+  heroSubheadline: string;
+  footerNote: string;
+  statusBannerMode: 'auto' | 'operational' | 'degraded' | 'maintenance';
+  statusBannerMessage: string;
+}
+
+export interface ContentPolicyConfig {
+  maxPostLength: number;
+  maxChatLength: number;
+  maxCommentLength: number;
+  blockExternalLinks: boolean;
+  disableDuplicateSpamGuard: boolean;
+  feedPostCooldownSeconds: number;
 }
 
 export interface MaintenanceState {
@@ -93,6 +140,12 @@ export interface GovernanceSnapshot {
   auditLogs: AuditLogEntry[];
   restrictions: Record<string, AccountRestriction>;
   featureFlags: FeatureFlags;
+  gameFlags: GameFlags;
+  accessControl: AccessControlConfig;
+  siteBranding: SiteBrandingConfig;
+  contentPolicies: ContentPolicyConfig;
+  pinnedFeedPostId: string | null;
+  forceReloadNonce: string;
   maintenance: MaintenanceState;
   readOnlyMode: ReadOnlyModeState;
   chatSlowModeSeconds: number;
@@ -122,13 +175,67 @@ export const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
   games: true,
   stories: true,
   directMessages: true,
+  aiAssistant: true,
+  voiceVideoCalls: true,
+  profileEditing: true,
+  profileWallAndQa: true,
+  mediaUploads: true,
+  linkPreviews: true,
+  savedPosts: true,
+  onlineDirectory: true,
+  androidApkDownload: true,
+  pwaInstallPrompt: true,
+  adsEnabled: true,
+  verificationRequests: true,
 };
 
-const DEFAULT_GOVERNANCE: GovernanceSnapshot = {
+export const DEFAULT_GAME_FLAGS: GameFlags = {
+  tetris: true,
+  stickman: true,
+  game2048: true,
+  snake: true,
+  memory: true,
+  multiplayerRooms: true,
+};
+
+export const DEFAULT_ACCESS_CONTROL: AccessControlConfig = {
+  allowNewSignups: true,
+  signupsPausedMessage: 'New account registrations are temporarily paused by an administrator.',
+  requireVerifiedToPost: false,
+  allowPublicLandingDirectory: true,
+  forceThemeMode: 'user',
+};
+
+export const DEFAULT_SITE_BRANDING: SiteBrandingConfig = {
+  heroBadgeText: '',
+  heroHeadline: 'A campus space for students.',
+  heroSubheadline:
+    'Post with your name or a codename, chat with your school in real time, and turn study notes into practice quizzes.',
+  footerNote: '',
+  statusBannerMode: 'auto',
+  statusBannerMessage: '',
+};
+
+export const DEFAULT_CONTENT_POLICIES: ContentPolicyConfig = {
+  maxPostLength: 5000,
+  maxChatLength: 2000,
+  maxCommentLength: 1500,
+  blockExternalLinks: false,
+  disableDuplicateSpamGuard: false,
+  feedPostCooldownSeconds: 0,
+};
+
+export const DEFAULT_GOVERNANCE: GovernanceSnapshot = {
   reports: [],
   auditLogs: [],
   restrictions: {},
   featureFlags: DEFAULT_FEATURE_FLAGS,
+  gameFlags: DEFAULT_GAME_FLAGS,
+  accessControl: DEFAULT_ACCESS_CONTROL,
+  siteBranding: DEFAULT_SITE_BRANDING,
+  contentPolicies: DEFAULT_CONTENT_POLICIES,
+  pinnedFeedPostId: null,
+  forceReloadNonce: '',
   maintenance: {
     enabled: false,
     message: 'ONEWALL is undergoing brief scheduled maintenance. We will be right back shortly.',
@@ -255,10 +362,13 @@ export function useThemeMode(): [ThemeMode, (mode: ThemeMode) => void, () => voi
 }
 
 // Governance persistence + realtime sync
-function normalizeGovernanceSnapshot(
+export function normalizeGovernanceSnapshot(
   parsed: Partial<GovernanceSnapshot> | null | undefined,
 ): GovernanceSnapshot {
   if (!parsed || typeof parsed !== 'object') return DEFAULT_GOVERNANCE;
+  const rawAccess = parsed.accessControl;
+  const rawBranding = parsed.siteBranding;
+  const rawPolicies = parsed.contentPolicies;
   return {
     reports: Array.isArray(parsed.reports) ? parsed.reports : [],
     auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
@@ -270,6 +380,87 @@ function normalizeGovernanceSnapshot(
       ...DEFAULT_FEATURE_FLAGS,
       ...(parsed.featureFlags || {}),
     },
+    gameFlags: {
+      ...DEFAULT_GAME_FLAGS,
+      ...(parsed.gameFlags || {}),
+    },
+    accessControl: {
+      allowNewSignups:
+        typeof rawAccess?.allowNewSignups === 'boolean'
+          ? rawAccess.allowNewSignups
+          : DEFAULT_ACCESS_CONTROL.allowNewSignups,
+      signupsPausedMessage:
+        typeof rawAccess?.signupsPausedMessage === 'string' && rawAccess.signupsPausedMessage.trim()
+          ? rawAccess.signupsPausedMessage.trim().slice(0, 300)
+          : DEFAULT_ACCESS_CONTROL.signupsPausedMessage,
+      requireVerifiedToPost:
+        typeof rawAccess?.requireVerifiedToPost === 'boolean'
+          ? rawAccess.requireVerifiedToPost
+          : DEFAULT_ACCESS_CONTROL.requireVerifiedToPost,
+      allowPublicLandingDirectory:
+        typeof rawAccess?.allowPublicLandingDirectory === 'boolean'
+          ? rawAccess.allowPublicLandingDirectory
+          : DEFAULT_ACCESS_CONTROL.allowPublicLandingDirectory,
+      forceThemeMode:
+        rawAccess?.forceThemeMode === 'light' || rawAccess?.forceThemeMode === 'dark'
+          ? rawAccess.forceThemeMode
+          : 'user',
+    },
+    siteBranding: {
+      heroBadgeText:
+        typeof rawBranding?.heroBadgeText === 'string'
+          ? rawBranding.heroBadgeText.slice(0, 120)
+          : DEFAULT_SITE_BRANDING.heroBadgeText,
+      heroHeadline:
+        typeof rawBranding?.heroHeadline === 'string' && rawBranding.heroHeadline.trim()
+          ? rawBranding.heroHeadline.slice(0, 140)
+          : DEFAULT_SITE_BRANDING.heroHeadline,
+      heroSubheadline:
+        typeof rawBranding?.heroSubheadline === 'string' && rawBranding.heroSubheadline.trim()
+          ? rawBranding.heroSubheadline.slice(0, 320)
+          : DEFAULT_SITE_BRANDING.heroSubheadline,
+      footerNote:
+        typeof rawBranding?.footerNote === 'string'
+          ? rawBranding.footerNote.slice(0, 220)
+          : DEFAULT_SITE_BRANDING.footerNote,
+      statusBannerMode:
+        rawBranding?.statusBannerMode === 'operational' ||
+        rawBranding?.statusBannerMode === 'degraded' ||
+        rawBranding?.statusBannerMode === 'maintenance'
+          ? rawBranding.statusBannerMode
+          : 'auto',
+      statusBannerMessage:
+        typeof rawBranding?.statusBannerMessage === 'string'
+          ? rawBranding.statusBannerMessage.slice(0, 300)
+          : DEFAULT_SITE_BRANDING.statusBannerMessage,
+    },
+    contentPolicies: {
+      maxPostLength:
+        typeof rawPolicies?.maxPostLength === 'number' && Number.isFinite(rawPolicies.maxPostLength)
+          ? Math.max(100, Math.min(20000, Math.round(rawPolicies.maxPostLength)))
+          : DEFAULT_CONTENT_POLICIES.maxPostLength,
+      maxChatLength:
+        typeof rawPolicies?.maxChatLength === 'number' && Number.isFinite(rawPolicies.maxChatLength)
+          ? Math.max(50, Math.min(5000, Math.round(rawPolicies.maxChatLength)))
+          : DEFAULT_CONTENT_POLICIES.maxChatLength,
+      maxCommentLength:
+        typeof rawPolicies?.maxCommentLength === 'number' && Number.isFinite(rawPolicies.maxCommentLength)
+          ? Math.max(50, Math.min(5000, Math.round(rawPolicies.maxCommentLength)))
+          : DEFAULT_CONTENT_POLICIES.maxCommentLength,
+      blockExternalLinks: Boolean(rawPolicies?.blockExternalLinks),
+      disableDuplicateSpamGuard: Boolean(rawPolicies?.disableDuplicateSpamGuard),
+      feedPostCooldownSeconds:
+        typeof rawPolicies?.feedPostCooldownSeconds === 'number' &&
+        Number.isFinite(rawPolicies.feedPostCooldownSeconds)
+          ? Math.max(0, Math.min(300, Math.round(rawPolicies.feedPostCooldownSeconds)))
+          : DEFAULT_CONTENT_POLICIES.feedPostCooldownSeconds,
+    },
+    pinnedFeedPostId:
+      typeof parsed.pinnedFeedPostId === 'string' && parsed.pinnedFeedPostId.trim()
+        ? parsed.pinnedFeedPostId.trim().slice(0, 120)
+        : null,
+    forceReloadNonce:
+      typeof parsed.forceReloadNonce === 'string' ? parsed.forceReloadNonce.slice(0, 80) : '',
     maintenance: {
       ...DEFAULT_GOVERNANCE.maintenance,
       ...(parsed.maintenance || {}),
@@ -394,6 +585,7 @@ function writeGovernanceSnapshot(
 function hasServerGovernanceData(raw: Partial<GovernanceSnapshot> | null | undefined): boolean {
   if (!raw) return false;
   const flags = raw.featureFlags ? Object.values(raw.featureFlags) : [];
+  const gameFlags = raw.gameFlags ? Object.values(raw.gameFlags) : [];
   return Boolean(
     (raw.reports && raw.reports.length > 0) ||
       (raw.auditLogs && raw.auditLogs.length > 0) ||
@@ -406,7 +598,26 @@ function hasServerGovernanceData(raw: Partial<GovernanceSnapshot> | null | undef
       raw.readOnlyMode?.updatedAt ||
       (typeof raw.chatSlowModeSeconds === 'number' && raw.chatSlowModeSeconds > 0) ||
       raw.lastSystemAlert ||
-      flags.some((v) => v === false),
+      raw.pinnedFeedPostId ||
+      raw.forceReloadNonce ||
+      raw.accessControl?.allowNewSignups === false ||
+      raw.accessControl?.requireVerifiedToPost ||
+      raw.accessControl?.allowPublicLandingDirectory === false ||
+      (raw.accessControl?.forceThemeMode && raw.accessControl.forceThemeMode !== 'user') ||
+      raw.siteBranding?.heroBadgeText ||
+      raw.siteBranding?.footerNote ||
+      raw.siteBranding?.statusBannerMessage ||
+      (raw.siteBranding?.statusBannerMode && raw.siteBranding.statusBannerMode !== 'auto') ||
+      (raw.siteBranding?.heroHeadline &&
+        raw.siteBranding.heroHeadline !== DEFAULT_SITE_BRANDING.heroHeadline) ||
+      (raw.siteBranding?.heroSubheadline &&
+        raw.siteBranding.heroSubheadline !== DEFAULT_SITE_BRANDING.heroSubheadline) ||
+      raw.contentPolicies?.blockExternalLinks ||
+      raw.contentPolicies?.disableDuplicateSpamGuard ||
+      (typeof raw.contentPolicies?.feedPostCooldownSeconds === 'number' &&
+        raw.contentPolicies.feedPostCooldownSeconds > 0) ||
+      flags.some((v) => v === false) ||
+      gameFlags.some((v) => v === false),
   );
 }
 
@@ -893,6 +1104,225 @@ export function clearAuditLogs(actorId: string, actorName: string): void {
     },
     true,
   );
+}
+
+export function updateGameFlags(
+  patch: Partial<GameFlags>,
+  actorId: string,
+  actorName: string,
+): void {
+  const snap = readGovernanceSnapshot();
+  const nextGameFlags = { ...snap.gameFlags, ...patch };
+  const auditEntry: AuditLogEntry = {
+    id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    actorId,
+    actorName,
+    action: 'Updated arcade game toggles',
+    targetLabel: Object.keys(patch).join(', ') || 'Arcade',
+    details: JSON.stringify(patch),
+    createdAt: new Date().toISOString(),
+  };
+  writeGovernanceSnapshot(
+    {
+      ...snap,
+      gameFlags: nextGameFlags,
+      auditLogs: [auditEntry, ...snap.auditLogs].slice(0, 300),
+    },
+    true,
+  );
+}
+
+export function updateAccessControl(
+  patch: Partial<AccessControlConfig>,
+  actorId: string,
+  actorName: string,
+): void {
+  const snap = readGovernanceSnapshot();
+  const nextAccess = normalizeGovernanceSnapshot({
+    ...snap,
+    accessControl: { ...snap.accessControl, ...patch },
+  }).accessControl;
+  const auditEntry: AuditLogEntry = {
+    id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    actorId,
+    actorName,
+    action: 'Updated access & registration controls',
+    targetLabel: Object.keys(patch).join(', ') || 'Access Control',
+    details: JSON.stringify(patch),
+    createdAt: new Date().toISOString(),
+  };
+  writeGovernanceSnapshot(
+    {
+      ...snap,
+      accessControl: nextAccess,
+      auditLogs: [auditEntry, ...snap.auditLogs].slice(0, 300),
+    },
+    true,
+  );
+}
+
+export function updateSiteBranding(
+  patch: Partial<SiteBrandingConfig>,
+  actorId: string,
+  actorName: string,
+): void {
+  const snap = readGovernanceSnapshot();
+  const nextBranding = normalizeGovernanceSnapshot({
+    ...snap,
+    siteBranding: { ...snap.siteBranding, ...patch },
+  }).siteBranding;
+  const auditEntry: AuditLogEntry = {
+    id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    actorId,
+    actorName,
+    action: 'Updated website branding & status copy',
+    targetLabel: Object.keys(patch).join(', ') || 'Site Branding',
+    details: JSON.stringify(patch).slice(0, 180),
+    createdAt: new Date().toISOString(),
+  };
+  writeGovernanceSnapshot(
+    {
+      ...snap,
+      siteBranding: nextBranding,
+      auditLogs: [auditEntry, ...snap.auditLogs].slice(0, 300),
+    },
+    true,
+  );
+}
+
+export function updateContentPolicies(
+  patch: Partial<ContentPolicyConfig>,
+  actorId: string,
+  actorName: string,
+): void {
+  const snap = readGovernanceSnapshot();
+  const nextPolicies = normalizeGovernanceSnapshot({
+    ...snap,
+    contentPolicies: { ...snap.contentPolicies, ...patch },
+  }).contentPolicies;
+  const auditEntry: AuditLogEntry = {
+    id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    actorId,
+    actorName,
+    action: 'Updated posting & safety policies',
+    targetLabel: Object.keys(patch).join(', ') || 'Content Policies',
+    details: JSON.stringify(patch),
+    createdAt: new Date().toISOString(),
+  };
+  writeGovernanceSnapshot(
+    {
+      ...snap,
+      contentPolicies: nextPolicies,
+      auditLogs: [auditEntry, ...snap.auditLogs].slice(0, 300),
+    },
+    true,
+  );
+}
+
+export function updatePinnedFeedPost(
+  postId: string | null,
+  actorId: string,
+  actorName: string,
+): void {
+  const snap = readGovernanceSnapshot();
+  const cleanId = postId && postId.trim() ? postId.trim() : null;
+  const auditEntry: AuditLogEntry = {
+    id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    actorId,
+    actorName,
+    action: cleanId ? 'Pinned feed post to top' : 'Unpinned feed post',
+    targetLabel: cleanId || 'Feed Top Pin',
+    details: '',
+    createdAt: new Date().toISOString(),
+  };
+  writeGovernanceSnapshot(
+    {
+      ...snap,
+      pinnedFeedPostId: cleanId,
+      auditLogs: [auditEntry, ...snap.auditLogs].slice(0, 300),
+    },
+    true,
+  );
+}
+
+export function triggerForceSiteRefresh(actorId: string, actorName: string): void {
+  const snap = readGovernanceSnapshot();
+  const nonce = `reload-${Date.now()}`;
+  const auditEntry: AuditLogEntry = {
+    id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    actorId,
+    actorName,
+    action: 'Broadcast live site refresh signal',
+    targetLabel: 'All Connected Browsers',
+    details: nonce,
+    createdAt: new Date().toISOString(),
+  };
+  writeGovernanceSnapshot(
+    {
+      ...snap,
+      forceReloadNonce: nonce,
+      auditLogs: [auditEntry, ...snap.auditLogs].slice(0, 300),
+    },
+    true,
+  );
+}
+
+export function importGovernanceSnapshot(
+  raw: Partial<GovernanceSnapshot>,
+  actorId: string,
+  actorName: string,
+): GovernanceSnapshot {
+  const current = readGovernanceSnapshot();
+  const normalized = normalizeGovernanceSnapshot(raw);
+  const auditEntry: AuditLogEntry = {
+    id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    actorId,
+    actorName,
+    action: 'Restored website config from backup JSON',
+    targetLabel: 'Full Governance Snapshot',
+    details: '',
+    createdAt: new Date().toISOString(),
+  };
+  const next: GovernanceSnapshot = {
+    ...normalized,
+    auditLogs: [auditEntry, ...(normalized.auditLogs.length ? normalized.auditLogs : current.auditLogs)].slice(0, 300),
+  };
+  writeGovernanceSnapshot(next, true);
+  return next;
+}
+
+export function resetGovernanceToDefaults(
+  preserveModerationData: boolean,
+  actorId: string,
+  actorName: string,
+): GovernanceSnapshot {
+  const current = readGovernanceSnapshot();
+  const auditEntry: AuditLogEntry = {
+    id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    actorId,
+    actorName,
+    action: preserveModerationData
+      ? 'Reset site settings & flags to defaults'
+      : 'Full factory reset of all governance controls',
+    targetLabel: 'Platform Config',
+    details: '',
+    createdAt: new Date().toISOString(),
+  };
+  const next: GovernanceSnapshot = {
+    ...DEFAULT_GOVERNANCE,
+    reports: preserveModerationData ? current.reports : [],
+    restrictions: preserveModerationData ? current.restrictions : {},
+    developerUserIds: preserveModerationData ? current.developerUserIds : [],
+    blockedWords: preserveModerationData ? current.blockedWords : [],
+    auditLogs: [auditEntry, ...(preserveModerationData ? current.auditLogs : [])].slice(0, 300),
+  };
+  writeGovernanceSnapshot(next, true);
+  return next;
+}
+
+export function containsExternalUrl(text: string): boolean {
+  if (!text) return false;
+  return /(?:https?:\/\/|www\.)[^\s<>"']+/i.test(text);
 }
 
 export function findBlockedWordMatch(

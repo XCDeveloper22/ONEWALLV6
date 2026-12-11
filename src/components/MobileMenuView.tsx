@@ -132,6 +132,10 @@ export function MobileMenuView({
         return featureFlags.lostFound;
       case 'marketplace':
         return featureFlags.marketplace;
+      case 'saved':
+        return featureFlags.savedPosts;
+      case 'online':
+        return featureFlags.onlineDirectory;
       default:
         return true;
     }
@@ -343,7 +347,7 @@ export function MobileMenuView({
             All shortcuts
           </h2>
           <div className="grid grid-cols-1 min-[345px]:grid-cols-2 gap-2.5">
-            {onOpenAiAssistant && (
+            {onOpenAiAssistant && (isOwner || featureFlags?.aiAssistant !== false) && (
               <button
                 type="button"
                 onClick={onOpenAiAssistant}
@@ -426,7 +430,7 @@ export function MobileMenuView({
             </button>
           )}
 
-          {!isVerified && !isOwner && (
+          {!isVerified && !isOwner && featureFlags?.verificationRequests !== false && (
             <button
               type="button"
               onClick={onOpenVerifyModal}

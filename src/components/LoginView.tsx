@@ -31,7 +31,7 @@ import {
   syncCleanUrl,
 } from '../lib/router';
 import { PUBLIC_PRIMARY_NAV_LINKS } from '../lib/seoConfig';
-import { useThemeMode } from '../services/moderationService';
+import { useGovernanceState, useThemeMode } from '../services/moderationService';
 import { INITIAL_OAUTH_URL_FLAGS, supabase } from '../supabaseClient';
 import { AndroidApkDownloadButton } from './AndroidApkDownloadButton';
 import { DiscordIcon } from './DiscordIcon';
@@ -335,6 +335,7 @@ export function LoginView({
   onNavigatePath,
 }: LoginViewProps) {
   const viewport = useViewport();
+  const governance = useGovernanceState(false);
   const [theme, , toggleTheme] = useThemeMode();
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [oauthUrl, setOauthUrl] = useState<string | null>(null);
@@ -629,7 +630,25 @@ export function LoginView({
               </div>
 
               <div className="space-y-3">
-                {renderGoogleOAuthButton('Continue with Google')}
+                {isSignupMode && !governance.accessControl.allowNewSignups ? (
+                  <div className="rounded-xl bg-amber-500/12 border border-amber-500/30 px-4 py-3 text-left space-y-2">
+                    <p className="text-xs font-bold text-amber-800 dark:text-amber-300">
+                      Sign-ups Temporarily Paused
+                    </p>
+                    <p className="text-xs text-[#5C434B] dark:text-zinc-300 leading-relaxed">
+                      {governance.accessControl.signupsPausedMessage}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => openAuthView('login')}
+                      className="text-xs font-bold text-[#881337] dark:text-rose-300 underline underline-offset-4 cursor-pointer"
+                    >
+                      Already have an account? Log in
+                    </button>
+                  </div>
+                ) : (
+                  renderGoogleOAuthButton('Continue with Google')
+                )}
 
                 <AnimatePresence>
                   {errorMessage && (
@@ -839,23 +858,52 @@ export function LoginView({
         </nav>
 
         <div className="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8">
+          {governance.maintenance.enabled && (
+            <div className="mt-5 rounded-xl bg-rose-500/12 border border-rose-500/25 px-4 py-3 flex items-center justify-between gap-3 text-xs">
+              <p className="font-semibold text-rose-900 dark:text-rose-200">
+                Maintenance Notice: {governance.maintenance.message}
+              </p>
+              <a
+                href="/status"
+                onClick={(e) => handleLinkClick(e, '/status')}
+                className="font-bold text-[#881337] dark:text-rose-300 underline underline-offset-4 shrink-0"
+              >
+                Status
+              </a>
+            </div>
+          )}
+
           {/* 1. HERO SPLIT SECTION */}
           <section
             id="landing-hero"
             className="pt-8 pb-12 sm:pt-14 sm:pb-16 lg:pt-20 lg:pb-20 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center"
           >
             {/* Left Copy & Auth CTAs */}
-            <div className="lg:col-span-6 space-y-5">
+            <div
+              className={`${
+                governance.accessControl.allowPublicLandingDirectory
+                  ? 'lg:col-span-6'
+                  : 'lg:col-span-8 lg:col-start-3 lg:text-center lg:items-center lg:flex lg:flex-col'
+              } space-y-5`}
+            >
               <div className="inline-flex items-center">
                 <OnewallLogo size="md" showWordmark={true} />
               </div>
 
+              {governance.siteBranding.heroBadgeText && (
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#881337]/10 dark:bg-rose-500/15 border border-[#881337]/20 dark:border-rose-400/25 text-xs font-semibold text-[#881337] dark:text-rose-300">
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{governance.siteBranding.heroBadgeText}</span>
+                </div>
+              )}
+
               <h1 className="font-serif text-[clamp(2.2rem,4.4vw,3.45rem)] font-bold tracking-tight leading-[1.06] text-[#1C1014] dark:text-white text-balance">
-                A campus space for students.
+                {governance.siteBranding.heroHeadline || 'A campus space for students.'}
               </h1>
 
               <p className="text-[15px] sm:text-base text-[#5C434B] dark:text-zinc-300 leading-relaxed max-w-[46ch]">
-                Post with your name or a codename, chat with your school in real time, and turn study notes into practice quizzes.
+                {governance.siteBranding.heroSubheadline ||
+                  'Post with your name or a codename, chat with your school in real time, and turn study notes into practice quizzes.'}
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -893,8 +941,9 @@ export function LoginView({
             </div>
 
             {/* Right Interactive Spaces Directory Card */}
-            <div className="lg:col-span-6">
-              <div className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.09] dark:border-white/[0.1] p-4 sm:p-5 shadow-xs space-y-3.5">
+            {governance.accessControl.allowPublicLandingDirectory && (
+              <div className="lg:col-span-6">
+                <div className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.09] dark:border-white/[0.1] p-4 sm:p-5 shadow-xs space-y-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-[15px] font-bold text-[#1C1014] dark:text-white">
                     Find your space
@@ -973,56 +1022,59 @@ export function LoginView({
                   </p>
                 </div>
               </div>
-            </div>
+              </div>
+            )}
           </section>
 
           {/* 2. COMMUNITY PREVIEW STRIP */}
-          <section
-            id="landing-feed"
-            className="pb-12 sm:pb-16 space-y-5"
-          >
-            <div className="space-y-1.5">
-              <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#1C1014] dark:text-white">
-                What you can do on OneWall
-              </h2>
-              <p className="text-sm text-[#5C434B] dark:text-zinc-400 max-w-2xl leading-relaxed">
-                Post your thoughts, discover 24h stories, join school chats, and connect with students publicly or with your codename.
-              </p>
-            </div>
+          {governance.accessControl.allowPublicLandingDirectory && (
+            <section
+              id="landing-feed"
+              className="pb-12 sm:pb-16 space-y-5"
+            >
+              <div className="space-y-1.5">
+                <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#1C1014] dark:text-white">
+                  What you can do on OneWall
+                </h2>
+                <p className="text-sm text-[#5C434B] dark:text-zinc-400 max-w-2xl leading-relaxed">
+                  Post your thoughts, discover 24h stories, join school chats, and connect with students publicly or with your codename.
+                </p>
+              </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-              {COMMUNITY_PREVIEW_CARDS.map((card) => (
-                <article
-                  key={card.id}
-                  className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.08] dark:border-white/[0.1] p-4 flex flex-col gap-3 shadow-2xs"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span
-                      className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${card.accentBg}`}
-                    >
-                      {card.initials}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 text-xs min-w-0">
-                        <span className="font-bold text-[#1C1014] dark:text-white truncate">
-                          {card.author}
-                        </span>
-                        <span className="text-[#6B5058] dark:text-zinc-400 shrink-0 tabular-nums">
-                          {card.timeAndSpace}
-                        </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                {COMMUNITY_PREVIEW_CARDS.map((card) => (
+                  <article
+                    key={card.id}
+                    className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.08] dark:border-white/[0.1] p-4 flex flex-col gap-3 shadow-2xs"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${card.accentBg}`}
+                      >
+                        {card.initials}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 text-xs min-w-0">
+                          <span className="font-bold text-[#1C1014] dark:text-white truncate">
+                            {card.author}
+                          </span>
+                          <span className="text-[#6B5058] dark:text-zinc-400 shrink-0 tabular-nums">
+                            {card.timeAndSpace}
+                          </span>
+                        </div>
+                        <p className="text-[11px] font-mono text-[#6B5058] dark:text-zinc-400 truncate">
+                          {card.handle}
+                        </p>
                       </div>
-                      <p className="text-[11px] font-mono text-[#6B5058] dark:text-zinc-400 truncate">
-                        {card.handle}
-                      </p>
                     </div>
-                  </div>
-                  <p className="text-[13px] text-[#2D141B] dark:text-zinc-200 leading-relaxed">
-                    {card.body}
-                  </p>
-                </article>
-              ))}
-            </div>
-          </section>
+                    <p className="text-[13px] text-[#2D141B] dark:text-zinc-200 leading-relaxed">
+                      {card.body}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
 
           <hr className="border-black/[0.08] dark:border-white/[0.08]" />
 

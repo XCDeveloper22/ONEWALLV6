@@ -1,6 +1,7 @@
 import { ExternalLink } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { DISCORD_SERVER_URL, FACEBOOK_PAGE_URL } from '../lib/identity';
+import { useGovernanceState } from '../services/moderationService';
 import { OnewallLogo } from './OnewallLogo';
 
 interface PublicSiteFooterProps {
@@ -53,6 +54,9 @@ const FOOTER_GROUPS: ReadonlyArray<FooterGroup> = [
 ];
 
 export function PublicSiteFooter({ onNavigate, className = '' }: PublicSiteFooterProps) {
+  const governance = useGovernanceState(false);
+  const customFooterNote = governance.siteBranding.footerNote?.trim();
+
   const handleInternalClick = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
     if (
       !onNavigate ||
@@ -82,7 +86,7 @@ export function PublicSiteFooter({ onNavigate, className = '' }: PublicSiteFoote
             <OnewallLogo size="sm" />
           </a>
           <p className="text-xs leading-relaxed text-[#5C434B] dark:text-zinc-400 max-w-[34ch]">
-            A social platform and digital community built for college students.
+            {customFooterNote || 'A social platform and digital community built for college students.'}
           </p>
         </div>
 

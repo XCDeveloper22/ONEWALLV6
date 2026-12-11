@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useGovernanceState } from '../services/moderationService';
 
 declare global {
   interface Window {
@@ -42,11 +43,14 @@ export function AdSenseUnit({
   className = '',
   label = 'Sponsored',
 }: AdSenseUnitProps) {
+  const governance = useGovernanceState(false);
+  const adsEnabled = governance.featureFlags.adsEnabled;
   const insRef = useRef<HTMLModElement | null>(null);
   const pushedRef = useRef(false);
   const [isUnfilled, setIsUnfilled] = useState(false);
 
   useEffect(() => {
+    if (!adsEnabled) return;
     const ins = insRef.current;
     if (!ins || typeof window === 'undefined') return;
 
@@ -106,9 +110,9 @@ export function AdSenseUnit({
       resizeObserver?.disconnect();
       statusObserver.disconnect();
     };
-  }, [adClient, adSlot]);
+  }, [adClient, adSlot, adsEnabled]);
 
-  if (isUnfilled) {
+  if (!adsEnabled || isUnfilled) {
     return null;
   }
 

@@ -75,6 +75,9 @@ import { extractUniqueUrls } from '../services/linkPreviewService';
 import {
   checkDuplicateSpam,
   checkRateLimit,
+  type ContentPolicyConfig,
+  containsExternalUrl,
+  DEFAULT_CONTENT_POLICIES,
   type FeatureFlags,
   findBlockedWordMatch,
   useUserSafety,
@@ -117,6 +120,8 @@ interface WorldChatViewProps {
   chatSlowModeSeconds?: number;
   blockedWords?: string[];
   featureFlags?: FeatureFlags;
+  contentPolicies?: ContentPolicyConfig;
+  requireVerifiedToPost?: boolean;
   onlineCount: number;
   onlineUsers?: OnlineUserPresence[];
   isPresenceConnected?: boolean;
@@ -285,6 +290,8 @@ export function WorldChatView({
   chatSlowModeSeconds = 0,
   blockedWords = [],
   featureFlags,
+  contentPolicies = DEFAULT_CONTENT_POLICIES,
+  requireVerifiedToPost = false,
   onlineCount,
   onlineUsers = [],
   isPresenceConnected = true,
@@ -389,7 +396,12 @@ export function WorldChatView({
   const lastSentAtRef = useRef<number>(0);
 
   const isChatLockedForUser =
-    !isOwner && (Boolean(readOnlyMode?.enabled) || featureFlags?.worldChat === false);
+    !isOwner &&
+    (Boolean(readOnlyMode?.enabled) ||
+      featureFlags?.worldChat === false ||
+      (Boolean(requireVerifiedToPost) && !isVerified));
+  const canUploadMedia = isOwner || featureFlags?.mediaUploads !== false;
+  const showLinkPreviews = featureFlags?.linkPreviews !== false;
   const justSentRef = useRef(false);
 
   const switchChatSpace = (next: 'public' | 'anonymous') => {
@@ -723,6 +735,10 @@ export function WorldChatView({
   };
 
   const stageSelectedFile = (file: File) => {
+    if (!canUploadMedia) {
+      setComposerError('Media uploads are currently disabled by Admin.');
+      return;
+    }
     const checked = validateFeedFile(file);
     if ('error' in checked) {
       setComposerError(checked.error);
@@ -745,6 +761,10 @@ export function WorldChatView({
   };
 
   const handlePickImage = (files: FileList | null) => {
+    if (!canUploadMedia) {
+      setComposerError('Media uploads are currently disabled by Admin.');
+      return;
+    }
     if (!files || files.length === 0) return;
     stageSelectedFile(files[0]);
   };
@@ -753,6 +773,10 @@ export function WorldChatView({
     const immediateFile = extractImmediateClipboardImageFile(e.clipboardData);
     if (immediateFile) {
       e.preventDefault();
+      if (!canUploadMedia) {
+        setComposerError('Media uploads are currently disabled by Admin.');
+        return;
+      }
       stageSelectedFile(immediateFile);
       return;
     }
@@ -760,6 +784,10 @@ export function WorldChatView({
     const copiedUrl = detectClipboardCopiedPictureUrl(e.clipboardData);
     if (copiedUrl) {
       e.preventDefault();
+      if (!canUploadMedia) {
+        setComposerError('Media uploads are currently disabled by Admin.');
+        return;
+      }
       void fetchCopiedPictureAsFile(copiedUrl.url, copiedUrl.name)
         .then((file) => {
           stageSelectedFile(file);
@@ -775,6 +803,10 @@ export function WorldChatView({
   const handleDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragOver(false);
+    if (!canUploadMedia) {
+      setComposerError('Media uploads are currently disabled by Admin.');
+      return;
+    }
     const files = e.dataTransfer?.files;
     if (files && files.length > 0) {
       stageSelectedFile(files[0]);
@@ -786,7 +818,9 @@ export function WorldChatView({
     if (isChatLockedForUser) {
       const msg = readOnlyMode?.enabled
         ? readOnlyMode.message || 'Community is currently in read-only mode.'
-        : 'World Chat posting is temporarily disabled by Admin.';
+        : requireVerifiedToPost && !isVerified
+          ? 'Verified account required by Admin to send chat messages.'
+          : 'World Chat posting is temporarily disabled by Admin.';
       setComposerError(msg);
       showToast({ type: 'warning', title: 'Chat locked', message: msg });
       return;
@@ -797,6 +831,20 @@ export function WorldChatView({
     const clean = rawBody.trim();
     if (!clean && (!stagedImage || isOverride)) {
       setComposerError('Type a message or attach an image.');
+      return;
+    }
+
+    if (!isOwner && clean.length > contentPolicies.maxChatLength) {
+      const msg = `Message exceeds maximum length of ${contentPolicies.maxChatLength} characters (${clean.length}).`;
+      setComposerError(msg);
+      showToast({ type: 'warning', title: 'Message too long', message: msg });
+      return;
+    }
+
+    if (!isOwner && contentPolicies.blockExternalLinks && clean && containsExternalUrl(clean)) {
+      const msg = 'External links in World Chat are currently blocked by Admin.';
+      setComposerError(msg);
+      showToast({ type: 'warning', title: 'External links blocked', message: msg });
       return;
     }
 
@@ -829,7 +877,7 @@ export function WorldChatView({
       showToast({ type: 'warning', title: 'Rate limit active', message: msg });
       return;
     }
-    if (clean && checkDuplicateSpam(user.id, clean)) {
+    if (!contentPolicies.disableDuplicateSpamGuard && clean && checkDuplicateSpam(user.id, clean)) {
       const msg = 'Duplicate spam detected. Avoid repeating the exact same message.';
       setComposerError(msg);
       showToast({ type: 'warning', title: 'Spam protection', message: msg });
@@ -1888,7 +1936,7 @@ export function WorldChatView({
                         />
                       )}
 
-                      {messageUrls.length > 0 && (
+                      {showLinkPreviews && messageUrls.length > 0 && (
                         <div className="space-y-1.5 pt-0.5" onClick={(e) => e.stopPropagation()}>
                           {messageUrls.map((url) => (
                             <LinkPreviewCard
@@ -2159,7 +2207,7 @@ export function WorldChatView({
             />
           )}
 
-          {activeDraftPreviewUrls.length > 0 && (
+          {showLinkPreviews && activeDraftPreviewUrls.length > 0 && (
             <div className="space-y-1.5">
               {activeDraftPreviewUrls.map((url) => (
                 <LinkPreviewCard
@@ -2213,7 +2261,9 @@ export function WorldChatView({
                 {isChatLockedForUser
                   ? readOnlyMode?.enabled
                     ? readOnlyMode.message || 'Community is currently in read-only mode.'
-                    : 'World Chat posting is temporarily disabled by Admin.'
+                    : requireVerifiedToPost && !isVerified
+                      ? 'Verified account required by Admin to send chat messages.'
+                      : 'World Chat posting is temporarily disabled by Admin.'
                   : `Slow mode active: 1 message every ${chatSlowModeSeconds}s.`}
               </span>
             </div>
@@ -2237,20 +2287,22 @@ export function WorldChatView({
               }}
             />
 
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isSending || isChatLockedForUser}
-              title="Attach image"
-              aria-label="Attach image"
-              className={`h-11 w-11 md:h-10 md:w-10 flex items-center justify-center rounded-full transition-colors shrink-0 cursor-pointer disabled:opacity-60 ${
-                isAnonChat
-                  ? 'hover:bg-white/10 text-[#F6DF8D]'
-                  : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300'
-              }`}
-            >
-              <ImagePlus className="w-5 h-5" aria-hidden="true" />
-            </button>
+            {canUploadMedia && (
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isSending || isChatLockedForUser}
+                title="Attach image"
+                aria-label="Attach image"
+                className={`h-11 w-11 md:h-10 md:w-10 flex items-center justify-center rounded-full transition-colors shrink-0 cursor-pointer disabled:opacity-60 ${
+                  isAnonChat
+                    ? 'hover:bg-white/10 text-[#F6DF8D]'
+                    : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300'
+                }`}
+              >
+                <ImagePlus className="w-5 h-5" aria-hidden="true" />
+              </button>
+            )}
 
             <button
               type="button"

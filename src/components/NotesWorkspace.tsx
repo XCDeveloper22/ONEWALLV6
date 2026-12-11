@@ -88,6 +88,7 @@ import {
 import {
   type FeatureFlags,
   getActiveRestriction,
+  updatePinnedFeedPost,
   useGovernanceState,
   useThemeMode,
   useUserSafety,
@@ -2525,6 +2526,14 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   }, []);
 
   function handleStartPrivateCall(member: ResolvedMemberProfile, withVideo: boolean) {
+    if (!isOwner && governance.featureFlags.voiceVideoCalls === false) {
+      showToast({
+        type: 'warning',
+        title: 'Calls disabled',
+        message: 'Voice and video calls are currently disabled by Admin.',
+      });
+      return;
+    }
     if (!member.user_id || member.user_id === user.id) return;
     const callId = `pvt-${user.id.slice(0, 8)}-${member.user_id.slice(0, 8)}-${Date.now()}`;
     sendCallRingSignal({
@@ -2853,6 +2862,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       if (mode === 'events') return flags.events;
       if (mode === 'tutoring') return flags.tutoring;
       if (mode === 'games') return flags.games;
+      if (mode === 'saved') return flags.savedPosts;
+      if (mode === 'online') return flags.onlineDirectory;
       return true;
     },
     [governance.featureFlags, isOwner],
@@ -3342,7 +3353,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               </button>
             )}
 
-            {!isVerified && !isOwner && (
+            {!isVerified && !isOwner && governance.featureFlags.verificationRequests !== false && (
               <button
                 type="button"
                 onClick={() => setIsVerifyModalOpen(true)}
@@ -4142,6 +4153,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                   chatSlowModeSeconds={governance.chatSlowModeSeconds}
                   blockedWords={governance.blockedWords}
                   featureFlags={governance.featureFlags}
+                  contentPolicies={governance.contentPolicies}
+                  requireVerifiedToPost={governance.accessControl.requireVerifiedToPost}
                   onlineCount={onlineUsers.length}
                   onlineUsers={onlineUsers}
                   isPresenceConnected={isPresenceConnected}
@@ -4243,7 +4256,11 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                   onRetrySetup={handleRetrySocialSetup}
                   onServiceError={handleSocialServiceError}
                   onOpenWorldChat={handleFocusWorldChat}
-                  onStartPrivateCall={handleStartPrivateCall}
+                  onStartPrivateCall={
+                    isOwner || governance.featureFlags.voiceVideoCalls !== false
+                      ? handleStartPrivateCall
+                      : undefined
+                  }
                   worldChatOnlineCount={onlineUsers.length}
                   unreadWorldChatCount={unreadChatCount}
                   worldChatPreview={latestChatPreview}
@@ -4263,6 +4280,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             verificationMap={verificationMap}
             membersMap={membersMap}
             developerUserIds={governance.developerUserIds}
+            featureFlags={governance.featureFlags}
             follows={follows}
             feedPosts={feedPosts}
             feedComments={feedComments}
@@ -4308,6 +4326,16 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             readOnlyMode={governance.readOnlyMode}
             blockedWords={governance.blockedWords}
             featureFlags={governance.featureFlags}
+            contentPolicies={governance.contentPolicies}
+            requireVerifiedToPost={governance.accessControl.requireVerifiedToPost}
+            pinnedFeedPostId={governance.pinnedFeedPostId}
+            onTogglePinPost={(postId) => {
+              updatePinnedFeedPost(postId, user.id, displayName);
+              showToast({
+                type: 'success',
+                title: postId ? 'Post pinned to top of feed' : 'Post unpinned from feed',
+              });
+            }}
             follows={follows}
             onlineUsers={onlineUsers}
             reactions={feedReactions}
@@ -4360,7 +4388,11 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               void handleSwitchSpace('marketplace');
             }}
             onStartPrivateMessage={handleStartPrivateMessage}
-            onStartPrivateCall={handleStartPrivateCall}
+            onStartPrivateCall={
+              isOwner || governance.featureFlags.voiceVideoCalls !== false
+                ? handleStartPrivateCall
+                : undefined
+            }
             onToggleFollow={handleToggleFollow}
             onReactionChanged={() => void fetchFeedReactions().then(setFeedReactions).catch(() => {})}
             onCommentCreated={(created) => {
@@ -4371,7 +4403,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             }}
             savedSourceIds={savedSourceIds}
             savedCount={savedItems.length}
-            onToggleSave={handleToggleSaveItem}
+            onToggleSave={governance.featureFlags.savedPosts !== false ? handleToggleSaveItem : undefined}
             onOpenSection={(section) => void handleSwitchSpace(section)}
           />
         ) : spaceMode === 'confessions' ? (
@@ -4724,7 +4756,12 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
         ) : spaceMode === 'ai' ? (
           <AiHubView user={user} />
         ) : spaceMode === 'games' ? (
-          <GamesHubView user={user} displayName={displayName} avatarUrl={avatarUrl} />
+          <GamesHubView
+            user={user}
+            displayName={displayName}
+            avatarUrl={avatarUrl}
+            gameFlags={governance.gameFlags}
+          />
         ) : spaceMode === 'menu' ? (
           <MobileMenuView
             user={user}
@@ -4770,7 +4807,11 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             onOpenVerifyModal={() => setIsVerifyModalOpen(true)}
             onOpenProfile={handleOpenProfile}
             onStartPrivateMessage={handleStartPrivateMessage}
-            onStartPrivateCall={handleStartPrivateCall}
+            onStartPrivateCall={
+              isOwner || governance.featureFlags.voiceVideoCalls !== false
+                ? handleStartPrivateCall
+                : undefined
+            }
             onToggleFollow={handleToggleFollow}
           />
         )}
@@ -5188,7 +5229,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       />
 
       <AiAssistantModal
-        isOpen={isAiAssistantOpen}
+        isOpen={isAiAssistantOpen && (isOwner || governance.featureFlags.aiAssistant !== false)}
         displayName={displayName}
         onClose={() => setIsAiAssistantOpen(false)}
         onOpenReviewer={() => void handleSwitchSpace('ai')}
@@ -5562,7 +5603,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                     </button>
                   )}
 
-                  {!isVerified && !isOwner && (
+                  {!isVerified && !isOwner && governance.featureFlags.verificationRequests !== false && (
                     <button
                       type="button"
                       onClick={() => {
@@ -5579,27 +5620,29 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                     </button>
                   )}
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsRightDrawerOpen(false);
-                      setIsAiAssistantOpen(true);
-                    }}
-                    className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-[#881337] hover:bg-[#6D102A] dark:bg-[#9F1239] dark:hover:bg-[#BE123C] text-white flex items-center justify-between gap-2 text-sm font-semibold cursor-pointer transition-all shadow-sm"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <span className="w-5 h-5 rounded-full bg-[#580B1F] inline-flex items-center justify-center shrink-0">
-                        <img
-                          src="/onewallnewlogo.png?v=6"
-                          alt=""
-                          aria-hidden="true"
-                          className="w-3.5 h-3.5 rounded-[3px] object-contain"
-                        />
+                  {(isOwner || governance.featureFlags.aiAssistant !== false) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsRightDrawerOpen(false);
+                        setIsAiAssistantOpen(true);
+                      }}
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-[#881337] hover:bg-[#6D102A] dark:bg-[#9F1239] dark:hover:bg-[#BE123C] text-white flex items-center justify-between gap-2 text-sm font-semibold cursor-pointer transition-all shadow-sm"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <span className="w-5 h-5 rounded-full bg-[#580B1F] inline-flex items-center justify-center shrink-0">
+                          <img
+                            src="/onewallnewlogo.png?v=6"
+                            alt=""
+                            aria-hidden="true"
+                            className="w-3.5 h-3.5 rounded-[3px] object-contain"
+                          />
+                        </span>
+                        <span>ONEWALL AI</span>
                       </span>
-                      <span>ONEWALL AI</span>
-                    </span>
-                    <ChevronRight className="w-4 h-4" aria-hidden="true" />
-                  </button>
+                      <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  )}
 
                   <button
                     type="button"

@@ -54,7 +54,7 @@ import {
   updateProfileQaSettings,
 } from '../services/communityPlusService';
 import { createFeedPost, uploadFeedMediaFiles } from '../services/feedService';
-import { useUserSafety } from '../services/moderationService';
+import { type FeatureFlags, useUserSafety } from '../services/moderationService';
 import {
   ensurePermanentPublicProfileMediaUrl,
   fetchPhotoEngagement,
@@ -151,6 +151,7 @@ interface ProfileViewProps {
   verificationMap: VerificationMap;
   membersMap: Record<string, ResolvedMemberProfile>;
   developerUserIds?: string[];
+  featureFlags?: FeatureFlags;
   follows: UserFollowRecord[];
   feedPosts: FeedPostRecord[];
   feedComments?: FeedCommentRecord[];
@@ -226,6 +227,7 @@ export function ProfileView({
   verificationMap,
   membersMap,
   developerUserIds = [],
+  featureFlags,
   follows,
   feedPosts,
   feedComments = [],
@@ -250,6 +252,10 @@ export function ProfileView({
 }: ProfileViewProps) {
   const { showToast } = useToast();
   const { safety, toggleBlockUser, toggleMuteUser } = useUserSafety(user.id);
+  const canEditProfile = isOwner || featureFlags?.profileEditing !== false;
+  const canUseWallAndQa = featureFlags?.profileWallAndQa !== false;
+  const canUseCalls = isOwner || featureFlags?.voiceVideoCalls !== false;
+  const canUseStories = isOwner || featureFlags?.stories !== false;
   const [reportTarget, setReportTarget] = useState<ReportTargetRequest | null>(null);
   const userMeta = user.user_metadata as Record<string, unknown> | undefined;
   const metaCoverUrl = getWebsiteCoverUrl(user);
@@ -1647,39 +1653,43 @@ export function ProfileView({
               <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto lg:shrink-0 pb-1">
                 {isOwnProfile ? (
                   <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsEditing((prev) => !prev);
-                        if (profileTab !== 'posts' && profileTab !== 'about') {
-                          setProfileTab('about');
-                        }
-                      }}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] text-sm font-semibold text-[#1C1014] dark:text-zinc-100 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      {isEditing ? (
-                        <>
-                          <X className="w-4 h-4" aria-hidden="true" />
-                          <span>Cancel Edit</span>
-                        </>
-                      ) : (
-                        <>
-                          <Edit3 className="w-4 h-4" aria-hidden="true" />
-                          <span>Edit Profile</span>
-                        </>
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setUploadDefaultAlbumId(null);
-                        setIsUploadModalOpen(true);
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] text-sm font-semibold text-white bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <ImagePlus className="w-4 h-4" aria-hidden="true" />
-                      <span>Add Photos</span>
-                    </button>
+                    {canEditProfile && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsEditing((prev) => !prev);
+                            if (profileTab !== 'posts' && profileTab !== 'about') {
+                              setProfileTab('about');
+                            }
+                          }}
+                          className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] text-sm font-semibold text-[#1C1014] dark:text-zinc-100 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          {isEditing ? (
+                            <>
+                              <X className="w-4 h-4" aria-hidden="true" />
+                              <span>Cancel Edit</span>
+                            </>
+                          ) : (
+                            <>
+                              <Edit3 className="w-4 h-4" aria-hidden="true" />
+                              <span>Edit Profile</span>
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setUploadDefaultAlbumId(null);
+                            setIsUploadModalOpen(true);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] text-sm font-semibold text-white bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          <ImagePlus className="w-4 h-4" aria-hidden="true" />
+                          <span>Add Photos</span>
+                        </button>
+                      </>
+                    )}
                     <button
                       type="button"
                       onClick={() => void handleCopyProfileLink()}
@@ -1688,14 +1698,16 @@ export function ProfileView({
                       <Share2 className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
                       <span>Copy Link</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setIsStoryArchiveOpen(true)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] text-sm font-semibold text-[#4C0519] dark:text-rose-300 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <History className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
-                      <span>Story Archive</span>
-                    </button>
+                    {canUseStories && (
+                      <button
+                        type="button"
+                        onClick={() => setIsStoryArchiveOpen(true)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] text-sm font-semibold text-[#4C0519] dark:text-rose-300 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        <History className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
+                        <span>Story Archive</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={onOpenSettings}
@@ -1745,7 +1757,7 @@ export function ProfileView({
                       <span>Message</span>
                     </button>
 
-                    {onStartPrivateCall && !isProfileBlocked && (
+                    {onStartPrivateCall && canUseCalls && !isProfileBlocked && (
                       <>
                         <button
                           type="button"
@@ -2092,17 +2104,19 @@ export function ProfileView({
                   >
                     Timeline ({userPublicPosts.length})
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setPostsSubTab('wall')}
-                    className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
-                      postsSubTab === 'wall'
-                        ? 'bg-[#881337] text-white shadow-xs'
-                        : 'glass-subtle text-[#5C434B] dark:text-zinc-300'
-                    }`}
-                  >
-                    Profile Wall ({wallPosts.length})
-                  </button>
+                  {canUseWallAndQa && (
+                    <button
+                      type="button"
+                      onClick={() => setPostsSubTab('wall')}
+                      className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
+                        postsSubTab === 'wall'
+                          ? 'bg-[#881337] text-white shadow-xs'
+                          : 'glass-subtle text-[#5C434B] dark:text-zinc-300'
+                      }`}
+                    >
+                      Profile Wall ({wallPosts.length})
+                    </button>
+                  )}
                 </div>
 
                 <span className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-amber-700 dark:text-amber-300 tabular-nums shrink-0">
@@ -2111,7 +2125,7 @@ export function ProfileView({
                 </span>
               </div>
 
-              {postsSubTab === 'timeline' && onThisDayMemories.length > 0 && (
+              {(postsSubTab === 'timeline' || !canUseWallAndQa) && onThisDayMemories.length > 0 && (
                 <div className="glass-surface rounded-2xl p-4 space-y-2.5">
                   <div className="flex items-center gap-2 text-xs font-semibold text-[#881337] dark:text-rose-300">
                     <History className="w-4 h-4" aria-hidden="true" />
@@ -2142,7 +2156,7 @@ export function ProfileView({
                 </div>
               )}
 
-              {postsSubTab === 'wall' ? (
+              {canUseWallAndQa && postsSubTab === 'wall' ? (
                 <div className="space-y-4">
                   {canWriteOnWall ? (
                     <form
@@ -2450,7 +2464,9 @@ export function ProfileView({
                     label: `Milestone Badges (${unlockedBadgesCount}/${achievementBadges.length})`,
                     icon: Award,
                   },
-                  { id: 'ama', label: 'Ask Me Anything (AMA)', icon: HelpCircle },
+                  ...(canUseWallAndQa
+                    ? ([{ id: 'ama', label: 'Ask Me Anything (AMA)', icon: HelpCircle }] as const)
+                    : []),
                 ] as const
               ).map((sub) => {
                 const Icon = sub.icon;
@@ -2472,12 +2488,12 @@ export function ProfileView({
               })}
             </div>
 
-            {aboutSubTab === 'overview' ? (
+            {aboutSubTab === 'overview' || (aboutSubTab === 'ama' && !canUseWallAndQa) ? (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 <div className="lg:col-span-7 glass-surface rounded-2xl p-5 space-y-4">
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="text-lg font-bold">Profile Details</h2>
-                    {isOwnProfile && !isEditing && (
+                    {isOwnProfile && canEditProfile && !isEditing && (
                       <button
                         type="button"
                         onClick={() => setIsEditing(true)}

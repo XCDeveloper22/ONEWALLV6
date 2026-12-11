@@ -1,11 +1,14 @@
 import {
   Activity,
+  AlertTriangle,
   ArrowLeft,
   CheckCircle2,
   RefreshCw,
+  Wrench,
 } from 'lucide-react';
 import { type MouseEvent, useEffect, useState } from 'react';
 import { useViewport } from '../hooks/useViewport';
+import { useGovernanceState } from '../services/moderationService';
 import { OnewallLogo } from './OnewallLogo';
 import { PublicSiteFooter } from './PublicSiteFooter';
 
@@ -24,6 +27,7 @@ interface ServiceStatus {
 
 export function StatusView({ onBackToLogin, onNavigate }: StatusViewProps) {
   const viewport = useViewport();
+  const governance = useGovernanceState(false);
   const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
     if (
       !onNavigate ||
@@ -108,6 +112,35 @@ export function StatusView({ onBackToLogin, onNavigate }: StatusViewProps) {
     },
   ];
 
+  const overrideMode = governance.siteBranding.statusBannerMode;
+  const effectiveMode: 'operational' | 'degraded' | 'maintenance' =
+    overrideMode !== 'auto'
+      ? overrideMode
+      : governance.maintenance.enabled
+        ? 'maintenance'
+        : governance.readOnlyMode.enabled || aiStatus !== 'operational'
+          ? 'degraded'
+          : 'operational';
+
+  const statusHeadline =
+    effectiveMode === 'maintenance'
+      ? 'Scheduled Platform Maintenance Active'
+      : effectiveMode === 'degraded'
+        ? governance.readOnlyMode.enabled && overrideMode === 'auto'
+          ? 'Community Temporarily in Read-Only Mode'
+          : 'Partial Service Degradation'
+        : 'All Core Systems Operating Normally';
+
+  const statusDescription =
+    governance.siteBranding.statusBannerMessage?.trim() ||
+    (effectiveMode === 'maintenance'
+      ? governance.maintenance.message
+      : effectiveMode === 'degraded'
+        ? governance.readOnlyMode.enabled
+          ? governance.readOnlyMode.message
+          : 'Some non-essential services are experiencing elevated latency or temporary limits.'
+        : 'No active incidents, outages, or scheduled maintenance reported.');
+
   return (
     <div
       style={{ height: `${viewport.visualHeight}px` }}
@@ -123,9 +156,32 @@ export function StatusView({ onBackToLogin, onNavigate }: StatusViewProps) {
           >
             <OnewallLogo size="sm" showWordmark={true} />
           </a>
-          <span className="hidden sm:inline-flex text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/12 backdrop-blur-sm text-emerald-800 dark:text-emerald-300 border border-emerald-500/25 items-center gap-1.5 whitespace-nowrap">
-            <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" />
-            <span>Operational</span>
+          <span
+            className={`hidden sm:inline-flex text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-full backdrop-blur-sm border items-center gap-1.5 whitespace-nowrap ${
+              effectiveMode === 'maintenance'
+                ? 'bg-rose-500/12 text-rose-800 dark:text-rose-300 border-rose-500/25'
+                : effectiveMode === 'degraded'
+                  ? 'bg-amber-500/12 text-amber-800 dark:text-amber-300 border-amber-500/25'
+                  : 'bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 border-emerald-500/25'
+            }`}
+          >
+            <span
+              className={`w-2 h-2 rounded-full ${
+                effectiveMode === 'maintenance'
+                  ? 'bg-rose-500'
+                  : effectiveMode === 'degraded'
+                    ? 'bg-amber-500'
+                    : 'bg-emerald-500'
+              }`}
+              aria-hidden="true"
+            />
+            <span>
+              {effectiveMode === 'maintenance'
+                ? 'Maintenance'
+                : effectiveMode === 'degraded'
+                  ? 'Degraded'
+                  : 'Operational'}
+            </span>
           </span>
         </div>
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
@@ -193,20 +249,62 @@ export function StatusView({ onBackToLogin, onNavigate }: StatusViewProps) {
         </div>
 
         {/* Status Banner */}
-        <div className="p-5 rounded-2xl bg-emerald-500/12 backdrop-blur-xl border border-emerald-500/25 flex items-start sm:items-center justify-between gap-4">
+        <div
+          className={`p-5 rounded-2xl backdrop-blur-xl border flex items-start sm:items-center justify-between gap-4 ${
+            effectiveMode === 'maintenance'
+              ? 'bg-rose-500/12 border-rose-500/30'
+              : effectiveMode === 'degraded'
+                ? 'bg-amber-500/12 border-amber-500/30'
+                : 'bg-emerald-500/12 border-emerald-500/25'
+          }`}
+        >
           <div className="flex items-center gap-3.5">
-            <CheckCircle2 className="w-6 h-6 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
+            {effectiveMode === 'maintenance' ? (
+              <Wrench className="w-6 h-6 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
+            ) : effectiveMode === 'degraded' ? (
+              <AlertTriangle className="w-6 h-6 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 className="w-6 h-6 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
+            )}
             <div>
-              <p className="text-sm sm:text-base font-bold text-emerald-950 dark:text-emerald-200">
-                All Core Systems Operating Normally
+              <p
+                className={`text-sm sm:text-base font-bold ${
+                  effectiveMode === 'maintenance'
+                    ? 'text-rose-950 dark:text-rose-200'
+                    : effectiveMode === 'degraded'
+                      ? 'text-amber-950 dark:text-amber-200'
+                      : 'text-emerald-950 dark:text-emerald-200'
+                }`}
+              >
+                {statusHeadline}
               </p>
-              <p className="text-xs sm:text-sm text-emerald-800 dark:text-emerald-300 mt-0.5">
-                No active incidents, outages, or scheduled maintenance reported.
+              <p
+                className={`text-xs sm:text-sm mt-0.5 ${
+                  effectiveMode === 'maintenance'
+                    ? 'text-rose-800 dark:text-rose-300'
+                    : effectiveMode === 'degraded'
+                      ? 'text-amber-800 dark:text-amber-300'
+                      : 'text-emerald-800 dark:text-emerald-300'
+                }`}
+              >
+                {statusDescription}
               </p>
             </div>
           </div>
-          <span className="hidden sm:inline-block px-3 py-1 bg-emerald-500/15 text-emerald-900 dark:text-emerald-200 border border-emerald-500/25 font-mono text-xs font-bold rounded-lg shrink-0">
-            100% Uptime Today
+          <span
+            className={`hidden sm:inline-block px-3 py-1 border font-mono text-xs font-bold rounded-lg shrink-0 ${
+              effectiveMode === 'maintenance'
+                ? 'bg-rose-500/15 text-rose-900 dark:text-rose-200 border-rose-500/25'
+                : effectiveMode === 'degraded'
+                  ? 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-500/25'
+                  : 'bg-emerald-500/15 text-emerald-900 dark:text-emerald-200 border-emerald-500/25'
+            }`}
+          >
+            {effectiveMode === 'maintenance'
+              ? 'Maintenance Notice'
+              : effectiveMode === 'degraded'
+                ? 'Monitoring Incident'
+                : '100% Uptime Today'}
           </span>
         </div>
 
