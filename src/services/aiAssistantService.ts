@@ -12,25 +12,28 @@ export interface AiAssistantReply {
 }
 
 export const ONEWALL_AI_HIGH_DEMAND_MESSAGE =
-  'ONEWALL AI is experiencing high demand right now. Please try again in a moment.';
+  'ONEWALL AI is temporarily unavailable right now. Please try again in a moment.';
 export const OPENLINE_HIGH_DEMAND_MESSAGE = ONEWALL_AI_HIGH_DEMAND_MESSAGE;
 
 export class AiAssistantError extends Error {
   status: number;
   notDeployed: boolean;
   retryable: boolean;
+  code?: string;
 
   constructor(
     message: string,
     status = 500,
     notDeployed = false,
     retryable = false,
+    code?: string,
   ) {
     super(message);
     this.name = 'AiAssistantError';
     this.status = status;
     this.notDeployed = notDeployed;
     this.retryable = retryable;
+    this.code = code;
   }
 }
 
@@ -143,16 +146,19 @@ async function invokeAiAssistantEdge(params: {
             ? payload.message.trim()
             : '';
       const backendMessage = rawError ? normalizeAiErrorMessage(rawError) : '';
+      const backendCode =
+        typeof payload?.code === 'string' && payload.code.trim() ? payload.code.trim() : undefined;
       const notDeployed =
         res.status === 404 &&
         (sbErrorCode === 'NOT_FOUND' || !backendMessage || rawError.toLowerCase().includes('not found'));
 
       if (notDeployed) {
         throw new AiAssistantError(
-          'ONEWALL AI is temporarily unavailable right now. Please try again in a moment.',
+          'The ONEWALL AI Edge Function ("ai-assistant") is not deployed yet in your Supabase Dashboard.',
           404,
           true,
           false,
+          'NOT_DEPLOYED',
         );
       }
 
@@ -162,6 +168,7 @@ async function invokeAiAssistantEdge(params: {
           401,
           false,
           false,
+          backendCode || 'UNAUTHENTICATED',
         );
       }
 
@@ -171,6 +178,7 @@ async function invokeAiAssistantEdge(params: {
           res.status,
           false,
           false,
+          backendCode,
         );
       }
 
@@ -180,17 +188,25 @@ async function invokeAiAssistantEdge(params: {
           429,
           false,
           true,
+          backendCode || 'RATE_LIMITED',
         );
       }
 
+      const isNonRetryableConfigError =
+        backendCode === 'AI_API_KEY_NOT_CONFIGURED' ||
+        backendCode === 'AI_PROVIDER_AUTH_ERROR' ||
+        backendCode === 'MODEL_NOT_FOUND';
+
       const isTransientStatus =
-        res.status === 503 || res.status === 500 || res.status === 502 || res.status === 504;
+        !isNonRetryableConfigError &&
+        (res.status === 503 || res.status === 500 || res.status === 502 || res.status === 504);
 
       lastThrownError = new AiAssistantError(
         backendMessage || ONEWALL_AI_HIGH_DEMAND_MESSAGE,
         res.status,
         false,
         isTransientStatus,
+        backendCode || sbErrorCode || 'UPSTREAM_UNAVAILABLE',
       );
 
       if (isTransientStatus && attempt < maxEdgeAttempts - 1) {
@@ -201,7 +217,7 @@ async function invokeAiAssistantEdge(params: {
     }
 
     if (!payload?.reply) {
-      lastThrownError = new AiAssistantError(ONEWALL_AI_HIGH_DEMAND_MESSAGE, 503, false, true);
+      lastThrownError = new AiAssistantError(ONEWALL_AI_HIGH_DEMAND_MESSAGE, 503, false, true, 'EMPTY_REPLY');
       if (attempt < maxEdgeAttempts - 1) {
         continue;
       }

@@ -1,5 +1,13 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { GoogleGenAI, Type } from "npm:@google/genai@latest";
+
+const Type = {
+  OBJECT: "OBJECT",
+  ARRAY: "ARRAY",
+  STRING: "STRING",
+  INTEGER: "INTEGER",
+  NUMBER: "NUMBER",
+  BOOLEAN: "BOOLEAN",
+} as const;
 
 type StudyMaterialType =
   | "reviewer"
@@ -40,18 +48,20 @@ interface ReviewerRequestPayload {
   existingQuestionPrompts?: string[];
 }
 
-const PRIMARY_MODEL = "gemini-4-hydrogen";
-const MODEL_CANDIDATES = [
-  PRIMARY_MODEL,
+const DEFAULT_MODEL_CANDIDATES = [
+  "gemini-4-hydrogen",
   "gemini-3.5-flash-lite",
+  "gemini-3-flash-preview",
+  "gemini-2.5-flash-lite",
+  "gemini-2.5-flash",
 ] as const;
 
-const MAX_RETRIES = 3;
-const BASE_RETRY_DELAY_MS = 700;
-const MAX_RETRY_DELAY_MS = 3_500;
+const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta";
+const PER_ATTEMPT_TIMEOUT_MS = 50_000;
+const TRANSIENT_RETRY_DELAY_MS = 650;
 
 const HIGH_DEMAND_MESSAGE =
-  "AI Reviewer is experiencing high demand right now. Please try again in a moment.";
+  "AI Reviewer is temporarily unavailable right now. Please try again in a moment.";
 
 const STORAGE_BUCKET = "ai-reviewer-files";
 const MAX_SOURCES_PER_REQUEST = 6;
@@ -311,9 +321,24 @@ function isTransientRetryableError(err: unknown): boolean {
   );
 }
 
+function readConfiguredAiApiKey(): string {
+  return (Deno.env.get("AI_API_KEY") ?? "")
+    .trim()
+    .replace(/^["']+|["']+$/g, "")
+    .trim();
+}
+
+function resolveModelCandidates(): string[] {
+  const customModel = (Deno.env.get("AI_MODEL") ?? "").trim();
+  const list = customModel
+    ? [customModel, ...DEFAULT_MODEL_CANDIDATES]
+    : [...DEFAULT_MODEL_CANDIDATES];
+  return Array.from(new Set(list));
+}
+
 function sanitizeServerLogMessage(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err ?? "");
-  const configuredKey = Deno.env.get("AI_API_KEY")?.trim() ?? "";
+  const configuredKey = readConfiguredAiApiKey();
   let redacted = raw
     .replace(/AIza[0-9A-Za-z_-]{15,}/g, "[REDACTED_KEY]")
     .replace(/Bearer\s+[^\s]+/gi, "Bearer [REDACTED]")
@@ -764,75 +789,194 @@ ${formatRules}
 TASK: Set "kind" to "quiz".`;
 }
 
+class GeminiRestError extends Error {
+  status: number;
+  apiStatus: string;
+
+  constructor(message: string, status: number, apiStatus = "") {
+    super(message);
+    this.name = "GeminiRestError";
+    this.status = status;
+    this.apiStatus = apiStatus;
+  }
+}
+
+class InvalidModelJsonError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidModelJsonError";
+  }
+}
+
+function stripMarkdownJsonFence(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("```")) return trimmed;
+  return trimmed
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+}
+
+async function callGeminiStructuredRest(params: {
+  apiKey: string;
+  model: string;
+  parts: Array<Record<string, unknown>>;
+  systemInstruction: string;
+  schema: Record<string, unknown>;
+}): Promise<string> {
+  const url = `${GEMINI_API_BASE}/models/${encodeURIComponent(params.model)}:generateContent`;
+  const generationConfig: Record<string, unknown> = {
+    responseMimeType: "application/json",
+    responseSchema: params.schema,
+  };
+  if (params.model === "gemini-4-hydrogen" || params.model === "gemini-4-neon") {
+    generationConfig.thinkingConfig = { thinkingLevel: "LOW" };
+  }
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": params.apiKey,
+      "User-Agent": "aistudio-build",
+    },
+    body: JSON.stringify({
+      systemInstruction: {
+        parts: [{ text: params.systemInstruction }],
+      },
+      contents: [
+        {
+          role: "user",
+          parts: params.parts,
+        },
+      ],
+      generationConfig,
+    }),
+    signal: AbortSignal.timeout(PER_ATTEMPT_TIMEOUT_MS),
+  });
+
+  const rawBody = await response.text();
+  let parsed: {
+    candidates?: Array<{
+      content?: { parts?: Array<{ text?: unknown }> };
+      finishReason?: unknown;
+    }>;
+    error?: { code?: unknown; message?: unknown; status?: unknown };
+  } | null = null;
+
+  try {
+    parsed = JSON.parse(rawBody);
+  } catch {
+    parsed = null;
+  }
+
+  if (!response.ok) {
+    const apiMessage =
+      typeof parsed?.error?.message === "string" ? parsed.error.message : rawBody.slice(0, 240);
+    const apiStatus =
+      typeof parsed?.error?.status === "string" ? parsed.error.status : "";
+    throw new GeminiRestError(
+      apiMessage || `HTTP ${response.status}`,
+      response.status,
+      apiStatus,
+    );
+  }
+
+  const candidateParts = parsed?.candidates?.[0]?.content?.parts ?? [];
+  const rawText = candidateParts
+    .map((part) => (typeof part.text === "string" ? part.text : ""))
+    .join("")
+    .trim();
+
+  if (!rawText) {
+    throw new Error("Empty model response.");
+  }
+
+  return rawText;
+}
+
 async function generateStructuredWithRetry(params: {
-  ai: GoogleGenAI;
+  apiKey: string;
   parts: Array<Record<string, unknown>>;
   systemInstruction: string;
   schema: Record<string, unknown>;
 }) {
   let lastErr: unknown = null;
+  let sawQuotaLimit = false;
+  let sawModelNotFound = false;
+  let sawInvalidJson = false;
+  const models = resolveModelCandidates();
 
-  for (const modelName of MODEL_CANDIDATES) {
-    let modelNotFound = false;
-
-    for (let attempt = 0; attempt <= MAX_RETRIES; attempt += 1) {
+  for (const modelName of models) {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
       if (attempt > 0) {
-        await sleep(getExponentialBackoffMs(attempt - 1));
+        await sleep(TRANSIENT_RETRY_DELAY_MS);
       }
 
       try {
-        const response = await params.ai.models.generateContent({
+        const rawText = await callGeminiStructuredRest({
+          apiKey: params.apiKey,
           model: modelName,
-          contents: [
-            {
-              role: "user",
-              parts: params.parts,
-            },
-          ],
-          config: {
-            systemInstruction: params.systemInstruction,
-            responseMimeType: "application/json",
-            responseSchema: params.schema,
-          },
+          parts: params.parts,
+          systemInstruction: params.systemInstruction,
+          schema: params.schema,
         });
 
-        const rawText = response.text?.trim() ?? "";
-        if (!rawText) {
-          throw new Error("Empty model response.");
+        try {
+          const parsed = JSON.parse(stripMarkdownJsonFence(rawText));
+          return { parsed, modelUsed: modelName };
+        } catch (parseErr) {
+          sawInvalidJson = true;
+          lastErr = new InvalidModelJsonError(
+            parseErr instanceof Error ? parseErr.message : "Invalid JSON returned by model.",
+          );
+          break;
         }
-
-        const parsed = JSON.parse(rawText);
-        return { parsed, modelUsed: modelName };
       } catch (err) {
         lastErr = err;
+        const status = err instanceof GeminiRestError ? err.status : extractErrorStatus(err);
+        console.warn(
+          `[ai-reviewer] Gemini (${modelName}, attempt ${attempt + 1}) error (status=${status ?? "unknown"}):`,
+          sanitizeServerLogMessage(err),
+        );
+
+        if (isModelNotFoundError(err)) {
+          sawModelNotFound = true;
+          break;
+        }
 
         if (isPermanentAuthOrConfigError(err)) {
           throw err;
         }
 
-        if (isModelNotFoundError(err)) {
-          modelNotFound = true;
+        if (status === 429) {
+          sawQuotaLimit = true;
           break;
         }
 
-        if (isTransientRetryableError(err) && attempt < MAX_RETRIES) {
-          console.warn(
-            `Transient Gemini error (${modelName}, attempt ${attempt + 1}/${MAX_RETRIES + 1}):`,
-            sanitizeServerLogMessage(err),
-          );
+        if (isTransientRetryableError(err) && attempt === 0) {
           continue;
         }
 
         break;
       }
     }
-
-    if (modelNotFound) {
-      continue;
-    }
   }
 
-  throw lastErr ?? new Error("All AI Reviewer model attempts failed.");
+  const finalError = new Error(
+    lastErr instanceof Error ? lastErr.message : "All AI Reviewer model attempts failed.",
+  ) as Error & {
+    sawQuotaLimit?: boolean;
+    sawModelNotFound?: boolean;
+    sawInvalidJson?: boolean;
+    lastStatus?: number | null;
+  };
+  finalError.sawQuotaLimit = sawQuotaLimit;
+  finalError.sawModelNotFound = sawModelNotFound;
+  finalError.sawInvalidJson = sawInvalidJson;
+  finalError.lastStatus =
+    lastErr instanceof GeminiRestError ? lastErr.status : extractErrorStatus(lastErr);
+  throw finalError;
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
@@ -935,12 +1079,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
     );
   }
 
-  const aiApiKey = Deno.env.get("AI_API_KEY")?.trim() ?? "";
+  const aiApiKey = readConfiguredAiApiKey();
   if (!aiApiKey) {
     return jsonResponse(
       {
-        error: HIGH_DEMAND_MESSAGE,
+        error:
+          "AI_API_KEY is not configured in Supabase Edge Function Secrets. Add AI_API_KEY under Edge Functions → Secrets.",
         code: "AI_API_KEY_NOT_CONFIGURED",
+        retryable: false,
       },
       503,
       corsHeaders,
@@ -1122,16 +1268,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
       : resolveSchemaForMaterialType(materialType);
 
   try {
-    const ai = new GoogleGenAI({
+    const { parsed, modelUsed } = await generateStructuredWithRetry({
       apiKey: aiApiKey,
-      httpOptions: {
-        headers: {
-          "User-Agent": "aistudio-build",
-        },
-      },
-    });
-    const { parsed } = await generateStructuredWithRetry({
-      ai,
       parts: contentParts,
       systemInstruction,
       schema,
@@ -1141,6 +1279,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       {
         action,
         data: parsed,
+        model: modelUsed,
         remainingRequests: rateStatus.remaining,
       },
       200,
@@ -1154,10 +1293,57 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return jsonResponse(
         {
           error:
-            "AI Reviewer is temporarily unavailable right now. Please try again in a moment.",
+            "The configured AI_API_KEY was rejected by the AI provider. Verify AI_API_KEY in Supabase Edge Functions → Secrets.",
+          code: "AI_PROVIDER_AUTH_ERROR",
           retryable: false,
         },
-        503,
+        502,
+        corsHeaders,
+      );
+    }
+
+    const meta = err as {
+      sawQuotaLimit?: boolean;
+      sawModelNotFound?: boolean;
+      sawInvalidJson?: boolean;
+      lastStatus?: number | null;
+    };
+
+    if (meta.sawQuotaLimit) {
+      return jsonResponse(
+        {
+          error:
+            "The AI provider rate limit or quota was reached right now. Please wait a minute and try again.",
+          code: "QUOTA_EXCEEDED",
+          retryable: true,
+        },
+        429,
+        corsHeaders,
+      );
+    }
+
+    if (meta.sawModelNotFound && meta.lastStatus === 404) {
+      return jsonResponse(
+        {
+          error:
+            "None of the configured Gemini models were enabled for your AI_API_KEY. Verify your key permissions or set AI_MODEL in Supabase Secrets.",
+          code: "MODEL_NOT_FOUND",
+          retryable: false,
+        },
+        502,
+        corsHeaders,
+      );
+    }
+
+    if (meta.sawInvalidJson) {
+      return jsonResponse(
+        {
+          error:
+            "AI Reviewer received an incomplete response for this file size. Try fewer pages or a shorter selection.",
+          code: "INVALID_MODEL_OUTPUT",
+          retryable: true,
+        },
+        502,
         corsHeaders,
       );
     }
@@ -1166,6 +1352,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return jsonResponse(
       {
         error: HIGH_DEMAND_MESSAGE,
+        code: "UPSTREAM_UNAVAILABLE",
         retryable: true,
       },
       status === 429 ? 429 : 503,

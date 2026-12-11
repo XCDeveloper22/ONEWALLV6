@@ -1,5 +1,4 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { GoogleGenAI } from "npm:@google/genai@latest";
 
 type ChatRole = "user" | "model";
 
@@ -14,18 +13,20 @@ interface RequestPayload {
   includeProfileContext?: unknown;
 }
 
-const PRIMARY_MODEL = "gemini-4-hydrogen";
-const MODEL_CANDIDATES = [
-  PRIMARY_MODEL,
+const DEFAULT_MODEL_CANDIDATES = [
+  "gemini-4-hydrogen",
   "gemini-3.5-flash-lite",
+  "gemini-3-flash-preview",
+  "gemini-2.5-flash-lite",
+  "gemini-2.5-flash",
 ] as const;
 
-const MAX_RETRIES = 2;
-const BASE_RETRY_DELAY_MS = 600;
-const MAX_RETRY_DELAY_MS = 2_500;
+const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta";
+const PER_ATTEMPT_TIMEOUT_MS = 28_000;
+const TRANSIENT_RETRY_DELAY_MS = 550;
 
 const HIGH_DEMAND_MESSAGE =
-  "ONEWALL AI is experiencing high demand right now. Please try again in a moment.";
+  "ONEWALL AI is temporarily unavailable right now. Please try again in a moment.";
 
 const MAX_BODY_BYTES = 24_576;
 const MAX_MESSAGE_LENGTH = 2_000;
@@ -307,9 +308,24 @@ function isTransientRetryableError(err: unknown): boolean {
   );
 }
 
+function readConfiguredAiApiKey(): string {
+  return (Deno.env.get("AI_API_KEY") ?? "")
+    .trim()
+    .replace(/^["']+|["']+$/g, "")
+    .trim();
+}
+
+function resolveModelCandidates(): string[] {
+  const customModel = (Deno.env.get("AI_MODEL") ?? "").trim();
+  const list = customModel
+    ? [customModel, ...DEFAULT_MODEL_CANDIDATES]
+    : [...DEFAULT_MODEL_CANDIDATES];
+  return Array.from(new Set(list));
+}
+
 function sanitizeServerLogMessage(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err ?? "");
-  const configuredKey = Deno.env.get("AI_API_KEY")?.trim() ?? "";
+  const configuredKey = readConfiguredAiApiKey();
   let redacted = raw
     .replace(/AIza[0-9A-Za-z_-]{15,}/g, "[REDACTED_KEY]")
     .replace(/Bearer\s+[^\s]+/gi, "Bearer [REDACTED]")
@@ -320,21 +336,75 @@ function sanitizeServerLogMessage(err: unknown): string {
   return redacted.slice(0, 240);
 }
 
-function createGeminiClient(): GoogleGenAI {
-  const aiApiKey = Deno.env.get("AI_API_KEY")?.trim() ?? "";
+class GeminiRestError extends Error {
+  status: number;
+  apiStatus: string;
 
-  if (!aiApiKey) {
-    throw new Error("AI_API_KEY is not configured.");
+  constructor(message: string, status: number, apiStatus = "") {
+    super(message);
+    this.name = "GeminiRestError";
+    this.status = status;
+    this.apiStatus = apiStatus;
+  }
+}
+
+async function callGeminiGenerateContent(params: {
+  apiKey: string;
+  model: string;
+  systemInstruction: string;
+  contents: Array<{ role: ChatRole; parts: Array<{ text: string }> }>;
+}): Promise<string> {
+  const url = `${GEMINI_API_BASE}/models/${encodeURIComponent(params.model)}:generateContent`;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": params.apiKey,
+      "User-Agent": "aistudio-build",
+    },
+    body: JSON.stringify({
+      systemInstruction: {
+        parts: [{ text: params.systemInstruction }],
+      },
+      contents: params.contents,
+    }),
+    signal: AbortSignal.timeout(PER_ATTEMPT_TIMEOUT_MS),
+  });
+
+  const rawText = await response.text();
+  let parsed: {
+    candidates?: Array<{
+      content?: { parts?: Array<{ text?: unknown }> };
+      finishReason?: unknown;
+    }>;
+    error?: { code?: unknown; message?: unknown; status?: unknown };
+  } | null = null;
+
+  try {
+    parsed = JSON.parse(rawText);
+  } catch {
+    parsed = null;
   }
 
-  return new GoogleGenAI({
-    apiKey: aiApiKey,
-    httpOptions: {
-      headers: {
-        "User-Agent": "aistudio-build",
-      },
-    },
-  });
+  if (!response.ok) {
+    const apiMessage =
+      typeof parsed?.error?.message === "string" ? parsed.error.message : rawText.slice(0, 220);
+    const apiStatus =
+      typeof parsed?.error?.status === "string" ? parsed.error.status : "";
+    throw new GeminiRestError(
+      apiMessage || `HTTP ${response.status}`,
+      response.status,
+      apiStatus,
+    );
+  }
+
+  const parts = parsed?.candidates?.[0]?.content?.parts ?? [];
+  const reply = parts
+    .map((part) => (typeof part.text === "string" ? part.text : ""))
+    .join("")
+    .trim();
+
+  return reply;
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
@@ -575,18 +645,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
     },
   ];
 
-  let ai: GoogleGenAI;
-  try {
-    ai = createGeminiClient();
-  } catch (err: unknown) {
-    console.error(
-      "[ai-assistant] Gemini client initialization error:",
-      sanitizeServerLogMessage(err),
-    );
+  const aiApiKey = readConfiguredAiApiKey();
+  if (!aiApiKey) {
     return jsonResponse(
       {
         error:
-          "ONEWALL AI is temporarily unavailable right now. Please try again in a moment.",
+          "AI_API_KEY is not configured in Supabase Edge Function Secrets. Add AI_API_KEY under Edge Functions → Secrets.",
         code: "AI_API_KEY_NOT_CONFIGURED",
       },
       503,
@@ -594,27 +658,28 @@ Deno.serve(async (req: Request): Promise<Response> => {
     );
   }
 
-  for (const modelName of MODEL_CANDIDATES) {
-    for (let attempt = 0; attempt <= MAX_RETRIES; attempt += 1) {
+  const modelCandidates = resolveModelCandidates();
+  let lastStatus: number | null = null;
+  let sawQuotaLimit = false;
+  let sawModelNotFound = false;
+
+  for (const modelName of modelCandidates) {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
       if (attempt > 0) {
-        await sleep(getExponentialBackoffMs(attempt - 1));
+        await sleep(TRANSIENT_RETRY_DELAY_MS);
       }
 
       try {
-        const response = await ai.models.generateContent({
+        const reply = await callGeminiGenerateContent({
+          apiKey: aiApiKey,
           model: modelName,
+          systemInstruction,
           contents,
-          config: {
-            systemInstruction,
-          },
         });
 
-        const reply = (response.text ?? "").trim();
         if (!reply) {
-          if (attempt < MAX_RETRIES) {
-            continue;
-          }
-          break;
+          lastStatus = 502;
+          continue;
         }
 
         return jsonResponse(
@@ -628,30 +693,40 @@ Deno.serve(async (req: Request): Promise<Response> => {
           { "X-RateLimit-Remaining": String(rateLimit.remaining) },
         );
       } catch (err: unknown) {
+        const status = err instanceof GeminiRestError ? err.status : extractErrorStatus(err);
+        lastStatus = status;
         console.error(
-          `[ai-assistant] Gemini (${modelName}) attempt ${attempt + 1} error:`,
+          `[ai-assistant] Gemini (${modelName}) attempt ${attempt + 1} error (status=${status ?? "unknown"}):`,
           sanitizeServerLogMessage(err),
         );
 
-        // Permanent errors: do NOT retry
+        // Missing or unsupported model -> immediately try next model candidate
+        if (isModelNotFoundError(err)) {
+          sawModelNotFound = true;
+          break;
+        }
+
+        // Permanent API key / permission error -> stop immediately with accurate code
         if (isPermanentAuthOrConfigError(err)) {
           return jsonResponse(
             {
               error:
-                "ONEWALL AI is temporarily unable to process requests. Please contact support.",
+                "The configured AI_API_KEY was rejected by the AI provider. Verify AI_API_KEY in Supabase Edge Functions → Secrets.",
+              code: "AI_PROVIDER_AUTH_ERROR",
             },
             502,
             corsHeaders,
           );
         }
 
-        // Model alias unavailable on this key: move immediately to next candidate
-        if (isModelNotFoundError(err)) {
+        // Quota / rate limit -> switch immediately to next fallback model
+        if (status === 429) {
+          sawQuotaLimit = true;
           break;
         }
 
-        // Temporary 503 / 429 / 500 errors: retry this model, then fall through to next model candidate
-        if (isTransientRetryableError(err) && attempt < MAX_RETRIES) {
+        // Transient 5xx / timeout -> quick 1x retry, then move to next model candidate
+        if (isTransientRetryableError(err) && attempt === 0) {
           continue;
         }
 
@@ -660,5 +735,36 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
   }
 
-  return jsonResponse({ error: HIGH_DEMAND_MESSAGE }, 503, corsHeaders);
+  if (sawQuotaLimit) {
+    return jsonResponse(
+      {
+        error:
+          "The AI provider rate limit or quota was reached right now. Please wait a minute and try again.",
+        code: "QUOTA_EXCEEDED",
+      },
+      429,
+      corsHeaders,
+    );
+  }
+
+  if (sawModelNotFound && lastStatus === 404) {
+    return jsonResponse(
+      {
+        error:
+          "None of the configured Gemini models were enabled for your AI_API_KEY. Verify your key permissions or set AI_MODEL in Supabase Secrets.",
+        code: "MODEL_NOT_FOUND",
+      },
+      502,
+      corsHeaders,
+    );
+  }
+
+  return jsonResponse(
+    {
+      error: HIGH_DEMAND_MESSAGE,
+      code: "UPSTREAM_UNAVAILABLE",
+    },
+    503,
+    corsHeaders,
+  );
 });

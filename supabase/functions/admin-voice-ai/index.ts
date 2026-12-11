@@ -57,8 +57,18 @@ interface AdminSessionState {
   consumedConfirmIds: Set<string>;
 }
 
-const VOICE_MODELS = ["gemini-4-hydrogen", "gemini-3.5-flash-lite"] as const;
-const TRANSCRIBE_MODELS = ["gemini-3.5-transcribe", "gemini-3.5-flash-lite"] as const;
+const VOICE_MODELS = [
+  "gemini-4-hydrogen",
+  "gemini-3.5-flash-lite",
+  "gemini-3-flash-preview",
+  "gemini-2.5-flash-lite",
+  "gemini-2.5-flash",
+] as const;
+const TRANSCRIBE_MODELS = [
+  "gemini-3.5-transcribe",
+  "gemini-3.5-flash-lite",
+  "gemini-2.5-flash-lite",
+] as const;
 const TTS_MODEL = "gemini-3.8-flash-lite-tts";
 const ALLOWED_VOICES = new Set(["Kore", "Fenrir", "Zephyr", "Puck", "Charon"]);
 const ALLOWED_AUDIO_MIMES = new Set([
@@ -232,7 +242,7 @@ function checkRateLimit(userId: string, clientIp: string) {
 
 function sanitizeServerLogMessage(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err ?? "");
-  const configuredKey = Deno.env.get("AI_API_KEY")?.trim() ?? "";
+  const configuredKey = (Deno.env.get("AI_API_KEY") ?? "").trim().replace(/^["']+|["']+$/g, "").trim();
   let redacted = raw
     .replace(/AIza[0-9A-Za-z_-]{15,}/g, "[REDACTED_KEY]")
     .replace(/Bearer\s+[^\s]+/gi, "Bearer [REDACTED]")
@@ -594,7 +604,7 @@ let cachedAiClient: GoogleGenAI | null = null;
 let cachedTtsAiClient: GoogleGenAI | null = null;
 
 function getGeminiClients(): { ai: GoogleGenAI; ttsAi: GoogleGenAI; aiApiKey: string } {
-  const aiApiKey = Deno.env.get("AI_API_KEY")?.trim() ?? "";
+  const aiApiKey = (Deno.env.get("AI_API_KEY") ?? "").trim().replace(/^["']+|["']+$/g, "").trim();
   if (!aiApiKey) {
     throw new Error("AI_API_KEY is not configured in Supabase Secrets.");
   }

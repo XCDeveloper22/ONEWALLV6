@@ -1,5 +1,7 @@
 import {
   AlertCircle,
+  Check,
+  Copy,
   GraduationCap,
   Loader2,
   RotateCcw,
@@ -9,6 +11,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
+import aiAssistantEdgeSource from '../../supabase/functions/ai-assistant/index.ts?raw';
 import {
   AiAssistantError,
   type AiChatTurn,
@@ -44,6 +47,8 @@ export function AiAssistantModal({
   const [input, setInput] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [copiedEdgeCode, setCopiedEdgeCode] = useState(false);
   const [canRetryLastTurn, setCanRetryLastTurn] = useState(false);
   const [remainingRequests, setRemainingRequests] = useState<number | null>(null);
   const [isStreamingText, setIsStreamingText] = useState(false);
@@ -105,6 +110,7 @@ export function AiAssistantModal({
       setInput('');
     }
     setErrorBanner(null);
+    setErrorCode(null);
     setCanRetryLastTurn(false);
     setIsSending(true);
     setIsStreamingText(false);
@@ -158,6 +164,7 @@ export function AiAssistantModal({
           ? err.message
           : OPENLINE_HIGH_DEMAND_MESSAGE;
       setErrorBanner(msg);
+      setErrorCode(err instanceof AiAssistantError ? err.code ?? null : null);
       setCanRetryLastTurn(isRetryable);
     } finally {
       abortControllerRef.current = null;
@@ -213,9 +220,20 @@ export function AiAssistantModal({
     if (inFlightRef.current) return;
     setMessages([]);
     setErrorBanner(null);
+    setErrorCode(null);
     setCanRetryLastTurn(false);
     setRemainingRequests(null);
     inputRef.current?.focus();
+  };
+
+  const handleCopyEdgeCode = async () => {
+    try {
+      await navigator.clipboard.writeText(aiAssistantEdgeSource);
+      setCopiedEdgeCode(true);
+      window.setTimeout(() => setCopiedEdgeCode(false), 2400);
+    } catch {
+      setCopiedEdgeCode(false);
+    }
   };
 
   return (
@@ -379,24 +397,54 @@ export function AiAssistantModal({
               {errorBanner && (
                 <div
                   role="alert"
-                  className="p-3 rounded-2xl bg-amber-50/90 dark:bg-amber-950/55 backdrop-blur-md border border-amber-200/80 dark:border-amber-800/70 text-xs text-amber-900 dark:text-amber-100 flex items-center justify-between gap-3"
+                  className="p-3 rounded-2xl bg-amber-50/90 dark:bg-amber-950/55 backdrop-blur-md border border-amber-200/80 dark:border-amber-800/70 text-xs text-amber-900 dark:text-amber-100 space-y-2"
                 >
-                  <div className="flex items-start gap-2 min-w-0">
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-                    <p className="leading-relaxed">{errorBanner}</p>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-start gap-2 min-w-0">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                      <p className="leading-relaxed">{errorBanner}</p>
+                    </div>
+                    {canRetryLastTurn &&
+                      messages[messages.length - 1]?.role === 'user' && (
+                        <button
+                          type="button"
+                          onClick={() => void handleRetryFailedTurn()}
+                          disabled={isSending}
+                          className="shrink-0 min-h-[32px] px-3 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
+                        >
+                          <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                          <span>Retry</span>
+                        </button>
+                      )}
                   </div>
-                  {canRetryLastTurn &&
-                    messages[messages.length - 1]?.role === 'user' && (
+                  {(errorCode === 'NOT_DEPLOYED' ||
+                    errorCode === 'MODEL_NOT_FOUND' ||
+                    errorCode === 'AI_API_KEY_NOT_CONFIGURED' ||
+                    errorCode === 'AI_PROVIDER_AUTH_ERROR' ||
+                    errorCode === 'UPSTREAM_UNAVAILABLE') && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-amber-200/70 dark:border-amber-800/60">
+                      <span className="text-[11px] opacity-85">
+                        If you haven&apos;t updated <code className="font-mono">ai-assistant</code> in Supabase Dashboard yet, copy &amp; deploy the latest code:
+                      </span>
                       <button
                         type="button"
-                        onClick={() => void handleRetryFailedTurn()}
-                        disabled={isSending}
-                        className="shrink-0 min-h-[32px] px-3 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
+                        onClick={() => void handleCopyEdgeCode()}
+                        className="shrink-0 min-h-[28px] px-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-900 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <RotateCcw className="w-3 h-3" aria-hidden="true" />
-                        <span>Retry</span>
+                        {copiedEdgeCode ? (
+                          <>
+                            <Check className="w-3 h-3 text-emerald-400 dark:text-emerald-600" aria-hidden="true" />
+                            <span>Copied ai-assistant</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3 h-3" aria-hidden="true" />
+                            <span>Copy ai-assistant Code</span>
+                          </>
+                        )}
                       </button>
-                    )}
+                    </div>
+                  )}
                 </div>
               )}
 

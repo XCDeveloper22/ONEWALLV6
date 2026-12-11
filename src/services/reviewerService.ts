@@ -17,7 +17,7 @@ import type {
 
 export const AI_REVIEWER_BUCKET = 'ai-reviewer-files';
 export const AI_REVIEWER_HIGH_DEMAND_MESSAGE =
-  'AI Reviewer is experiencing high demand right now. Please try again in a moment.';
+  'AI Reviewer is temporarily unavailable right now. Please try again in a moment.';
 
 export type ReviewerSetupReason = 'missing_schema' | 'permission_denied';
 
@@ -35,18 +35,21 @@ export class AiReviewerFunctionError extends Error {
   status: number;
   notDeployed: boolean;
   retryable: boolean;
+  code?: string;
 
   constructor(
     message: string,
     status = 500,
     notDeployed = false,
     retryable = false,
+    code?: string,
   ) {
     super(message);
     this.name = 'AiReviewerFunctionError';
     this.status = status;
     this.notDeployed = notDeployed;
     this.retryable = retryable;
+    this.code = code;
   }
 }
 
@@ -339,6 +342,8 @@ export async function removeUploadedStudySource(params: {
   }
 }
 
+const AI_REVIEWER_EDGE_URL = `${SUPABASE_URL.replace(/\/+$/, '')}/functions/v1/ai-reviewer`;
+
 async function invokeAiReviewerEdge<T>(payload: {
   action: 'analyze' | 'generate';
   sources: UploadedStudyFile[];
@@ -355,6 +360,7 @@ async function invokeAiReviewerEdge<T>(payload: {
       401,
       false,
       false,
+      'UNAUTHENTICATED',
     );
   }
 
@@ -376,49 +382,95 @@ async function invokeAiReviewerEdge<T>(payload: {
       400,
       false,
       false,
+      'NO_SOURCES',
     );
   }
 
-  const { data, error } = await supabase.functions.invoke('ai-reviewer', {
-    body: {
-      action: payload.action,
-      sources: mappedSources,
-      config: payload.config,
-      existingQuestionPrompts: payload.existingQuestionPrompts,
-    },
-    headers: {
-      Authorization: `Bearer ${session.access_token}`,
-    },
-  });
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 95_000);
 
-  if (error) {
-    const context = (error as { context?: Response }).context;
-    let status = context?.status ?? 500;
-    let backendMessage = '';
-    let retryable = true;
-
-    if (context && typeof context.json === 'function') {
-      try {
-        const parsed = (await context.clone().json()) as {
-          error?: unknown;
-          retryable?: unknown;
-        };
-        if (typeof parsed?.error === 'string' && parsed.error.trim()) {
-          backendMessage = parsed.error.trim();
-        }
-        if (typeof parsed?.retryable === 'boolean') {
-          retryable = parsed.retryable;
-        }
-      } catch {
-        // Ignore unparseable error payloads
-      }
+  let res: Response;
+  try {
+    res = await fetch(AI_REVIEWER_EDGE_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_PUBLIC_KEY,
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify({
+        action: payload.action,
+        sources: mappedSources,
+        config: payload.config,
+        existingQuestionPrompts: payload.existingQuestionPrompts,
+      }),
+      signal: controller.signal,
+    });
+  } catch (err) {
+    window.clearTimeout(timeoutId);
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new AiReviewerFunctionError(
+        'AI Reviewer took too long for this material size. Try selecting fewer pages or topics.',
+        504,
+        false,
+        true,
+        'CLIENT_TIMEOUT',
+      );
     }
+    throw new AiReviewerFunctionError(
+      'Could not reach the AI Reviewer service. Check your connection and try again.',
+      503,
+      false,
+      true,
+      'NETWORK_ERROR',
+    );
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
 
-    const rawMsg = (error.message || '').toLowerCase();
+  const sbErrorCode = (res.headers.get('sb-error-code') || '').toUpperCase();
+  const contentType = (res.headers.get('content-type') || '').toLowerCase();
+
+  let parsed: {
+    data?: T;
+    remainingRequests?: number;
+    error?: unknown;
+    message?: unknown;
+    code?: unknown;
+    retryable?: unknown;
+  } | null = null;
+
+  if (contentType.includes('application/json')) {
+    try {
+      parsed = (await res.json()) as {
+        data?: T;
+        remainingRequests?: number;
+        error?: unknown;
+        message?: unknown;
+        code?: unknown;
+        retryable?: unknown;
+      };
+    } catch {
+      parsed = null;
+    }
+  }
+
+  if (!res.ok) {
+    const backendMessage =
+      typeof parsed?.error === 'string' && parsed.error.trim()
+        ? parsed.error.trim()
+        : typeof parsed?.message === 'string' && parsed.message.trim()
+          ? parsed.message.trim()
+          : '';
+    const backendCode =
+      typeof parsed?.code === 'string' && parsed.code.trim() ? parsed.code.trim() : undefined;
+    const retryable = typeof parsed?.retryable === 'boolean' ? parsed.retryable : res.status >= 500 || res.status === 429;
+
     const isNotDeployed =
-      status === 404 ||
-      rawMsg.includes('failed to send a request to the edge function') ||
-      rawMsg.includes('not found');
+      res.status === 404 &&
+      (sbErrorCode === 'NOT_FOUND' ||
+        !backendMessage ||
+        backendMessage.toLowerCase().includes('not found'));
 
     if (isNotDeployed) {
       throw new AiReviewerFunctionError(
@@ -426,53 +478,66 @@ async function invokeAiReviewerEdge<T>(payload: {
         404,
         true,
         false,
+        'NOT_DEPLOYED',
       );
     }
 
-    if (status === 401) {
+    if (res.status === 401) {
       throw new AiReviewerFunctionError(
         backendMessage || 'Your session expired. Please sign in again.',
         401,
         false,
         false,
+        backendCode || 'UNAUTHENTICATED',
       );
     }
 
-    if (status === 429) {
+    if (res.status === 403 || res.status === 400) {
       throw new AiReviewerFunctionError(
-        backendMessage || 'Too many AI Reviewer requests. Please wait a moment.',
+        backendMessage || 'You do not have permission to use AI Reviewer right now.',
+        res.status,
+        false,
+        false,
+        backendCode,
+      );
+    }
+
+    if (res.status === 429) {
+      throw new AiReviewerFunctionError(
+        backendMessage || 'Too many AI Reviewer requests. Please wait a moment and try again.',
         429,
         false,
         true,
+        backendCode || 'RATE_LIMITED',
       );
     }
 
     throw new AiReviewerFunctionError(
       backendMessage || AI_REVIEWER_HIGH_DEMAND_MESSAGE,
-      status || 503,
+      res.status || 503,
       false,
       retryable,
+      backendCode || sbErrorCode || 'UPSTREAM_UNAVAILABLE',
     );
   }
 
-  const envelope = data as {
-    data?: T;
-    remainingRequests?: number;
-    error?: string;
-  } | null;
-
-  if (!envelope?.data) {
+  if (!parsed?.data) {
+    const backendMsg =
+      typeof parsed?.error === 'string' && parsed.error.trim()
+        ? parsed.error.trim()
+        : AI_REVIEWER_HIGH_DEMAND_MESSAGE;
     throw new AiReviewerFunctionError(
-      envelope?.error || AI_REVIEWER_HIGH_DEMAND_MESSAGE,
+      backendMsg,
       502,
       false,
       true,
+      typeof parsed?.code === 'string' ? parsed.code : 'INVALID_RESPONSE',
     );
   }
 
   return {
-    data: envelope.data,
-    remainingRequests: envelope.remainingRequests,
+    data: parsed.data,
+    remainingRequests: parsed.remainingRequests,
   };
 }
 

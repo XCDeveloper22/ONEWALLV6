@@ -401,7 +401,12 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
         message: `Found ${analysis.topics.length} study topic${analysis.topics.length === 1 ? '' : 's'} in your materials.`,
       });
     } catch (err) {
-      if (err instanceof AiReviewerFunctionError && err.notDeployed) {
+      if (
+        err instanceof AiReviewerFunctionError &&
+        (err.notDeployed ||
+          err.code === 'AI_API_KEY_NOT_CONFIGURED' ||
+          err.code === 'MODEL_NOT_FOUND')
+      ) {
         setIsEdgeFunctionMissing(true);
       }
       const msg =
@@ -496,7 +501,12 @@ export function ReviewerWorkspaceView({ user }: ReviewerWorkspaceViewProps) {
         });
       }
     } catch (err) {
-      if (err instanceof AiReviewerFunctionError && err.notDeployed) {
+      if (
+        err instanceof AiReviewerFunctionError &&
+        (err.notDeployed ||
+          err.code === 'AI_API_KEY_NOT_CONFIGURED' ||
+          err.code === 'MODEL_NOT_FOUND')
+      ) {
         setIsEdgeFunctionMissing(true);
       }
       const msg =
