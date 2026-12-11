@@ -58,8 +58,8 @@ interface AdminSessionState {
 }
 
 const VOICE_MODELS = [
-  "gemini-4-hydrogen",
   "gemini-3.5-flash-lite",
+  "gemini-4-hydrogen",
   "gemini-3-flash-preview",
   "gemini-2.5-flash-lite",
   "gemini-2.5-flash",
@@ -245,6 +245,8 @@ function sanitizeServerLogMessage(err: unknown): string {
   const configuredKey = (Deno.env.get("AI_API_KEY") ?? "").trim().replace(/^["']+|["']+$/g, "").trim();
   let redacted = raw
     .replace(/AIza[0-9A-Za-z_-]{15,}/g, "[REDACTED_KEY]")
+    .replace(/sk-(?:or-|ant-|proj-)?[0-9A-Za-z_-]{10,}/g, "[REDACTED_KEY]")
+    .replace(/gsk_[0-9A-Za-z_-]{10,}/g, "[REDACTED_KEY]")
     .replace(/Bearer\s+[^\s]+/gi, "Bearer [REDACTED]")
     .replace(/([?&](?:key|api_key|apikey)=)[^&\s]+/gi, "$1[REDACTED]");
   if (configuredKey.length > 6) {
@@ -276,16 +278,30 @@ function extractErrorStatus(err: unknown): number | null {
 
 function isPermanentAuthOrConfigError(err: unknown): boolean {
   const status = extractErrorStatus(err);
-  if (status === 401 || status === 403 || status === 400) return true;
   const msg = (err instanceof Error ? err.message : String(err ?? "")).toLowerCase();
-  return (
-    msg.includes("api key") ||
-    msg.includes("api_key") ||
+  if (status === 401 || status === 403) return true;
+  if (
     msg.includes("api_key_invalid") ||
+    msg.includes("api key not valid") ||
+    msg.includes("invalid api key") ||
+    msg.includes("api key expired") ||
     msg.includes("permission_denied") ||
     msg.includes("unauthenticated") ||
-    msg.includes("invalid_argument")
-  );
+    msg.includes("requests from referer") ||
+    msg.includes("referer") ||
+    msg.includes("has not been used in project") ||
+    msg.includes("api is not enabled") ||
+    msg.includes("billing")
+  ) {
+    return true;
+  }
+  if (
+    status === 400 &&
+    (msg.includes("api key") || msg.includes("api_key") || msg.includes("key"))
+  ) {
+    return true;
+  }
+  return false;
 }
 
 function isModelNotFoundError(err: unknown): boolean {

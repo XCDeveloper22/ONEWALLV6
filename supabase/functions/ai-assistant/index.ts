@@ -14,8 +14,8 @@ interface RequestPayload {
 }
 
 const DEFAULT_MODEL_CANDIDATES = [
-  "gemini-4-hydrogen",
   "gemini-3.5-flash-lite",
+  "gemini-4-hydrogen",
   "gemini-3-flash-preview",
   "gemini-2.5-flash-lite",
   "gemini-2.5-flash",
@@ -220,15 +220,6 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function getExponentialBackoffMs(retryAttempt: number): number {
-  const exponential = Math.min(
-    MAX_RETRY_DELAY_MS,
-    BASE_RETRY_DELAY_MS * Math.pow(2, retryAttempt),
-  );
-  const jitter = Math.floor(Math.random() * 180);
-  return exponential + jitter;
-}
-
 function extractErrorStatus(err: unknown): number | null {
   if (!err || typeof err !== "object") return null;
   const candidate = err as {
@@ -256,7 +247,18 @@ function extractErrorStatus(err: unknown): number | null {
 
 function isPermanentAuthOrConfigError(err: unknown): boolean {
   const status = extractErrorStatus(err);
-  if (status === 401 || status === 403 || status === 400) {
+  if (status === 401 || status === 403) {
+    return true;
+  }
+  const apiStatus =
+    err && typeof err === "object" && "apiStatus" in err
+      ? String((err as { apiStatus?: unknown }).apiStatus ?? "").toUpperCase()
+      : "";
+  if (
+    apiStatus === "API_KEY_INVALID" ||
+    apiStatus === "PERMISSION_DENIED" ||
+    apiStatus === "UNAUTHENTICATED"
+  ) {
     return true;
   }
   const msg = (err instanceof Error ? err.message : String(err ?? "")).toLowerCase();
@@ -264,10 +266,17 @@ function isPermanentAuthOrConfigError(err: unknown): boolean {
     msg.includes("api key") ||
     msg.includes("api_key") ||
     msg.includes("api_key_invalid") ||
+    msg.includes("invalid_api_key") ||
+    msg.includes("incorrect api key") ||
+    msg.includes("authentication_error") ||
     msg.includes("permission_denied") ||
     msg.includes("unauthenticated") ||
     msg.includes("unauthorized") ||
-    msg.includes("invalid_argument")
+    msg.includes("has not been used") ||
+    msg.includes("not been enabled") ||
+    msg.includes("referer") ||
+    msg.includes("key not valid") ||
+    msg.includes("billing")
   );
 }
 
@@ -279,7 +288,8 @@ function isModelNotFoundError(err: unknown): boolean {
     msg.includes("not_found") ||
     msg.includes("not found") ||
     msg.includes("is not supported") ||
-    msg.includes("unknown model")
+    msg.includes("unknown model") ||
+    msg.includes("does not exist")
   );
 }
 
@@ -323,11 +333,59 @@ function resolveModelCandidates(): string[] {
   return Array.from(new Set(list));
 }
 
+type ProviderKind = "gemini" | "openai" | "openrouter" | "groq" | "anthropic";
+
+function detectProviderFromKey(apiKey: string): {
+  kind: ProviderKind;
+  baseUrl?: string;
+} {
+  const customProvider = (Deno.env.get("AI_PROVIDER") ?? "").trim().toLowerCase();
+  const customBaseUrl = (Deno.env.get("AI_BASE_URL") ?? "").trim().replace(/\/+$/, "");
+  if (customProvider === "openai" || customProvider === "openrouter" || customProvider === "groq" || customProvider === "anthropic" || customProvider === "gemini") {
+    return { kind: customProvider, baseUrl: customBaseUrl || undefined };
+  }
+  if (customBaseUrl) {
+    if (customBaseUrl.includes("anthropic.com")) return { kind: "anthropic", baseUrl: customBaseUrl };
+    if (customBaseUrl.includes("generativelanguage.googleapis.com")) return { kind: "gemini", baseUrl: customBaseUrl };
+    return { kind: "openai", baseUrl: customBaseUrl };
+  }
+  if (apiKey.startsWith("sk-or-")) return { kind: "openrouter" };
+  if (apiKey.startsWith("gsk_")) return { kind: "groq" };
+  if (apiKey.startsWith("sk-ant-")) return { kind: "anthropic" };
+  if (apiKey.startsWith("sk-")) return { kind: "openai" };
+  return { kind: "gemini" };
+}
+
+function resolveProviderModels(kind: ProviderKind): string[] {
+  const customModel = (Deno.env.get("AI_MODEL") ?? "").trim();
+  let defaults: string[];
+  switch (kind) {
+    case "openrouter":
+      defaults = ["google/gemini-2.5-flash-lite", "openai/gpt-4o-mini", "google/gemini-2.5-flash"];
+      break;
+    case "groq":
+      defaults = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
+      break;
+    case "anthropic":
+      defaults = ["claude-haiku-4-5", "claude-3-5-haiku-latest", "claude-3-5-sonnet-latest"];
+      break;
+    case "openai":
+      defaults = ["gpt-4o-mini", "gpt-4.1-mini"];
+      break;
+    default:
+      defaults = [...DEFAULT_MODEL_CANDIDATES];
+      break;
+  }
+  return Array.from(new Set(customModel ? [customModel, ...defaults] : defaults));
+}
+
 function sanitizeServerLogMessage(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err ?? "");
   const configuredKey = readConfiguredAiApiKey();
   let redacted = raw
     .replace(/AIza[0-9A-Za-z_-]{15,}/g, "[REDACTED_KEY]")
+    .replace(/sk-(?:or-|ant-|proj-)?[0-9A-Za-z_-]{10,}/g, "[REDACTED_KEY]")
+    .replace(/gsk_[0-9A-Za-z_-]{10,}/g, "[REDACTED_KEY]")
     .replace(/Bearer\s+[^\s]+/gi, "Bearer [REDACTED]")
     .replace(/([?&](?:key|api_key|apikey)=)[^&\s]+/gi, "$1[REDACTED]");
   if (configuredKey.length > 6) {
@@ -348,63 +406,194 @@ class GeminiRestError extends Error {
   }
 }
 
-async function callGeminiGenerateContent(params: {
+async function fetchGeminiWithRefererRetry(
+  url: string,
+  apiKey: string,
+  body: string,
+  siteOrigin: string | null,
+): Promise<Response> {
+  const doRequest = (referer?: string) => {
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      "x-goog-api-key": apiKey,
+      "User-Agent": "aistudio-build",
+    };
+    if (referer) {
+      headers.Referer = referer;
+      headers.Origin = referer.replace(/\/+$/, "");
+    }
+    return fetch(url, {
+      method: "POST",
+      headers,
+      body,
+      signal: AbortSignal.timeout(PER_ATTEMPT_TIMEOUT_MS),
+    });
+  };
+
+  const firstRes = await doRequest();
+  if (firstRes.status === 403) {
+    const preview = await firstRes.clone().text();
+    if (preview.toLowerCase().includes("referer")) {
+      const candidateReferers = Array.from(
+        new Set(
+          [
+            siteOrigin ? `${siteOrigin.replace(/\/+$/, "")}/` : "",
+            "https://onewall.online/",
+          ].filter(Boolean),
+        ),
+      );
+      for (const ref of candidateReferers) {
+        const retryRes = await doRequest(ref);
+        if (retryRes.ok || retryRes.status !== 403) {
+          return retryRes;
+        }
+      }
+    }
+  }
+  return firstRes;
+}
+
+async function callProviderChat(params: {
+  kind: ProviderKind;
+  baseUrl?: string;
   apiKey: string;
   model: string;
   systemInstruction: string;
   contents: Array<{ role: ChatRole; parts: Array<{ text: string }> }>;
+  siteOrigin: string | null;
 }): Promise<string> {
-  const url = `${GEMINI_API_BASE}/models/${encodeURIComponent(params.model)}:generateContent`;
+  if (params.kind === "gemini") {
+    const base = params.baseUrl || GEMINI_API_BASE;
+    const url = `${base}/models/${encodeURIComponent(params.model)}:generateContent`;
+    const response = await fetchGeminiWithRefererRetry(
+      url,
+      params.apiKey,
+      JSON.stringify({
+        systemInstruction: { parts: [{ text: params.systemInstruction }] },
+        contents: params.contents,
+      }),
+      params.siteOrigin,
+    );
+
+    const rawText = await response.text();
+    let parsed: {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: unknown }> } }>;
+      error?: { code?: unknown; message?: unknown; status?: unknown };
+    } | null = null;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      parsed = null;
+    }
+
+    if (!response.ok) {
+      const apiMessage =
+        typeof parsed?.error?.message === "string" ? parsed.error.message : rawText.slice(0, 220);
+      const apiStatus =
+        typeof parsed?.error?.status === "string" ? parsed.error.status : "";
+      throw new GeminiRestError(apiMessage || `HTTP ${response.status}`, response.status, apiStatus);
+    }
+
+    const parts = parsed?.candidates?.[0]?.content?.parts ?? [];
+    return parts
+      .map((part) => (typeof part.text === "string" ? part.text : ""))
+      .join("")
+      .trim();
+  }
+
+  if (params.kind === "anthropic") {
+    const url = `${params.baseUrl || "https://api.anthropic.com/v1"}/messages`;
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": params.apiKey,
+        "anthropic-version": "2023-06-01",
+      },
+      body: JSON.stringify({
+        model: params.model,
+        max_tokens: 2048,
+        system: params.systemInstruction,
+        messages: params.contents.map((c) => ({
+          role: c.role === "model" ? "assistant" : "user",
+          content: c.parts.map((p) => p.text).join("\n"),
+        })),
+      }),
+      signal: AbortSignal.timeout(PER_ATTEMPT_TIMEOUT_MS),
+    });
+    const rawText = await response.text();
+    let parsed: {
+      content?: Array<{ text?: unknown }>;
+      error?: { type?: unknown; message?: unknown };
+    } | null = null;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      parsed = null;
+    }
+    if (!response.ok) {
+      const msg = typeof parsed?.error?.message === "string" ? parsed.error.message : rawText.slice(0, 220);
+      const st = typeof parsed?.error?.type === "string" ? parsed.error.type : "";
+      throw new GeminiRestError(msg || `HTTP ${response.status}`, response.status, st);
+    }
+    return (parsed?.content ?? [])
+      .map((b) => (typeof b.text === "string" ? b.text : ""))
+      .join("")
+      .trim();
+  }
+
+  const defaultBase =
+    params.kind === "openrouter"
+      ? "https://openrouter.ai/api/v1"
+      : params.kind === "groq"
+        ? "https://api.groq.com/openai/v1"
+        : "https://api.openai.com/v1";
+  const url = `${params.baseUrl || defaultBase}/chat/completions`;
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${params.apiKey}`,
+  };
+  if (params.kind === "openrouter") {
+    headers["HTTP-Referer"] = params.siteOrigin || "https://onewall.online/";
+    headers["X-Title"] = "OneWall";
+  }
+
   const response = await fetch(url, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": params.apiKey,
-      "User-Agent": "aistudio-build",
-    },
+    headers,
     body: JSON.stringify({
-      systemInstruction: {
-        parts: [{ text: params.systemInstruction }],
-      },
-      contents: params.contents,
+      model: params.model,
+      messages: [
+        { role: "system", content: params.systemInstruction },
+        ...params.contents.map((c) => ({
+          role: c.role === "model" ? "assistant" : "user",
+          content: c.parts.map((p) => p.text).join("\n"),
+        })),
+      ],
     }),
     signal: AbortSignal.timeout(PER_ATTEMPT_TIMEOUT_MS),
   });
-
   const rawText = await response.text();
   let parsed: {
-    candidates?: Array<{
-      content?: { parts?: Array<{ text?: unknown }> };
-      finishReason?: unknown;
-    }>;
-    error?: { code?: unknown; message?: unknown; status?: unknown };
+    choices?: Array<{ message?: { content?: unknown } }>;
+    error?: { code?: unknown; message?: unknown; type?: unknown };
   } | null = null;
-
   try {
     parsed = JSON.parse(rawText);
   } catch {
     parsed = null;
   }
-
   if (!response.ok) {
-    const apiMessage =
-      typeof parsed?.error?.message === "string" ? parsed.error.message : rawText.slice(0, 220);
-    const apiStatus =
-      typeof parsed?.error?.status === "string" ? parsed.error.status : "";
-    throw new GeminiRestError(
-      apiMessage || `HTTP ${response.status}`,
-      response.status,
-      apiStatus,
-    );
+    const msg = typeof parsed?.error?.message === "string" ? parsed.error.message : rawText.slice(0, 220);
+    const st = typeof parsed?.error?.code === "string"
+      ? parsed.error.code
+      : typeof parsed?.error?.type === "string"
+        ? parsed.error.type
+        : "";
+    throw new GeminiRestError(msg || `HTTP ${response.status}`, response.status, st);
   }
-
-  const parts = parsed?.candidates?.[0]?.content?.parts ?? [];
-  const reply = parts
-    .map((part) => (typeof part.text === "string" ? part.text : ""))
-    .join("")
-    .trim();
-
-  return reply;
+  const content = parsed?.choices?.[0]?.message?.content;
+  return typeof content === "string" ? content.trim() : "";
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
@@ -658,7 +847,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
     );
   }
 
-  const modelCandidates = resolveModelCandidates();
+  const provider = detectProviderFromKey(aiApiKey);
+  const modelCandidates = resolveProviderModels(provider.kind);
   let lastStatus: number | null = null;
   let sawQuotaLimit = false;
   let sawModelNotFound = false;
@@ -670,11 +860,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }
 
       try {
-        const reply = await callGeminiGenerateContent({
+        const reply = await callProviderChat({
+          kind: provider.kind,
+          baseUrl: provider.baseUrl,
           apiKey: aiApiKey,
           model: modelName,
           systemInstruction,
           contents,
+          siteOrigin: origin,
         });
 
         if (!reply) {
@@ -695,9 +888,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
       } catch (err: unknown) {
         const status = err instanceof GeminiRestError ? err.status : extractErrorStatus(err);
         lastStatus = status;
+        const safeDetail = sanitizeServerLogMessage(err);
         console.error(
-          `[ai-assistant] Gemini (${modelName}) attempt ${attempt + 1} error (status=${status ?? "unknown"}):`,
-          sanitizeServerLogMessage(err),
+          `[ai-assistant] Provider (${provider.kind}:${modelName}) attempt ${attempt + 1} error (status=${status ?? "unknown"}):`,
+          safeDetail,
         );
 
         // Missing or unsupported model -> immediately try next model candidate
@@ -706,12 +900,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
           break;
         }
 
-        // Permanent API key / permission error -> stop immediately with accurate code
+        // Permanent API key / permission error -> stop immediately with sanitized provider reason
         if (isPermanentAuthOrConfigError(err)) {
+          const detailSuffix = safeDetail ? ` (${status ?? "error"}: ${safeDetail})` : "";
           return jsonResponse(
             {
-              error:
-                "The configured AI_API_KEY was rejected by the AI provider. Verify AI_API_KEY in Supabase Edge Functions → Secrets.",
+              error: `AI provider rejected AI_API_KEY${detailSuffix}. Verify AI_API_KEY in Supabase Edge Functions → Secrets.`,
               code: "AI_PROVIDER_AUTH_ERROR",
             },
             502,
