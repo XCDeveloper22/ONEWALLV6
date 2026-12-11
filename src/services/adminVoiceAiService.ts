@@ -1,4 +1,4 @@
-import { supabase } from '../supabaseClient';
+import { SUPABASE_PUBLIC_KEY, SUPABASE_URL, supabase } from '../supabaseClient';
 
 export interface AdminVoiceTurn {
   id: string;
@@ -126,6 +126,8 @@ export class AdminVoiceAiError extends Error {
   }
 }
 
+const ADMIN_VOICE_EDGE_URL = `${SUPABASE_URL.replace(/\/+$/, '')}/functions/v1/admin-voice-ai`;
+
 async function getAdminAccessToken(): Promise<string> {
   const {
     data: { session },
@@ -136,42 +138,66 @@ async function getAdminAccessToken(): Promise<string> {
   return session.access_token;
 }
 
-async function parseJsonOrThrow<T>(res: Response): Promise<T> {
+async function invokeAdminVoiceEdge<T>(
+  body: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<T> {
+  const token = await getAdminAccessToken();
+  const res = await fetch(ADMIN_VOICE_EDGE_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: SUPABASE_PUBLIC_KEY,
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(body),
+    signal,
+  });
+
+  const sbErrorCode = (res.headers.get('sb-error-code') || '').toUpperCase();
   const contentType = (res.headers.get('content-type') || '').toLowerCase();
+
+  if (res.status === 404 && sbErrorCode === 'NOT_FOUND') {
+    throw new AdminVoiceAiError(
+      'The "admin-voice-ai" Edge Function is not deployed yet in your Supabase Dashboard.',
+      404,
+      'NOT_DEPLOYED',
+    );
+  }
+
   if (!contentType.includes('application/json')) {
     throw new AdminVoiceAiError('Unexpected server response.', res.status);
   }
-  const payload = (await res.json()) as T & { error?: string; code?: string };
+
+  const payload = (await res.json()) as T & {
+    error?: string;
+    message?: string;
+    code?: string;
+  };
+
   if (!res.ok) {
+    const rawMsg = (payload?.error || payload?.message || '').trim();
+    const isNotFound =
+      res.status === 404 &&
+      (sbErrorCode === 'NOT_FOUND' || rawMsg.toLowerCase().includes('not found'));
     throw new AdminVoiceAiError(
-      payload?.error || `Request failed (${res.status}).`,
+      isNotFound
+        ? 'The "admin-voice-ai" Edge Function is not deployed yet in your Supabase Dashboard.'
+        : rawMsg || `Request failed (${res.status}).`,
       res.status,
-      payload?.code,
+      isNotFound ? 'NOT_DEPLOYED' : payload?.code,
     );
   }
+
   return payload;
 }
 
 export async function fetchAdminVoiceSession(): Promise<AdminVoiceSessionResponse> {
-  const token = await getAdminAccessToken();
-  const res = await fetch('/api/ai/admin/session', {
-    method: 'GET',
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-  return parseJsonOrThrow<AdminVoiceSessionResponse>(res);
+  return invokeAdminVoiceEdge<AdminVoiceSessionResponse>({ action: 'session_get' });
 }
 
 export async function clearAdminVoiceSession(): Promise<void> {
-  const token = await getAdminAccessToken();
-  const res = await fetch('/api/ai/admin/session', {
-    method: 'DELETE',
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-  await parseJsonOrThrow<{ success: boolean }>(res);
+  await invokeAdminVoiceEdge<{ success: boolean }>({ action: 'session_clear' });
 }
 
 export async function sendAdminVoiceCommand(params: {
@@ -179,39 +205,25 @@ export async function sendAdminVoiceCommand(params: {
   workspaceSnapshot: AdminWorkspaceSnapshotPayload;
   signal?: AbortSignal;
 }): Promise<AdminVoiceTurnResponse> {
-  const token = await getAdminAccessToken();
-  const res = await fetch('/api/ai/admin/voice', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({
+  return invokeAdminVoiceEdge<AdminVoiceTurnResponse>(
+    {
+      action: 'voice',
       message: params.message,
       workspaceSnapshot: params.workspaceSnapshot,
-    }),
-    signal: params.signal,
-  });
-  return parseJsonOrThrow<AdminVoiceTurnResponse>(res);
+    },
+    params.signal,
+  );
 }
 
 export async function resolveAdminPendingAction(params: {
   confirmationId: string;
   decision: 'confirm' | 'cancel';
 }): Promise<AdminConfirmActionResponse> {
-  const token = await getAdminAccessToken();
-  const res = await fetch('/api/ai/admin/confirm', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({
-      confirmationId: params.confirmationId,
-      decision: params.decision,
-    }),
+  return invokeAdminVoiceEdge<AdminConfirmActionResponse>({
+    action: 'confirm',
+    confirmationId: params.confirmationId,
+    decision: params.decision,
   });
-  return parseJsonOrThrow<AdminConfirmActionResponse>(res);
 }
 
 export async function transcribeAdminAudio(params: {
@@ -219,20 +231,14 @@ export async function transcribeAdminAudio(params: {
   mimeType: string;
   signal?: AbortSignal;
 }): Promise<{ transcript: string }> {
-  const token = await getAdminAccessToken();
-  const res = await fetch('/api/ai/admin/transcribe', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({
+  return invokeAdminVoiceEdge<{ transcript: string }>(
+    {
+      action: 'transcribe',
       audioBase64: params.audioBase64,
       mimeType: params.mimeType,
-    }),
-    signal: params.signal,
-  });
-  return parseJsonOrThrow<{ transcript: string }>(res);
+    },
+    params.signal,
+  );
 }
 
 export async function synthesizeAdminSpeech(params: {
@@ -240,18 +246,12 @@ export async function synthesizeAdminSpeech(params: {
   voiceName?: 'Kore' | 'Fenrir' | 'Zephyr' | 'Puck' | 'Charon';
   signal?: AbortSignal;
 }): Promise<{ audioBase64: string; mimeType: string; model: string }> {
-  const token = await getAdminAccessToken();
-  const res = await fetch('/api/ai/admin/tts', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({
+  return invokeAdminVoiceEdge<{ audioBase64: string; mimeType: string; model: string }>(
+    {
+      action: 'tts',
       text: params.text,
       voiceName: params.voiceName ?? 'Kore',
-    }),
-    signal: params.signal,
-  });
-  return parseJsonOrThrow<{ audioBase64: string; mimeType: string; model: string }>(res);
+    },
+    params.signal,
+  );
 }

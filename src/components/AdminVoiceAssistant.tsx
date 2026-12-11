@@ -1,6 +1,8 @@
 import {
   AlertTriangle,
   Check,
+  Code2,
+  Copy,
   Loader2,
   Mic,
   MicOff,
@@ -15,9 +17,11 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import adminVoiceEdgeSource from '../../supabase/functions/admin-voice-ai/index.ts?raw';
 import {
   type AdminClientDirective,
   type AdminVoiceTurn,
+  AdminVoiceAiError,
   type AdminWorkspaceSnapshotPayload,
   clearAdminVoiceSession,
   fetchAdminVoiceSession,
@@ -313,6 +317,8 @@ export function AdminVoiceAssistant({
   const [isConfirmingId, setIsConfirmingId] = useState<string | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [geminiConfigured, setGeminiConfigured] = useState(true);
+  const [isVoiceEdgeMissing, setIsVoiceEdgeMissing] = useState(false);
+  const [copiedVoiceCode, setCopiedVoiceCode] = useState(false);
   const [listeningSeconds, setListeningSeconds] = useState(0);
 
   const audioLevelRef = useRef(0);
@@ -451,6 +457,7 @@ export function AdminVoiceAssistant({
     let cancelled = false;
     setIsLoadingSession(true);
     setErrorBanner(null);
+    setIsVoiceEdgeMissing(false);
 
     void fetchAdminVoiceSession()
       .then((data) => {
@@ -461,6 +468,9 @@ export function AdminVoiceAssistant({
       })
       .catch((err) => {
         if (cancelled) return;
+        if (err instanceof AdminVoiceAiError && err.code === 'NOT_DEPLOYED') {
+          setIsVoiceEdgeMissing(true);
+        }
         setErrorBanner(
           err instanceof Error ? err.message : 'Unable to initialize Admin Voice session.',
         );
@@ -878,7 +888,7 @@ export function AdminVoiceAssistant({
       }
     }
 
-    // Fallback: MediaRecorder -> /api/ai/admin/transcribe (gemini-3.5-transcribe)
+    // Fallback: MediaRecorder -> Supabase Edge Function admin-voice-ai transcribe (gemini-3.5-transcribe)
     try {
       const mimeType = MediaRecorder.isTypeSupported('audio/webm')
         ? 'audio/webm'
@@ -1160,7 +1170,7 @@ export function AdminVoiceAssistant({
                 </p>
                 {!geminiConfigured && (
                   <p className="text-xs text-amber-300 bg-amber-500/15 border border-amber-400/30 rounded-lg px-3 py-1.5">
-                    Server GEMINI_API_KEY is missing. Configure it in Secrets to activate voice intelligence.
+                    Supabase Edge Function secret AI_API_KEY is missing. Add AI_API_KEY under Edge Functions → Secrets in your Supabase Dashboard.
                   </p>
                 )}
               </div>
@@ -1379,6 +1389,61 @@ export function AdminVoiceAssistant({
                     </div>
                   );
                 })}
+
+                {isVoiceEdgeMissing && (
+                  <div className="p-3.5 rounded-2xl bg-amber-950/50 border border-amber-400/40 space-y-2.5 text-xs text-amber-100">
+                    <div className="flex items-start gap-2">
+                      <Code2 className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" aria-hidden="true" />
+                      <div>
+                        <p className="font-bold">Deploy <code className="font-mono">admin-voice-ai</code> in Supabase Dashboard</p>
+                        <p className="text-amber-200/85 mt-0.5 leading-relaxed">
+                          Create an Edge Function named <code className="font-mono font-bold">admin-voice-ai</code> in Supabase Dashboard, paste the code below, and deploy. It automatically uses your existing <code className="font-mono font-bold">AI_API_KEY</code> secret.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard.writeText(adminVoiceEdgeSource).then(() => {
+                            setCopiedVoiceCode(true);
+                            window.setTimeout(() => setCopiedVoiceCode(false), 2200);
+                          });
+                        }}
+                        className="min-h-[34px] px-3 rounded-xl bg-white text-zinc-950 font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        {copiedVoiceCode ? (
+                          <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                        )}
+                        <span>{copiedVoiceCode ? 'Copied index.ts' : 'Copy admin-voice-ai Code'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsVoiceEdgeMissing(false);
+                          setErrorBanner(null);
+                          void fetchAdminVoiceSession()
+                            .then((data) => {
+                              setTurns(data.history || []);
+                              setPendingActions(data.pendingActions || []);
+                              setGeminiConfigured(data.geminiConfigured);
+                            })
+                            .catch((e) => {
+                              if (e instanceof AdminVoiceAiError && e.code === 'NOT_DEPLOYED') {
+                                setIsVoiceEdgeMissing(true);
+                              }
+                              setErrorBanner(e instanceof Error ? e.message : 'Unable to connect.');
+                            });
+                        }}
+                        className="min-h-[34px] px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold cursor-pointer"
+                      >
+                        Retry Connection
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {errorBanner && (
                   <div

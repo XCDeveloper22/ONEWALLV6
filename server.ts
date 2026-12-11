@@ -16,6 +16,7 @@ import {
 
 async function startServer() {
   const app = express();
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '1mb' }));
   app.use(
     '/api/livestream/whip',
@@ -24,6 +25,68 @@ async function startServer() {
       limit: '2mb',
     }),
   );
+
+  const isAllowedOriginServer = (origin: string): boolean => {
+    if (!origin) return false;
+    try {
+      const parsed = new URL(origin);
+      const host = parsed.hostname.toLowerCase();
+      if (parsed.protocol === 'https:') {
+        if (
+          host === 'onewall.online' ||
+          host === 'www.onewall.online' ||
+          host.endsWith('.onewall.online') ||
+          host.endsWith('.pages.dev') ||
+          host.endsWith('.run.app')
+        ) {
+          return true;
+        }
+      }
+      if (
+        (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+        (host === 'localhost' || host === '127.0.0.1')
+      ) {
+        return true;
+      }
+      const extraOrigin = process.env.ALLOWED_ORIGIN?.trim() || process.env.APP_URL?.trim();
+      if (extraOrigin) {
+        try {
+          if (new URL(extraOrigin).origin === parsed.origin) return true;
+        } catch {
+          // ignore malformed env URL
+        }
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  };
+
+  app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    if (req.path.startsWith('/api/') && !req.path.startsWith('/api/livestream/whip')) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+      const origin = typeof req.headers.origin === 'string' ? req.headers.origin.trim() : '';
+      if (origin && isAllowedOriginServer(origin)) {
+        res.setHeader('Access-Control-Allow-Origin', origin);
+        res.setHeader('Vary', 'Origin');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+        res.setHeader(
+          'Access-Control-Allow-Headers',
+          'Authorization, Content-Type, X-Requested-With, X-Stream-Key',
+        );
+        res.setHeader('Access-Control-Expose-Headers', 'Retry-After, X-RateLimit-Remaining');
+      }
+      if (req.method === 'OPTIONS') {
+        if (origin && !isAllowedOriginServer(origin)) {
+          return res.status(403).json({ error: 'Origin not allowed.' });
+        }
+        return res.status(204).end();
+      }
+    }
+    return next();
+  });
 
   const OWNER_EMAIL_SERVER = 'xandercamarin@gmail.com';
   const SUPABASE_AUTH_BASE_URL =
@@ -700,8 +763,13 @@ async function startServer() {
     if (configured && /^https?:\/\//i.test(configured)) {
       return configured.replace(/\/+$/, '');
     }
+    let cfScheme = '';
+    const cfVisitor = req.headers['cf-visitor'];
+    if (typeof cfVisitor === 'string' && cfVisitor.includes('https')) {
+      cfScheme = 'https';
+    }
     const protoHeader = typeof req.headers['x-forwarded-proto'] === 'string' ? req.headers['x-forwarded-proto'].split(',')[0].trim() : '';
-    const proto = protoHeader || req.protocol || 'https';
+    const proto = protoHeader || cfScheme || req.protocol || 'https';
     const host = req.get('host') || `localhost:${process.env.PORT || 3000}`;
     return `${proto}://${host}`;
   };
@@ -1432,10 +1500,18 @@ async function startServer() {
     }
   });
 
-  const AI_CHAT_MODELS = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'] as const;
+  const AI_CHAT_MODELS = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'] as const;
   const aiRateLimitBuckets = new Map<string, number[]>();
   const AI_RATE_LIMIT_WINDOW_MS = 60_000;
   const AI_RATE_LIMIT_MAX_REQUESTS = 15;
+
+  const extractExpressClientIp = (req: express.Request): string => {
+    const cfIp = typeof req.headers['cf-connecting-ip'] === 'string' ? req.headers['cf-connecting-ip'].trim() : '';
+    if (cfIp) return cfIp;
+    const xff = typeof req.headers['x-forwarded-for'] === 'string' ? req.headers['x-forwarded-for'].split(',')[0].trim() : '';
+    if (xff) return xff;
+    return req.ip || 'unknown';
+  };
 
   const checkServerAiRateLimit = (userId: string) => {
     const now = Date.now();
@@ -1579,11 +1655,13 @@ async function startServer() {
       });
     }
 
-    const rateLimit = checkServerAiRateLimit(userId);
-    if (!rateLimit.allowed) {
-      res.setHeader('Retry-After', String(rateLimit.retryAfterSeconds));
+    const rateLimit = checkServerAiRateLimit(`user:${userId}`);
+    const ipLimit = checkServerAiRateLimit(`ip:${extractExpressClientIp(req)}`);
+    if (!rateLimit.allowed || !ipLimit.allowed) {
+      const retryAfterSeconds = Math.max(rateLimit.retryAfterSeconds, ipLimit.retryAfterSeconds, 1);
+      res.setHeader('Retry-After', String(retryAfterSeconds));
       return res.status(429).json({
-        error: `Too many requests. Please wait ${rateLimit.retryAfterSeconds}s before trying again.`,
+        error: `Too many requests. Please wait ${retryAfterSeconds}s before trying again.`,
         code: 'RATE_LIMITED',
       });
     }
@@ -1723,7 +1801,7 @@ async function startServer() {
           if (isGeminiAuthError(err)) {
             return res.status(status === 403 ? 403 : 400).json({
               error:
-                'The Gemini API key appears invalid or lacks permission. Please check your GEMINI_API_KEY in Settings > Secrets.',
+                'The AI provider key appears invalid or lacks permission. Please verify AI_API_KEY in Supabase Edge Function Secrets.',
               code: status === 403 ? 'PERMISSION_DENIED' : 'API_KEY_INVALID',
             });
           }
@@ -1744,7 +1822,7 @@ async function startServer() {
     if (lastStatus === 429) {
       return res.status(429).json({
         error:
-          'ONEWALL AI reached its Gemini quota limit right now. Please try again shortly or check your API key tier in Settings > Secrets.',
+          'ONEWALL AI reached its provider quota limit right now. Please try again shortly.',
         code: 'RESOURCE_EXHAUSTED',
       });
     }

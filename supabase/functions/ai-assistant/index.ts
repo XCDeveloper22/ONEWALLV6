@@ -17,7 +17,7 @@ interface RequestPayload {
 const PRIMARY_MODEL = "gemini-4-hydrogen";
 const MODEL_CANDIDATES = [
   PRIMARY_MODEL,
-  "gemini-3.1-flash-lite",
+  "gemini-3.5-flash-lite",
 ] as const;
 
 const MAX_RETRIES = 2;
@@ -37,6 +37,8 @@ const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 15;
 const rateLimitBuckets = new Map<string, number[]>();
 
+const RATE_LIMIT_IP_MAX_REQUESTS = 35;
+
 const ALLOWED_STATIC_ORIGINS = new Set<string>([
   "https://onewall.online",
   "https://www.onewall.online",
@@ -50,8 +52,13 @@ const ALLOWED_STATIC_ORIGINS = new Set<string>([
 function resolveAllowedOrigin(origin: string | null): string | null {
   if (!origin) return null;
 
-  const customOrigin = Deno.env.get("ALLOWED_ORIGIN")?.trim();
-  if (customOrigin && origin === customOrigin) {
+  const customOrigins = [
+    ...(Deno.env.get("ALLOWED_ORIGIN") ?? "").split(","),
+    ...(Deno.env.get("ALLOWED_ORIGINS") ?? "").split(","),
+  ]
+    .map((item) => item.trim())
+    .filter(Boolean);
+  if (customOrigins.includes(origin)) {
     return origin;
   }
 
@@ -62,11 +69,14 @@ function resolveAllowedOrigin(origin: string | null): string | null {
   try {
     const parsed = new URL(origin);
     if (
-      parsed.protocol === "https:" &&
-      (parsed.hostname.endsWith(".onewall.online") ||
-        parsed.hostname.endsWith(".run.app") ||
-        parsed.hostname.endsWith(".supabase.com") ||
-        parsed.hostname.endsWith(".supabase.co"))
+      (parsed.protocol === "http:" &&
+        (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")) ||
+      (parsed.protocol === "https:" &&
+        (parsed.hostname.endsWith(".onewall.online") ||
+          parsed.hostname.endsWith(".pages.dev") ||
+          parsed.hostname.endsWith(".run.app") ||
+          parsed.hostname.endsWith(".supabase.com") ||
+          parsed.hostname.endsWith(".supabase.co")))
     ) {
       return origin;
     }
@@ -81,8 +91,9 @@ function buildCorsHeaders(origin: string | null): Record<string, string> {
   const allowedOrigin = resolveAllowedOrigin(origin);
   const headers: Record<string, string> = {
     "Access-Control-Allow-Headers":
-      "authorization, x-client-info, apikey, content-type",
+      "authorization, x-client-info, apikey, content-type, x-requested-with",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Expose-Headers": "Retry-After, X-RateLimit-Remaining",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
   };
@@ -103,13 +114,26 @@ function jsonResponse(
     headers: {
       ...corsHeaders,
       "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store, no-cache, must-revalidate",
       "X-Content-Type-Options": "nosniff",
       ...extraHeaders,
     },
   });
 }
 
-function checkRateLimit(userId: string): {
+function extractClientIp(req: Request): string {
+  const cfIp = req.headers.get("cf-connecting-ip")?.trim();
+  if (cfIp) return cfIp.slice(0, 64);
+  const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  if (forwarded) return forwarded.slice(0, 64);
+  const realIp = req.headers.get("x-real-ip")?.trim();
+  return realIp ? realIp.slice(0, 64) : "unknown";
+}
+
+function checkSlidingBucket(
+  bucketKey: string,
+  maxRequests: number,
+): {
   allowed: boolean;
   remaining: number;
   retryAfterSeconds: number;
@@ -128,24 +152,46 @@ function checkRateLimit(userId: string): {
     }
   }
 
-  const recent = (rateLimitBuckets.get(userId) ?? []).filter((ts) => ts > cutoff);
-  if (recent.length >= RATE_LIMIT_MAX_REQUESTS) {
+  const recent = (rateLimitBuckets.get(bucketKey) ?? []).filter((ts) => ts > cutoff);
+  if (recent.length >= maxRequests) {
     const oldest = recent[0] ?? now;
     const retryAfterSeconds = Math.max(
       1,
       Math.ceil((oldest + RATE_LIMIT_WINDOW_MS - now) / 1000),
     );
-    rateLimitBuckets.set(userId, recent);
+    rateLimitBuckets.set(bucketKey, recent);
     return { allowed: false, remaining: 0, retryAfterSeconds };
   }
 
   recent.push(now);
-  rateLimitBuckets.set(userId, recent);
+  rateLimitBuckets.set(bucketKey, recent);
   return {
     allowed: true,
-    remaining: Math.max(0, RATE_LIMIT_MAX_REQUESTS - recent.length),
+    remaining: Math.max(0, maxRequests - recent.length),
     retryAfterSeconds: 0,
   };
+}
+
+function checkRateLimit(userId: string, clientIp: string): {
+  allowed: boolean;
+  remaining: number;
+  retryAfterSeconds: number;
+} {
+  const userCheck = checkSlidingBucket(`user:${userId}`, RATE_LIMIT_MAX_REQUESTS);
+  if (!userCheck.allowed) return userCheck;
+
+  if (clientIp && clientIp !== "unknown") {
+    const ipCheck = checkSlidingBucket(`ip:${clientIp}`, RATE_LIMIT_IP_MAX_REQUESTS);
+    if (!ipCheck.allowed) {
+      return {
+        allowed: false,
+        remaining: 0,
+        retryAfterSeconds: ipCheck.retryAfterSeconds,
+      };
+    }
+  }
+
+  return userCheck;
 }
 
 function sanitizeHistory(rawHistory: unknown): HistoryTurn[] {
@@ -263,11 +309,15 @@ function isTransientRetryableError(err: unknown): boolean {
 
 function sanitizeServerLogMessage(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err ?? "");
-  return raw
+  const configuredKey = Deno.env.get("AI_API_KEY")?.trim() ?? "";
+  let redacted = raw
     .replace(/AIza[0-9A-Za-z_-]{15,}/g, "[REDACTED_KEY]")
     .replace(/Bearer\s+[^\s]+/gi, "Bearer [REDACTED]")
-    .replace(/([?&](?:key|api_key|apikey)=)[^&\s]+/gi, "$1[REDACTED]")
-    .slice(0, 240);
+    .replace(/([?&](?:key|api_key|apikey)=)[^&\s]+/gi, "$1[REDACTED]");
+  if (configuredKey.length > 6) {
+    redacted = redacted.split(configuredKey).join("[REDACTED_KEY]");
+  }
+  return redacted.slice(0, 240);
 }
 
 function createGeminiClient(): GoogleGenAI {
@@ -371,6 +421,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
     );
   }
 
+  const allowAllMembers =
+    (Deno.env.get("AI_ALLOW_ALL_MEMBERS") ?? "").trim().toLowerCase() === "true";
   const allowedAdmins = new Set<string>(
     [
       "xandercamarin@gmail.com",
@@ -391,7 +443,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     emailVerified &&
     (allowedAdmins.has(callerEmail) || user.app_metadata?.onewall_admin === true);
 
-  if (!isAuthorizedAdmin) {
+  if (!allowAllMembers && !isAuthorizedAdmin) {
     return jsonResponse(
       {
         error:
@@ -403,15 +455,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
     );
   }
 
-  const rateLimit = checkRateLimit(user.id);
+  const rateLimit = checkRateLimit(user.id, extractClientIp(req));
   if (!rateLimit.allowed) {
     return jsonResponse(
       {
         error: `Too many requests. Please wait ${rateLimit.retryAfterSeconds}s before trying again.`,
+        code: "RATE_LIMITED",
       },
       429,
       corsHeaders,
-      { "Retry-After": String(rateLimit.retryAfterSeconds) },
+      {
+        "Retry-After": String(rateLimit.retryAfterSeconds),
+        "X-RateLimit-Remaining": "0",
+      },
     );
   }
 
@@ -569,6 +625,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           },
           200,
           corsHeaders,
+          { "X-RateLimit-Remaining": String(rateLimit.remaining) },
         );
       } catch (err: unknown) {
         console.error(
