@@ -21,6 +21,9 @@ export interface AdapterPublishInput {
   files: ValidatedArchiveFile[];
   credentials: ProviderCredentialsBundle;
   customDomains?: string[];
+  userId?: string;
+  deploymentId?: string;
+  userJwt?: string;
 }
 
 export interface AdapterPublishResult {
@@ -53,6 +56,8 @@ export interface StaticHostingAdapter {
     slug: string;
     providerDeploymentId?: string | null;
     credentials: ProviderCredentialsBundle;
+    userId?: string;
+    userJwt?: string;
   }): Promise<void>;
 }
 
@@ -153,6 +158,212 @@ async function upsertCloudflareSubdomainCname(params: {
     return createRes.ok;
   } catch {
     return false;
+  }
+}
+
+const SUPABASE_HOSTING_URL = (
+  process.env.SUPABASE_URL?.trim() || 'https://qmgewvlufdezdtcmvudj.supabase.co'
+).replace(/\/+$/, '');
+const SUPABASE_HOSTING_ANON_KEY =
+  process.env.SUPABASE_ANON_KEY?.trim() || 'sb_publishable_IUM8aHgeC1vEC2icBp5S0Q_oQMoErDH';
+export const SUPABASE_HOSTING_BUCKET = 'hosted-websites';
+
+function getSupabaseStorageAuthToken(userJwt?: string): string {
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (serviceKey) return serviceKey;
+  if (userJwt?.trim()) return userJwt.trim();
+  throw new Error('Authentication session required to upload files to Supabase Storage.');
+}
+
+async function listSupabaseStorageObjects(
+  prefix: string,
+  authBearer: string,
+): Promise<string[]> {
+  const collected: string[] = [];
+  const walk = async (folder: string) => {
+    const res = await fetch(
+      `${SUPABASE_HOSTING_URL}/storage/v1/object/list/${SUPABASE_HOSTING_BUCKET}`,
+      {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_HOSTING_ANON_KEY,
+          Authorization: `Bearer ${authBearer}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ prefix: folder, limit: 1000, offset: 0 }),
+      },
+    );
+    if (!res.ok) return;
+    const entries = (await res.json()) as Array<{ name?: string; id?: string | null }>;
+    for (const item of entries || []) {
+      if (!item?.name) continue;
+      const fullPath = folder ? `${folder}/${item.name}` : item.name;
+      if (item.id === null || item.id === undefined) {
+        await walk(fullPath);
+      } else {
+        collected.push(fullPath);
+      }
+    }
+  };
+  await walk(prefix.replace(/^\/+|\/+$/g, ''));
+  return collected;
+}
+
+export async function removeSupabaseStoragePrefix(
+  prefix: string,
+  userJwt?: string,
+): Promise<number> {
+  const authBearer = getSupabaseStorageAuthToken(userJwt);
+  const paths = await listSupabaseStorageObjects(prefix, authBearer);
+  if (paths.length === 0) return 0;
+
+  for (let i = 0; i < paths.length; i += 100) {
+    const batch = paths.slice(i, i + 100);
+    await fetch(
+      `${SUPABASE_HOSTING_URL}/storage/v1/object/${SUPABASE_HOSTING_BUCKET}`,
+      {
+        method: 'DELETE',
+        headers: {
+          apikey: SUPABASE_HOSTING_ANON_KEY,
+          Authorization: `Bearer ${authBearer}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ prefixes: batch }),
+      },
+    ).catch(() => {});
+  }
+  return paths.length;
+}
+
+export function buildSupabaseStoragePublicUrl(objectPath: string): string {
+  const encodedPath = objectPath
+    .split('/')
+    .map((seg) => encodeURIComponent(seg))
+    .join('/');
+  return `${SUPABASE_HOSTING_URL}/storage/v1/object/public/${SUPABASE_HOSTING_BUCKET}/${encodedPath}`;
+}
+
+export async function verifyPublicUrlAccessible(url: string): Promise<void> {
+  let lastStatus = 0;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const checkRes = await fetch(url, { method: 'GET' });
+      lastStatus = checkRes.status;
+      if (checkRes.ok) {
+        return;
+      }
+    } catch {
+      lastStatus = 0;
+    }
+    await new Promise((r) => setTimeout(r, 350));
+  }
+  throw new Error(
+    `Public website verification failed (HTTP ${lastStatus || 'unreachable'}). Ensure the "hosted-websites" public bucket and policies exist by running the Hosting SQL in Supabase Dashboard -> SQL Editor.`,
+  );
+}
+
+class SupabaseHostingAdapter implements StaticHostingAdapter {
+  readonly id = 'supabase-hosting' as const;
+  readonly displayName = 'Supabase Storage Hosting';
+
+  getMissingCredentialFields(_creds: ProviderCredentialsBundle): string[] {
+    // Uses built-in Supabase Storage; zero Cloudflare or external provider keys required.
+    return [];
+  }
+
+  async publish(input: AdapterPublishInput): Promise<AdapterPublishResponse> {
+    const authBearer = getSupabaseStorageAuthToken(input.userJwt);
+    const ownerFolder = (input.userId || 'shared').replace(/[^a-zA-Z0-9_-]/g, '');
+    const envFolder =
+      input.environment === 'preview'
+        ? `previews/${(input.deploymentId || Date.now().toString(36)).replace(/[^a-zA-Z0-9_-]/g, '')}`
+        : 'production';
+    const sitePrefix = `${ownerFolder}/${input.slug}/${envFolder}`;
+
+    // Pick entry HTML page
+    const entryFile =
+      input.files.find((f) => f.path.toLowerCase() === 'index.html') ||
+      input.files.find((f) => !f.path.includes('/') && f.path.toLowerCase().endsWith('.html')) ||
+      input.files.find((f) => f.path.toLowerCase().endsWith('.html'));
+    if (!entryFile) {
+      throw new Error('Static website must contain at least one HTML entry file (e.g. index.html).');
+    }
+
+    // Clear stale files in production directory before uploading updated bundle
+    if (input.environment === 'production') {
+      await removeSupabaseStoragePrefix(sitePrefix, input.userJwt).catch(() => {});
+    }
+
+    for (const file of input.files) {
+      const cleanRel = file.path.replace(/^\/+/, '');
+      const objectPath = `${sitePrefix}/${cleanRel}`;
+      const encodedObjectPath = objectPath
+        .split('/')
+        .map((seg) => encodeURIComponent(seg))
+        .join('/');
+
+      const upRes = await fetch(
+        `${SUPABASE_HOSTING_URL}/storage/v1/object/${SUPABASE_HOSTING_BUCKET}/${encodedObjectPath}`,
+        {
+          method: 'POST',
+          headers: {
+            apikey: SUPABASE_HOSTING_ANON_KEY,
+            Authorization: `Bearer ${authBearer}`,
+            'Content-Type': file.mimeType.split(';')[0] || 'application/octet-stream',
+            'x-upsert': 'true',
+            'cache-control': '60',
+          },
+          body: new Uint8Array(file.buffer),
+        },
+      );
+
+      if (!upRes.ok) {
+        const errBody = await upRes.text().catch(() => '');
+        if (errBody.includes('Bucket not found') || upRes.status === 404) {
+          throw new Error(
+            'Supabase Storage bucket "hosted-websites" does not exist yet. Run the latest Hosting SQL in Supabase Dashboard -> SQL Editor.',
+          );
+        }
+        throw new Error(
+          `Supabase Storage upload failed for "${cleanRel}" (${upRes.status}): ${errBody.slice(0, 220)}`,
+        );
+      }
+    }
+
+    const publicUrl = buildSupabaseStoragePublicUrl(`${sitePrefix}/${entryFile.path}`);
+    await verifyPublicUrlAccessible(publicUrl);
+
+    const storageHostname = new URL(SUPABASE_HOSTING_URL).hostname;
+    return {
+      ok: true,
+      provider: this.id,
+      providerDeploymentId: sitePrefix,
+      productionUrl: input.environment === 'production' ? publicUrl : null,
+      previewUrl: publicUrl,
+      dnsTarget: storageHostname,
+      subdomainRecordCreated: false,
+      notes: [
+        `Uploaded ${input.files.length} static asset(s) to isolated Supabase Storage directory "${sitePrefix}/".`,
+        `Verified public URL returns HTTP 200 OK.`,
+      ],
+    };
+  }
+
+  async deleteProjectOrDeployment(params: {
+    slug: string;
+    providerDeploymentId?: string | null;
+    credentials: ProviderCredentialsBundle;
+    userId?: string;
+    userJwt?: string;
+  }): Promise<void> {
+    if (params.providerDeploymentId) {
+      await removeSupabaseStoragePrefix(params.providerDeploymentId, params.userJwt).catch(() => {});
+      return;
+    }
+    if (params.userId) {
+      const ownerFolder = params.userId.replace(/[^a-zA-Z0-9_-]/g, '');
+      await removeSupabaseStoragePrefix(`${ownerFolder}/${params.slug}`, params.userJwt).catch(() => {});
+    }
   }
 }
 
@@ -757,11 +968,12 @@ class VercelAdapter implements StaticHostingAdapter {
 }
 
 const ADAPTER_REGISTRY: Record<HostingProviderKind, StaticHostingAdapter> = {
+  'supabase-hosting': new SupabaseHostingAdapter(),
   'cloudflare-pages': new CloudflarePagesAdapter(),
   netlify: new NetlifyAdapter(),
   vercel: new VercelAdapter(),
 };
 
 export function getHostingAdapter(provider: HostingProviderKind): StaticHostingAdapter {
-  return ADAPTER_REGISTRY[provider] ?? ADAPTER_REGISTRY['cloudflare-pages'];
+  return ADAPTER_REGISTRY[provider] ?? ADAPTER_REGISTRY['supabase-hosting'];
 }

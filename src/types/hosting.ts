@@ -1,4 +1,4 @@
-export type HostingProviderKind = 'cloudflare-pages' | 'netlify' | 'vercel';
+export type HostingProviderKind = 'supabase-hosting' | 'cloudflare-pages' | 'netlify' | 'vercel';
 
 export type HostingFrameworkId =
   | 'static'
@@ -54,6 +54,7 @@ export interface HostedProject {
   build_command: string;
   output_directory: string;
   status: HostingProjectStatus;
+  is_published?: boolean;
   production_url: string | null;
   preview_url: string | null;
   active_deployment_id: string | null;

@@ -9,6 +9,8 @@ import {
   Clock,
   Copy,
   ExternalLink,
+  Eye,
+  EyeOff,
   FileCode2,
   Globe,
   HardDrive,
@@ -43,7 +45,9 @@ import {
   fetchHostingDashboard,
   formatBytes,
   HostingApiError,
+  publishHostedProject,
   rollbackDeployment,
+  unpublishHostedProject,
   updateHostedProject,
   verifyHostedDomain,
 } from '../services/hostingService';
@@ -172,6 +176,8 @@ export function WebsitesWorkspaceView({
   const [confirmDeleteProject, setConfirmDeleteProject] = useState(false);
   const [isDeletingProject, setIsDeletingProject] = useState(false);
   const [confirmDeleteDeploymentId, setConfirmDeleteDeploymentId] = useState<string | null>(null);
+  const [isTogglingPublish, setIsTogglingPublish] = useState(false);
+  const [showLivePreview, setShowLivePreview] = useState(false);
 
   const loadDashboard = useCallback(async (silent = false) => {
     if (!silent) setIsLoading(true);
@@ -259,6 +265,7 @@ export function WebsitesWorkspaceView({
     );
     setConfirmDeleteProject(false);
     setDeployNotice(null);
+    setShowLivePreview(false);
   }, [selectedProject]);
 
   const projectDeployments: HostedDeployment[] = useMemo(() => {
@@ -636,6 +643,57 @@ export function WebsitesWorkspaceView({
       });
     } finally {
       setIsDeletingProject(false);
+    }
+  }
+
+  async function handleUnpublishProject() {
+    if (!selectedProject) return;
+    setIsTogglingPublish(true);
+    setDeployNotice(null);
+    try {
+      await unpublishHostedProject(selectedProject.id);
+      setShowLivePreview(false);
+      setDeployNotice({
+        tone: 'success',
+        text: 'Website unpublished. Public production files have been removed while deployment snapshots remain saved.',
+      });
+      await loadDashboard(true);
+    } catch (err) {
+      setDeployNotice({
+        tone: 'error',
+        text: err instanceof Error ? err.message : 'Could not unpublish website.',
+      });
+    } finally {
+      setIsTogglingPublish(false);
+    }
+  }
+
+  async function handlePublishProject() {
+    if (!selectedProject) return;
+    if (!selectedProject.active_deployment_id) {
+      setActiveProjectTab('deploy');
+      setDeployNotice({
+        tone: 'error',
+        text: 'Upload your HTML/CSS/JS files or ZIP archive first to publish live.',
+      });
+      return;
+    }
+    setIsTogglingPublish(true);
+    setDeployNotice(null);
+    try {
+      const res = await publishHostedProject(selectedProject.id);
+      setDeployNotice({
+        tone: 'success',
+        text: `Published live at ${res.project?.production_url || selectedProject.subdomain}`,
+      });
+      await loadDashboard(true);
+    } catch (err) {
+      setDeployNotice({
+        tone: 'error',
+        text: err instanceof Error ? err.message : 'Could not publish website.',
+      });
+    } finally {
+      setIsTogglingPublish(false);
     }
   }
 
@@ -1181,6 +1239,21 @@ export function WebsitesWorkspaceView({
             </div>
           </div>
 
+          {/* Supabase Storage Hosting Architecture & Limitations Note */}
+          {config.activeProvider === 'supabase-hosting' && (
+            <div className="p-3.5 rounded-2xl glass-subtle border border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-start justify-between gap-3 text-xs">
+              <div className="space-y-1 max-w-3xl">
+                <p className="font-semibold text-[#1C1014] dark:text-zinc-100 flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+                  <span>Supabase Storage Static Hosting Active (Zero External Keys Required)</span>
+                </p>
+                <p className="text-[11px] text-[#6B5058] dark:text-zinc-400 leading-relaxed">
+                  Sites publish directly to isolated directories in Supabase Storage over HTTPS with automatic security scanning and public URL verification. Limitations: static assets only (HTML, CSS, JS, images, fonts, pre-built SPA bundles), links work best with relative paths (<code className="font-mono">./</code>), and custom domains require DNS CNAME verification plus an external HTTPS proxy.
+                </p>
+              </div>
+            </div>
+          )}
+
           {filteredProjects.length === 0 ? (
             <div className="p-8 sm:p-12 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 text-center space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-[#881337]/12 dark:bg-rose-500/15 flex items-center justify-center mx-auto text-[#881337] dark:text-rose-300">
@@ -1190,8 +1263,7 @@ export function WebsitesWorkspaceView({
                 {bundle.projects.length === 0 ? 'No hosted websites yet' : 'No matching websites'}
               </h2>
               <p className="text-xs text-[#6B5058] dark:text-zinc-400 max-w-md mx-auto">
-                Upload a static HTML/CSS/JS bundle, React/Vite/Vue project, or ZIP archive and publish to your own{' '}
-                <span className="font-mono">{config.baseDomain}</span> subdomain.
+                Upload a static HTML/CSS/JS bundle, pre-built React/Vite/Vue output, or ZIP archive and publish online immediately.
               </p>
               {bundle.projects.length === 0 && (
                 <button
@@ -1207,6 +1279,7 @@ export function WebsitesWorkspaceView({
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {filteredProjects.map((project) => {
+                const isPublished = project.is_published ?? Boolean(project.production_url);
                 const liveUrl = project.production_url || project.preview_url;
                 return (
                   <div
@@ -1230,13 +1303,26 @@ export function WebsitesWorkspaceView({
                             {project.subdomain}
                           </p>
                         </div>
-                        <span
-                          className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border capitalize shrink-0 ${getStatusBadgeClasses(
-                            project.status,
-                          )}`}
-                        >
-                          {project.status.replace('_', ' ')}
-                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span
+                            className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
+                              isPublished
+                                ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
+                                : 'bg-black/5 dark:bg-white/10 text-[#5C434B] dark:text-zinc-300 border-black/10 dark:border-white/15'
+                            }`}
+                          >
+                            {isPublished ? 'Published' : 'Unpublished'}
+                          </span>
+                          {project.status !== 'active' && (
+                            <span
+                              className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border capitalize ${getStatusBadgeClasses(
+                                project.status,
+                              )}`}
+                            >
+                              {project.status.replace('_', ' ')}
+                            </span>
+                          )}
+                        </div>
                       </div>
 
                       {project.description && (
@@ -1265,11 +1351,11 @@ export function WebsitesWorkspaceView({
                           className="text-xs font-semibold text-[#881337] dark:text-rose-300 inline-flex items-center gap-1 hover:underline truncate max-w-[220px]"
                         >
                           <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                          <span className="truncate">{liveUrl.replace(/^https?:\/\//, '')}</span>
+                          <span className="truncate">{isPublished ? 'Open Live Site' : 'Open Preview'}</span>
                         </a>
                       ) : (
                         <span className="text-xs text-[#6B5058] dark:text-zinc-400">
-                          Not deployed yet
+                          Not published yet
                         </span>
                       )}
 
@@ -1298,56 +1384,146 @@ export function WebsitesWorkspaceView({
           ===================================================================== */}
       {selectedProject && (
         <div className="space-y-4">
-          {/* Status & URL Strip */}
-          <div className="p-4 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3 min-w-0">
-              <span
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold border capitalize ${getStatusBadgeClasses(
-                  selectedProject.status,
-                )}`}
-              >
-                {selectedProject.status.replace('_', ' ')}
-              </span>
-              <div className="text-xs space-y-0.5 min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold">Subdomain:</span>
-                  <span className="font-mono text-[#1C1014] dark:text-zinc-200">
-                    {selectedProject.subdomain}
+          {/* Status, Publish/Unpublish Controls & Preview Strip */}
+          <div className="p-4 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3 min-w-0">
+                <span
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold border ${
+                    selectedProject.is_published ?? Boolean(selectedProject.production_url)
+                      ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
+                      : 'bg-black/5 dark:bg-white/10 text-[#5C434B] dark:text-zinc-300 border-black/10 dark:border-white/15'
+                  }`}
+                >
+                  {selectedProject.is_published ?? Boolean(selectedProject.production_url)
+                    ? 'Published (Live)'
+                    : 'Unpublished (Draft)'}
+                </span>
+                {selectedProject.status !== 'active' && (
+                  <span
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold border capitalize ${getStatusBadgeClasses(
+                      selectedProject.status,
+                    )}`}
+                  >
+                    {selectedProject.status.replace('_', ' ')}
                   </span>
-                </div>
-                {(selectedProject.production_url || selectedProject.preview_url) && (
-                  <div className="flex flex-wrap items-center gap-3">
-                    {selectedProject.production_url && (
-                      <a
-                        href={selectedProject.production_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[#881337] dark:text-rose-300 font-semibold inline-flex items-center gap-1 hover:underline"
-                      >
-                        <Globe className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Production URL</span>
-                        <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                      </a>
-                    )}
-                    {selectedProject.preview_url && (
-                      <a
-                        href={selectedProject.preview_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-sky-700 dark:text-sky-300 font-semibold inline-flex items-center gap-1 hover:underline"
-                      >
-                        <span>Preview URL</span>
-                        <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                      </a>
-                    )}
-                  </div>
                 )}
+                <div className="text-xs space-y-0.5 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold">Subdomain:</span>
+                    <span className="font-mono text-[#1C1014] dark:text-zinc-200">
+                      {selectedProject.subdomain}
+                    </span>
+                  </div>
+                  {(selectedProject.production_url || selectedProject.preview_url) && (
+                    <div className="flex flex-wrap items-center gap-3">
+                      {selectedProject.production_url && (
+                        <a
+                          href={selectedProject.production_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[#881337] dark:text-rose-300 font-semibold inline-flex items-center gap-1 hover:underline"
+                        >
+                          <Globe className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Public Live URL</span>
+                          <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                        </a>
+                      )}
+                      {selectedProject.preview_url && (
+                        <a
+                          href={selectedProject.preview_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-sky-700 dark:text-sky-300 font-semibold inline-flex items-center gap-1 hover:underline"
+                        >
+                          <span>Preview URL</span>
+                          <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {(selectedProject.production_url || selectedProject.preview_url) && (
+                  <button
+                    type="button"
+                    onClick={() => setShowLivePreview((prev) => !prev)}
+                    className="px-3 py-1.5 rounded-xl glass-subtle text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    {showLivePreview ? (
+                      <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
+                    ) : (
+                      <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                    )}
+                    <span>{showLivePreview ? 'Hide Preview' : 'Preview Site'}</span>
+                  </button>
+                )}
+
+                {selectedProject.is_published ?? Boolean(selectedProject.production_url) ? (
+                  <button
+                    type="button"
+                    disabled={isTogglingPublish || isDeploying}
+                    onClick={() => void handleUnpublishProject()}
+                    className="px-3 py-1.5 rounded-xl glass-subtle text-xs font-semibold text-amber-800 dark:text-amber-300 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    {isTogglingPublish ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
+                    )}
+                    <span>Unpublish</span>
+                  </button>
+                ) : selectedProject.active_deployment_id && selectedProject.status === 'active' ? (
+                  <button
+                    type="button"
+                    disabled={isTogglingPublish || isDeploying}
+                    onClick={() => void handlePublishProject()}
+                    className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    {isTogglingPublish ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Rocket className="w-3.5 h-3.5" aria-hidden="true" />
+                    )}
+                    <span>Publish Live</span>
+                  </button>
+                ) : null}
+
+                <span className="text-xs text-[#6B5058] dark:text-zinc-400 tabular-nums">
+                  Last deployed:{' '}
+                  <span className="font-semibold text-[#1C1014] dark:text-zinc-200">
+                    {formatShortDate(selectedProject.last_deployed_at)}
+                  </span>
+                </span>
               </div>
             </div>
 
-            <div className="text-xs text-[#6B5058] dark:text-zinc-400 tabular-nums">
-              Last deployed: <span className="font-semibold text-[#1C1014] dark:text-zinc-200">{formatShortDate(selectedProject.last_deployed_at)}</span>
-            </div>
+            {showLivePreview && (selectedProject.production_url || selectedProject.preview_url) && (
+              <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6B5058] dark:text-zinc-400">
+                  <span className="font-mono truncate">
+                    {selectedProject.production_url || selectedProject.preview_url}
+                  </span>
+                  <a
+                    href={selectedProject.production_url || selectedProject.preview_url || '#'}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#881337] dark:text-rose-300 font-semibold inline-flex items-center gap-1 hover:underline shrink-0"
+                  >
+                    <span>Open Fullscreen</span>
+                    <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                  </a>
+                </div>
+                <iframe
+                  src={selectedProject.production_url || selectedProject.preview_url || ''}
+                  title={`Live preview of ${selectedProject.name}`}
+                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                  className="w-full h-[380px] rounded-xl bg-white border border-black/10 dark:border-white/10"
+                />
+              </div>
+            )}
           </div>
 
           {selectedProject.status === 'suspended' && (
@@ -1682,6 +1858,17 @@ export function WebsitesWorkspaceView({
           {/* TAB 3: DOMAINS & DNS VERIFICATION */}
           {activeProjectTab === 'domains' && (
             <div className="space-y-4">
+              {config.activeProvider === 'supabase-hosting' && (
+                <div className="p-3.5 rounded-2xl glass-subtle border border-black/[0.06] dark:border-white/[0.08] text-[11px] text-[#6B5058] dark:text-zinc-400 space-y-1">
+                  <p className="font-semibold text-[#1C1014] dark:text-zinc-200">
+                    Custom Domains on Supabase Storage Hosting
+                  </p>
+                  <p>
+                    Supabase Storage does not natively terminate third-party custom domain SSL certificates directly on bucket URLs. After DNS TXT + CNAME verification passes here, point a Cloudflare proxy or custom reverse proxy worker from your domain to your verified Supabase Storage entry URL.
+                  </p>
+                </div>
+              )}
+
               {config.allowCustomDomains && (
                 <form
                   onSubmit={(e) => void handleAddCustomDomain(e)}

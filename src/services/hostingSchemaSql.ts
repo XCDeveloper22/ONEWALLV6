@@ -1,4 +1,4 @@
-export const HOSTING_SETUP_SQL = `-- ONEWALL Website Hosting & Deployment Platform Schema
+export const HOSTING_SETUP_SQL = `-- ONEWALL Website Hosting & Deployment Platform Schema (Supabase Storage Primary)
 -- Run in Supabase Dashboard -> SQL Editor
 
 create extension if not exists pgcrypto;
@@ -36,6 +36,7 @@ create table if not exists public.hosted_projects (
   output_directory text not null default '.',
   status text not null default 'active'
     check (status in ('active', 'suspended', 'pending_review', 'archived')),
+  is_published boolean not null default false,
   production_url text,
   preview_url text,
   active_deployment_id uuid,
@@ -46,6 +47,9 @@ create table if not exists public.hosted_projects (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.hosted_projects
+  add column if not exists is_published boolean not null default false;
 
 create index if not exists idx_hosted_projects_user_id on public.hosted_projects (user_id);
 create index if not exists idx_hosted_projects_slug on public.hosted_projects (slug);
@@ -91,7 +95,7 @@ create table if not exists public.hosted_deployments (
   environment text not null default 'production' check (environment in ('production', 'preview')),
   status text not null default 'queued'
     check (status in ('queued', 'validating', 'scanning', 'building', 'deploying', 'live', 'failed', 'rolled_back', 'deleted')),
-  provider text not null default 'cloudflare-pages',
+  provider text not null default 'supabase-hosting',
   provider_deployment_id text,
   deployment_url text,
   preview_url text,
@@ -108,6 +112,9 @@ create table if not exists public.hosted_deployments (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.hosted_deployments
+  alter column provider set default 'supabase-hosting';
 
 create index if not exists idx_hosted_deployments_project_id on public.hosted_deployments (project_id, created_at desc);
 create index if not exists idx_hosted_deployments_user_id on public.hosted_deployments (user_id, created_at desc);
@@ -239,7 +246,7 @@ with check (auth.uid() = user_id or public.onewall_is_hosting_admin());
 -- 7. hosting_settings (STRICTLY ADMIN-ONLY: never exposed to non-admin clients)
 create table if not exists public.hosting_settings (
   id text primary key default 'global',
-  active_provider text not null default 'cloudflare-pages',
+  active_provider text not null default 'supabase-hosting',
   base_domain text not null default 'onewall.online',
   max_upload_size_mb integer not null default 35,
   default_storage_quota_mb integer not null default 250,
@@ -249,11 +256,15 @@ create table if not exists public.hosting_settings (
   allow_custom_domains boolean not null default true,
   build_timeout_seconds integer not null default 90,
   provider_credentials_encrypted text,
-  has_provider_credentials boolean not null default false,
+  has_provider_credentials boolean not null default true,
   has_cloudflare_dns boolean not null default false,
   updated_by uuid references auth.users(id) on delete set null,
   updated_at timestamptz not null default now()
 );
+
+alter table public.hosting_settings
+  alter column active_provider set default 'supabase-hosting',
+  alter column has_provider_credentials set default true;
 
 drop trigger if exists trg_hosting_settings_updated_at on public.hosting_settings;
 create trigger trg_hosting_settings_updated_at
@@ -268,9 +279,17 @@ on public.hosting_settings for all
 using (public.onewall_is_hosting_admin())
 with check (public.onewall_is_hosting_admin());
 
-insert into public.hosting_settings (id)
-values ('global')
+insert into public.hosting_settings (id, active_provider, has_provider_credentials)
+values ('global', 'supabase-hosting', true)
 on conflict (id) do nothing;
+
+-- Migrate unconfigured Cloudflare Pages default to zero-config Supabase Hosting
+update public.hosting_settings
+set active_provider = 'supabase-hosting',
+    has_provider_credentials = true
+where id = 'global'
+  and active_provider = 'cloudflare-pages'
+  and has_provider_credentials = false;
 
 create or replace function public.onewall_public_hosting_config()
 returns jsonb
@@ -289,7 +308,7 @@ as $$
     'auto_approve_websites', auto_approve_websites,
     'allow_custom_domains', allow_custom_domains,
     'build_timeout_seconds', build_timeout_seconds,
-    'has_provider_credentials', has_provider_credentials,
+    'has_provider_credentials', case when active_provider = 'supabase-hosting' then true else has_provider_credentials end,
     'has_cloudflare_dns', has_cloudflare_dns
   )
   from public.hosting_settings
@@ -334,4 +353,55 @@ as $$
 $$;
 
 grant execute on function public.onewall_check_subdomain_available(text) to authenticated;
+
+-- 8. Supabase Storage Bucket for Static Websites ("hosted-websites")
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('hosted-websites', 'hosted-websites', true, 52428800)
+on conflict (id) do update set public = true, file_size_limit = 52428800;
+
+drop policy if exists "Public read hosted websites" on storage.objects;
+create policy "Public read hosted websites"
+  on storage.objects for select
+  to public
+  using (bucket_id = 'hosted-websites');
+
+drop policy if exists "Users upload own hosted website files" on storage.objects;
+create policy "Users upload own hosted website files"
+  on storage.objects for insert
+  to authenticated
+  with check (
+    bucket_id = 'hosted-websites'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+drop policy if exists "Users update own hosted website files" on storage.objects;
+create policy "Users update own hosted website files"
+  on storage.objects for update
+  to authenticated
+  using (
+    bucket_id = 'hosted-websites'
+    and (
+      (storage.foldername(name))[1] = auth.uid()::text
+      or public.onewall_is_hosting_admin()
+    )
+  )
+  with check (
+    bucket_id = 'hosted-websites'
+    and (
+      (storage.foldername(name))[1] = auth.uid()::text
+      or public.onewall_is_hosting_admin()
+    )
+  );
+
+drop policy if exists "Users delete own hosted website files" on storage.objects;
+create policy "Users delete own hosted website files"
+  on storage.objects for delete
+  to authenticated
+  using (
+    bucket_id = 'hosted-websites'
+    and (
+      (storage.foldername(name))[1] = auth.uid()::text
+      or public.onewall_is_hosting_admin()
+    )
+  );
 `;

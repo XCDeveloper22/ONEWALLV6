@@ -70,7 +70,7 @@ interface PersistedHostingStore {
 }
 
 const DEFAULT_SETTINGS: StoredSettingsRecord = {
-  active_provider: 'cloudflare-pages',
+  active_provider: 'supabase-hosting',
   base_domain: 'onewall.online',
   max_upload_size_mb: 35,
   default_storage_quota_mb: 250,
@@ -88,8 +88,16 @@ function loadStore(): PersistedHostingStore {
   try {
     if (fs.existsSync(STATE_FILE_PATH)) {
       const raw = JSON.parse(fs.readFileSync(STATE_FILE_PATH, 'utf8')) as Partial<PersistedHostingStore>;
+      const mergedSettings: StoredSettingsRecord = { ...DEFAULT_SETTINGS, ...(raw.settings ?? {}) };
+      if (
+        mergedSettings.active_provider === 'cloudflare-pages' &&
+        !mergedSettings.provider_credentials_encrypted &&
+        !process.env.CLOUDFLARE_API_TOKEN?.trim()
+      ) {
+        mergedSettings.active_provider = 'supabase-hosting';
+      }
       return {
-        settings: { ...DEFAULT_SETTINGS, ...(raw.settings ?? {}) },
+        settings: mergedSettings,
         projects: Array.isArray(raw.projects) ? raw.projects : [],
         deployments: Array.isArray(raw.deployments) ? raw.deployments : [],
         files: Array.isArray(raw.files) ? raw.files : [],
@@ -149,6 +157,7 @@ export function updateHostingSettings(params: {
 }): StoredSettingsRecord {
   const s = store.settings;
   if (
+    params.active_provider === 'supabase-hosting' ||
     params.active_provider === 'cloudflare-pages' ||
     params.active_provider === 'netlify' ||
     params.active_provider === 'vercel'
@@ -427,6 +436,7 @@ export function createProjectRecord(params: {
     build_command: params.buildCommand.trim().slice(0, 120),
     output_directory: params.outputDirectory.trim().slice(0, 80) || '.',
     status: store.settings.auto_approve_websites ? 'active' : 'pending_review',
+    is_published: false,
     production_url: null,
     preview_url: null,
     active_deployment_id: null,
@@ -482,7 +492,21 @@ export function createProjectRecord(params: {
 
 export function updateProjectRecord(
   projectId: string,
-  patch: Partial<Pick<StoredProjectInternal, 'name' | 'description' | 'framework' | 'build_command' | 'output_directory' | 'status' | 'moderation_reason'>>,
+  patch: Partial<
+    Pick<
+      StoredProjectInternal,
+      | 'name'
+      | 'description'
+      | 'framework'
+      | 'build_command'
+      | 'output_directory'
+      | 'status'
+      | 'moderation_reason'
+      | 'is_published'
+      | 'production_url'
+      | 'active_deployment_id'
+    >
+  >,
 ): StoredProjectInternal | null {
   const proj = store.projects.find((p) => p.id === projectId);
   if (!proj) return null;
@@ -493,6 +517,9 @@ export function updateProjectRecord(
   if (typeof patch.output_directory === 'string') proj.output_directory = patch.output_directory.trim().slice(0, 80) || '.';
   if (patch.status) proj.status = patch.status;
   if (patch.moderation_reason !== undefined) proj.moderation_reason = patch.moderation_reason;
+  if (typeof patch.is_published === 'boolean') proj.is_published = patch.is_published;
+  if (patch.production_url !== undefined) proj.production_url = patch.production_url;
+  if (patch.active_deployment_id !== undefined) proj.active_deployment_id = patch.active_deployment_id;
   proj.updated_at = new Date().toISOString();
   saveStore();
   return proj;
@@ -678,6 +705,7 @@ export function recordUsageAfterDeployment(params: {
     proj.storage_bytes = params.storageBytes;
     if (params.productionUrl) {
       proj.production_url = params.productionUrl;
+      proj.is_published = true;
       proj.active_deployment_id = params.activeDeploymentId;
     }
     if (params.previewUrl) {

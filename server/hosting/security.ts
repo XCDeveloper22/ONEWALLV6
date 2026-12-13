@@ -176,7 +176,53 @@ export function sanitizeArchivePath(rawPath: string): { ok: true; path: string }
     return { ok: false, reason: `Executable or server script "${ext}" is blocked on static hosting` };
   }
 
+  const ALLOWED_EXTENSIONS = new Set([
+    '.html', '.htm', '.css', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx',
+    '.vue', '.svelte', '.astro', '.json', '.webmanifest', '.txt', '.md',
+    '.xml', '.svg', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif',
+    '.ico', '.bmp', '.woff', '.woff2', '.ttf', '.otf', '.eot',
+    '.mp4', '.webm', '.mp3', '.wav', '.ogg', '.pdf', '.map', '.wasm', '.csv',
+  ]);
+  const ALLOWED_EXTENSIONLESS = new Set([
+    'license', 'readme', 'cname', '_redirects', '_headers', 'robots.txt',
+    '.gitignore', '.prettierrc', '.eslintrc', '.nvmrc',
+  ]);
+  if (ext) {
+    if (!ALLOWED_EXTENSIONS.has(ext)) {
+      return { ok: false, reason: `Unsupported file extension "${ext}" blocked by static asset policy` };
+    }
+  } else if (!ALLOWED_EXTENSIONLESS.has(fileName.toLowerCase())) {
+    return { ok: false, reason: `Extensionless file "${fileName}" is not permitted` };
+  }
+
   return { ok: true, path: joined };
+}
+
+const DISALLOWED_MIME_PREFIXES = [
+  'application/x-msdownload',
+  'application/x-dosexec',
+  'application/x-executable',
+  'application/x-sharedlib',
+  'application/x-sh',
+  'application/x-csh',
+  'application/x-httpd-php',
+  'text/x-php',
+  'text/x-python',
+  'text/x-shellscript',
+];
+
+function hasDisguisedExecutableMagicBytes(buf: Buffer): boolean {
+  if (buf.length < 4) return false;
+  // PE/COFF (.exe/.dll) "MZ"
+  if (buf[0] === 0x4d && buf[1] === 0x5a) return true;
+  // ELF binary "\x7fELF"
+  if (buf[0] === 0x7f && buf[1] === 0x45 && buf[2] === 0x4c && buf[3] === 0x46) return true;
+  // Mach-O 32/64 or Java class 0xCAFEBABE
+  const u32 = buf.readUInt32BE(0);
+  if (u32 === 0xfeedface || u32 === 0xfeedfacf || u32 === 0xcafebabe || u32 === 0xcefaedfe || u32 === 0xcffaedfe) {
+    return true;
+  }
+  return false;
 }
 
 export function inferMimeType(filePath: string): string {
@@ -393,6 +439,19 @@ export async function unpackAndScanUpload(params: {
       : item.path;
     const ext = path.extname(normalizedPath).toLowerCase();
 
+    if (hasDisguisedExecutableMagicBytes(item.buffer)) {
+      blockedFiles.push({ path: normalizedPath, reason: 'Executable binary signature detected inside static asset' });
+      continue;
+    }
+
+    if (item.mimeType) {
+      const lowerMime = item.mimeType.split(';')[0].trim().toLowerCase();
+      if (DISALLOWED_MIME_PREFIXES.some((prefix) => lowerMime.startsWith(prefix))) {
+        blockedFiles.push({ path: normalizedPath, reason: `Disallowed MIME type "${lowerMime}"` });
+        continue;
+      }
+    }
+
     if (TEXT_SCAN_EXTENSIONS.has(ext) && item.buffer.length <= 2 * 1024 * 1024) {
       const textSample = item.buffer.toString('utf8');
       const hit = MALWARE_PATTERNS.find((rule) => rule.pattern.test(textSample));
@@ -406,7 +465,7 @@ export async function unpackAndScanUpload(params: {
     const sha256 = crypto.createHash('sha256').update(item.buffer).digest('hex');
     finalFiles.push({
       path: normalizedPath,
-      mimeType: item.mimeType || inferMimeType(normalizedPath),
+      mimeType: inferMimeType(normalizedPath),
       size: item.buffer.length,
       sha256,
       buffer: item.buffer,

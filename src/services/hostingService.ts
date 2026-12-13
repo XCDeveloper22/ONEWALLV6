@@ -157,11 +157,24 @@ const BLOCKED_EXTENSIONS = new Set([
   '.sh',
 ]);
 
+const ALLOWED_EXTENSIONS = new Set([
+  '.html', '.htm', '.css', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx',
+  '.vue', '.svelte', '.astro', '.json', '.webmanifest', '.txt', '.md',
+  '.xml', '.svg', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif',
+  '.ico', '.bmp', '.woff', '.woff2', '.ttf', '.otf', '.eot',
+  '.mp4', '.webm', '.mp3', '.wav', '.ogg', '.pdf', '.map', '.wasm', '.csv',
+]);
+
+const ALLOWED_EXTENSIONLESS = new Set([
+  'license', 'readme', 'cname', '_redirects', '_headers', 'robots.txt',
+  '.gitignore', '.prettierrc', '.eslintrc', '.nvmrc',
+]);
+
 function getMissingProviderFields(
   provider: HostingProviderKind,
   hasCreds: boolean,
 ): string[] {
-  if (hasCreds) return [];
+  if (provider === 'supabase-hosting' || hasCreds) return [];
   if (provider === 'netlify') return ['NETLIFY_ACCESS_TOKEN'];
   if (provider === 'vercel') return ['VERCEL_TOKEN'];
   return ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN'];
@@ -180,12 +193,16 @@ function buildDefaultPublicConfig(row?: {
   has_provider_credentials?: boolean | null;
   has_cloudflare_dns?: boolean | null;
 } | null): PublicHostingConfig {
+  const rawProvider = row?.active_provider;
+  const rawHasCreds = Boolean(row?.has_provider_credentials);
   const activeProvider = (
-    row?.active_provider === 'netlify' || row?.active_provider === 'vercel'
-      ? row.active_provider
-      : 'cloudflare-pages'
+    rawProvider === 'netlify' || rawProvider === 'vercel'
+      ? rawProvider
+      : rawProvider === 'cloudflare-pages' && rawHasCreds
+        ? 'cloudflare-pages'
+        : 'supabase-hosting'
   ) as HostingProviderKind;
-  const hasCreds = Boolean(row?.has_provider_credentials);
+  const hasCreds = activeProvider === 'supabase-hosting' ? true : rawHasCreds;
   const missingCredentialFields = getMissingProviderFields(activeProvider, hasCreds);
 
   return {
@@ -208,15 +225,18 @@ function buildDefaultPublicConfig(row?: {
     runtimeAdapters: [
       {
         id: 'static-edge',
-        label: `Static & Jamstack Edge (${activeProvider})`,
+        label:
+          activeProvider === 'supabase-hosting'
+            ? 'Static Sites (Supabase Storage CDN)'
+            : `Static & Jamstack Edge (${activeProvider})`,
         status: 'active',
-        notes: 'HTML, CSS, JS, React, Vite, Vue, Svelte, Astro static output over HTTPS.',
+        notes: 'HTML, CSS, JS, images, fonts, and pre-built SPA bundles served over HTTPS.',
       },
       {
         id: 'isolated-container',
         label: 'Isolated Backend Containers (Node.js / PHP / Python)',
         status: 'architecture-ready',
-        notes: 'Dedicated container runner adapter for dynamic apps.',
+        notes: 'Dedicated container runner adapter for dynamic server-side apps.',
       },
     ],
   };
@@ -779,6 +799,13 @@ function sanitizeClientRelativePath(
   if (BLOCKED_EXTENSIONS.has(ext)) {
     return { ok: false, reason: `Executable "${ext}" blocked on static hosting` };
   }
+  if (ext) {
+    if (!ALLOWED_EXTENSIONS.has(ext)) {
+      return { ok: false, reason: `Unsupported file extension "${ext}" blocked by static asset policy` };
+    }
+  } else if (!ALLOWED_EXTENSIONLESS.has(fileName.toLowerCase())) {
+    return { ok: false, reason: `Extensionless file "${fileName}" is not permitted` };
+  }
   return { ok: true, path: segs.join('/') };
 }
 
@@ -1019,6 +1046,7 @@ async function inspectArchiveLocally(payload: {
 }
 
 function normalizeHostedProject(row: Record<string, unknown>): HostedProject {
+  const prodUrl = typeof row.production_url === 'string' ? row.production_url : null;
   return {
     id: String(row.id),
     user_id: String(row.user_id),
@@ -1032,7 +1060,8 @@ function normalizeHostedProject(row: Record<string, unknown>): HostedProject {
     build_command: String(row.build_command || ''),
     output_directory: String(row.output_directory || '.'),
     status: (row.status as HostingProjectStatus) || 'active',
-    production_url: typeof row.production_url === 'string' ? row.production_url : null,
+    is_published: typeof row.is_published === 'boolean' ? row.is_published : Boolean(prodUrl),
+    production_url: prodUrl,
     preview_url: typeof row.preview_url === 'string' ? row.preview_url : null,
     active_deployment_id:
       typeof row.active_deployment_id === 'string' ? row.active_deployment_id : null,
@@ -1080,7 +1109,7 @@ export async function fetchHostingDashboard(): Promise<HostingDashboardBundle> {
     supabase
       .from('hosted_projects')
       .select(
-        'id, user_id, owner_email, owner_name, name, slug, subdomain, description, framework, build_command, output_directory, status, production_url, preview_url, active_deployment_id, storage_bytes, moderation_reason, last_deployed_at, created_at, updated_at',
+        'id, user_id, owner_email, owner_name, name, slug, subdomain, description, framework, build_command, output_directory, status, is_published, production_url, preview_url, active_deployment_id, storage_bytes, moderation_reason, last_deployed_at, created_at, updated_at',
       )
       .eq('user_id', user.id)
       .order('updated_at', { ascending: false }),
@@ -1264,7 +1293,7 @@ export async function createHostedProject(payload: {
       status: config.autoApproveWebsites ? 'active' : 'pending_review',
     })
     .select(
-      'id, user_id, owner_email, owner_name, name, slug, subdomain, description, framework, build_command, output_directory, status, production_url, preview_url, active_deployment_id, storage_bytes, moderation_reason, last_deployed_at, created_at, updated_at',
+      'id, user_id, owner_email, owner_name, name, slug, subdomain, description, framework, build_command, output_directory, status, is_published, production_url, preview_url, active_deployment_id, storage_bytes, moderation_reason, last_deployed_at, created_at, updated_at',
     )
     .single();
 
@@ -1279,6 +1308,11 @@ export async function createHostedProject(payload: {
   }
 
   const token = `onewall-sub-${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
+  const dnsTarget =
+    config.activeProvider === 'supabase-hosting'
+      ? 'cname.onewall.online'
+      : `onewall-${slugCheck.slug}.pages.dev`;
+
   await Promise.all([
     supabase.from('hosted_domains').insert({
       project_id: created.id,
@@ -1287,7 +1321,7 @@ export async function createHostedProject(payload: {
       domain_type: 'subdomain',
       verified: true,
       verification_token: token,
-      dns_target: `onewall-${slugCheck.slug}.pages.dev`,
+      dns_target: dnsTarget,
       ssl_status: 'active',
     }),
     supabase.from('hosted_usage').insert({
@@ -1340,7 +1374,7 @@ export async function updateHostedProject(
     .eq('id', projectId)
     .eq('user_id', user.id)
     .select(
-      'id, user_id, owner_email, owner_name, name, slug, subdomain, description, framework, build_command, output_directory, status, production_url, preview_url, active_deployment_id, storage_bytes, moderation_reason, last_deployed_at, created_at, updated_at',
+      'id, user_id, owner_email, owner_name, name, slug, subdomain, description, framework, build_command, output_directory, status, is_published, production_url, preview_url, active_deployment_id, storage_bytes, moderation_reason, last_deployed_at, created_at, updated_at',
     )
     .single();
 
@@ -1415,6 +1449,64 @@ export async function rollbackDeployment(deploymentId: string): Promise<{
   if (remote) return remote;
 
   throwEdgeFunctionRequiredError('Deployment rollback');
+}
+
+export async function unpublishHostedProject(projectId: string): Promise<{ project: HostedProject | null }> {
+  const remote = await apiJsonRequest<{ project: HostedProject | null }>(
+    `/api/hosting/projects/${encodeURIComponent(projectId)}/unpublish`,
+    {
+      method: 'POST',
+    },
+  );
+  if (remote) return remote;
+
+  const { user } = await getCurrentUserAndSession();
+  const { data: proj } = await supabase
+    .from('hosted_projects')
+    .select('id, slug')
+    .eq('id', projectId)
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  if (proj) {
+    const prodPrefix = `${user.id}/${proj.slug}/production`;
+    const { data: listed } = await supabase.storage.from('hosted-websites').list(prodPrefix, { limit: 1000 });
+    if (listed && listed.length > 0) {
+      const toRemove = listed.filter((item) => item.id).map((item) => `${prodPrefix}/${item.name}`);
+      if (toRemove.length > 0) {
+        await supabase.storage.from('hosted-websites').remove(toRemove);
+      }
+    }
+  }
+
+  const { data: updated, error } = await supabase
+    .from('hosted_projects')
+    .update({ is_published: false, production_url: null })
+    .eq('id', projectId)
+    .eq('user_id', user.id)
+    .select(
+      'id, user_id, owner_email, owner_name, name, slug, subdomain, description, framework, build_command, output_directory, status, is_published, production_url, preview_url, active_deployment_id, storage_bytes, moderation_reason, last_deployed_at, created_at, updated_at',
+    )
+    .single();
+
+  if (error) {
+    if (isSchemaMissingPostgrestError(error)) throwSchemaMissingError();
+    throw new HostingApiError(error.message, { status: 400 });
+  }
+
+  return { project: normalizeHostedProject(updated as Record<string, unknown>) };
+}
+
+export async function publishHostedProject(projectId: string): Promise<{ project: HostedProject | null }> {
+  const remote = await apiJsonRequest<{ project: HostedProject | null }>(
+    `/api/hosting/projects/${encodeURIComponent(projectId)}/publish`,
+    {
+      method: 'POST',
+    },
+  );
+  if (remote) return remote;
+
+  throwEdgeFunctionRequiredError('Publishing website live');
 }
 
 export async function fetchDeploymentLogs(
@@ -1498,6 +1590,12 @@ export async function addCustomDomain(
     throw new HostingApiError('Project not found.', { status: 404 });
   }
 
+  const config = await fetchDirectPublicHostingConfig();
+  const dnsTarget =
+    config.activeProvider === 'supabase-hosting'
+      ? 'cname.onewall.online'
+      : `onewall-${proj.slug}.pages.dev`;
+
   const { data: dom, error } = await supabase
     .from('hosted_domains')
     .insert({
@@ -1507,7 +1605,7 @@ export async function addCustomDomain(
       domain_type: 'custom',
       verified: false,
       verification_token: `onewall-verify-${crypto.randomUUID().replace(/-/g, '').slice(0, 14)}`,
-      dns_target: `onewall-${proj.slug}.pages.dev`,
+      dns_target: dnsTarget,
       ssl_status: 'pending',
     })
     .select('*')
@@ -1658,10 +1756,15 @@ async function assertAdminEmail(): Promise<void> {
 }
 
 function buildAdminSettingsSnapshot(row?: Record<string, unknown> | null): AdminHostingSettingsSnapshot {
-  const provider =
-    row?.active_provider === 'netlify' || row?.active_provider === 'vercel'
-      ? (row.active_provider as HostingProviderKind)
-      : 'cloudflare-pages';
+  const rawProvider = row?.active_provider;
+  const rawHasCreds = Boolean(row?.has_provider_credentials);
+  const provider = (
+    rawProvider === 'netlify' || rawProvider === 'vercel'
+      ? rawProvider
+      : rawProvider === 'cloudflare-pages' && rawHasCreds
+        ? 'cloudflare-pages'
+        : 'supabase-hosting'
+  ) as HostingProviderKind;
   return {
     active_provider: provider,
     base_domain: typeof row?.base_domain === 'string' ? row.base_domain : 'onewall.online',
@@ -1675,7 +1778,7 @@ function buildAdminSettingsSnapshot(row?: Record<string, unknown> | null): Admin
       typeof row?.allow_custom_domains === 'boolean' ? row.allow_custom_domains : true,
     build_timeout_seconds: Number(row?.build_timeout_seconds ?? 90),
     credentials_status: {
-      providerConfigured: Boolean(row?.has_provider_credentials),
+      providerConfigured: provider === 'supabase-hosting' || rawHasCreds,
       cloudflareDnsConfigured: Boolean(row?.has_cloudflare_dns),
       cloudflareAccountIdMasked: null,
       cloudflareApiTokenMasked: null,
@@ -1706,7 +1809,7 @@ export async function adminFetchHostingOverview(): Promise<AdminHostingOverviewB
     supabase
       .from('hosted_projects')
       .select(
-        'id, user_id, owner_email, owner_name, name, slug, subdomain, description, framework, build_command, output_directory, status, production_url, preview_url, active_deployment_id, storage_bytes, moderation_reason, last_deployed_at, created_at, updated_at',
+        'id, user_id, owner_email, owner_name, name, slug, subdomain, description, framework, build_command, output_directory, status, is_published, production_url, preview_url, active_deployment_id, storage_bytes, moderation_reason, last_deployed_at, created_at, updated_at',
       )
       .order('updated_at', { ascending: false }),
     supabase
@@ -1788,6 +1891,9 @@ export async function adminUpdateHostingSettings(payload: {
     .upsert({
       id: 'global',
       ...payload,
+      ...(payload.active_provider === 'supabase-hosting'
+        ? { has_provider_credentials: true }
+        : {}),
       updated_by: user.id,
     })
     .select(
@@ -1847,7 +1953,7 @@ export async function adminModerateHostedProject(
     })
     .eq('id', projectId)
     .select(
-      'id, user_id, owner_email, owner_name, name, slug, subdomain, description, framework, build_command, output_directory, status, production_url, preview_url, active_deployment_id, storage_bytes, moderation_reason, last_deployed_at, created_at, updated_at',
+      'id, user_id, owner_email, owner_name, name, slug, subdomain, description, framework, build_command, output_directory, status, is_published, production_url, preview_url, active_deployment_id, storage_bytes, moderation_reason, last_deployed_at, created_at, updated_at',
     )
     .single();
 

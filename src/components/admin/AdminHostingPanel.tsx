@@ -75,7 +75,7 @@ export function AdminHostingPanel({ onNotice }: AdminHostingPanelProps) {
   const [isLoadingLogs, setIsLoadingLogs] = useState(false);
 
   // Settings Form
-  const [provider, setProvider] = useState<HostingProviderKind>('cloudflare-pages');
+  const [provider, setProvider] = useState<HostingProviderKind>('supabase-hosting');
   const [baseDomain, setBaseDomain] = useState('onewall.online');
   const [maxUploadMb, setMaxUploadMb] = useState(35);
   const [quotaMb, setQuotaMb] = useState(250);
@@ -275,9 +275,9 @@ export function AdminHostingPanel({ onNotice }: AdminHostingPanelProps) {
           </div>
           <div className="p-3 rounded-xl glass-subtle text-[11px] space-y-1 text-[#4A3239] dark:text-zinc-300">
             <p className="font-semibold">Quick Setup in Supabase Dashboard:</p>
-            <p>1. Copy the Hosting SQL below and execute it in SQL Editor.</p>
+            <p>1. Copy the Hosting SQL below and execute it in SQL Editor (creates tables, RLS policies, and the public <code className="font-mono">hosted-websites</code> Storage bucket).</p>
             <p>
-              2. For static Cloudflare Pages builds, also deploy the <code className="font-mono">hosting-api</code> Edge Function in Supabase Dashboard → Edge Functions and set <code className="font-mono">HOSTING_ENCRYPTION_KEY</code> in Edge Function Secrets.
+              2. Deploy the <code className="font-mono">hosting-api</code> Edge Function in Supabase Dashboard → Edge Functions. No Cloudflare API keys are needed for default Supabase Storage Hosting.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -375,7 +375,11 @@ export function AdminHostingPanel({ onNotice }: AdminHostingPanelProps) {
             <span>Provider Status</span>
             <Server className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
           </p>
-          <p className="text-sm font-bold capitalize truncate">{settings.active_provider.replace('-', ' ')}</p>
+          <p className="text-sm font-bold capitalize truncate">
+            {settings.active_provider === 'supabase-hosting'
+              ? 'Supabase Storage Hosting'
+              : settings.active_provider.replace('-', ' ')}
+          </p>
           <p
             className={`text-[11px] font-semibold ${
               settings.credentials_status.providerConfigured
@@ -383,9 +387,11 @@ export function AdminHostingPanel({ onNotice }: AdminHostingPanelProps) {
                 : 'text-amber-700 dark:text-amber-300'
             }`}
           >
-            {settings.credentials_status.providerConfigured
-              ? 'Credentials configured'
-              : 'Credentials needed'}
+            {settings.active_provider === 'supabase-hosting'
+              ? 'Active (Zero external keys)'
+              : settings.credentials_status.providerConfigured
+                ? 'Credentials configured'
+                : 'Credentials needed'}
           </p>
         </div>
       </div>
@@ -751,9 +757,10 @@ export function AdminHostingPanel({ onNotice }: AdminHostingPanelProps) {
                   onChange={(e) => setProvider(e.target.value as HostingProviderKind)}
                   className="w-full px-3 py-2 rounded-xl glass-subtle text-xs outline-none"
                 >
-                  <option value="cloudflare-pages">Cloudflare Pages</option>
-                  <option value="netlify">Netlify</option>
-                  <option value="vercel">Vercel</option>
+                  <option value="supabase-hosting">Supabase Storage Hosting (Default · Zero Config)</option>
+                  <option value="cloudflare-pages">Cloudflare Pages (Optional)</option>
+                  <option value="netlify">Netlify (Optional)</option>
+                  <option value="vercel">Vercel (Optional)</option>
                 </select>
               </label>
 
@@ -861,12 +868,24 @@ export function AdminHostingPanel({ onNotice }: AdminHostingPanelProps) {
             <div>
               <h3 className="text-xs font-bold flex items-center gap-1.5">
                 <KeyRound className="w-3.5 h-3.5 text-[#881337]" aria-hidden="true" />
-                <span>Provider API Credentials (Write-Only Encrypted)</span>
+                <span>Optional External Provider Credentials (Write-Only Encrypted)</span>
               </h3>
               <p className="text-[11px] text-[#6B5058] dark:text-zinc-400 mt-0.5">
-                Tokens are AES-256-GCM encrypted server-side and never returned to frontend clients. Leave blank to keep existing key.
+                Not required when using Supabase Storage Hosting. Only fill these in if you switch the Active Provider to Cloudflare Pages, Netlify, or Vercel.
               </p>
             </div>
+
+            {provider === 'supabase-hosting' && (
+              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-[11px] text-emerald-800 dark:text-emerald-200 space-y-1">
+                <p className="font-semibold flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Supabase Storage Hosting Active — No Cloudflare API Keys Required</span>
+                </p>
+                <p className="opacity-90">
+                  Websites upload to isolated per-user folders in the public <code className="font-mono">hosted-websites</code> bucket and verify HTTP 200 availability before reporting live status.
+                </p>
+              </div>
+            )}
 
             <div className="space-y-2.5 text-xs">
               <div className="p-3 rounded-xl glass-subtle space-y-2">

@@ -8,7 +8,11 @@ import type {
   HostingProviderKind,
   ProjectEnvVarInput,
 } from '../../src/types/hosting';
-import { getHostingAdapter, type ProviderCredentialsBundle } from './adapters';
+import {
+  getHostingAdapter,
+  removeSupabaseStoragePrefix,
+  type ProviderCredentialsBundle,
+} from './adapters';
 import { runIsolatedBuildWorkspace } from './builder';
 import { detectProjectFramework, FRAMEWORK_DEFAULTS } from './frameworkDetector';
 import {
@@ -269,17 +273,22 @@ export function createHostingRouter(deps: {
     const existing = findProjectOwnedByUser(req.params.id, user.userId);
     if (!existing) return res.status(404).json({ error: 'Website project not found.' });
 
+    const jwt = extractBearerJwt(req);
     const settings = getStoredSettings();
     const creds = getResolvedCredentials();
     const adapter = getHostingAdapter(settings.active_provider);
     await adapter.deleteProjectOrDeployment({
       slug: existing.slug,
       credentials: creds,
+      userId: existing.user_id,
+      userJwt: jwt,
     });
+    if (settings.active_provider === 'supabase-hosting' || existing.production_url?.includes('/hosted-websites/')) {
+      await removeSupabaseStoragePrefix(`${existing.user_id}/${existing.slug}`, jwt).catch(() => {});
+    }
 
     deleteProjectRecord(existing.id);
 
-    const jwt = extractBearerJwt(req);
     void syncTableToSupabase({
       table: 'hosted_projects',
       method: 'DELETE',
@@ -559,16 +568,23 @@ export function createHostingRouter(deps: {
       });
       stepLog(9, 'Publish files', 'info', `Uploading validated build to ${adapter.displayName}...`);
 
+      const jwt = extractBearerJwt(req);
       const publishRes = await adapter.publish({
         slug: project.slug,
         subdomain: project.subdomain,
         environment,
         files: buildResult.outputFiles,
         credentials: creds,
+        userId: user.userId,
+        deploymentId,
+        userJwt: jwt,
       });
 
       if (!publishRes.ok) {
         throw new Error(publishRes.error);
+      }
+      for (const note of publishRes.notes) {
+        stepLog(9, 'Publish files', 'info', note);
       }
 
       stepLog(
@@ -633,7 +649,6 @@ export function createHostingRouter(deps: {
         `Deployment complete in ${(durationMs / 1000).toFixed(1)}s on ${adapter.displayName}.`,
       );
 
-      const jwt = extractBearerJwt(req);
       if (finishedDep) {
         void syncTableToSupabase({
           table: 'hosted_deployments',
@@ -644,6 +659,22 @@ export function createHostingRouter(deps: {
       }
 
       const refreshedProject = findProjectById(project.id);
+      if (refreshedProject) {
+        void syncTableToSupabase({
+          table: 'hosted_projects',
+          method: 'PATCH',
+          query: `id=eq.${encodeURIComponent(project.id)}`,
+          userJwt: jwt,
+          body: {
+            is_published: refreshedProject.is_published,
+            production_url: refreshedProject.production_url,
+            preview_url: refreshedProject.preview_url,
+            active_deployment_id: refreshedProject.active_deployment_id,
+            storage_bytes: refreshedProject.storage_bytes,
+            last_deployed_at: refreshedProject.last_deployed_at,
+          },
+        });
+      }
       return res.status(201).json({
         deployment: finishedDep,
         project: refreshedProject ? toPublicProject(refreshedProject) : null,
@@ -740,12 +771,16 @@ export function createHostingRouter(deps: {
         message: `Rolling back ${project.subdomain} to deployment ${target.id.slice(0, 8)}...`,
       });
 
+      const jwt = extractBearerJwt(req);
       const publishRes = await adapter.publish({
         slug: project.slug,
         subdomain: project.subdomain,
         environment: 'production',
         files: bundle,
         credentials: creds,
+        userId: user.userId,
+        deploymentId: newDeployId,
+        userJwt: jwt,
       });
 
       if (!publishRes.ok) {
@@ -823,17 +858,142 @@ export function createHostingRouter(deps: {
     }
 
     const project = findProjectOwnedByUser(dep.project_id, user.userId);
+    const jwt = extractBearerJwt(req);
     if (project && dep.provider_deployment_id) {
       const adapter = getHostingAdapter(dep.provider);
       await adapter.deleteProjectOrDeployment({
         slug: project.slug,
         providerDeploymentId: dep.provider_deployment_id,
         credentials: getResolvedCredentials(),
+        userId: user.userId,
+        userJwt: jwt,
       });
     }
 
     deleteDeploymentRecordAndArtifact(dep.project_id, dep.id);
     return res.json({ deleted: true, id: dep.id });
+  });
+
+  // Unpublish live website (removes live Supabase Storage production folder while keeping deployment history)
+  router.post('/api/hosting/projects/:id/unpublish', async (req, res) => {
+    const user = await deps.verifyUser(req);
+    if (!user) return res.status(401).json({ error: 'Authentication required.' });
+
+    const project = findProjectOwnedByUser(req.params.id, user.userId);
+    if (!project) return res.status(404).json({ error: 'Website project not found.' });
+
+    const jwt = extractBearerJwt(req);
+    const settings = getStoredSettings();
+    const adapter = getHostingAdapter(settings.active_provider);
+    if (settings.active_provider === 'supabase-hosting' || project.production_url?.includes('/hosted-websites/')) {
+      await removeSupabaseStoragePrefix(`${project.user_id}/${project.slug}/production`, jwt).catch(() => {});
+    } else {
+      await adapter.deleteProjectOrDeployment({
+        slug: project.slug,
+        credentials: getResolvedCredentials(),
+        userId: project.user_id,
+        userJwt: jwt,
+      });
+    }
+
+    const updated = updateProjectRecord(project.id, {
+      is_published: false,
+      production_url: null,
+    });
+
+    if (project.active_deployment_id) {
+      appendDeploymentLog({
+        deploymentId: project.active_deployment_id,
+        projectId: project.id,
+        userId: user.userId,
+        stepNumber: 13,
+        stepName: 'Unpublish website',
+        level: 'warn',
+        message: 'Website unpublished by owner; public production files removed from live hosting directory.',
+      });
+    }
+
+    void syncTableToSupabase({
+      table: 'hosted_projects',
+      method: 'PATCH',
+      query: `id=eq.${encodeURIComponent(project.id)}`,
+      userJwt: jwt,
+      body: { is_published: false, production_url: null },
+    });
+
+    return res.json({ project: updated ? toPublicProject(updated) : null });
+  });
+
+  // Republish latest deployment snapshot live
+  router.post('/api/hosting/projects/:id/publish', async (req, res) => {
+    const user = await deps.verifyUser(req);
+    if (!user) return res.status(401).json({ error: 'Authentication required.' });
+
+    const project = findProjectOwnedByUser(req.params.id, user.userId);
+    if (!project) return res.status(404).json({ error: 'Website project not found.' });
+    if (project.status === 'suspended') {
+      return res.status(403).json({ error: 'Cannot publish a suspended website.' });
+    }
+    if (project.status === 'pending_review') {
+      return res.status(403).json({ error: 'Website is awaiting administrator approval.' });
+    }
+
+    const targetDepId = project.active_deployment_id;
+    const bundle = targetDepId ? loadDeploymentArtifactBundle(project.id, targetDepId) : null;
+    if (!bundle || bundle.length === 0) {
+      return res.status(400).json({
+        error: 'No saved deployment snapshot found. Upload your website ZIP or files to publish.',
+      });
+    }
+
+    const jwt = extractBearerJwt(req);
+    const settings = getStoredSettings();
+    const creds = getResolvedCredentials();
+    const adapter = getHostingAdapter(settings.active_provider);
+    const missingCreds = adapter.getMissingCredentialFields(creds);
+    if (missingCreds.length > 0) {
+      return res.status(412).json({
+        code: 'HOSTING_PROVIDER_NOT_CONFIGURED',
+        provider: adapter.id,
+        missingFields: missingCreds,
+        error: `Hosting provider (${adapter.displayName}) is missing credentials.`,
+      });
+    }
+
+    try {
+      const publishRes = await adapter.publish({
+        slug: project.slug,
+        subdomain: project.subdomain,
+        environment: 'production',
+        files: bundle,
+        credentials: creds,
+        userId: user.userId,
+        deploymentId: targetDepId || undefined,
+        userJwt: jwt,
+      });
+      if (!publishRes.ok) {
+        return res.status(412).json(publishRes);
+      }
+      const updated = updateProjectRecord(project.id, {
+        is_published: true,
+        production_url: publishRes.productionUrl || publishRes.previewUrl,
+      });
+      void syncTableToSupabase({
+        table: 'hosted_projects',
+        method: 'PATCH',
+        query: `id=eq.${encodeURIComponent(project.id)}`,
+        userJwt: jwt,
+        body: {
+          is_published: true,
+          production_url: publishRes.productionUrl || publishRes.previewUrl,
+        },
+      });
+      return res.json({ project: updated ? toPublicProject(updated) : null });
+    } catch (err) {
+      return res.status(400).json({
+        error: err instanceof Error ? err.message : 'Could not publish website.',
+      });
+    }
   });
 
   // Add custom domain
@@ -856,7 +1016,10 @@ export function createHostingRouter(deps: {
     }
 
     try {
-      const dnsTarget = `onewall-${project.slug}.pages.dev`;
+      const dnsTarget =
+        settings.active_provider === 'supabase-hosting'
+          ? 'cname.onewall.online'
+          : `onewall-${project.slug}.pages.dev`;
       const domain = addCustomDomainRecord({
         projectId: project.id,
         userId: user.userId,
@@ -1015,12 +1178,18 @@ export function createHostingRouter(deps: {
     const proj = findProjectById(req.params.id);
     if (!proj) return res.status(404).json({ error: 'Website project not found.' });
 
+    const jwt = extractBearerJwt(req);
     const settings = getStoredSettings();
     const adapter = getHostingAdapter(settings.active_provider);
     await adapter.deleteProjectOrDeployment({
       slug: proj.slug,
       credentials: getResolvedCredentials(),
+      userId: proj.user_id,
+      userJwt: jwt,
     });
+    if (settings.active_provider === 'supabase-hosting' || proj.production_url?.includes('/hosted-websites/')) {
+      await removeSupabaseStoragePrefix(`${proj.user_id}/${proj.slug}`, jwt).catch(() => {});
+    }
     deleteProjectRecord(proj.id);
     return res.json({ deleted: true, id: proj.id });
   });
