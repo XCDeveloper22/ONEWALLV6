@@ -264,6 +264,9 @@ const EventsView = lazy(() =>
 const TutoringView = lazy(() =>
   import('./TutoringView').then((m) => ({ default: m.TutoringView })),
 );
+const WebsitesWorkspaceView = lazy(() =>
+  import('./WebsitesWorkspaceView').then((m) => ({ default: m.WebsitesWorkspaceView })),
+);
 
 interface NotesWorkspaceProps {
   user: User;
@@ -287,6 +290,7 @@ type SpaceMode =
   | 'reviewer'
   | 'ai'
   | 'games'
+  | 'websites'
   | 'profile'
   | 'menu';
 type DmChannel = 'world' | 'private';
@@ -386,6 +390,9 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   );
   const [isVerifyModalOpen, setIsVerifyModalOpen] = useState(false);
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
+  const [adminModalInitialTab, setAdminModalInitialTab] = useState<'overview' | 'hosting' | undefined>(
+    undefined,
+  );
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
   const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
@@ -1882,7 +1889,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                   : resolvedSection === 'saved' ||
                       resolvedSection === 'reviewer' ||
                       resolvedSection === 'ai' ||
-                      resolvedSection === 'games'
+                      resolvedSection === 'games' ||
+                      resolvedSection === 'websites'
                     ? null
                     : resolvedSection === 'live'
                       ? selectedLiveStreamCode
@@ -2862,6 +2870,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       if (mode === 'events') return flags.events;
       if (mode === 'tutoring') return flags.tutoring;
       if (mode === 'games') return flags.games;
+      if (mode === 'websites') return flags.websites !== false;
       if (mode === 'saved') return flags.savedPosts;
       if (mode === 'online') return flags.onlineDirectory;
       return true;
@@ -2874,6 +2883,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     { id: 'live', label: 'Live', mobileLabel: 'Live', tier: 'primary' },
     { id: 'confessions', label: 'Confessions', mobileLabel: 'Confess', tier: 'primary' },
     { id: 'polls', label: 'Polls', mobileLabel: 'Polls', tier: 'primary' },
+    { id: 'websites', label: 'Websites', mobileLabel: 'Sites', tier: 'secondary' },
     { id: 'events', label: 'Events', mobileLabel: 'Events', tier: 'secondary' },
     { id: 'tutoring', label: 'Tutoring', mobileLabel: 'Tutoring', tier: 'secondary' },
     { id: 'marketplace', label: 'Market', mobileLabel: 'Market', tier: 'secondary' },
@@ -2925,7 +2935,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     spaceMode === 'polls' ||
     spaceMode === 'marketplace' ||
     spaceMode === 'suggestions' ||
-    spaceMode === 'lost-found';
+    spaceMode === 'lost-found' ||
+    spaceMode === 'websites';
 
   const isMessagesSplitActive = spaceMode === 'messages';
   const showRailOnMobile = isMessagesSplitActive && mobileMessagesPane === 'threads';
@@ -2971,7 +2982,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       | 'suggestions'
       | 'lost-found'
       | 'ai'
-      | 'games',
+      | 'games'
+      | 'websites',
     active: boolean,
     sizeClass = 'w-5 h-5',
   ) {
@@ -3005,6 +3017,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
         return <Brain className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
       case 'games':
         return <Gamepad2 className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
+      case 'websites':
+        return <Globe className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
     }
   }
 
@@ -4762,6 +4776,24 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             avatarUrl={avatarUrl}
             gameFlags={governance.gameFlags}
           />
+        ) : spaceMode === 'websites' ? (
+          <Suspense
+            fallback={
+              <div className="flex-1 flex items-center justify-center p-8 text-sm text-[#6B5058] dark:text-zinc-400">
+                <Loader2 className="w-5 h-5 animate-spin mr-2 text-[#881337]" aria-hidden="true" />
+                Loading My Websites...
+              </div>
+            }
+          >
+            <WebsitesWorkspaceView
+              user={user}
+              isOwner={isOwner}
+              onOpenAdminHosting={() => {
+                setAdminModalInitialTab('hosting');
+                setIsAdminModalOpen(true);
+              }}
+            />
+          </Suspense>
         ) : spaceMode === 'menu' ? (
           <MobileMenuView
             user={user}
@@ -5238,6 +5270,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       {isOwner && (
         <AdminControlModal
           isOpen={isAdminModalOpen}
+          initialTab={adminModalInitialTab}
           user={user}
           displayName={displayName}
           avatarUrl={avatarUrl}
@@ -5254,7 +5287,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
           lostFoundItems={lostFoundItems}
           chatMessages={chatMessages}
           pinnedAnnouncement={pinnedAnnouncement}
-          onClose={() => setIsAdminModalOpen(false)}
+          onClose={() => {
+            setIsAdminModalOpen(false);
+            setAdminModalInitialTab(undefined);
+          }}
           onOpenProfile={handleOpenProfile}
           onFeedPostCreated={(created) => {
             setFeedPosts((prev) => [created, ...prev.filter((p) => p.id !== created.id)]);
@@ -5523,6 +5559,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                     {(
                       [
                         { id: 'feed', label: 'Community Feed', dest: 'feed' as MobileMenuDestination, icon: Home, badge: null },
+                        { id: 'websites', label: 'My Websites', dest: 'websites' as MobileMenuDestination, icon: Globe, badge: null },
                         { id: 'groups', label: 'Groups & Study Circles', dest: 'groups' as MobileMenuDestination, icon: Users, badge: null },
                         { id: 'events', label: 'Events & Calendar', dest: 'events' as MobileMenuDestination, icon: CalendarDays, badge: null },
                         { id: 'tutoring', label: 'Peer Tutoring & Notes', dest: 'tutoring' as MobileMenuDestination, icon: BookOpen, badge: null },

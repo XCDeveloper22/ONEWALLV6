@@ -38,6 +38,7 @@ import {
   RefreshCw,
   Search,
   Send,
+  Server,
   ShieldAlert,
   ShieldBan,
   ShieldCheck,
@@ -116,6 +117,7 @@ import {
   notifyAllUsersOfOwnerPost,
 } from '../services/socialService';
 import { PHOTOS_ALBUMS_SETUP_SQL } from '../services/photosService';
+import { HOSTING_SETUP_SQL } from '../services/hostingSchemaSql';
 import { deleteUserStory, STORIES_SETUP_SQL } from '../services/storiesService';
 import {
   adminSetUserDeveloper,
@@ -147,6 +149,7 @@ import type {
   PinnedAnnouncementBanner,
 } from '../types/social';
 import { isVideoStory, type UserStoryRecord } from '../types/stories';
+import { AdminHostingPanel } from './admin/AdminHostingPanel';
 import { AdminVoiceAssistant } from './AdminVoiceAssistant';
 import type { ResolvedMemberProfile } from './ProfileView';
 import { UserBadges } from './RoleBadge';
@@ -216,14 +219,16 @@ interface AdminControlModalProps {
       | 'lost-found'
       | 'games',
   ) => void;
+  initialTab?: AdminTab;
 }
 
-type AdminTab =
+export type AdminTab =
   | 'overview'
   | 'reports'
   | 'moderation'
   | 'members'
   | 'live-arcade'
+  | 'hosting'
   | 'announcements'
   | 'controls'
   | 'system';
@@ -261,6 +266,8 @@ ${STORIES_SETUP_SQL}
 ${COMMUNITY_PLUS_SETUP_SQL}
 
 ${PHOTOS_ALBUMS_SETUP_SQL}
+
+${HOSTING_SETUP_SQL}
 
 -- Unified Admin Policies for xandercamarin@gmail.com across all ONEWALL community tables
 do $$
@@ -395,6 +402,7 @@ const FEATURE_CONTROL_DEFS: ReadonlyArray<{
   { key: 'lostFound', label: 'Lost & Found', description: 'Lost or found item reports and resolution tracking' },
   { key: 'aiReviewer', label: 'AI Reviewer', description: 'AI-powered quiz, flashcard, and reviewer study hub' },
   { key: 'games', label: 'Arcade & Tetris', description: 'Multiplayer Tetris Arena and solo arcade mini-games' },
+  { key: 'websites', label: 'My Websites Hosting', description: 'Multi-user website upload, isolated builds, subdomains & custom domains' },
 ];
 
 function formatDateShort(iso?: string | null): string {
@@ -461,12 +469,18 @@ export function AdminControlModal({
   onDeleteChatMessage,
   onlineUsers = [],
   onNavigateWorkspaceSection,
+  initialTab,
 }: AdminControlModalProps) {
   const { showToast } = useToast();
   const authorized = isOwnerEmail(user.email);
   const governance = useGovernanceState(authorized);
 
-  const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+  const [activeTab, setActiveTab] = useState<AdminTab>(initialTab ?? 'overview');
+  useEffect(() => {
+    if (isOpen && initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [isOpen, initialTab]);
   const [reportFilter, setReportFilter] = useState<'all' | ReportStatus>('all');
   const [reportQuery, setReportQuery] = useState('');
   const [memberQuery, setMemberQuery] = useState('');
@@ -959,6 +973,7 @@ export function AdminControlModal({
           'moderation',
           'members',
           'live-arcade',
+          'hosting',
           'announcements',
           'controls',
           'system',
@@ -1544,6 +1559,7 @@ export function AdminControlModal({
       icon: Radio,
       badge: liveStreams.length > 0 ? `${liveStreams.length} live` : undefined,
     },
+    { id: 'hosting', label: 'Web Hosting', icon: Server },
     { id: 'announcements', label: 'Announcements', icon: Megaphone },
     {
       id: 'controls',
@@ -4325,6 +4341,8 @@ export function AdminControlModal({
                     </div>
                   </div>
                 )}
+
+                {activeTab === 'hosting' && <AdminHostingPanel onNotice={showNotice} />}
 
                 {/* =========================================================
                     8. AUDIT LOG & SYSTEM SQL TAB

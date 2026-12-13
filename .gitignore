@@ -7,3 +7,7 @@ coverage/
 *.log
 .env*
 !.env.example
+.onewall-hosting-key
+.onewall-hosting-state.json
+.onewall-hosting-artifacts/
+

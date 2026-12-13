@@ -18,6 +18,7 @@ export type WorkspaceSection =
   | 'reviewer'
   | 'ai'
   | 'games'
+  | 'websites'
   | 'profile';
 
 export type OnlineUsersFilterMode = 'online' | 'offline';

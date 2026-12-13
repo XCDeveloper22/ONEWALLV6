@@ -84,6 +84,7 @@ const SECTION_LABELS: Record<WorkspaceSection, string> = {
   reviewer: 'Studying in AI Reviewer',
   ai: 'Exploring AI Suite',
   games: 'Playing Mini Games',
+  websites: 'In My Websites',
   profile: 'Viewing Profiles',
 };
 

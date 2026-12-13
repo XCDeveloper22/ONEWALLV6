@@ -48,6 +48,7 @@ export type MobileMenuDestination =
   | 'live'
   | 'ai'
   | 'games'
+  | 'websites'
   | 'world-chat'
   | 'messages';
 
@@ -136,6 +137,8 @@ export function MobileMenuView({
         return featureFlags.savedPosts;
       case 'online':
         return featureFlags.onlineDirectory;
+      case 'websites':
+        return featureFlags.websites !== false;
       default:
         return true;
     }
@@ -149,6 +152,14 @@ export function MobileMenuView({
     iconBg: string;
     iconColor: string;
   }[] = [
+    {
+      id: 'websites',
+      title: 'My Websites',
+      subtitle: 'Deploy sites & custom domains',
+      icon: Globe,
+      iconBg: 'bg-rose-500/12 dark:bg-rose-400/15 border-rose-500/25 dark:border-rose-400/25',
+      iconColor: 'text-[#881337] dark:text-rose-300',
+    },
     {
       id: 'groups',
       title: 'Groups & Study Circles',

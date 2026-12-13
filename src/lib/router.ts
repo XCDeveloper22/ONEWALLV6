@@ -36,6 +36,7 @@ export interface ParsedAppRoute {
     | 'reviewer'
     | 'ai'
     | 'games'
+    | 'websites'
     | 'profile';
   noteId: string | null;
 }
@@ -59,14 +60,15 @@ const VALID_SECTIONS = new Set([
   'reviewer',
   'ai',
   'games',
+  'websites',
   'profile',
 ]);
 
 const ROUTE_REGEX =
-  /^\/u\/([a-zA-Z0-9_-]+)\/apps(?:\/(chat|messages|online|notes|feed|groups|events|tutoring|confessions|polls|saved|marketplace|suggestions|lost-found|live|reviewer|ai|games|profile)(?:\/([a-zA-Z0-9._@-]+))?)?\/?$/;
+  /^\/u\/([a-zA-Z0-9_-]+)\/apps(?:\/(chat|messages|online|notes|feed|groups|events|tutoring|confessions|polls|saved|marketplace|suggestions|lost-found|live|reviewer|ai|games|websites|profile)(?:\/([a-zA-Z0-9._@-]+))?)?\/?$/;
 
 const TOP_LEVEL_SECTION_REGEX =
-  /^\/(chat|messages|online|notes|feed|groups|events|tutoring|confessions|polls|saved|marketplace|suggestions|lost-found|live|reviewer|ai|games|profile)(?:\.html)?(?:\/([a-zA-Z0-9._@-]+))?\/?$/;
+  /^\/(chat|messages|online|notes|feed|groups|events|tutoring|confessions|polls|saved|marketplace|suggestions|lost-found|live|reviewer|ai|games|websites|profile)(?:\.html)?(?:\/([a-zA-Z0-9._@-]+))?\/?$/;
 
 function hasOAuthParams(search = '', hash = ''): boolean {
   const combined = `${search}&${hash}`;
@@ -266,6 +268,7 @@ export function buildAppPath(options: {
     | 'reviewer'
     | 'ai'
     | 'games'
+    | 'websites'
     | 'profile';
   noteId?: string | null;
 }): string {
@@ -368,6 +371,12 @@ export function buildAppPath(options: {
     return options.noteId
       ? `${base}/games/${encodeURIComponent(options.noteId)}`
       : `${base}/games`;
+  }
+
+  if (options.section === 'websites') {
+    return options.noteId
+      ? `${base}/websites/${encodeURIComponent(options.noteId)}`
+      : `${base}/websites`;
   }
 
   return options.noteId
