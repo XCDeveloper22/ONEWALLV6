@@ -242,9 +242,11 @@ function isSchemaMissingPostgrestError(err: unknown): boolean {
   const text = `${e.message || ''} ${e.details || ''} ${e.hint || ''}`.toLowerCase();
   return (
     code === '42P01' ||
+    code === '42501' ||
     code === 'PGRST205' ||
     code === '42883' ||
     text.includes('does not exist') ||
+    text.includes('permission denied') ||
     text.includes('could not find the table') ||
     text.includes('could not find the function') ||
     text.includes('schema cache')
@@ -253,7 +255,7 @@ function isSchemaMissingPostgrestError(err: unknown): boolean {
 
 function throwSchemaMissingError(): never {
   throw new HostingApiError(
-    'Hosting database tables are not created yet. Run the Hosting SQL script in Supabase Dashboard → SQL Editor.',
+    'Hosting database tables or permissions are not set up yet. Run the latest Hosting SQL in Supabase Dashboard → SQL Editor.',
     { status: 503, code: 'HOSTING_SCHEMA_MISSING' },
   );
 }

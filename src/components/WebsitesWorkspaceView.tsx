@@ -663,7 +663,7 @@ export function WebsitesWorkspaceView({
                 </h2>
                 <p className="text-xs text-[#6B5058] dark:text-zinc-400">
                   {isOwner
-                    ? 'The 7 OneWall Web Hosting tables in Supabase are not created yet. Run the Hosting SQL script once in your Supabase Dashboard.'
+                    ? 'The OneWall Web Hosting database tables or table permissions need to be applied in Supabase. Run the latest Hosting SQL script in your Supabase Dashboard.'
                     : 'OneWall Web Hosting is waiting for initial database setup by the site administrator.'}
                 </p>
               </div>

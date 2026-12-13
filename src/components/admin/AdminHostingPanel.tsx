@@ -267,9 +267,9 @@ export function AdminHostingPanel({ onNotice }: AdminHostingPanelProps) {
           <div className="flex items-start gap-3">
             <Server className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-1">
-              <h3 className="text-sm font-bold">Hosting Database Tables Not Created Yet</h3>
+              <h3 className="text-sm font-bold">Hosting Database Setup or Permissions Required</h3>
               <p className="text-xs text-[#6B5058] dark:text-zinc-400">
-                Run the OneWall Hosting SQL script in Supabase Dashboard → SQL Editor to enable My Websites and Admin Web Hosting management.
+                Run the latest OneWall Hosting SQL script in Supabase Dashboard → SQL Editor to create tables, RLS policies, and role grants.
               </p>
             </div>
           </div>

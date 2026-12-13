@@ -296,6 +296,27 @@ as $$
   where id = 'global';
 $$;
 
+grant usage on schema public to anon, authenticated;
+
+revoke all on table
+  public.hosted_projects,
+  public.hosted_deployments,
+  public.hosted_project_files,
+  public.hosted_domains,
+  public.hosted_usage,
+  public.hosted_deployment_logs,
+  public.hosting_settings
+from anon;
+
+grant select, insert, update, delete on table public.hosted_projects to authenticated;
+grant select, insert, update, delete on table public.hosted_deployments to authenticated;
+grant select, insert, update, delete on table public.hosted_project_files to authenticated;
+grant select, insert, update, delete on table public.hosted_domains to authenticated;
+grant select, insert, update, delete on table public.hosted_usage to authenticated;
+grant select, insert, update, delete on table public.hosted_deployment_logs to authenticated;
+grant select, insert, update on table public.hosting_settings to authenticated;
+
+grant execute on function public.onewall_is_hosting_admin() to authenticated;
 grant execute on function public.onewall_public_hosting_config() to authenticated;
 
 create or replace function public.onewall_check_subdomain_available(p_slug text)
