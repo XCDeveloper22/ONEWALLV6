@@ -271,4 +271,46 @@ with check (public.onewall_is_hosting_admin());
 insert into public.hosting_settings (id)
 values ('global')
 on conflict (id) do nothing;
+
+create or replace function public.onewall_public_hosting_config()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select jsonb_build_object(
+    'active_provider', active_provider,
+    'base_domain', base_domain,
+    'max_upload_size_mb', max_upload_size_mb,
+    'default_storage_quota_mb', default_storage_quota_mb,
+    'max_projects_per_user', max_projects_per_user,
+    'max_deployments_per_day', max_deployments_per_day,
+    'auto_approve_websites', auto_approve_websites,
+    'allow_custom_domains', allow_custom_domains,
+    'build_timeout_seconds', build_timeout_seconds,
+    'has_provider_credentials', has_provider_credentials,
+    'has_cloudflare_dns', has_cloudflare_dns
+  )
+  from public.hosting_settings
+  where id = 'global';
+$$;
+
+grant execute on function public.onewall_public_hosting_config() to authenticated;
+
+create or replace function public.onewall_check_subdomain_available(p_slug text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select not exists (
+    select 1
+    from public.hosted_projects
+    where slug = lower(trim(p_slug))
+  );
+$$;
+
+grant execute on function public.onewall_check_subdomain_available(text) to authenticated;
 `;

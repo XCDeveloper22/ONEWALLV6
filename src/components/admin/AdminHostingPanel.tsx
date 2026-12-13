@@ -1,7 +1,9 @@
 import {
   AlertTriangle,
   Ban,
+  Check,
   CheckCircle2,
+  Copy,
   ExternalLink,
   Globe,
   HardDrive,
@@ -25,7 +27,9 @@ import {
   adminUpdateHostingSettings,
   fetchDeploymentLogs,
   formatBytes,
+  HostingApiError,
 } from '../../services/hostingService';
+import { HOSTING_SETUP_SQL } from '../../services/hostingSchemaSql';
 import type {
   AdminHostingOverviewBundle,
   HostedDeploymentLog,
@@ -53,6 +57,9 @@ function formatShort(iso: string | null | undefined): string {
 export function AdminHostingPanel({ onNotice }: AdminHostingPanelProps) {
   const [bundle, setBundle] = useState<AdminHostingOverviewBundle | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadErrorCode, setLoadErrorCode] = useState<string | null>(null);
+  const [copiedSql, setCopiedSql] = useState(false);
   const [subtab, setSubtab] = useState<HostingAdminSubtab>('websites');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'pending_review' | 'suspended'>('all');
@@ -90,6 +97,8 @@ export function AdminHostingPanel({ onNotice }: AdminHostingPanelProps) {
 
   const loadOverview = useCallback(async () => {
     setIsLoading(true);
+    setLoadError(null);
+    setLoadErrorCode(null);
     try {
       const data = await adminFetchHostingOverview();
       setBundle(data);
@@ -104,7 +113,13 @@ export function AdminHostingPanel({ onNotice }: AdminHostingPanelProps) {
       setAutoApprove(s.auto_approve_websites);
       setAllowCustomDomains(s.allow_custom_domains);
     } catch (err) {
-      onNotice(err instanceof Error ? err.message : 'Could not load hosting overview.');
+      const code = err instanceof HostingApiError ? err.code || null : null;
+      const msg = err instanceof Error ? err.message : 'Could not load hosting overview.';
+      setLoadErrorCode(code);
+      setLoadError(msg);
+      if (code !== 'HOSTING_SCHEMA_MISSING') {
+        onNotice(msg);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -246,9 +261,65 @@ export function AdminHostingPanel({ onNotice }: AdminHostingPanelProps) {
   }
 
   if (!bundle) {
+    if (loadErrorCode === 'HOSTING_SCHEMA_MISSING') {
+      return (
+        <div className="p-5 rounded-2xl glass-surface space-y-3">
+          <div className="flex items-start gap-3">
+            <Server className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="space-y-1">
+              <h3 className="text-sm font-bold">Hosting Database Tables Not Created Yet</h3>
+              <p className="text-xs text-[#6B5058] dark:text-zinc-400">
+                Run the OneWall Hosting SQL script in Supabase Dashboard → SQL Editor to enable My Websites and Admin Web Hosting management.
+              </p>
+            </div>
+          </div>
+          <div className="p-3 rounded-xl glass-subtle text-[11px] space-y-1 text-[#4A3239] dark:text-zinc-300">
+            <p className="font-semibold">Quick Setup in Supabase Dashboard:</p>
+            <p>1. Copy the Hosting SQL below and execute it in SQL Editor.</p>
+            <p>
+              2. For static Cloudflare Pages builds, also deploy the <code className="font-mono">hosting-api</code> Edge Function in Supabase Dashboard → Edge Functions and set <code className="font-mono">HOSTING_ENCRYPTION_KEY</code> in Edge Function Secrets.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard?.writeText(HOSTING_SETUP_SQL);
+                setCopiedSql(true);
+                window.setTimeout(() => setCopiedSql(false), 2000);
+                onNotice('Copied Hosting SQL script to clipboard.');
+              }}
+              className="px-3.5 py-2 rounded-xl glass-subtle text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              {copiedSql ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                  <span>Copied Hosting SQL</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Copy Hosting SQL</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => void loadOverview()}
+              className="px-4 py-2 rounded-xl bg-[#881337] text-white text-xs font-semibold cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="p-6 rounded-2xl glass-surface text-center space-y-2">
-        <p className="text-xs text-[#6B5058]">Could not load hosting management data.</p>
+        <p className="text-xs text-[#6B5058] dark:text-zinc-400">
+          {loadError || 'Could not load hosting management data.'}
+        </p>
         <button
           type="button"
           onClick={() => void loadOverview()}

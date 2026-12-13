@@ -167,6 +167,7 @@ export default defineConfig(() => {
               'tutoring',
               'reviewer',
               'games',
+              'websites',
               'profile',
             ];
             const privateHtml = applySeoToHtmlTemplate(baseHtml, {isPrivateNoIndex: true});

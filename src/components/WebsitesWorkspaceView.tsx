@@ -47,6 +47,7 @@ import {
   updateHostedProject,
   verifyHostedDomain,
 } from '../services/hostingService';
+import { HOSTING_SETUP_SQL } from '../services/hostingSchemaSql';
 import type {
   DeploymentEnvironment,
   HostedDeployment,
@@ -111,6 +112,8 @@ export function WebsitesWorkspaceView({
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadErrorCode, setLoadErrorCode] = useState<string | null>(null);
+  const [copiedSetupSql, setCopiedSetupSql] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
   // Navigation within My Websites
@@ -174,10 +177,12 @@ export function WebsitesWorkspaceView({
     if (!silent) setIsLoading(true);
     else setIsRefreshing(true);
     setLoadError(null);
+    setLoadErrorCode(null);
     try {
       const next = await fetchHostingDashboard();
       setBundle(next);
     } catch (err) {
+      setLoadErrorCode(err instanceof HostingApiError ? err.code || null : null);
       setLoadError(err instanceof Error ? err.message : 'Unable to load hosting dashboard.');
     } finally {
       setIsLoading(false);
@@ -644,6 +649,84 @@ export function WebsitesWorkspaceView({
   }
 
   if (loadError || !bundle) {
+    if (loadErrorCode === 'HOSTING_SCHEMA_MISSING') {
+      return (
+        <div className="flex-1 flex items-center justify-center p-6">
+          <div className="max-w-lg w-full p-6 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                <Server className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div className="space-y-1">
+                <h2 className="text-base font-bold text-[#1C1014] dark:text-zinc-100">
+                  Web Hosting Setup Required
+                </h2>
+                <p className="text-xs text-[#6B5058] dark:text-zinc-400">
+                  {isOwner
+                    ? 'The 7 OneWall Web Hosting tables in Supabase are not created yet. Run the Hosting SQL script once in your Supabase Dashboard.'
+                    : 'OneWall Web Hosting is waiting for initial database setup by the site administrator.'}
+                </p>
+              </div>
+            </div>
+
+            {isOwner && (
+              <div className="p-3.5 rounded-xl glass-subtle text-xs space-y-2 text-[#4A3239] dark:text-zinc-300">
+                <p className="font-semibold">Supabase Dashboard Steps:</p>
+                <ol className="list-decimal list-inside space-y-1 text-[11px]">
+                  <li>Click Copy Hosting SQL below.</li>
+                  <li>Open Supabase Dashboard → SQL Editor → New query.</li>
+                  <li>Paste the script, click Run, then return here and click Retry.</li>
+                </ol>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {isOwner && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(HOSTING_SETUP_SQL);
+                    setCopiedSetupSql(true);
+                    window.setTimeout(() => setCopiedSetupSql(false), 2000);
+                  }}
+                  className="px-3.5 py-2 rounded-xl glass-subtle text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  {copiedSetupSql ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                      <span>Copied Hosting SQL</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Copy Hosting SQL</span>
+                    </>
+                  )}
+                </button>
+              )}
+              {isOwner && onOpenAdminHosting && (
+                <button
+                  type="button"
+                  onClick={onOpenAdminHosting}
+                  className="px-3.5 py-2 rounded-xl glass-subtle text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Settings className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Open Admin Hosting</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => void loadDashboard(false)}
+                className="px-4 py-2 rounded-xl bg-[#881337] text-white text-xs font-semibold cursor-pointer"
+              >
+                Retry
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="flex-1 flex items-center justify-center p-6">
         <div className="max-w-md w-full p-6 rounded-2xl glass-surface text-center space-y-3">
