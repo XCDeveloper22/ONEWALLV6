@@ -1,15 +1,12 @@
 import type { User } from '@supabase/supabase-js';
 import {
-  Activity,
   AlertTriangle,
   ArrowLeft,
   BarChart3,
   Check,
   CheckCircle2,
-  Clock,
   Copy,
   ExternalLink,
-  Eye,
   EyeOff,
   FileCode2,
   Globe,
@@ -19,6 +16,7 @@ import {
   Layers,
   Loader2,
   Lock,
+  Monitor,
   Plus,
   RefreshCw,
   Rocket,
@@ -28,11 +26,13 @@ import {
   Settings,
   ShieldAlert,
   ShieldCheck,
+  Smartphone,
   Terminal,
   Trash2,
   UploadCloud,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { HOSTING_SETUP_SQL } from '../services/hostingSchemaSql';
 import {
   addCustomDomain,
   checkSubdomainAvailability,
@@ -45,13 +45,19 @@ import {
   fetchHostingDashboard,
   formatBytes,
   HostingApiError,
+  inspectArchiveUpload,
   publishHostedProject,
+  resolveInteractiveSiteUrl,
   rollbackDeployment,
   unpublishHostedProject,
   updateHostedProject,
   verifyHostedDomain,
 } from '../services/hostingService';
-import { HOSTING_SETUP_SQL } from '../services/hostingSchemaSql';
+import {
+  HOSTING_STARTER_TEMPLATES,
+  type HostingStarterTemplate,
+  serializeTemplateForUpload,
+} from '../services/hostingTemplates';
 import type {
   DeploymentEnvironment,
   HostedDeployment,
@@ -73,7 +79,8 @@ interface WebsitesWorkspaceViewProps {
   onOpenAdminHosting?: () => void;
 }
 
-type ProjectTabId = 'deploy' | 'deployments' | 'domains' | 'analytics' | 'settings';
+type ProjectTabId = 'overview' | 'deploy' | 'deployments' | 'domains' | 'analytics' | 'settings';
+type PreviewViewportMode = 'desktop' | 'mobile';
 
 function formatShortDate(iso: string | null | undefined): string {
   if (!iso) return 'Never';
@@ -87,25 +94,58 @@ function formatShortDate(iso: string | null | undefined): string {
   });
 }
 
-function getStatusBadgeClasses(status: string): string {
-  switch (status) {
-    case 'active':
-    case 'live':
-      return 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25';
-    case 'failed':
-    case 'suspended':
-    case 'error':
-      return 'bg-red-500/12 text-red-700 dark:text-red-300 border-red-500/25';
-    case 'pending_review':
-    case 'pending':
-    case 'building':
-    case 'deploying':
-    case 'validating':
-    case 'scanning':
-      return 'bg-amber-500/12 text-amber-800 dark:text-amber-300 border-amber-500/25';
-    default:
-      return 'bg-black/5 dark:bg-white/10 text-[#5C434B] dark:text-zinc-300 border-black/10 dark:border-white/15';
+function getAppInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'OW';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
+function renderStatusLabel(status: string, isPublished?: boolean): {
+  dotClass: string;
+  textClass: string;
+  label: string;
+} {
+  if (status === 'suspended') {
+    return {
+      dotClass: 'bg-red-500',
+      textClass: 'text-red-700 dark:text-red-300',
+      label: 'Suspended',
+    };
   }
+  if (status === 'pending_review') {
+    return {
+      dotClass: 'bg-amber-500',
+      textClass: 'text-amber-700 dark:text-amber-300',
+      label: 'Pending Review',
+    };
+  }
+  if (status === 'failed' || status === 'error') {
+    return {
+      dotClass: 'bg-red-500',
+      textClass: 'text-red-700 dark:text-red-300',
+      label: 'Failed',
+    };
+  }
+  if (status === 'building' || status === 'deploying' || status === 'validating' || status === 'scanning') {
+    return {
+      dotClass: 'bg-amber-500',
+      textClass: 'text-amber-700 dark:text-amber-300',
+      label: status.charAt(0).toUpperCase() + status.slice(1),
+    };
+  }
+  if (isPublished || status === 'live') {
+    return {
+      dotClass: 'bg-emerald-500',
+      textClass: 'text-emerald-700 dark:text-emerald-300',
+      label: 'Live',
+    };
+  }
+  return {
+    dotClass: 'bg-zinc-400 dark:bg-zinc-500',
+    textClass: 'text-[#6B5058] dark:text-zinc-400',
+    label: 'Draft',
+  };
 }
 
 export function WebsitesWorkspaceView({
@@ -122,7 +162,7 @@ export function WebsitesWorkspaceView({
 
   // Navigation within My Websites
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
-  const [activeProjectTab, setActiveProjectTab] = useState<ProjectTabId>('deploy');
+  const [activeProjectTab, setActiveProjectTab] = useState<ProjectTabId>('overview');
   const [isCreatingNew, setIsCreatingNew] = useState(false);
 
   // Create New Website Wizard state
@@ -142,6 +182,8 @@ export function WebsitesWorkspaceView({
   const [createEnvVars, setCreateEnvVars] = useState<ProjectEnvVarInput[]>([]);
   const [createEnv, setCreateEnv] = useState<DeploymentEnvironment>('production');
   const [createPreparedUpload, setCreatePreparedUpload] = useState<PreparedUploadBundle | null>(null);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
+  const [loadingTemplateId, setLoadingTemplateId] = useState<string | null>(null);
   const [isSubmittingCreate, setIsSubmittingCreate] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
@@ -152,6 +194,10 @@ export function WebsitesWorkspaceView({
   const [deployProgress, setDeployProgress] = useState(0);
   const [deployNotice, setDeployNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const deployAbortRef = useRef<AbortController | null>(null);
+
+  // Overview Live App Frame
+  const [previewViewport, setPreviewViewport] = useState<PreviewViewportMode>('desktop');
+  const [previewReloadKey, setPreviewReloadKey] = useState(0);
 
   // Logs Inspector
   const [inspectedDeploymentId, setInspectedDeploymentId] = useState<string | null>(null);
@@ -165,6 +211,9 @@ export function WebsitesWorkspaceView({
   const [domainDiagnostics, setDomainDiagnostics] = useState<Record<string, string>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
+  // Files Search
+  const [fileFilter, setFileFilter] = useState('');
+
   // Project Settings & Env Vars
   const [editName, setEditName] = useState('');
   const [editDesc, setEditDesc] = useState('');
@@ -177,7 +226,6 @@ export function WebsitesWorkspaceView({
   const [isDeletingProject, setIsDeletingProject] = useState(false);
   const [confirmDeleteDeploymentId, setConfirmDeleteDeploymentId] = useState<string | null>(null);
   const [isTogglingPublish, setIsTogglingPublish] = useState(false);
-  const [showLivePreview, setShowLivePreview] = useState(false);
 
   const loadDashboard = useCallback(async (silent = false) => {
     if (!silent) setIsLoading(true);
@@ -240,7 +288,7 @@ export function WebsitesWorkspaceView({
         .catch(() => {
           setSlugCheck((prev) => ({ ...prev, checking: false }));
         });
-    }, 300);
+    }, 280);
 
     return () => window.clearTimeout(timer);
   }, [createSlug, isCreatingNew, bundle?.config.baseDomain]);
@@ -265,7 +313,9 @@ export function WebsitesWorkspaceView({
     );
     setConfirmDeleteProject(false);
     setDeployNotice(null);
-    setShowLivePreview(false);
+    setFileFilter('');
+    setPreviewViewport('desktop');
+    setPreviewReloadKey((k) => k + 1);
   }, [selectedProject]);
 
   const projectDeployments: HostedDeployment[] = useMemo(() => {
@@ -287,6 +337,12 @@ export function WebsitesWorkspaceView({
     if (!bundle || !selectedProject) return [];
     return bundle.filesByProject[selectedProject.id] ?? [];
   }, [bundle, selectedProject]);
+
+  const filteredProjectFiles = useMemo(() => {
+    const q = fileFilter.trim().toLowerCase();
+    if (!q) return projectFiles;
+    return projectFiles.filter((f) => f.file_path.toLowerCase().includes(q));
+  }, [projectFiles, fileFilter]);
 
   const totalStorageUsed = useMemo(
     () => (bundle?.projects ?? []).reduce((sum, p) => sum + (p.storage_bytes || 0), 0),
@@ -339,12 +395,53 @@ export function WebsitesWorkspaceView({
 
   function handlePreparedCreateUpload(prepared: PreparedUploadBundle | null) {
     setCreatePreparedUpload(prepared);
-    if (prepared) {
-      const rec = prepared.inspection.recommendation;
-      setCreateFramework(rec.framework);
-      setCreateBuildCmd(rec.buildCommand);
-      setCreateOutputDir(rec.outputDirectory);
+    if (!prepared) {
+      setSelectedTemplateId(null);
+      return;
     }
+    const rec = prepared.inspection.recommendation;
+    setCreateFramework(rec.framework);
+    setCreateBuildCmd(rec.buildCommand);
+    setCreateOutputDir(rec.outputDirectory);
+  }
+
+  async function handleSelectStarterTemplate(template: HostingStarterTemplate, openWizard = false) {
+    if (openWizard) {
+      setSelectedProjectId(null);
+      setIsCreatingNew(true);
+    }
+    setCreateError(null);
+    setLoadingTemplateId(template.id);
+    try {
+      const files = serializeTemplateForUpload(template);
+      const inspection = await inspectArchiveUpload({ files });
+      const uniqueSuffix = Math.random().toString(36).slice(2, 6);
+      if (!createName.trim() || selectedTemplateId !== null) {
+        setCreateName(template.name);
+        setCreateDesc(template.tagline);
+      }
+      if (!slugTouched) {
+        setCreateSlug(`${template.defaultSlug}-${uniqueSuffix}`);
+      }
+      setSelectedTemplateId(template.id);
+      handlePreparedCreateUpload({
+        mode: 'files',
+        label: `${template.name} Starter (${inspection.fileCount} files)`,
+        files,
+        inspection,
+      });
+    } catch (err) {
+      setCreateError(err instanceof Error ? err.message : 'Could not prepare starter template.');
+    } finally {
+      setLoadingTemplateId(null);
+    }
+  }
+
+  function openProjectConsole(project: HostedProject, tabOverride?: ProjectTabId) {
+    const hasDeployment = Boolean(project.active_deployment_id || project.production_url || project.preview_url);
+    setSelectedProjectId(project.id);
+    setIsCreatingNew(false);
+    setActiveProjectTab(tabOverride ?? (hasDeployment ? 'overview' : 'deploy'));
   }
 
   async function handleInspectDeploymentLogs(deploymentId: string) {
@@ -384,7 +481,6 @@ export function WebsitesWorkspaceView({
         env_vars: createEnvVars.filter((v) => v.key.trim() && v.value.trim()),
       });
 
-      // Reset create form state
       const pendingUpload = createPreparedUpload;
       const targetEnv = createEnv;
       setIsCreatingNew(false);
@@ -394,12 +490,14 @@ export function WebsitesWorkspaceView({
       setCreateDesc('');
       setCreateEnvVars([]);
       setCreatePreparedUpload(null);
+      setSelectedTemplateId(null);
 
       setSelectedProjectId(project.id);
 
       if (pendingUpload) {
         setActiveProjectTab('deployments');
         setIsDeploying(true);
+        setDeployProgress(12);
         setDeployNotice(null);
         const controller = new AbortController();
         deployAbortRef.current = controller;
@@ -422,9 +520,11 @@ export function WebsitesWorkspaceView({
           );
           setInspectedDeploymentId(result.deployment.id);
           setInspectedLogs(result.logs);
+          setActiveProjectTab('overview');
+          setPreviewReloadKey((k) => k + 1);
           setDeployNotice({
             tone: 'success',
-            text: `Live at ${result.deployment.deployment_url || result.deployment.preview_url || project.subdomain}`,
+            text: `Published live at ${result.deployment.deployment_url || result.deployment.preview_url || project.subdomain}`,
           });
         } catch (deployErr) {
           const msg =
@@ -498,6 +598,7 @@ export function WebsitesWorkspaceView({
       setDeployPreparedUpload(null);
       setInspectedDeploymentId(res.deployment.id);
       setInspectedLogs(res.logs);
+      setPreviewReloadKey((k) => k + 1);
       setDeployNotice({
         tone: 'success',
         text: `Published to ${res.deployment.deployment_url || res.deployment.preview_url}`,
@@ -526,6 +627,7 @@ export function WebsitesWorkspaceView({
       const res = await rollbackDeployment(deploymentId);
       setInspectedDeploymentId(res.deployment.id);
       setInspectedLogs(res.logs);
+      setPreviewReloadKey((k) => k + 1);
       setDeployNotice({
         tone: 'success',
         text: `Rolled back and published live at ${res.deployment.deployment_url || res.deployment.preview_url}`,
@@ -616,7 +718,7 @@ export function WebsitesWorkspaceView({
         output_directory: editOutputDir,
         env_vars: editEnvDrafts.filter((v) => v.key.trim()),
       });
-      setDeployNotice({ tone: 'success', text: 'Project configuration and encrypted env vars saved.' });
+      setDeployNotice({ tone: 'success', text: 'App settings and encrypted environment variables saved.' });
       await loadDashboard(true);
     } catch (err) {
       setDeployNotice({
@@ -652,10 +754,10 @@ export function WebsitesWorkspaceView({
     setDeployNotice(null);
     try {
       await unpublishHostedProject(selectedProject.id);
-      setShowLivePreview(false);
+      setPreviewReloadKey((k) => k + 1);
       setDeployNotice({
         tone: 'success',
-        text: 'Website unpublished. Public production files have been removed while deployment snapshots remain saved.',
+        text: 'Website unpublished. Public routing is offline while your snapshots stay saved.',
       });
       await loadDashboard(true);
     } catch (err) {
@@ -682,6 +784,7 @@ export function WebsitesWorkspaceView({
     setDeployNotice(null);
     try {
       const res = await publishHostedProject(selectedProject.id);
+      setPreviewReloadKey((k) => k + 1);
       setDeployNotice({
         tone: 'success',
         text: `Published live at ${res.project?.production_url || selectedProject.subdomain}`,
@@ -699,9 +802,11 @@ export function WebsitesWorkspaceView({
 
   if (isLoading) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-8 gap-3 text-sm text-[#6B5058] dark:text-zinc-400">
-        <Loader2 className="w-6 h-6 animate-spin text-[#881337] dark:text-rose-400" aria-hidden="true" />
-        <span>Loading OneWall Web Hosting...</span>
+      <div className="flex-1 min-h-0 w-full overflow-y-auto overscroll-y-contain flex flex-col p-6">
+        <div className="my-auto mx-auto flex flex-col items-center gap-3 text-sm text-[#6B5058] dark:text-zinc-400">
+          <Loader2 className="w-6 h-6 animate-spin text-[#881337] dark:text-rose-400" aria-hidden="true" />
+          <span>Loading OneWall Web Hosting...</span>
+        </div>
       </div>
     );
   }
@@ -709,8 +814,8 @@ export function WebsitesWorkspaceView({
   if (loadError || !bundle) {
     if (loadErrorCode === 'HOSTING_SCHEMA_MISSING') {
       return (
-        <div className="flex-1 flex items-center justify-center p-6">
-          <div className="max-w-lg w-full p-6 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 space-y-4">
+        <div className="flex-1 min-h-0 w-full overflow-y-auto overscroll-y-contain flex flex-col p-4 sm:p-6">
+          <div className="my-auto mx-auto max-w-lg w-full p-6 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 space-y-4">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
                 <Server className="w-5 h-5" aria-hidden="true" />
@@ -721,7 +826,7 @@ export function WebsitesWorkspaceView({
                 </h2>
                 <p className="text-xs text-[#6B5058] dark:text-zinc-400">
                   {isOwner
-                    ? 'The OneWall Web Hosting database tables or table permissions need to be applied in Supabase. Run the latest Hosting SQL script in your Supabase Dashboard.'
+                    ? 'The OneWall Web Hosting database tables or permissions need to be initialized in Supabase. Run the Hosting SQL script in your Supabase Dashboard.'
                     : 'OneWall Web Hosting is waiting for initial database setup by the site administrator.'}
                 </p>
               </div>
@@ -747,7 +852,7 @@ export function WebsitesWorkspaceView({
                     setCopiedSetupSql(true);
                     window.setTimeout(() => setCopiedSetupSql(false), 2000);
                   }}
-                  className="px-3.5 py-2 rounded-xl glass-subtle text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl glass-subtle text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                 >
                   {copiedSetupSql ? (
                     <>
@@ -766,7 +871,7 @@ export function WebsitesWorkspaceView({
                 <button
                   type="button"
                   onClick={onOpenAdminHosting}
-                  className="px-3.5 py-2 rounded-xl glass-subtle text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl glass-subtle text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Settings className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Open Admin Hosting</span>
@@ -775,7 +880,7 @@ export function WebsitesWorkspaceView({
               <button
                 type="button"
                 onClick={() => void loadDashboard(false)}
-                className="px-4 py-2 rounded-xl bg-[#881337] text-white text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#881337] text-white text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
               >
                 Retry
               </button>
@@ -786,17 +891,17 @@ export function WebsitesWorkspaceView({
     }
 
     return (
-      <div className="flex-1 flex items-center justify-center p-6">
-        <div className="max-w-md w-full p-6 rounded-2xl glass-surface text-center space-y-3">
+      <div className="flex-1 min-h-0 w-full overflow-y-auto overscroll-y-contain flex flex-col p-4 sm:p-6">
+        <div className="my-auto mx-auto max-w-md w-full p-6 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 text-center space-y-3">
           <AlertTriangle className="w-8 h-8 text-amber-600 mx-auto" aria-hidden="true" />
-          <h2 className="text-base font-bold">Could not load My Websites</h2>
+          <h2 className="text-base font-bold text-[#1C1014] dark:text-zinc-100">Could not load My Websites</h2>
           <p className="text-xs text-[#6B5058] dark:text-zinc-400">
             {loadError || 'Hosting service is currently unreachable.'}
           </p>
           <button
             type="button"
             onClick={() => void loadDashboard(false)}
-            className="px-4 py-2 rounded-xl bg-[#881337] text-white text-xs font-semibold cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-[#881337] text-white text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
           >
             Retry
           </button>
@@ -809,656 +914,754 @@ export function WebsitesWorkspaceView({
   const quotaBytes = config.defaultStorageQuotaMb * 1024 * 1024;
   const storagePct = Math.min(100, Math.round((totalStorageUsed / Math.max(1, quotaBytes)) * 100));
 
+  const activeAppInteractiveUrl = selectedProject
+    ? resolveInteractiveSiteUrl(selectedProject)
+    : null;
+  const activeAppLiveStatus = selectedProject
+    ? renderStatusLabel(
+        selectedProject.status,
+        selectedProject.is_published ?? Boolean(selectedProject.production_url),
+      )
+    : null;
+
   return (
-    <div className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 pb-20 sm:pb-8">
-      {/* Top Header & Primary Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          {(selectedProject || isCreatingNew) && (
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedProjectId(null);
-                setIsCreatingNew(false);
-                setDeployNotice(null);
-                setInspectedDeploymentId(null);
-              }}
-              className="min-h-[40px] min-w-[40px] rounded-xl glass-surface inline-flex items-center justify-center cursor-pointer hover:bg-black/5 dark:hover:bg-white/10"
-              aria-label="Back to My Websites"
-            >
-              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            </button>
-          )}
-          <div className="min-w-0">
-            <h1 className="text-lg sm:text-xl font-bold tracking-tight text-[#1C1014] dark:text-zinc-100 truncate">
-              {isCreatingNew
-                ? 'Create New Website'
-                : selectedProject
-                  ? selectedProject.name
-                  : 'My Websites'}
-            </h1>
-            <p className="text-xs text-[#6B5058] dark:text-zinc-400 truncate">
-              {selectedProject
-                ? `${selectedProject.subdomain} · ${selectedProject.framework}`
-                : `Upload and deploy static sites & frontend builds to ${config.baseDomain}`}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void loadDashboard(true)}
-            disabled={isRefreshing}
-            className="min-h-[40px] px-3 py-2 rounded-xl glass-surface text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
-            <span className="hidden sm:inline">Refresh</span>
-          </button>
-          {!isCreatingNew && (
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedProjectId(null);
-                setIsCreatingNew(true);
-                setCreateError(null);
-              }}
-              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
-            >
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span>New Website</span>
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Hosting Provider Configuration Alert (never fakes deployments!) */}
-      {!config.providerConfigured && (
-        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-start gap-3 min-w-0">
-            <ShieldAlert className="w-5 h-5 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" aria-hidden="true" />
-            <div className="space-y-0.5">
-              <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
-                External hosting provider credentials required before publishing live
-              </p>
-              <p className="text-xs text-amber-800 dark:text-amber-300/90">
-                Active adapter <span className="font-semibold">{config.activeProvider}</span> is missing:{' '}
-                {config.missingCredentialFields.join(', ')}. You can prepare projects and inspect files right now; live deployments require administrator credentials.
+    <div className="flex-1 min-h-0 w-full overflow-y-auto overscroll-y-contain">
+      <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-6 pb-28 sm:pb-12">
+        {/* Top Console Header */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            {(selectedProject || isCreatingNew) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedProjectId(null);
+                  setIsCreatingNew(false);
+                  setDeployNotice(null);
+                  setInspectedDeploymentId(null);
+                }}
+                className="min-h-[40px] min-w-[40px] rounded-xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 inline-flex items-center justify-center cursor-pointer hover:bg-black/5 dark:hover:bg-white/10 shrink-0"
+                aria-label="Back to My Websites"
+              >
+                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              </button>
+            )}
+            <div className="min-w-0">
+              {selectedProject ? (
+                <div className="flex items-center gap-2 text-xs text-[#6B5058] dark:text-zinc-400">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedProjectId(null);
+                      setDeployNotice(null);
+                    }}
+                    className="hover:text-[#1C1014] dark:hover:text-zinc-100 cursor-pointer"
+                  >
+                    My Websites
+                  </button>
+                  <span aria-hidden="true">/</span>
+                  <span className="font-mono truncate">{selectedProject.slug}</span>
+                </div>
+              ) : null}
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1C1014] dark:text-zinc-100 truncate">
+                {isCreatingNew
+                  ? 'Deploy New App'
+                  : selectedProject
+                    ? selectedProject.name
+                    : 'My Websites'}
+              </h1>
+              <p className="text-xs sm:text-sm text-[#6B5058] dark:text-zinc-400 truncate">
+                {isCreatingNew
+                  ? `Launch from a starter template or upload your own build to ${config.baseDomain}`
+                  : selectedProject
+                    ? `${selectedProject.subdomain} · ${selectedProject.framework}`
+                    : `Host static apps, Vite & React builds, and interactive bundles on ${config.baseDomain}`}
               </p>
             </div>
           </div>
-          {isOwner && onOpenAdminHosting && (
+
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={onOpenAdminHosting}
-              className="px-3.5 py-2 rounded-xl bg-[#881337] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+              onClick={() => void loadDashboard(true)}
+              disabled={isRefreshing}
+              className="min-h-[40px] px-3.5 py-2 rounded-xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-50 whitespace-nowrap shrink-0"
             >
-              <Settings className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Configure Provider</span>
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <span className="hidden sm:inline">Refresh</span>
             </button>
-          )}
-        </div>
-      )}
-
-      {/* Overview Quota Strip (Visible on main My Websites list) */}
-      {!selectedProject && !isCreatingNew && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="p-3.5 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 space-y-1">
-            <div className="flex items-center justify-between text-xs text-[#6B5058] dark:text-zinc-400">
-              <span>My Websites</span>
-              <Globe className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
-            </div>
-            <p className="text-lg font-bold tabular-nums">
-              {bundle.projects.length}
-              <span className="text-xs font-normal text-[#6B5058] dark:text-zinc-400">
-                {' '}
-                / {config.maxProjectsPerUser}
-              </span>
-            </p>
+            {!isCreatingNew && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedProjectId(null);
+                  setIsCreatingNew(true);
+                  setCreateError(null);
+                }}
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Plus className="w-4 h-4" aria-hidden="true" />
+                <span>Deploy App</span>
+              </button>
+            )}
           </div>
+        </div>
 
-          <div className="p-3.5 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 space-y-1.5">
-            <div className="flex items-center justify-between text-xs text-[#6B5058] dark:text-zinc-400">
-              <span>Storage Quota</span>
-              <HardDrive className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
+        {/* Hosting Provider Configuration Alert (never fakes deployments!) */}
+        {!config.providerConfigured && (
+          <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <ShieldAlert className="w-5 h-5 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="space-y-0.5">
+                <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
+                  External hosting provider credentials required before publishing live
+                </p>
+                <p className="text-xs text-amber-800 dark:text-amber-300/90">
+                  Active adapter <span className="font-semibold">{config.activeProvider}</span> is missing:{' '}
+                  {config.missingCredentialFields.join(', ')}. Configure credentials or switch to Supabase Storage Hosting in Admin Control.
+                </p>
+              </div>
             </div>
-            <p className="text-lg font-bold tabular-nums">
-              {formatBytes(totalStorageUsed)}
-              <span className="text-xs font-normal text-[#6B5058] dark:text-zinc-400">
-                {' '}
-                / {config.defaultStorageQuotaMb} MB
-              </span>
-            </p>
-            <div className="h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
-              <div
-                className="h-full bg-[#881337] dark:bg-rose-500 transition-all"
-                style={{ width: `${storagePct}%` }}
+            {isOwner && onOpenAdminHosting && (
+              <button
+                type="button"
+                onClick={onOpenAdminHosting}
+                className="px-3.5 py-2 rounded-xl bg-[#881337] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Settings className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Configure Provider</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Overview Quota Strip (Visible on main Apps Console list) */}
+        {!selectedProject && !isCreatingNew && (
+          <div className="grid grid-cols-2 lg:grid-cols-4 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08]">
+            <div className="p-4 space-y-1">
+              <div className="flex items-center justify-between text-xs text-[#6B5058] dark:text-zinc-400">
+                <span>Hosted Apps</span>
+                <Globe className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
+              </div>
+              <p className="text-lg font-bold tabular-nums text-[#1C1014] dark:text-zinc-100">
+                {bundle.projects.length}
+                <span className="text-xs font-normal text-[#6B5058] dark:text-zinc-400">
+                  {' '}
+                  / {config.maxProjectsPerUser}
+                </span>
+              </p>
+            </div>
+
+            <div className="p-4 space-y-1.5">
+              <div className="flex items-center justify-between text-xs text-[#6B5058] dark:text-zinc-400">
+                <span>Storage Used</span>
+                <HardDrive className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
+              </div>
+              <p className="text-lg font-bold tabular-nums text-[#1C1014] dark:text-zinc-100">
+                {formatBytes(totalStorageUsed)}
+                <span className="text-xs font-normal text-[#6B5058] dark:text-zinc-400">
+                  {' '}
+                  / {config.defaultStorageQuotaMb} MB
+                </span>
+              </p>
+              <div className="h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                <div
+                  className="h-full bg-[#881337] dark:bg-rose-500 transition-all"
+                  style={{ width: `${storagePct}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="p-4 space-y-1">
+              <div className="flex items-center justify-between text-xs text-[#6B5058] dark:text-zinc-400">
+                <span>Deploys Today</span>
+                <Rocket className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
+              </div>
+              <p className="text-lg font-bold tabular-nums text-[#1C1014] dark:text-zinc-100">
+                {deploymentsToday}
+                <span className="text-xs font-normal text-[#6B5058] dark:text-zinc-400">
+                  {' '}
+                  / {config.maxDeploymentsPerDay}
+                </span>
+              </p>
+            </div>
+
+            <div className="p-4 space-y-1">
+              <div className="flex items-center justify-between text-xs text-[#6B5058] dark:text-zinc-400">
+                <span>Edge Runtime</span>
+                <Server className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
+              </div>
+              <p className="text-sm font-bold truncate capitalize text-[#1C1014] dark:text-zinc-100">
+                {config.activeProvider === 'supabase-hosting'
+                  ? 'Supabase Edge Storage'
+                  : config.activeProvider.replace('-', ' ')}
+              </p>
+              <p className="text-[11px] text-[#6B5058] dark:text-zinc-400 truncate">
+                {config.providerConfigured ? 'Instant HTTPS ready' : 'Setup required'}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* =====================================================================
+            MODE 1: DEPLOY NEW APP WIZARD (TEMPLATES + DRAG & DROP)
+            ===================================================================== */}
+        {isCreatingNew && (
+          <form onSubmit={(e) => void handleCreateAndOptionalDeploy(e)} className="space-y-5">
+            <div className="p-5 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 space-y-5">
+              <div className="space-y-1">
+                <h2 className="text-sm font-bold text-[#1C1014] dark:text-zinc-100">
+                  1. Choose a Starter Template or Upload Your Project
+                </h2>
+                <p className="text-xs text-[#6B5058] dark:text-zinc-400">
+                  Start immediately with an interactive template or drop a ZIP archive, build folder, or HTML/CSS/JS files.
+                </p>
+              </div>
+
+              {/* Wasmer-style Quickstart Template Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {HOSTING_STARTER_TEMPLATES.map((tpl) => {
+                  const isSelected = selectedTemplateId === tpl.id;
+                  const isBusy = loadingTemplateId === tpl.id;
+                  return (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      disabled={loadingTemplateId !== null}
+                      onClick={() => void handleSelectStarterTemplate(tpl, false)}
+                      className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer flex flex-col justify-between gap-2 ${
+                        isSelected
+                          ? 'border-[#881337] bg-[#881337]/6 dark:border-rose-400 dark:bg-rose-500/10'
+                          : 'border-[#E6D4D9] dark:border-zinc-800 hover:border-[#881337]/40'
+                      }`}
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-medium text-[#6B5058] dark:text-zinc-400">
+                            {tpl.category}
+                          </span>
+                          {isBusy ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#881337]" aria-hidden="true" />
+                          ) : isSelected ? (
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                          ) : null}
+                        </div>
+                        <p className="text-xs font-bold text-[#1C1014] dark:text-zinc-100">
+                          {tpl.name}
+                        </p>
+                        <p className="text-[11px] text-[#6B5058] dark:text-zinc-400 line-clamp-2 leading-relaxed">
+                          {tpl.tagline}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <ProjectUploadDropzone
+                maxUploadSizeMb={config.maxUploadSizeMb}
+                preparedBundle={createPreparedUpload}
+                onPrepared={handlePreparedCreateUpload}
               />
             </div>
-          </div>
 
-          <div className="p-3.5 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 space-y-1">
-            <div className="flex items-center justify-between text-xs text-[#6B5058] dark:text-zinc-400">
-              <span>Deploys Today</span>
-              <Rocket className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
-            </div>
-            <p className="text-lg font-bold tabular-nums">
-              {deploymentsToday}
-              <span className="text-xs font-normal text-[#6B5058] dark:text-zinc-400">
-                {' '}
-                / {config.maxDeploymentsPerDay}
-              </span>
-            </p>
-          </div>
-
-          <div className="p-3.5 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 space-y-1">
-            <div className="flex items-center justify-between text-xs text-[#6B5058] dark:text-zinc-400">
-              <span>Hosting Runtime</span>
-              <Server className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
-            </div>
-            <p className="text-sm font-bold truncate capitalize">{config.activeProvider.replace('-', ' ')}</p>
-            <p className="text-[11px] text-[#6B5058] dark:text-zinc-400 truncate">
-              {config.providerConfigured ? 'SSL edge ready' : 'Setup required'}
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* =====================================================================
-          MODE 1: CREATE NEW WEBSITE & UPLOAD WIZARD
-          ===================================================================== */}
-      {isCreatingNew && (
-        <form onSubmit={(e) => void handleCreateAndOptionalDeploy(e)} className="space-y-5">
-          <div className="p-5 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 space-y-4">
-            <div>
+            <div className="p-5 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 space-y-4">
               <h2 className="text-sm font-bold text-[#1C1014] dark:text-zinc-100">
-                1. Upload Project Archive, Folder, or Files (Optional Now)
+                2. App Identity, Subdomain &amp; Build Settings
               </h2>
-              <p className="text-xs text-[#6B5058] dark:text-zinc-400 mt-0.5">
-                Upload your project to auto-detect framework, build command, and output folder before deploying.
-              </p>
-            </div>
-            <ProjectUploadDropzone
-              maxUploadSizeMb={config.maxUploadSizeMb}
-              preparedBundle={createPreparedUpload}
-              onPrepared={handlePreparedCreateUpload}
-            />
-          </div>
 
-          <div className="p-5 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 space-y-4">
-            <h2 className="text-sm font-bold text-[#1C1014] dark:text-zinc-100">
-              2. Project Identity, Subdomain &amp; Build Settings
-            </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold block">App Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={createName}
+                    onChange={(e) => setCreateName(e.target.value)}
+                    placeholder="My Portfolio"
+                    className="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm outline-none"
+                  />
+                </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold block">
+                    Subdomain ({config.baseDomain})
+                  </label>
+                  <div className="flex items-center rounded-xl glass-input overflow-hidden">
+                    <input
+                      type="text"
+                      required
+                      value={createSlug}
+                      onChange={(e) => {
+                        setSlugTouched(true);
+                        setCreateSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''));
+                      }}
+                      placeholder="myportfolio"
+                      className="flex-1 min-w-0 px-3.5 py-2.5 bg-transparent text-sm outline-none font-mono"
+                    />
+                    <span className="px-3 py-2.5 text-xs font-mono text-[#6B5058] dark:text-zinc-400 border-l border-black/10 dark:border-white/10 shrink-0">
+                      .{config.baseDomain}
+                    </span>
+                  </div>
+                  <div className="text-[11px] flex items-center gap-1.5">
+                    {slugCheck.checking ? (
+                      <span className="text-[#6B5058] dark:text-zinc-400 inline-flex items-center gap-1">
+                        <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
+                        Checking availability...
+                      </span>
+                    ) : slugCheck.available === true ? (
+                      <span className="text-emerald-700 dark:text-emerald-300 inline-flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                        {slugCheck.subdomain} is available
+                      </span>
+                    ) : slugCheck.reason ? (
+                      <span className="text-red-700 dark:text-red-300">{slugCheck.reason}</span>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold block">Website Name</label>
+                <label className="text-xs font-semibold block">Description</label>
                 <input
                   type="text"
-                  required
-                  value={createName}
-                  onChange={(e) => setCreateName(e.target.value)}
-                  placeholder="My Portfolio"
+                  value={createDesc}
+                  onChange={(e) => setCreateDesc(e.target.value)}
+                  placeholder="Personal portfolio, campus club site, or web app"
                   className="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm outline-none"
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold block">
-                  Subdomain ({config.baseDomain})
-                </label>
-                <div className="flex items-center rounded-xl glass-input overflow-hidden">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold block">Framework Preset</label>
+                  <select
+                    value={createFramework}
+                    onChange={(e) => applyFrameworkPreset(e.target.value as HostingFrameworkId, 'create')}
+                    className="w-full px-3 py-2.5 rounded-xl glass-input text-sm outline-none"
+                  >
+                    {config.supportedFrameworks.map((fw) => (
+                      <option key={fw.id} value={fw.id}>
+                        {fw.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold block">Build Command</label>
                   <input
                     type="text"
-                    required
-                    value={createSlug}
-                    onChange={(e) => {
-                      setSlugTouched(true);
-                      setCreateSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''));
-                    }}
-                    placeholder="myportfolio"
-                    className="flex-1 min-w-0 px-3.5 py-2.5 bg-transparent text-sm outline-none font-mono"
+                    value={createBuildCmd}
+                    onChange={(e) => setCreateBuildCmd(e.target.value)}
+                    placeholder="npm run build (or blank for static)"
+                    className="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm font-mono outline-none"
                   />
-                  <span className="px-3 py-2.5 text-xs font-mono text-[#6B5058] dark:text-zinc-400 border-l border-black/10 dark:border-white/10 shrink-0">
-                    .{config.baseDomain}
-                  </span>
                 </div>
-                <div className="text-[11px] flex items-center gap-1.5">
-                  {slugCheck.checking ? (
-                    <span className="text-[#6B5058] dark:text-zinc-400 inline-flex items-center gap-1">
-                      <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
-                      Checking availability...
-                    </span>
-                  ) : slugCheck.available === true ? (
-                    <span className="text-emerald-700 dark:text-emerald-300 inline-flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
-                      {slugCheck.subdomain} is available
-                    </span>
-                  ) : slugCheck.reason ? (
-                    <span className="text-red-700 dark:text-red-300">{slugCheck.reason}</span>
-                  ) : null}
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold block">Output Directory</label>
+                  <input
+                    type="text"
+                    value={createOutputDir}
+                    onChange={(e) => setCreateOutputDir(e.target.value)}
+                    placeholder="dist, build, out, or ."
+                    className="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm font-mono outline-none"
+                  />
                 </div>
               </div>
-            </div>
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold block">Project Description</label>
-              <input
-                type="text"
-                value={createDesc}
-                onChange={(e) => setCreateDesc(e.target.value)}
-                placeholder="Personal portfolio, campus club site, or web app"
-                className="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm outline-none"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold block">Framework Preset</label>
-                <select
-                  value={createFramework}
-                  onChange={(e) => applyFrameworkPreset(e.target.value as HostingFrameworkId, 'create')}
-                  className="w-full px-3 py-2.5 rounded-xl glass-input text-sm outline-none"
-                >
-                  {config.supportedFrameworks.map((fw) => (
-                    <option key={fw.id} value={fw.id}>
-                      {fw.label}
-                    </option>
+              {/* Deployment Target */}
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div className="space-y-0.5">
+                  <p className="text-xs font-semibold">Deployment Environment</p>
+                  <p className="text-[11px] text-[#6B5058] dark:text-zinc-400">
+                    Production publishes to your primary site URL; Preview generates an isolated preview deployment.
+                  </p>
+                </div>
+                <div className="inline-flex rounded-xl p-1 glass-subtle gap-1">
+                  {(['production', 'preview'] as const).map((env) => (
+                    <button
+                      key={env}
+                      type="button"
+                      onClick={() => setCreateEnv(env)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize cursor-pointer whitespace-nowrap shrink-0 ${
+                        createEnv === env
+                          ? 'bg-[#881337] text-white'
+                          : 'text-[#5C434B] dark:text-zinc-300'
+                      }`}
+                    >
+                      {env}
+                    </button>
                   ))}
-                </select>
+                </div>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold block">Build Command</label>
-                <input
-                  type="text"
-                  value={createBuildCmd}
-                  onChange={(e) => setCreateBuildCmd(e.target.value)}
-                  placeholder="npm run build (or blank for static)"
-                  className="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm font-mono outline-none"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold block">Output Directory</label>
-                <input
-                  type="text"
-                  value={createOutputDir}
-                  onChange={(e) => setCreateOutputDir(e.target.value)}
-                  placeholder="dist, build, out, or ."
-                  className="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm font-mono outline-none"
-                />
+              {/* Encrypted Env Vars */}
+              <div className="space-y-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold flex items-center gap-1.5">
+                    <KeyRound className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
+                    <span>Environment Variables (AES-256 Encrypted Server-Side)</span>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setCreateEnvVars((prev) => [...prev, { key: '', value: '' }])}
+                    className="px-2.5 py-1 rounded-lg glass-subtle text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Add Variable</span>
+                  </button>
+                </div>
+                {createEnvVars.map((item, idx) => (
+                  <div key={idx} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2">
+                    <input
+                      type="text"
+                      value={item.key}
+                      onChange={(e) =>
+                        setCreateEnvVars((prev) =>
+                          prev.map((row, i) => (i === idx ? { ...row, key: e.target.value } : row)),
+                        )
+                      }
+                      placeholder="VITE_PUBLIC_KEY"
+                      className="px-3 py-2 rounded-xl glass-input text-xs font-mono outline-none"
+                    />
+                    <input
+                      type="password"
+                      value={item.value}
+                      onChange={(e) =>
+                        setCreateEnvVars((prev) =>
+                          prev.map((row, i) => (i === idx ? { ...row, value: e.target.value } : row)),
+                        )
+                      }
+                      placeholder="Value"
+                      className="px-3 py-2 rounded-xl glass-input text-xs font-mono outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setCreateEnvVars((prev) => prev.filter((_, i) => i !== idx))}
+                      className="px-2.5 py-2 rounded-xl glass-subtle text-red-700 dark:text-red-300 cursor-pointer shrink-0"
+                      aria-label="Remove variable"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                ))}
               </div>
             </div>
 
-            {/* Deployment Target */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <div className="space-y-0.5">
-                <p className="text-xs font-semibold">Deployment Environment</p>
-                <p className="text-[11px] text-[#6B5058] dark:text-zinc-400">
-                  Production assigns your primary live URL; Preview generates an isolated preview link.
-                </p>
+            {createError && (
+              <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/25 text-xs text-red-700 dark:text-red-300">
+                {createError}
               </div>
-              <div className="inline-flex rounded-xl p-1 glass-subtle gap-1">
-                {(['production', 'preview'] as const).map((env) => (
+            )}
+
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsCreatingNew(false)}
+                className="px-4 py-2.5 rounded-xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmittingCreate}
+                className="px-5 py-2.5 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+              >
+                {isSubmittingCreate ? (
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Rocket className="w-4 h-4" aria-hidden="true" />
+                )}
+                <span>
+                  {createPreparedUpload ? 'Create & Deploy App' : 'Create App'}
+                </span>
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* =====================================================================
+            MODE 2: WASMER-STYLE APPS CONSOLE LIST VIEW
+            ===================================================================== */}
+        {!selectedProject && !isCreatingNew && (
+          <div className="space-y-6">
+            {/* Search & Runtime Indicator */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="relative flex-1 min-w-[220px] max-w-sm">
+                <Search
+                  className="w-4 h-4 text-[#6B5058] dark:text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2"
+                  aria-hidden="true"
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Filter apps by name, slug, or framework..."
+                  className="w-full pl-9 pr-3.5 py-2 rounded-xl glass-input text-xs outline-none"
+                />
+              </div>
+
+              <div className="text-xs text-[#6B5058] dark:text-zinc-400 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+                <span>
+                  {config.activeProvider === 'supabase-hosting'
+                    ? 'Supabase Storage Edge active · Zero external tokens required'
+                    : `Provider: ${config.activeProvider}`}
+                </span>
+              </div>
+            </div>
+
+            {/* Apps Grid */}
+            {filteredProjects.length === 0 ? (
+              <div className="p-8 sm:p-10 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 text-center space-y-4">
+                <div className="w-12 h-12 rounded-2xl bg-[#881337]/12 dark:bg-rose-500/15 flex items-center justify-center mx-auto text-[#881337] dark:text-rose-300">
+                  <Globe className="w-6 h-6" aria-hidden="true" />
+                </div>
+                <div className="space-y-1">
+                  <h2 className="text-base font-bold text-[#1C1014] dark:text-zinc-100">
+                    {bundle.projects.length === 0 ? 'Deploy your first OneWall app' : 'No matching apps'}
+                  </h2>
+                  <p className="text-xs text-[#6B5058] dark:text-zinc-400 max-w-md mx-auto">
+                    Launch instantly from a starter template below or upload any ZIP archive, project folder, or static HTML/CSS/JS bundle.
+                  </p>
+                </div>
+                {bundle.projects.length === 0 && (
                   <button
-                    key={env}
                     type="button"
-                    onClick={() => setCreateEnv(env)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize cursor-pointer ${
-                      createEnv === env
-                        ? 'bg-[#881337] text-white'
-                        : 'text-[#5C434B] dark:text-zinc-300'
-                    }`}
+                    onClick={() => setIsCreatingNew(true)}
+                    className="px-4 py-2.5 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    {env}
+                    <UploadCloud className="w-4 h-4" aria-hidden="true" />
+                    <span>Upload Project or ZIP</span>
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {filteredProjects.map((project) => {
+                  const isPublished = project.is_published ?? Boolean(project.production_url);
+                  const liveUrl = resolveInteractiveSiteUrl(project);
+                  const statusMeta = renderStatusLabel(project.status, isPublished);
+
+                  return (
+                    <div
+                      key={project.id}
+                      className="p-5 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 flex flex-col justify-between gap-4 hover:border-[#881337]/40 transition-colors"
+                    >
+                      <div className="space-y-2.5">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-10 h-10 rounded-xl bg-[#881337]/10 dark:bg-rose-500/15 text-[#881337] dark:text-rose-300 text-xs font-bold flex items-center justify-center shrink-0">
+                              {getAppInitials(project.name)}
+                            </div>
+                            <div className="min-w-0">
+                              <button
+                                type="button"
+                                onClick={() => openProjectConsole(project)}
+                                className="text-sm font-bold text-[#1C1014] dark:text-zinc-100 hover:text-[#881337] dark:hover:text-rose-300 truncate block text-left cursor-pointer"
+                              >
+                                {project.name}
+                              </button>
+                              <p className="text-xs font-mono text-[#6B5058] dark:text-zinc-400 truncate">
+                                {project.subdomain}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className={`inline-flex items-center gap-1.5 text-xs font-semibold shrink-0 ${statusMeta.textClass}`}>
+                            <span className={`w-2 h-2 rounded-full ${statusMeta.dotClass}`} aria-hidden="true" />
+                            <span>{statusMeta.label}</span>
+                          </div>
+                        </div>
+
+                        {project.description && (
+                          <p className="text-xs text-[#6B5058] dark:text-zinc-400 line-clamp-2">
+                            {project.description}
+                          </p>
+                        )}
+
+                        <div className="text-xs text-[#6B5058] dark:text-zinc-400 flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
+                          <span className="font-medium text-[#1C1014] dark:text-zinc-200 uppercase">
+                            {project.framework}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span>{formatBytes(project.storage_bytes)}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>Deployed {formatShortDate(project.last_deployed_at)}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
+                        <div className="flex items-center gap-2 min-w-0">
+                          {liveUrl ? (
+                            <>
+                              <a
+                                href={liveUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs font-semibold text-[#881337] dark:text-rose-300 inline-flex items-center gap-1 hover:underline whitespace-nowrap shrink-0"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                <span>{isPublished ? 'Open App' : 'Open Preview'}</span>
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  copyText(
+                                    `card-${project.id}`,
+                                    project.production_url ||
+                                      (liveUrl.startsWith('/')
+                                        ? `${window.location.origin}${liveUrl}`
+                                        : liveUrl),
+                                  )
+                                }
+                                className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-[#6B5058] dark:text-zinc-400 cursor-pointer shrink-0"
+                                aria-label="Copy app URL"
+                                title="Copy public URL"
+                              >
+                                {copiedKey === `card-${project.id}` ? (
+                                  <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                                ) : (
+                                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                                )}
+                              </button>
+                            </>
+                          ) : (
+                            <span className="text-xs text-[#6B5058] dark:text-zinc-400">
+                              Ready to deploy
+                            </span>
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => openProjectConsole(project)}
+                          className="px-3.5 py-1.5 rounded-xl glass-subtle text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-black/5 dark:hover:bg-white/10 whitespace-nowrap shrink-0"
+                        >
+                          <Layers className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Open Console</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Quickstart Templates Strip */}
+            <div className="space-y-3 pt-2">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-bold text-[#1C1014] dark:text-zinc-100">
+                    Quickstart Templates
+                  </h2>
+                  <p className="text-xs text-[#6B5058] dark:text-zinc-400">
+                    Launch an interactive HTML, CSS &amp; JavaScript app in one click
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {HOSTING_STARTER_TEMPLATES.map((tpl) => (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => void handleSelectStarterTemplate(tpl, true)}
+                    className="p-4 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 hover:border-[#881337]/45 text-left transition-colors cursor-pointer flex flex-col justify-between gap-2.5"
+                  >
+                    <div className="space-y-1">
+                      <span className="text-[11px] font-medium text-[#6B5058] dark:text-zinc-400">
+                        {tpl.category}
+                      </span>
+                      <p className="text-xs font-bold text-[#1C1014] dark:text-zinc-100">
+                        {tpl.name}
+                      </p>
+                      <p className="text-[11px] text-[#6B5058] dark:text-zinc-400 line-clamp-2 leading-relaxed">
+                        {tpl.tagline}
+                      </p>
+                    </div>
+                    <span className="text-xs font-semibold text-[#881337] dark:text-rose-300 inline-flex items-center gap-1">
+                      <span>Use Template</span>
+                      <Rocket className="w-3 h-3" aria-hidden="true" />
+                    </span>
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Encrypted Env Vars */}
-            <div className="space-y-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <p className="text-xs font-semibold flex items-center gap-1.5">
-                    <KeyRound className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
-                    <span>Environment Variables (AES-256 Encrypted Server-Side)</span>
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setCreateEnvVars((prev) => [...prev, { key: '', value: '' }])}
-                  className="px-2.5 py-1 rounded-lg glass-subtle text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Add Variable</span>
-                </button>
-              </div>
-              {createEnvVars.map((item, idx) => (
-                <div key={idx} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2">
-                  <input
-                    type="text"
-                    value={item.key}
-                    onChange={(e) =>
-                      setCreateEnvVars((prev) =>
-                        prev.map((row, i) => (i === idx ? { ...row, key: e.target.value } : row)),
-                      )
-                    }
-                    placeholder="VITE_PUBLIC_KEY"
-                    className="px-3 py-2 rounded-xl glass-input text-xs font-mono outline-none"
-                  />
-                  <input
-                    type="password"
-                    value={item.value}
-                    onChange={(e) =>
-                      setCreateEnvVars((prev) =>
-                        prev.map((row, i) => (i === idx ? { ...row, value: e.target.value } : row)),
-                      )
-                    }
-                    placeholder="Value"
-                    className="px-3 py-2 rounded-xl glass-input text-xs font-mono outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setCreateEnvVars((prev) => prev.filter((_, i) => i !== idx))}
-                    className="px-2.5 py-2 rounded-xl glass-subtle text-red-700 dark:text-red-300 cursor-pointer"
-                    aria-label="Remove variable"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {createError && (
-            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/25 text-xs text-red-700 dark:text-red-300">
-              {createError}
-            </div>
-          )}
-
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setIsCreatingNew(false)}
-              className="px-4 py-2.5 rounded-xl glass-surface text-xs font-semibold cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmittingCreate}
-              className="px-5 py-2.5 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
-            >
-              {isSubmittingCreate ? (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Rocket className="w-4 h-4" aria-hidden="true" />
-              )}
-              <span>
-                {createPreparedUpload ? 'Create & Deploy Website' : 'Create Website Project'}
-              </span>
-            </button>
-          </div>
-        </form>
-      )}
-
-      {/* =====================================================================
-          MODE 2: WEBSITES LIST VIEW
-          ===================================================================== */}
-      {!selectedProject && !isCreatingNew && (
-        <div className="space-y-4">
-          {/* Search & Runtime Architecture Note */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="relative flex-1 min-w-[220px] max-w-sm">
-              <Search
-                className="w-4 h-4 text-[#6B5058] dark:text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2"
-                aria-hidden="true"
-              />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search websites by name or subdomain..."
-                className="w-full pl-9 pr-3.5 py-2 rounded-xl glass-input text-xs outline-none"
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#6B5058] dark:text-zinc-400">
-              {config.runtimeAdapters.map((rt) => (
-                <span key={rt.id} className="inline-flex items-center gap-1.5">
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      rt.status === 'active' ? 'bg-emerald-500' : 'bg-zinc-400'
-                    }`}
-                  />
-                  <span>{rt.label}</span>
+            {config.activeProvider === 'supabase-hosting' && (
+              <div className="p-4 rounded-2xl glass-subtle border border-black/[0.06] dark:border-white/[0.08] text-xs text-[#6B5058] dark:text-zinc-400 leading-relaxed">
+                <span className="font-semibold text-[#1C1014] dark:text-zinc-200">
+                  Supabase Storage Edge Hosting:{' '}
                 </span>
-              ))}
-            </div>
+                Sites publish to isolated project folders in Supabase Storage with path-traversal and malware checks plus live HTTP 200 verification. Limitations: supports static HTML/CSS/JS, fonts, media, and pre-built SPA bundles; custom domains require DNS TXT + CNAME verification paired with an external HTTPS reverse proxy.
+              </div>
+            )}
           </div>
+        )}
 
-          {/* Supabase Storage Hosting Architecture & Limitations Note */}
-          {config.activeProvider === 'supabase-hosting' && (
-            <div className="p-3.5 rounded-2xl glass-subtle border border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-start justify-between gap-3 text-xs">
-              <div className="space-y-1 max-w-3xl">
-                <p className="font-semibold text-[#1C1014] dark:text-zinc-100 flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
-                  <span>Supabase Storage Static Hosting Active (Zero External Keys Required)</span>
-                </p>
-                <p className="text-[11px] text-[#6B5058] dark:text-zinc-400 leading-relaxed">
-                  Sites publish directly to isolated directories in Supabase Storage over HTTPS with automatic security scanning and public URL verification. Limitations: static assets only (HTML, CSS, JS, images, fonts, pre-built SPA bundles), links work best with relative paths (<code className="font-mono">./</code>), and custom domains require DNS CNAME verification plus an external HTTPS proxy.
-                </p>
+        {/* =====================================================================
+            MODE 3: WASMER-STYLE APP CONSOLE WORKSPACE
+            ===================================================================== */}
+        {selectedProject && activeAppLiveStatus && (
+          <div className="space-y-4">
+            {/* Console Summary & Quick Action Bar */}
+            <div className="p-4 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
+                <div className={`inline-flex items-center gap-1.5 text-xs font-semibold ${activeAppLiveStatus.textClass}`}>
+                  <span className={`w-2 h-2 rounded-full ${activeAppLiveStatus.dotClass}`} aria-hidden="true" />
+                  <span>{activeAppLiveStatus.label}</span>
+                </div>
+
+                <span className="text-xs font-mono text-[#1C1014] dark:text-zinc-200 truncate">
+                  {selectedProject.subdomain}
+                </span>
+
+                <span className="text-xs text-[#6B5058] dark:text-zinc-400 tabular-nums">
+                  Last deployed: {formatShortDate(selectedProject.last_deployed_at)}
+                </span>
               </div>
-            </div>
-          )}
 
-          {filteredProjects.length === 0 ? (
-            <div className="p-8 sm:p-12 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 text-center space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-[#881337]/12 dark:bg-rose-500/15 flex items-center justify-center mx-auto text-[#881337] dark:text-rose-300">
-                <Globe className="w-6 h-6" aria-hidden="true" />
-              </div>
-              <h2 className="text-base font-bold">
-                {bundle.projects.length === 0 ? 'No hosted websites yet' : 'No matching websites'}
-              </h2>
-              <p className="text-xs text-[#6B5058] dark:text-zinc-400 max-w-md mx-auto">
-                Upload a static HTML/CSS/JS bundle, pre-built React/Vite/Vue output, or ZIP archive and publish online immediately.
-              </p>
-              {bundle.projects.length === 0 && (
-                <button
-                  type="button"
-                  onClick={() => setIsCreatingNew(true)}
-                  className="px-4 py-2.5 rounded-xl bg-[#881337] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <UploadCloud className="w-4 h-4" aria-hidden="true" />
-                  <span>Create &amp; Upload First Website</span>
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              {filteredProjects.map((project) => {
-                const isPublished = project.is_published ?? Boolean(project.production_url);
-                const liveUrl = project.production_url || project.preview_url;
-                return (
-                  <div
-                    key={project.id}
-                    className="p-4 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 flex flex-col justify-between gap-3 hover:border-[#881337]/40 transition-colors"
-                  >
-                    <div className="space-y-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedProjectId(project.id);
-                              setActiveProjectTab('deploy');
-                            }}
-                            className="text-sm font-bold text-[#1C1014] dark:text-zinc-100 hover:text-[#881337] dark:hover:text-rose-300 truncate block text-left cursor-pointer"
-                          >
-                            {project.name}
-                          </button>
-                          <p className="text-xs font-mono text-[#6B5058] dark:text-zinc-400 truncate">
-                            {project.subdomain}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <span
-                            className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
-                              isPublished
-                                ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
-                                : 'bg-black/5 dark:bg-white/10 text-[#5C434B] dark:text-zinc-300 border-black/10 dark:border-white/15'
-                            }`}
-                          >
-                            {isPublished ? 'Published' : 'Unpublished'}
-                          </span>
-                          {project.status !== 'active' && (
-                            <span
-                              className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border capitalize ${getStatusBadgeClasses(
-                                project.status,
-                              )}`}
-                            >
-                              {project.status.replace('_', ' ')}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {project.description && (
-                        <p className="text-xs text-[#6B5058] dark:text-zinc-400 line-clamp-2">
-                          {project.description}
-                        </p>
-                      )}
-
-                      <div className="text-[11px] text-[#6B5058] dark:text-zinc-400 flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
-                        <span className="font-medium text-[#1C1014] dark:text-zinc-200 uppercase">
-                          {project.framework}
-                        </span>
-                        <span>·</span>
-                        <span>{formatBytes(project.storage_bytes)}</span>
-                        <span>·</span>
-                        <span>Last deployed: {formatShortDate(project.last_deployed_at)}</span>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
-                      {liveUrl ? (
-                        <a
-                          href={liveUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs font-semibold text-[#881337] dark:text-rose-300 inline-flex items-center gap-1 hover:underline truncate max-w-[220px]"
-                        >
-                          <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                          <span className="truncate">{isPublished ? 'Open Live Site' : 'Open Preview'}</span>
-                        </a>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {activeAppInteractiveUrl && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        copyText(
+                          `console-${selectedProject.id}`,
+                          selectedProject.production_url ||
+                            (activeAppInteractiveUrl.startsWith('/')
+                              ? `${window.location.origin}${activeAppInteractiveUrl}`
+                              : activeAppInteractiveUrl),
+                        )
+                      }
+                      className="px-3 py-1.5 rounded-xl glass-subtle text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      {copiedKey === `console-${selectedProject.id}` ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                          <span>Copied URL</span>
+                        </>
                       ) : (
-                        <span className="text-xs text-[#6B5058] dark:text-zinc-400">
-                          Not published yet
-                        </span>
+                        <>
+                          <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Copy URL</span>
+                        </>
                       )}
+                    </button>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedProjectId(project.id);
-                          setActiveProjectTab('deploy');
-                        }}
-                        className="px-3 py-1.5 rounded-xl glass-subtle text-xs font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-black/5 dark:hover:bg-white/10"
-                      >
-                        <Layers className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Manage</span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* =====================================================================
-          MODE 3: PROJECT DETAIL WORKSPACE
-          ===================================================================== */}
-      {selectedProject && (
-        <div className="space-y-4">
-          {/* Status, Publish/Unpublish Controls & Preview Strip */}
-          <div className="p-4 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-3 min-w-0">
-                <span
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold border ${
-                    selectedProject.is_published ?? Boolean(selectedProject.production_url)
-                      ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
-                      : 'bg-black/5 dark:bg-white/10 text-[#5C434B] dark:text-zinc-300 border-black/10 dark:border-white/15'
-                  }`}
-                >
-                  {selectedProject.is_published ?? Boolean(selectedProject.production_url)
-                    ? 'Published (Live)'
-                    : 'Unpublished (Draft)'}
-                </span>
-                {selectedProject.status !== 'active' && (
-                  <span
-                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold border capitalize ${getStatusBadgeClasses(
-                      selectedProject.status,
-                    )}`}
-                  >
-                    {selectedProject.status.replace('_', ' ')}
-                  </span>
-                )}
-                <div className="text-xs space-y-0.5 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold">Subdomain:</span>
-                    <span className="font-mono text-[#1C1014] dark:text-zinc-200">
-                      {selectedProject.subdomain}
-                    </span>
-                  </div>
-                  {(selectedProject.production_url || selectedProject.preview_url) && (
-                    <div className="flex flex-wrap items-center gap-3">
-                      {selectedProject.production_url && (
-                        <a
-                          href={selectedProject.production_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-[#881337] dark:text-rose-300 font-semibold inline-flex items-center gap-1 hover:underline"
-                        >
-                          <Globe className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Public Live URL</span>
-                          <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                        </a>
-                      )}
-                      {selectedProject.preview_url && (
-                        <a
-                          href={selectedProject.preview_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-sky-700 dark:text-sky-300 font-semibold inline-flex items-center gap-1 hover:underline"
-                        >
-                          <span>Preview URL</span>
-                          <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                        </a>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                {(selectedProject.production_url || selectedProject.preview_url) && (
-                  <button
-                    type="button"
-                    onClick={() => setShowLivePreview((prev) => !prev)}
-                    className="px-3 py-1.5 rounded-xl glass-subtle text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    {showLivePreview ? (
-                      <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
-                    ) : (
-                      <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                    )}
-                    <span>{showLivePreview ? 'Hide Preview' : 'Preview Site'}</span>
-                  </button>
+                    <a
+                      href={activeAppInteractiveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3.5 py-1.5 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                    >
+                      <span>Open App</span>
+                      <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                    </a>
+                  </>
                 )}
 
                 {selectedProject.is_published ?? Boolean(selectedProject.production_url) ? (
@@ -1466,7 +1669,7 @@ export function WebsitesWorkspaceView({
                     type="button"
                     disabled={isTogglingPublish || isDeploying}
                     onClick={() => void handleUnpublishProject()}
-                    className="px-3 py-1.5 rounded-xl glass-subtle text-xs font-semibold text-amber-800 dark:text-amber-300 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="px-3 py-1.5 rounded-xl glass-subtle text-xs font-semibold text-amber-800 dark:text-amber-300 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
                   >
                     {isTogglingPublish ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -1480,7 +1683,7 @@ export function WebsitesWorkspaceView({
                     type="button"
                     disabled={isTogglingPublish || isDeploying}
                     onClick={() => void handlePublishProject()}
-                    className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
                   >
                     {isTogglingPublish ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -1490,109 +1693,218 @@ export function WebsitesWorkspaceView({
                     <span>Publish Live</span>
                   </button>
                 ) : null}
+              </div>
+            </div>
 
-                <span className="text-xs text-[#6B5058] dark:text-zinc-400 tabular-nums">
-                  Last deployed:{' '}
-                  <span className="font-semibold text-[#1C1014] dark:text-zinc-200">
-                    {formatShortDate(selectedProject.last_deployed_at)}
-                  </span>
+            {selectedProject.status === 'suspended' && (
+              <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
+                <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>
+                  This website has been suspended by administration
+                  {selectedProject.moderation_reason ? `: ${selectedProject.moderation_reason}` : '.'}
                 </span>
               </div>
+            )}
+
+            {/* Console Navigation Tabs */}
+            <div className="flex items-center gap-1 overflow-x-auto pb-1">
+              {(
+                [
+                  { id: 'overview', label: 'Overview', icon: Monitor },
+                  { id: 'deploy', label: 'Deploy', icon: UploadCloud },
+                  { id: 'deployments', label: `Deployments (${projectDeployments.length})`, icon: History },
+                  { id: 'domains', label: `Domains (${projectDomains.length})`, icon: Globe },
+                  { id: 'analytics', label: 'Files & Usage', icon: BarChart3 },
+                  { id: 'settings', label: 'Settings & Env', icon: Settings },
+                ] as const
+              ).map((tab) => {
+                const IconComp = tab.icon;
+                const active = activeProjectTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveProjectTab(tab.id)}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                      active
+                        ? 'bg-[#881337] text-white'
+                        : 'glass-surface border border-transparent text-[#5C434B] dark:text-zinc-300 hover:bg-black/5 dark:hover:bg-white/10'
+                    }`}
+                  >
+                    <IconComp className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
             </div>
 
-            {showLivePreview && (selectedProject.production_url || selectedProject.preview_url) && (
-              <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6B5058] dark:text-zinc-400">
-                  <span className="font-mono truncate">
-                    {selectedProject.production_url || selectedProject.preview_url}
-                  </span>
-                  <a
-                    href={selectedProject.production_url || selectedProject.preview_url || '#'}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[#881337] dark:text-rose-300 font-semibold inline-flex items-center gap-1 hover:underline shrink-0"
-                  >
-                    <span>Open Fullscreen</span>
-                    <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                  </a>
-                </div>
-                <iframe
-                  src={selectedProject.production_url || selectedProject.preview_url || ''}
-                  title={`Live preview of ${selectedProject.name}`}
-                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-                  className="w-full h-[380px] rounded-xl bg-white border border-black/10 dark:border-white/10"
-                />
+            {deployNotice && (
+              <div
+                className={`p-3.5 rounded-xl border text-xs flex items-start gap-2.5 ${
+                  deployNotice.tone === 'success'
+                    ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-800 dark:text-emerald-200'
+                    : 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-300'
+                }`}
+              >
+                {deployNotice.tone === 'success' ? (
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                ) : (
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                )}
+                <span className="flex-1 min-w-0 break-words">{deployNotice.text}</span>
               </div>
             )}
-          </div>
 
-          {selectedProject.status === 'suspended' && (
-            <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
-              <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>
-                This website has been suspended by administration
-                {selectedProject.moderation_reason ? `: ${selectedProject.moderation_reason}` : '.'}
-              </span>
-            </div>
-          )}
+            {/* TAB 0: OVERVIEW (WASMER LIVE APP PREVIEW + METRICS) */}
+            {activeProjectTab === 'overview' && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 lg:grid-cols-4 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08]">
+                  <div className="p-4 space-y-1">
+                    <p className="text-xs text-[#6B5058] dark:text-zinc-400">Storage</p>
+                    <p className="text-base font-bold tabular-nums">
+                      {formatBytes(projectUsage?.storage_bytes ?? selectedProject.storage_bytes)}
+                    </p>
+                  </div>
+                  <div className="p-4 space-y-1">
+                    <p className="text-xs text-[#6B5058] dark:text-zinc-400">Deployments</p>
+                    <p className="text-base font-bold tabular-nums">
+                      {projectUsage?.deployment_count ?? projectDeployments.length}
+                    </p>
+                  </div>
+                  <div className="p-4 space-y-1">
+                    <p className="text-xs text-[#6B5058] dark:text-zinc-400">Requests Served</p>
+                    <p className="text-base font-bold tabular-nums">
+                      {projectUsage?.requests_count ?? 0}
+                    </p>
+                  </div>
+                  <div className="p-4 space-y-1">
+                    <p className="text-xs text-[#6B5058] dark:text-zinc-400">Published Files</p>
+                    <p className="text-base font-bold tabular-nums">{projectFiles.length}</p>
+                  </div>
+                </div>
 
-          {/* Project Workspace Tabs */}
-          <div className="flex items-center gap-1 overflow-x-auto pb-1">
-            {(
-              [
-                { id: 'deploy', label: 'Upload & Deploy', icon: UploadCloud },
-                { id: 'deployments', label: `Deployments (${projectDeployments.length})`, icon: History },
-                { id: 'domains', label: `Domains (${projectDomains.length})`, icon: Globe },
-                { id: 'analytics', label: 'Analytics & Files', icon: BarChart3 },
-                { id: 'settings', label: 'Settings & Env', icon: Settings },
-              ] as const
-            ).map((tab) => {
-              const IconComp = tab.icon;
-              const active = activeProjectTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveProjectTab(tab.id)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
-                    active
-                      ? 'bg-[#881337] text-white'
-                      : 'glass-surface text-[#5C434B] dark:text-zinc-300 hover:bg-black/5 dark:hover:bg-white/10'
-                  }`}
-                >
-                  <IconComp className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
+                <div className="rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 overflow-hidden">
+                  {/* Interactive Browser Frame Bar */}
+                  <div className="px-4 py-2.5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <span className="text-xs font-semibold text-[#1C1014] dark:text-zinc-100 shrink-0">
+                        Live App Preview
+                      </span>
+                      {activeAppInteractiveUrl && (
+                        <span className="text-[11px] font-mono text-[#6B5058] dark:text-zinc-400 truncate">
+                          {selectedProject.production_url || activeAppInteractiveUrl}
+                        </span>
+                      )}
+                    </div>
 
-          {deployNotice && (
-            <div
-              className={`p-3.5 rounded-xl border text-xs flex items-start gap-2.5 ${
-                deployNotice.tone === 'success'
-                  ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-800 dark:text-emerald-200'
-                  : 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-300'
-              }`}
-            >
-              {deployNotice.tone === 'success' ? (
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-              ) : (
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-              )}
-              <span className="flex-1 min-w-0 break-words">{deployNotice.text}</span>
-            </div>
-          )}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="inline-flex rounded-lg p-0.5 glass-subtle gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewViewport('desktop')}
+                          className={`p-1.5 rounded-md cursor-pointer ${
+                            previewViewport === 'desktop'
+                              ? 'bg-[#881337] text-white'
+                              : 'text-[#6B5058] dark:text-zinc-400'
+                          }`}
+                          aria-label="Desktop preview"
+                          title="Desktop width"
+                        >
+                          <Monitor className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewViewport('mobile')}
+                          className={`p-1.5 rounded-md cursor-pointer ${
+                            previewViewport === 'mobile'
+                              ? 'bg-[#881337] text-white'
+                              : 'text-[#6B5058] dark:text-zinc-400'
+                          }`}
+                          aria-label="Mobile preview"
+                          title="Mobile width (390px)"
+                        >
+                          <Smartphone className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
 
-          {/* TAB 1: UPLOAD & DEPLOY */}
-          {activeProjectTab === 'deploy' && (
-            <div className="space-y-4">
+                      {activeAppInteractiveUrl && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setPreviewReloadKey((k) => k + 1)}
+                            className="p-1.5 rounded-lg glass-subtle text-[#5C434B] dark:text-zinc-300 cursor-pointer"
+                            aria-label="Reload preview"
+                            title="Reload preview"
+                          >
+                            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                          </button>
+                          <a
+                            href={activeAppInteractiveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-2.5 py-1 rounded-lg glass-subtle text-xs font-semibold text-[#881337] dark:text-rose-300 inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                          >
+                            <span>Fullscreen</span>
+                            <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                          </a>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {activeAppInteractiveUrl &&
+                  (selectedProject.is_published ?? Boolean(selectedProject.production_url)) ? (
+                    <div className="p-3 sm:p-4 bg-black/[0.03] dark:bg-black/30 flex justify-center">
+                      <iframe
+                        key={`${selectedProject.id}-${previewReloadKey}`}
+                        src={`${activeAppInteractiveUrl}${activeAppInteractiveUrl.includes('?') ? '&' : '?'}_v=${previewReloadKey}`}
+                        title={`Live interactive preview of ${selectedProject.name}`}
+                        sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                        className={`h-[440px] rounded-xl bg-white border border-black/10 dark:border-white/10 transition-all ${
+                          previewViewport === 'mobile' ? 'w-[390px] max-w-full' : 'w-full'
+                        }`}
+                      />
+                    </div>
+                  ) : (
+                    <div className="p-10 text-center space-y-3">
+                      <p className="text-sm font-semibold text-[#1C1014] dark:text-zinc-100">
+                        {selectedProject.active_deployment_id
+                          ? 'App is currently unpublished'
+                          : 'No live deployment yet'}
+                      </p>
+                      <p className="text-xs text-[#6B5058] dark:text-zinc-400 max-w-md mx-auto">
+                        {selectedProject.active_deployment_id
+                          ? 'Click "Publish Live" above to restore public HTTPS access and inspect the live preview.'
+                          : 'Upload your ZIP archive, project folder, or static files in the Deploy tab to bring your app online.'}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          selectedProject.active_deployment_id
+                            ? void handlePublishProject()
+                            : setActiveProjectTab('deploy')
+                        }
+                        className="px-4 py-2 rounded-xl bg-[#881337] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        <Rocket className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>
+                          {selectedProject.active_deployment_id ? 'Publish Live' : 'Go to Deploy'}
+                        </span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 1: UPLOAD & DEPLOY */}
+            {activeProjectTab === 'deploy' && (
               <div className="p-4 sm:p-5 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="text-sm font-bold">Deploy New Version</h2>
                     <p className="text-xs text-[#6B5058] dark:text-zinc-400">
-                      Upload updated ZIP, folder, or static files. Security scan &amp; isolated build run automatically.
+                      Upload an updated ZIP, project folder, or static files. Security scan &amp; isolated build run automatically.
                     </p>
                   </div>
                   <div className="inline-flex rounded-xl p-1 glass-subtle gap-1">
@@ -1601,7 +1913,7 @@ export function WebsitesWorkspaceView({
                         key={env}
                         type="button"
                         onClick={() => setDeployEnv(env)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize cursor-pointer ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize cursor-pointer whitespace-nowrap shrink-0 ${
                           deployEnv === env
                             ? 'bg-[#881337] text-white'
                             : 'text-[#5C434B] dark:text-zinc-300'
@@ -1627,7 +1939,16 @@ export function WebsitesWorkspaceView({
                         <Loader2 className="w-3.5 h-3.5 animate-spin text-[#881337]" aria-hidden="true" />
                         <span>Running 12-step isolated build &amp; deployment pipeline...</span>
                       </span>
-                      <span className="tabular-nums">{deployProgress}%</span>
+                      <div className="flex items-center gap-3">
+                        <span className="tabular-nums">{deployProgress}%</span>
+                        <button
+                          type="button"
+                          onClick={() => deployAbortRef.current?.abort()}
+                          className="text-red-700 dark:text-red-300 hover:underline cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
                     </div>
                     <div className="h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
                       <div
@@ -1644,7 +1965,7 @@ export function WebsitesWorkspaceView({
                       type="button"
                       disabled={isDeploying || selectedProject.status === 'suspended'}
                       onClick={() => void handleDeployProject(true)}
-                      className="px-4 py-2 rounded-xl glass-subtle text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      className="px-4 py-2 rounded-xl glass-subtle text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
                     >
                       <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Redeploy Latest</span>
@@ -1654,588 +1975,602 @@ export function WebsitesWorkspaceView({
                     type="button"
                     disabled={isDeploying || !deployPreparedUpload || selectedProject.status === 'suspended'}
                     onClick={() => void handleDeployProject(false)}
-                    className="px-4 py-2 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="px-4 py-2 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
                   >
                     <Rocket className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Deploy {deployEnv === 'production' ? 'to Production' : 'Preview'}</span>
                   </button>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* TAB 2: DEPLOYMENTS & LOGS */}
-          {activeProjectTab === 'deployments' && (
-            <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-4">
-              <div className="p-4 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 space-y-3">
-                <h2 className="text-sm font-bold">Deployment History</h2>
-                {projectDeployments.length === 0 ? (
-                  <p className="text-xs text-[#6B5058] dark:text-zinc-400 py-8 text-center">
-                    No deployments recorded yet for this website.
-                  </p>
-                ) : (
-                  <div className="space-y-2.5">
-                    {projectDeployments.map((dep) => {
-                      const isCurrentProd = selectedProject.active_deployment_id === dep.id;
-                      const isInspecting = inspectedDeploymentId === dep.id;
-                      return (
-                        <div
-                          key={dep.id}
-                          className={`p-3 rounded-xl glass-subtle border space-y-2 ${
-                            isInspecting
-                              ? 'border-[#881337]/50 dark:border-rose-400/50'
-                              : 'border-transparent'
-                          }`}
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span
-                                className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border capitalize ${getStatusBadgeClasses(
-                                  dep.status,
-                                )}`}
-                              >
-                                {dep.status}
+            {/* TAB 2: DEPLOYMENTS & LOGS */}
+            {activeProjectTab === 'deployments' && (
+              <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-4">
+                <div className="p-4 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 space-y-3">
+                  <h2 className="text-sm font-bold">Deployment History</h2>
+                  {projectDeployments.length === 0 ? (
+                    <p className="text-xs text-[#6B5058] dark:text-zinc-400 py-8 text-center">
+                      No deployments recorded yet for this app.
+                    </p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {projectDeployments.map((dep) => {
+                        const isCurrentProd = selectedProject.active_deployment_id === dep.id;
+                        const isInspecting = inspectedDeploymentId === dep.id;
+                        const depUrl = resolveInteractiveSiteUrl(selectedProject, dep);
+                        const depStatus = renderStatusLabel(dep.status, dep.status === 'live');
+                        return (
+                          <div
+                            key={dep.id}
+                            className={`p-3.5 rounded-xl glass-subtle border space-y-2 ${
+                              isInspecting
+                                ? 'border-[#881337]/50 dark:border-rose-400/50'
+                                : 'border-transparent'
+                            }`}
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${depStatus.textClass}`}>
+                                  <span className={`w-2 h-2 rounded-full ${depStatus.dotClass}`} aria-hidden="true" />
+                                  <span>{depStatus.label}</span>
+                                </span>
+                                <span aria-hidden="true" className="text-[#6B5058] dark:text-zinc-500">·</span>
+                                <span className="text-xs font-semibold capitalize">{dep.environment}</span>
+                                {isCurrentProd && (
+                                  <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                                    · Active
+                                  </span>
+                                )}
+                                {dep.is_rollback && (
+                                  <span className="text-xs text-amber-700 dark:text-amber-300">
+                                    · Rollback
+                                  </span>
+                                )}
+                              </div>
+                              <span className="text-[11px] text-[#6B5058] dark:text-zinc-400 tabular-nums">
+                                {formatShortDate(dep.created_at)}
                               </span>
-                              <span className="text-xs font-bold capitalize">{dep.environment}</span>
-                              {isCurrentProd && (
-                                <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                                  · Current Production
-                                </span>
-                              )}
-                              {dep.is_rollback && (
-                                <span className="text-[11px] text-amber-700 dark:text-amber-300">
-                                  · Rollback
-                                </span>
+                            </div>
+
+                            <div className="text-[11px] text-[#6B5058] dark:text-zinc-400 tabular-nums flex flex-wrap items-center gap-x-2 gap-y-1">
+                              <span className="font-mono">#{dep.id.slice(0, 8)}</span>
+                              <span aria-hidden="true">·</span>
+                              <span>{dep.provider}</span>
+                              <span aria-hidden="true">·</span>
+                              <span>{dep.file_count} files ({formatBytes(dep.total_size_bytes)})</span>
+                              {dep.duration_ms !== null && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span>{(dep.duration_ms / 1000).toFixed(1)}s</span>
+                                </>
                               )}
                             </div>
-                            <span className="text-[11px] text-[#6B5058] dark:text-zinc-400 tabular-nums">
-                              {formatShortDate(dep.created_at)}
-                            </span>
-                          </div>
 
-                          <div className="text-[11px] text-[#6B5058] dark:text-zinc-400 tabular-nums flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span>{dep.provider}</span>
-                            <span>·</span>
-                            <span>{dep.file_count} files ({formatBytes(dep.total_size_bytes)})</span>
-                            {dep.duration_ms !== null && (
-                              <>
-                                <span>·</span>
-                                <span>{(dep.duration_ms / 1000).toFixed(1)}s</span>
-                              </>
-                            )}
-                          </div>
-
-                          {dep.error_message && (
-                            <p className="text-[11px] text-red-700 dark:text-red-300 break-words">
-                              {dep.error_message}
-                            </p>
-                          )}
-
-                          <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                            <button
-                              type="button"
-                              onClick={() => void handleInspectDeploymentLogs(dep.id)}
-                              className="px-2.5 py-1 rounded-lg glass-surface text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-                            >
-                              <Terminal className="w-3 h-3" aria-hidden="true" />
-                              <span>Logs</span>
-                            </button>
-
-                            {(dep.deployment_url || dep.preview_url) && dep.status === 'live' && (
-                              <a
-                                href={dep.deployment_url || dep.preview_url || '#'}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="px-2.5 py-1 rounded-lg glass-surface text-[11px] font-semibold text-[#881337] dark:text-rose-300 inline-flex items-center gap-1"
-                              >
-                                <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                                <span>Open</span>
-                              </a>
+                            {dep.error_message && (
+                              <p className="text-[11px] text-red-700 dark:text-red-300 break-words">
+                                {dep.error_message}
+                              </p>
                             )}
 
-                            {dep.status === 'live' && !isCurrentProd && (
+                            <div className="flex flex-wrap items-center gap-1.5 pt-1">
                               <button
                                 type="button"
-                                disabled={isDeploying}
-                                onClick={() => void handleRollback(dep.id)}
-                                className="px-2.5 py-1 rounded-lg glass-surface text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                onClick={() => void handleInspectDeploymentLogs(dep.id)}
+                                className="px-2.5 py-1 rounded-lg glass-surface text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                               >
-                                <RotateCcw className="w-3 h-3" aria-hidden="true" />
-                                <span>Rollback</span>
+                                <Terminal className="w-3 h-3" aria-hidden="true" />
+                                <span>Logs</span>
                               </button>
-                            )}
 
-                            {confirmDeleteDeploymentId === dep.id ? (
-                              <span className="inline-flex items-center gap-1">
+                              {depUrl && (
+                                <a
+                                  href={depUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-2.5 py-1 rounded-lg glass-surface text-[11px] font-semibold text-[#881337] dark:text-rose-300 inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                                >
+                                  <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                                  <span>{dep.environment === 'preview' ? 'Open Preview' : 'Open'}</span>
+                                </a>
+                              )}
+
+                              {dep.status === 'live' && !isCurrentProd && (
                                 <button
                                   type="button"
-                                  onClick={() => void handleDeleteDeployment(dep.id)}
-                                  className="px-2 py-1 rounded-lg bg-red-600 text-white text-[11px] font-semibold cursor-pointer"
+                                  disabled={isDeploying}
+                                  onClick={() => void handleRollback(dep.id)}
+                                  className="px-2.5 py-1 rounded-lg glass-surface text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
                                 >
-                                  Confirm
+                                  <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                                  <span>Rollback</span>
                                 </button>
+                              )}
+
+                              {confirmDeleteDeploymentId === dep.id ? (
+                                <span className="inline-flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleDeleteDeployment(dep.id)}
+                                    className="px-2 py-1 rounded-lg bg-red-600 text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0"
+                                  >
+                                    Confirm
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteDeploymentId(null)}
+                                    className="px-2 py-1 rounded-lg glass-surface text-[11px] cursor-pointer whitespace-nowrap shrink-0"
+                                  >
+                                    Cancel
+                                  </button>
+                                </span>
+                              ) : (
                                 <button
                                   type="button"
-                                  onClick={() => setConfirmDeleteDeploymentId(null)}
-                                  className="px-2 py-1 rounded-lg glass-surface text-[11px] cursor-pointer"
+                                  onClick={() => setConfirmDeleteDeploymentId(dep.id)}
+                                  className="px-2.5 py-1 rounded-lg glass-surface text-[11px] font-semibold text-red-700 dark:text-red-300 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                                 >
-                                  Cancel
+                                  <Trash2 className="w-3 h-3" aria-hidden="true" />
+                                  <span>Delete</span>
                                 </button>
-                              </span>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteDeploymentId(dep.id)}
-                                className="px-2.5 py-1 rounded-lg glass-surface text-[11px] font-semibold text-red-700 dark:text-red-300 inline-flex items-center gap-1 cursor-pointer"
-                              >
-                                <Trash2 className="w-3 h-3" aria-hidden="true" />
-                                <span>Delete</span>
-                              </button>
-                            )}
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* Deployment Logs Console */}
-              <div className="p-4 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-sm font-bold flex items-center gap-1.5">
-                    <Terminal className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
-                    <span>Deployment Logs</span>
-                  </h2>
-                  {inspectedDeploymentId && (
-                    <span className="text-[11px] font-mono text-[#6B5058] dark:text-zinc-400">
-                      #{inspectedDeploymentId.slice(0, 8)}
-                    </span>
+                        );
+                      })}
+                    </div>
                   )}
                 </div>
 
-                {!inspectedDeploymentId ? (
-                  <p className="text-xs text-[#6B5058] dark:text-zinc-400 py-8 text-center">
-                    Select "Logs" on any deployment to inspect its 12-stage execution trail.
-                  </p>
-                ) : isLoadingLogs ? (
-                  <div className="py-8 flex items-center justify-center gap-2 text-xs text-[#6B5058]">
-                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                    <span>Loading deployment logs...</span>
-                  </div>
-                ) : inspectedLogs.length === 0 ? (
-                  <p className="text-xs text-[#6B5058] dark:text-zinc-400 py-8 text-center">
-                    No logs recorded for this deployment.
-                  </p>
-                ) : (
-                  <div className="rounded-xl bg-zinc-950 text-zinc-100 p-3 font-mono text-[11px] space-y-1.5 max-h-[420px] overflow-y-auto">
-                    {inspectedLogs.map((log) => (
-                      <div key={log.id} className="leading-relaxed break-words">
-                        <span className="text-zinc-500 tabular-nums mr-2">
-                          [{String(log.step_number).padStart(2, '0')} · {log.step_name}]
-                        </span>
-                        <span
-                          className={
-                            log.level === 'error'
-                              ? 'text-red-400'
-                              : log.level === 'warn'
-                                ? 'text-amber-300'
-                                : log.level === 'success'
-                                  ? 'text-emerald-400'
-                                  : 'text-zinc-200'
-                          }
-                        >
-                          {log.message}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* TAB 3: DOMAINS & DNS VERIFICATION */}
-          {activeProjectTab === 'domains' && (
-            <div className="space-y-4">
-              {config.activeProvider === 'supabase-hosting' && (
-                <div className="p-3.5 rounded-2xl glass-subtle border border-black/[0.06] dark:border-white/[0.08] text-[11px] text-[#6B5058] dark:text-zinc-400 space-y-1">
-                  <p className="font-semibold text-[#1C1014] dark:text-zinc-200">
-                    Custom Domains on Supabase Storage Hosting
-                  </p>
-                  <p>
-                    Supabase Storage does not natively terminate third-party custom domain SSL certificates directly on bucket URLs. After DNS TXT + CNAME verification passes here, point a Cloudflare proxy or custom reverse proxy worker from your domain to your verified Supabase Storage entry URL.
-                  </p>
-                </div>
-              )}
-
-              {config.allowCustomDomains && (
-                <form
-                  onSubmit={(e) => void handleAddCustomDomain(e)}
-                  className="p-4 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 flex flex-wrap items-center gap-2"
-                >
-                  <input
-                    type="text"
-                    value={newCustomDomain}
-                    onChange={(e) => setNewCustomDomain(e.target.value)}
-                    placeholder="Add custom domain (e.g. portfolio.example.com)"
-                    className="flex-1 min-w-[220px] px-3.5 py-2.5 rounded-xl glass-input text-xs font-mono outline-none"
-                  />
-                  <button
-                    type="submit"
-                    disabled={isAddingDomain || !newCustomDomain.trim()}
-                    className="px-4 py-2.5 rounded-xl bg-[#881337] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                  >
-                    {isAddingDomain ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                {/* Deployment Logs Console */}
+                <div className="p-4 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-sm font-bold flex items-center gap-1.5">
+                      <Terminal className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
+                      <span>Build &amp; Deployment Logs</span>
+                    </h2>
+                    {inspectedDeploymentId && (
+                      <span className="text-[11px] font-mono text-[#6B5058] dark:text-zinc-400">
+                        #{inspectedDeploymentId.slice(0, 8)}
+                      </span>
                     )}
-                    <span>Add Custom Domain</span>
-                  </button>
-                </form>
-              )}
+                  </div>
 
-              <div className="space-y-3">
-                {projectDomains.map((dom) => (
-                  <div
-                    key={dom.id}
-                    className="p-4 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 space-y-3"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="space-y-0.5 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold font-mono truncate">{dom.domain}</span>
+                  {!inspectedDeploymentId ? (
+                    <p className="text-xs text-[#6B5058] dark:text-zinc-400 py-8 text-center">
+                      Select &ldquo;Logs&rdquo; on any deployment to inspect its 12-stage execution trail.
+                    </p>
+                  ) : isLoadingLogs ? (
+                    <div className="py-8 flex items-center justify-center gap-2 text-xs text-[#6B5058]">
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                      <span>Loading deployment logs...</span>
+                    </div>
+                  ) : inspectedLogs.length === 0 ? (
+                    <p className="text-xs text-[#6B5058] dark:text-zinc-400 py-8 text-center">
+                      No logs recorded for this deployment.
+                    </p>
+                  ) : (
+                    <div className="rounded-xl bg-zinc-950 text-zinc-100 p-3 font-mono text-[11px] space-y-1.5 max-h-[440px] overflow-y-auto">
+                      {inspectedLogs.map((log) => (
+                        <div key={log.id} className="leading-relaxed break-words">
+                          <span className="text-zinc-500 tabular-nums mr-2">
+                            [{String(log.step_number).padStart(2, '0')} · {log.step_name}]
+                          </span>
                           <span
-                            className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
-                              dom.verified
-                                ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
-                                : 'bg-amber-500/12 text-amber-800 dark:text-amber-300 border-amber-500/25'
-                            }`}
+                            className={
+                              log.level === 'error'
+                                ? 'text-red-400'
+                                : log.level === 'warn'
+                                  ? 'text-amber-300'
+                                  : log.level === 'success'
+                                    ? 'text-emerald-400'
+                                    : 'text-zinc-200'
+                            }
                           >
-                            {dom.verified ? 'Verified · SSL Active' : 'Pending DNS Verification'}
+                            {log.message}
                           </span>
                         </div>
-                        <p className="text-[11px] text-[#6B5058] dark:text-zinc-400">
-                          Type: {dom.domain_type === 'subdomain' ? 'OneWall Subdomain' : 'Custom Domain'} · CNAME target:{' '}
-                          <span className="font-mono">{dom.dns_target}</span>
-                        </p>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 3: DOMAINS & DNS VERIFICATION */}
+            {activeProjectTab === 'domains' && (
+              <div className="space-y-4">
+                {config.activeProvider === 'supabase-hosting' && (
+                  <div className="p-3.5 rounded-2xl glass-subtle border border-black/[0.06] dark:border-white/[0.08] text-xs text-[#6B5058] dark:text-zinc-400 space-y-1">
+                    <p className="font-semibold text-[#1C1014] dark:text-zinc-200">
+                      Custom Domains on Supabase Storage Hosting
+                    </p>
+                    <p>
+                      After DNS TXT + CNAME verification passes here, point a Cloudflare proxy or reverse proxy worker from your domain to your verified OneWall entry URL for custom HTTPS termination.
+                    </p>
+                  </div>
+                )}
+
+                {config.allowCustomDomains && (
+                  <form
+                    onSubmit={(e) => void handleAddCustomDomain(e)}
+                    className="p-4 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 flex flex-wrap items-center gap-2"
+                  >
+                    <input
+                      type="text"
+                      value={newCustomDomain}
+                      onChange={(e) => setNewCustomDomain(e.target.value)}
+                      placeholder="Add custom domain (e.g. portfolio.example.com)"
+                      className="flex-1 min-w-[220px] px-3.5 py-2.5 rounded-xl glass-input text-xs font-mono outline-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={isAddingDomain || !newCustomDomain.trim()}
+                      className="px-4 py-2.5 rounded-xl bg-[#881337] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+                    >
+                      {isAddingDomain ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                      )}
+                      <span>Add Custom Domain</span>
+                    </button>
+                  </form>
+                )}
+
+                <div className="space-y-3">
+                  {projectDomains.map((dom) => (
+                    <div
+                      key={dom.id}
+                      className="p-4 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 space-y-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="space-y-0.5 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-bold font-mono truncate">{dom.domain}</span>
+                            <span aria-hidden="true" className="text-[#6B5058] dark:text-zinc-500">·</span>
+                            <span
+                              className={`text-xs font-semibold ${
+                                dom.verified
+                                  ? 'text-emerald-700 dark:text-emerald-300'
+                                  : 'text-amber-700 dark:text-amber-300'
+                              }`}
+                            >
+                              {dom.verified ? 'Verified · SSL Active' : 'Pending DNS Verification'}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[#6B5058] dark:text-zinc-400">
+                            {dom.domain_type === 'subdomain' ? 'OneWall Subdomain' : 'Custom Domain'} · CNAME target:{' '}
+                            <span className="font-mono">{dom.dns_target}</span>
+                          </p>
+                        </div>
+
+                        {dom.domain_type === 'custom' && (
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              disabled={verifyingDomainId === dom.id}
+                              onClick={() => void handleVerifyDomain(dom.id)}
+                              className="px-3 py-1.5 rounded-xl bg-[#881337] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+                            >
+                              {verifyingDomainId === dom.id ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                              ) : (
+                                <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                              )}
+                              <span>Verify DNS</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void deleteHostedDomain(dom.id).then(() => loadDashboard(true))}
+                              className="px-2.5 py-1.5 rounded-xl glass-subtle text-xs text-red-700 dark:text-red-300 cursor-pointer shrink-0"
+                              aria-label="Remove custom domain"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
+                        )}
                       </div>
 
-                      {dom.domain_type === 'custom' && (
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            disabled={verifyingDomainId === dom.id}
-                            onClick={() => void handleVerifyDomain(dom.id)}
-                            className="px-3 py-1.5 rounded-xl bg-[#881337] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                          >
-                            {verifyingDomainId === dom.id ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                            ) : (
-                              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                            )}
-                            <span>Verify DNS</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void deleteHostedDomain(dom.id).then(() => loadDashboard(true))}
-                            className="px-2.5 py-1.5 rounded-xl glass-subtle text-xs text-red-700 dark:text-red-300 cursor-pointer"
-                            aria-label="Remove custom domain"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                          </button>
+                      {dom.domain_type === 'custom' && !dom.verified && (
+                        <div className="p-3 rounded-xl glass-subtle text-[11px] space-y-2">
+                          <p className="font-semibold">
+                            Add both DNS records at your DNS provider (e.g. Cloudflare) to verify ownership:
+                          </p>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 font-mono">
+                            <div className="p-2.5 rounded-lg bg-black/[0.04] dark:bg-black/30 space-y-1">
+                              <p className="text-[#6B5058] dark:text-zinc-400">TXT Record (Ownership)</p>
+                              <p className="truncate">Host: _onewall-verification.{dom.domain}</p>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="truncate">{dom.verification_token}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => copyText(`txt-${dom.id}`, dom.verification_token)}
+                                  className="px-2 py-0.5 rounded glass-surface text-[10px] cursor-pointer shrink-0"
+                                >
+                                  {copiedKey === `txt-${dom.id}` ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                                </button>
+                              </div>
+                            </div>
+                            <div className="p-2.5 rounded-lg bg-black/[0.04] dark:bg-black/30 space-y-1">
+                              <p className="text-[#6B5058] dark:text-zinc-400">CNAME Record (Routing)</p>
+                              <p className="truncate">Host: {dom.domain}</p>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="truncate">Target: {dom.dns_target}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => copyText(`cname-${dom.id}`, dom.dns_target)}
+                                  className="px-2 py-0.5 rounded glass-surface text-[10px] cursor-pointer shrink-0"
+                                >
+                                  {copiedKey === `cname-${dom.id}` ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                          {domainDiagnostics[dom.id] && (
+                            <p className="text-amber-800 dark:text-amber-300 font-medium">
+                              {domainDiagnostics[dom.id]}
+                            </p>
+                          )}
                         </div>
                       )}
                     </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
-                    {dom.domain_type === 'custom' && !dom.verified && (
-                      <div className="p-3 rounded-xl glass-subtle text-[11px] space-y-2">
-                        <p className="font-semibold">
-                          Add both DNS records at your DNS provider (e.g. Cloudflare Dashboard) to verify ownership:
-                        </p>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 font-mono">
-                          <div className="p-2 rounded-lg bg-black/[0.04] dark:bg-black/30 space-y-1">
-                            <p className="text-[#6B5058] dark:text-zinc-400">TXT Record (Ownership)</p>
-                            <p className="truncate">Host: _onewall-verification.{dom.domain}</p>
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="truncate">{dom.verification_token}</span>
-                              <button
-                                type="button"
-                                onClick={() => copyText(`txt-${dom.id}`, dom.verification_token)}
-                                className="px-2 py-0.5 rounded glass-surface text-[10px] cursor-pointer shrink-0"
-                              >
-                                {copiedKey === `txt-${dom.id}` ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                              </button>
-                            </div>
-                          </div>
-                          <div className="p-2 rounded-lg bg-black/[0.04] dark:bg-black/30 space-y-1">
-                            <p className="text-[#6B5058] dark:text-zinc-400">CNAME Record (Routing)</p>
-                            <p className="truncate">Host: {dom.domain}</p>
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="truncate">Target: {dom.dns_target}</span>
-                              <button
-                                type="button"
-                                onClick={() => copyText(`cname-${dom.id}`, dom.dns_target)}
-                                className="px-2 py-0.5 rounded glass-surface text-[10px] cursor-pointer shrink-0"
-                              >
-                                {copiedKey === `cname-${dom.id}` ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                              </button>
-                            </div>
-                          </div>
+            {/* TAB 4: FILES & USAGE */}
+            {activeProjectTab === 'analytics' && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 lg:grid-cols-4 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08]">
+                  <div className="p-4">
+                    <p className="text-xs text-[#6B5058] dark:text-zinc-400">Storage Used</p>
+                    <p className="text-base font-bold tabular-nums mt-1">
+                      {formatBytes(projectUsage?.storage_bytes ?? selectedProject.storage_bytes)}
+                    </p>
+                  </div>
+                  <div className="p-4">
+                    <p className="text-xs text-[#6B5058] dark:text-zinc-400">Deploy Bandwidth</p>
+                    <p className="text-base font-bold tabular-nums mt-1">
+                      {formatBytes(projectUsage?.bandwidth_bytes ?? 0)}
+                    </p>
+                  </div>
+                  <div className="p-4">
+                    <p className="text-xs text-[#6B5058] dark:text-zinc-400">Requests Served</p>
+                    <p className="text-base font-bold tabular-nums mt-1">
+                      {projectUsage?.requests_count ?? 0}
+                    </p>
+                  </div>
+                  <div className="p-4">
+                    <p className="text-xs text-[#6B5058] dark:text-zinc-400">Published Assets</p>
+                    <p className="text-base font-bold tabular-nums mt-1">{projectFiles.length}</p>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold flex items-center gap-1.5">
+                      <FileCode2 className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
+                      <span>Active Published File Manifest</span>
+                    </h3>
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="text"
+                        value={fileFilter}
+                        onChange={(e) => setFileFilter(e.target.value)}
+                        placeholder="Filter file paths..."
+                        className="px-3 py-1.5 rounded-lg glass-input text-xs outline-none w-44"
+                      />
+                      <span className="text-xs text-[#6B5058] dark:text-zinc-400 tabular-nums shrink-0">
+                        {filteredProjectFiles.length} files
+                      </span>
+                    </div>
+                  </div>
+                  {filteredProjectFiles.length === 0 ? (
+                    <p className="text-xs text-[#6B5058] dark:text-zinc-400 py-6 text-center">
+                      {projectFiles.length === 0
+                        ? 'No published output files yet. Deploy your website to populate the asset manifest.'
+                        : 'No files matched your filter.'}
+                    </p>
+                  ) : (
+                    <div className="rounded-xl bg-black/[0.03] dark:bg-black/30 border border-black/[0.06] dark:border-white/[0.08] max-h-80 overflow-y-auto divide-y divide-black/[0.05] dark:divide-white/[0.05]">
+                      {filteredProjectFiles.map((file) => (
+                        <div
+                          key={file.id}
+                          className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
+                        >
+                          <span className="font-mono truncate max-w-md">{file.file_path}</span>
+                          <span className="text-[11px] text-[#6B5058] dark:text-zinc-400 tabular-nums">
+                            {file.mime_type.split(';')[0]} · {formatBytes(file.size_bytes)}
+                          </span>
                         </div>
-                        {domainDiagnostics[dom.id] && (
-                          <p className="text-amber-800 dark:text-amber-300 font-medium">
-                            {domainDiagnostics[dom.id]}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* TAB 4: ANALYTICS & FILES */}
-          {activeProjectTab === 'analytics' && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <div className="p-3.5 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800">
-                  <p className="text-xs text-[#6B5058] dark:text-zinc-400">Storage Used</p>
-                  <p className="text-base font-bold tabular-nums mt-1">
-                    {formatBytes(projectUsage?.storage_bytes ?? selectedProject.storage_bytes)}
-                  </p>
-                </div>
-                <div className="p-3.5 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800">
-                  <p className="text-xs text-[#6B5058] dark:text-zinc-400">Deploy Bandwidth</p>
-                  <p className="text-base font-bold tabular-nums mt-1">
-                    {formatBytes(projectUsage?.bandwidth_bytes ?? 0)}
-                  </p>
-                </div>
-                <div className="p-3.5 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800">
-                  <p className="text-xs text-[#6B5058] dark:text-zinc-400">Total Deployments</p>
-                  <p className="text-base font-bold tabular-nums mt-1">
-                    {projectUsage?.deployment_count ?? projectDeployments.length}
-                  </p>
-                </div>
-                <div className="p-3.5 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800">
-                  <p className="text-xs text-[#6B5058] dark:text-zinc-400">Published Assets</p>
-                  <p className="text-base font-bold tabular-nums mt-1">{projectFiles.length}</p>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
+            )}
 
-              <div className="p-4 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold flex items-center gap-1.5">
-                    <FileCode2 className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
-                    <span>Active Published File Manifest</span>
-                  </h3>
-                  <span className="text-xs text-[#6B5058] dark:text-zinc-400 tabular-nums">
-                    {projectFiles.length} files
-                  </span>
-                </div>
-                {projectFiles.length === 0 ? (
-                  <p className="text-xs text-[#6B5058] dark:text-zinc-400 py-6 text-center">
-                    No published output files yet. Deploy your website to populate the asset manifest.
-                  </p>
-                ) : (
-                  <div className="rounded-xl bg-black/[0.03] dark:bg-black/30 border border-black/[0.06] dark:border-white/[0.08] max-h-72 overflow-y-auto divide-y divide-black/[0.05] dark:divide-white/[0.05]">
-                    {projectFiles.map((file) => (
-                      <div
-                        key={file.id}
-                        className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
+            {/* TAB 5: SETTINGS & ENCRYPTED ENV VARS */}
+            {activeProjectTab === 'settings' && (
+              <div className="space-y-4">
+                <form
+                  onSubmit={(e) => void handleSaveSettings(e)}
+                  className="p-4 sm:p-5 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 space-y-4"
+                >
+                  <h2 className="text-sm font-bold">App &amp; Build Configuration</h2>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold block">App Name</label>
+                      <input
+                        type="text"
+                        required
+                        value={editName}
+                        onChange={(e) => setEditName(e.target.value)}
+                        className="w-full px-3.5 py-2 rounded-xl glass-input text-sm outline-none"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold block">Framework</label>
+                      <select
+                        value={editFramework}
+                        onChange={(e) => applyFrameworkPreset(e.target.value as HostingFrameworkId, 'edit')}
+                        className="w-full px-3 py-2 rounded-xl glass-input text-sm outline-none"
                       >
-                        <span className="font-mono truncate max-w-md">{file.file_path}</span>
-                        <span className="text-[11px] text-[#6B5058] dark:text-zinc-400 tabular-nums">
-                          {file.mime_type.split(';')[0]} · {formatBytes(file.size_bytes)}
-                        </span>
-                      </div>
-                    ))}
+                        {config.supportedFrameworks.map((fw) => (
+                          <option key={fw.id} value={fw.id}>
+                            {fw.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
-                )}
-              </div>
-            </div>
-          )}
 
-          {/* TAB 5: SETTINGS & ENCRYPTED ENV VARS */}
-          {activeProjectTab === 'settings' && (
-            <div className="space-y-4">
-              <form
-                onSubmit={(e) => void handleSaveSettings(e)}
-                className="p-4 sm:p-5 rounded-2xl glass-surface border border-[#E6D4D9] dark:border-zinc-800 space-y-4"
-              >
-                <h2 className="text-sm font-bold">Website &amp; Build Configuration</h2>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold block">Website Name</label>
+                    <label className="text-xs font-semibold block">Description</label>
                     <input
                       type="text"
-                      required
-                      value={editName}
-                      onChange={(e) => setEditName(e.target.value)}
+                      value={editDesc}
+                      onChange={(e) => setEditDesc(e.target.value)}
                       className="w-full px-3.5 py-2 rounded-xl glass-input text-sm outline-none"
                     />
                   </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold block">Framework</label>
-                    <select
-                      value={editFramework}
-                      onChange={(e) => applyFrameworkPreset(e.target.value as HostingFrameworkId, 'edit')}
-                      className="w-full px-3 py-2 rounded-xl glass-input text-sm outline-none"
-                    >
-                      {config.supportedFrameworks.map((fw) => (
-                        <option key={fw.id} value={fw.id}>
-                          {fw.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold block">Description</label>
-                  <input
-                    type="text"
-                    value={editDesc}
-                    onChange={(e) => setEditDesc(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-xl glass-input text-sm outline-none"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold block">Build Command</label>
-                    <input
-                      type="text"
-                      value={editBuildCmd}
-                      onChange={(e) => setEditBuildCmd(e.target.value)}
-                      className="w-full px-3.5 py-2 rounded-xl glass-input text-sm font-mono outline-none"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold block">Output Directory</label>
-                    <input
-                      type="text"
-                      value={editOutputDir}
-                      onChange={(e) => setEditOutputDir(e.target.value)}
-                      className="w-full px-3.5 py-2 rounded-xl glass-input text-sm font-mono outline-none"
-                    />
-                  </div>
-                </div>
-
-                {/* Encrypted Env Vars Editor */}
-                <div className="space-y-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold flex items-center gap-1.5">
-                      <KeyRound className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
-                      <span>Encrypted Build Environment Variables</span>
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setEditEnvDrafts((prev) => [...prev, { key: '', value: '' }])}
-                      className="px-2.5 py-1 rounded-lg glass-subtle text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Add Variable</span>
-                    </button>
-                  </div>
-
-                  {editEnvDrafts.map((row, idx) => (
-                    <div key={idx} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold block">Build Command</label>
                       <input
                         type="text"
-                        value={row.key}
-                        onChange={(e) =>
-                          setEditEnvDrafts((prev) =>
-                            prev.map((item, i) => (i === idx ? { ...item, key: e.target.value } : item)),
-                          )
-                        }
-                        placeholder="VARIABLE_NAME"
-                        className="px-3 py-2 rounded-xl glass-input text-xs font-mono outline-none"
+                        value={editBuildCmd}
+                        onChange={(e) => setEditBuildCmd(e.target.value)}
+                        className="w-full px-3.5 py-2 rounded-xl glass-input text-sm font-mono outline-none"
                       />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold block">Output Directory</label>
                       <input
-                        type="password"
-                        value={row.value === '__KEEP_EXISTING__' ? '' : row.value}
-                        placeholder={
-                          row.value === '__KEEP_EXISTING__'
-                            ? 'Stored encrypted (type new value to rotate)'
-                            : 'Enter secret value'
-                        }
-                        onChange={(e) =>
-                          setEditEnvDrafts((prev) =>
-                            prev.map((item, i) => (i === idx ? { ...item, value: e.target.value } : item)),
-                          )
-                        }
-                        className="px-3 py-2 rounded-xl glass-input text-xs font-mono outline-none"
+                        type="text"
+                        value={editOutputDir}
+                        onChange={(e) => setEditOutputDir(e.target.value)}
+                        className="w-full px-3.5 py-2 rounded-xl glass-input text-sm font-mono outline-none"
                       />
+                    </div>
+                  </div>
+
+                  {/* Encrypted Env Vars Editor */}
+                  <div className="space-y-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold flex items-center gap-1.5">
+                        <KeyRound className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
+                        <span>Encrypted Build Environment Variables</span>
+                      </p>
                       <button
                         type="button"
-                        onClick={() => setEditEnvDrafts((prev) => prev.filter((_, i) => i !== idx))}
-                        className="px-2.5 py-2 rounded-xl glass-subtle text-red-700 dark:text-red-300 cursor-pointer"
-                        aria-label="Remove variable"
+                        onClick={() => setEditEnvDrafts((prev) => [...prev, { key: '', value: '' }])}
+                        className="px-2.5 py-1 rounded-lg glass-subtle text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                       >
-                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Add Variable</span>
                       </button>
                     </div>
-                  ))}
-                </div>
 
-                <div className="flex justify-end">
-                  <button
-                    type="submit"
-                    disabled={isSavingSettings}
-                    className="px-4 py-2 rounded-xl bg-[#881337] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                  >
-                    {isSavingSettings && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
-                    <span>Save Settings</span>
-                  </button>
-                </div>
-              </form>
+                    {editEnvDrafts.map((row, idx) => (
+                      <div key={idx} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2">
+                        <input
+                          type="text"
+                          value={row.key}
+                          onChange={(e) =>
+                            setEditEnvDrafts((prev) =>
+                              prev.map((item, i) => (i === idx ? { ...item, key: e.target.value } : item)),
+                            )
+                          }
+                          placeholder="VARIABLE_NAME"
+                          className="px-3 py-2 rounded-xl glass-input text-xs font-mono outline-none"
+                        />
+                        <input
+                          type="password"
+                          value={row.value === '__KEEP_EXISTING__' ? '' : row.value}
+                          placeholder={
+                            row.value === '__KEEP_EXISTING__'
+                              ? 'Stored encrypted (type new value to rotate)'
+                              : 'Enter secret value'
+                          }
+                          onChange={(e) =>
+                            setEditEnvDrafts((prev) =>
+                              prev.map((item, i) => (i === idx ? { ...item, value: e.target.value } : item)),
+                            )
+                          }
+                          className="px-3 py-2 rounded-xl glass-input text-xs font-mono outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setEditEnvDrafts((prev) => prev.filter((_, i) => i !== idx))}
+                          className="px-2.5 py-2 rounded-xl glass-subtle text-red-700 dark:text-red-300 cursor-pointer shrink-0"
+                          aria-label="Remove variable"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
 
-              {/* Danger Zone */}
-              <div className="p-4 rounded-2xl bg-red-500/8 border border-red-500/25 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs font-bold text-red-700 dark:text-red-300">
-                    Delete Website &amp; All Deployments
-                  </p>
-                  <p className="text-[11px] text-red-700/80 dark:text-red-300/80">
-                    Removes {selectedProject.subdomain}, custom domains, logs, and hosted provider assets.
-                  </p>
-                </div>
-                {confirmDeleteProject ? (
-                  <div className="flex items-center gap-2">
+                  <div className="flex justify-end">
                     <button
-                      type="button"
-                      disabled={isDeletingProject}
-                      onClick={() => void handleDeleteProjectConfirmed()}
-                      className="px-3 py-1.5 rounded-xl bg-red-600 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      type="submit"
+                      disabled={isSavingSettings}
+                      className="px-4 py-2 rounded-xl bg-[#881337] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
                     >
-                      {isDeletingProject ? 'Deleting...' : 'Confirm Permanent Delete'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDeleteProject(false)}
-                      className="px-3 py-1.5 rounded-xl glass-surface text-xs cursor-pointer"
-                    >
-                      Cancel
+                      {isSavingSettings && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+                      <span>Save Settings</span>
                     </button>
                   </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDeleteProject(true)}
-                    className="px-3.5 py-2 rounded-xl bg-red-600/15 hover:bg-red-600/25 text-red-700 dark:text-red-300 text-xs font-semibold cursor-pointer"
-                  >
-                    Delete Website
-                  </button>
-                )}
+                </form>
+
+                {/* Danger Zone */}
+                <div className="p-4 rounded-2xl bg-red-500/8 border border-red-500/25 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold text-red-700 dark:text-red-300">
+                      Delete App &amp; All Deployments
+                    </p>
+                    <p className="text-[11px] text-red-700/80 dark:text-red-300/80">
+                      Removes {selectedProject.subdomain}, custom domains, logs, and hosted provider assets.
+                    </p>
+                  </div>
+                  {confirmDeleteProject ? (
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        disabled={isDeletingProject}
+                        onClick={() => void handleDeleteProjectConfirmed()}
+                        className="px-3 py-1.5 rounded-xl bg-red-600 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+                      >
+                        {isDeletingProject ? 'Deleting...' : 'Confirm Permanent Delete'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteProject(false)}
+                        className="px-3 py-1.5 rounded-xl glass-surface text-xs cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteProject(true)}
+                      className="px-3.5 py-2 rounded-xl bg-red-600/15 hover:bg-red-600/25 text-red-700 dark:text-red-300 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      Delete App
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

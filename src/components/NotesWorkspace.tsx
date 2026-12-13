@@ -3553,8 +3553,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       {/* Main Fullscreen Feature Viewport */}
       <main className="flex-1 min-w-0 min-h-0 flex flex-col w-full overflow-hidden print:overflow-visible">
           {isCurrentSpaceDisabled ? (
-            <div className="flex-1 flex items-center justify-center p-6">
-              <div className="max-w-sm w-full glass-surface rounded-2xl p-6 text-center space-y-3">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain flex flex-col p-6">
+              <div className="my-auto mx-auto max-w-sm w-full glass-surface rounded-2xl p-6 text-center space-y-3">
                 <div className="w-12 h-12 mx-auto rounded-2xl bg-[#881337]/12 dark:bg-rose-500/15 text-[#881337] dark:text-rose-400 flex items-center justify-center">
                   <AlertTriangle className="w-6 h-6" aria-hidden="true" />
                 </div>

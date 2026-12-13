@@ -2727,7 +2727,12 @@ async function startServer() {
     app.use(express.static(distDir, { index: false }));
 
     app.get('*', (req, res) => {
-      if (req.path.startsWith('/api/') || req.path.startsWith('/assets/')) {
+      if (
+        req.path.startsWith('/api/') ||
+        req.path.startsWith('/assets/') ||
+        req.path.startsWith('/sites/') ||
+        req.path === '/sites'
+      ) {
         res.status(404).json({ error: 'Not found' });
         return;
       }
@@ -2864,6 +2869,8 @@ export class ErrorOverlay extends BaseEl {}
         req.path.startsWith('/src/') ||
         req.path.startsWith('/node_modules/') ||
         req.path.startsWith('/assets/') ||
+        req.path.startsWith('/sites/') ||
+        req.path === '/sites' ||
         req.path === '/offline.html' ||
         req.query.import !== undefined
       ) {

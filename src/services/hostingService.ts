@@ -58,6 +58,31 @@ const OWNER_EMAIL = 'xandercamarin@gmail.com';
 let expressUnavailable = false;
 let edgeConfirmedAvailable = false;
 
+export function isExpressHostingGatewayAvailable(): boolean {
+  return !expressUnavailable && !edgeConfirmedAvailable;
+}
+
+export function resolveInteractiveSiteUrl(
+  project: Pick<HostedProject, 'slug' | 'is_published' | 'production_url' | 'preview_url'>,
+  deployment?: Pick<HostedDeployment, 'id' | 'environment' | 'status' | 'deployment_url' | 'preview_url'> | null,
+): string | null {
+  const isPublished = project.is_published ?? Boolean(project.production_url);
+  if (deployment) {
+    if (deployment.status !== 'live') return null;
+    if (isExpressHostingGatewayAvailable() && project.slug) {
+      return deployment.environment === 'preview'
+        ? `/sites/${encodeURIComponent(project.slug)}/__preview/${encodeURIComponent(deployment.id)}/`
+        : `/sites/${encodeURIComponent(project.slug)}/`;
+    }
+    return deployment.deployment_url || deployment.preview_url || null;
+  }
+
+  if (isPublished && isExpressHostingGatewayAvailable() && project.slug) {
+    return `/sites/${encodeURIComponent(project.slug)}/`;
+  }
+  return project.production_url || project.preview_url || null;
+}
+
 const FRAMEWORK_DEFAULTS: Record<
   HostingFrameworkId,
   {

@@ -15,6 +15,7 @@ import {
 } from './adapters';
 import { runIsolatedBuildWorkspace } from './builder';
 import { detectProjectFramework, FRAMEWORK_DEFAULTS } from './frameworkDetector';
+import { createHostingGatewayRouter } from './gateway';
 import {
   createUserRateLimiter,
   unpackAndScanUpload,
@@ -43,6 +44,7 @@ import {
   getUserUsageTotals,
   isSubdomainSlugAvailable,
   loadDeploymentArtifactBundle,
+  recordSiteRequestHit,
   recordUsageAfterDeployment,
   replaceProjectFilesSnapshot,
   saveDeploymentArtifactBundle,
@@ -66,6 +68,13 @@ export function createHostingRouter(deps: {
   verifyAdmin: (req: express.Request) => Promise<VerifiedActor | null>;
 }): express.Router {
   const router = express.Router();
+
+  // Mount live website interactive app gateway (/sites/:slug/*)
+  router.use(
+    createHostingGatewayRouter({
+      onHit: (projectId) => recordSiteRequestHit(projectId),
+    }),
+  );
 
   // Route-scoped higher body limit for archive & project uploads (global limit stays 1mb)
   const largeUploadJsonParser = express.json({ limit: '60mb' });

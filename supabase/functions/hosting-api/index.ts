@@ -1158,6 +1158,98 @@ Deno.serve(async (req: Request) => {
     return jsonResponse(buildPublicConfig(), 200, corsHeaders);
   }
 
+  // Public App Gateway for hosted static sites: GET /functions/v1/hosting-api/site/:slug/*
+  if (req.method === "GET" && (subPath === "/site" || subPath.startsWith("/site/"))) {
+    const rest = subPath.slice("/site/".length);
+    const parts = rest.split("/").filter(Boolean);
+    const rawSlug = (parts[0] || "").toLowerCase();
+    if (!/^[a-z0-9](?:[a-z0-9-]{1,46}[a-z0-9])?$/.test(rawSlug)) {
+      return new Response("Invalid site slug.", { status: 404, headers: corsHeaders });
+    }
+
+    let isPreview = false;
+    let previewDepId = "";
+    let relSegments = parts.slice(1);
+    if (relSegments[0] === "__preview" && relSegments[1]) {
+      isPreview = true;
+      previewDepId = relSegments[1];
+      relSegments = relSegments.slice(2);
+    }
+
+    for (const seg of relSegments) {
+      if (seg === "." || seg === ".." || seg.includes("\\") || seg.includes("\0")) {
+        return new Response("Invalid path.", { status: 400, headers: corsHeaders });
+      }
+    }
+
+    const { data: siteRow } = await adminClient
+      .from("hosted_projects")
+      .select("id, user_id, slug, name, status, is_published, production_url, active_deployment_id, moderation_reason")
+      .eq("slug", rawSlug)
+      .maybeSingle();
+
+    if (!siteRow) {
+      return new Response("Website not found.", { status: 404, headers: corsHeaders });
+    }
+    if (siteRow.status === "suspended") {
+      return new Response(
+        `Website suspended${siteRow.moderation_reason ? `: ${siteRow.moderation_reason}` : "."}`,
+        { status: 403, headers: corsHeaders },
+      );
+    }
+    const published =
+      typeof siteRow.is_published === "boolean"
+        ? siteRow.is_published
+        : Boolean(siteRow.production_url);
+    if (!isPreview && !published) {
+      return new Response("Website unpublished.", { status: 404, headers: corsHeaders });
+    }
+
+    const ownerFolder = String(siteRow.user_id || "").replace(/[^a-zA-Z0-9_-]/g, "");
+    const targetDepId = isPreview ? previewDepId : String(siteRow.active_deployment_id || "");
+    const prefixes = isPreview
+      ? [
+          `${ownerFolder}/${rawSlug}/snapshots/${previewDepId}`,
+          `${ownerFolder}/${rawSlug}/previews/${previewDepId}`,
+        ]
+      : [
+          `${ownerFolder}/${rawSlug}/production`,
+          ...(targetDepId ? [`${ownerFolder}/${rawSlug}/snapshots/${targetDepId}`] : []),
+        ];
+
+    const relPath = relSegments.join("/");
+    const lastSeg = relSegments[relSegments.length - 1] || "";
+    const hasExt = lastSeg.includes(".") && !lastSeg.startsWith(".");
+    const candidates = !relPath
+      ? ["index.html", "index.htm"]
+      : hasExt
+        ? [relPath]
+        : [relPath, `${relPath}/index.html`, `${relPath}.html`, "index.html"];
+
+    for (const prefix of prefixes) {
+      for (const candidate of candidates) {
+        const objectPath = `${prefix}/${candidate}`;
+        const { data: blob, error: dlErr } = await adminClient.storage
+          .from(SUPABASE_HOSTING_BUCKET)
+          .download(objectPath);
+        if (!dlErr && blob) {
+          const contentType = inferMimeType(candidate);
+          return new Response(blob, {
+            status: 200,
+            headers: {
+              ...corsHeaders,
+              "Content-Type": contentType,
+              "Cache-Control": "public, max-age=60",
+              "X-Content-Type-Options": "nosniff",
+            },
+          });
+        }
+      }
+    }
+
+    return new Response("File not found.", { status: 404, headers: corsHeaders });
+  }
+
   // Authenticate caller
   const authHeader = req.headers.get("authorization") || "";
   const jwt = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";

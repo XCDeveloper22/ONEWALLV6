@@ -408,6 +408,14 @@ export function findProjectById(projectId: string): StoredProjectInternal | null
   return store.projects.find((p) => p.id === projectId) ?? null;
 }
 
+export function findProjectBySlug(slug: string): Omit<StoredProjectInternal, 'env_vars_encrypted'> | null {
+  const normalized = slug.trim().toLowerCase();
+  const proj = store.projects.find((p) => p.slug === normalized);
+  if (!proj) return null;
+  const { env_vars_encrypted: _omit, ...safe } = proj;
+  return safe;
+}
+
 export function createProjectRecord(params: {
   userId: string;
   ownerEmail: string;
@@ -748,6 +756,20 @@ export function recordUsageAfterDeployment(params: {
   }
 
   saveStore();
+}
+
+let pendingHitFlush: ReturnType<typeof setTimeout> | null = null;
+export function recordSiteRequestHit(projectId: string): void {
+  const usage = store.usage.find((u) => u.project_id === projectId);
+  if (!usage) return;
+  usage.requests_count = (usage.requests_count || 0) + 1;
+  usage.updated_at = new Date().toISOString();
+  if (!pendingHitFlush) {
+    pendingHitFlush = setTimeout(() => {
+      pendingHitFlush = null;
+      saveStore();
+    }, 2000);
+  }
 }
 
 export function getUserUsageTotals(userId: string): {
