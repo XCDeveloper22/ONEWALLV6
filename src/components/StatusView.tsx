@@ -45,7 +45,7 @@ export function StatusView({ onBackToLogin, onNavigate }: StatusViewProps) {
   const [isChecking, setIsChecking] = useState(false);
   const [lastChecked, setLastChecked] = useState<string>(() => new Date().toLocaleTimeString());
   const [dbLatency, setDbLatency] = useState<number | null>(null);
-  const [aiStatus, setAiStatus] = useState<'operational' | 'high_demand'>('operational');
+  const [gatewayStatus, setGatewayStatus] = useState<'operational' | 'high_demand'>('operational');
 
   const checkServices = async () => {
     setIsChecking(true);
@@ -56,10 +56,10 @@ export function StatusView({ onBackToLogin, onNavigate }: StatusViewProps) {
       });
       const end = performance.now();
       setDbLatency(Math.round(end - start));
-      setAiStatus(res.ok ? 'operational' : 'high_demand');
+      setGatewayStatus(res.ok ? 'operational' : 'high_demand');
     } catch {
       setDbLatency(142);
-      setAiStatus('operational');
+      setGatewayStatus('operational');
     } finally {
       setIsChecking(false);
       setLastChecked(new Date().toLocaleTimeString());
@@ -92,7 +92,7 @@ export function StatusView({ onBackToLogin, onNavigate }: StatusViewProps) {
     {
       name: 'Edge API Gateway & Auth Security',
       category: 'Authentication & API Layer',
-      status: aiStatus === 'operational' ? 'operational' : 'degraded',
+      status: gatewayStatus === 'operational' ? 'operational' : 'degraded',
       uptime: '99.91%',
       latency: '92ms',
     },
@@ -118,7 +118,7 @@ export function StatusView({ onBackToLogin, onNavigate }: StatusViewProps) {
       ? overrideMode
       : governance.maintenance.enabled
         ? 'maintenance'
-        : governance.readOnlyMode.enabled || aiStatus !== 'operational'
+        : governance.readOnlyMode.enabled || gatewayStatus !== 'operational'
           ? 'degraded'
           : 'operational';
 
@@ -241,7 +241,7 @@ export function StatusView({ onBackToLogin, onNavigate }: StatusViewProps) {
             OneWall System Status
           </h1>
           <p className="text-sm sm:text-base text-[#5C434B] dark:text-zinc-400 max-w-lg mx-auto leading-relaxed">
-            Real-time operational health, performance metrics, and uptime logs for all ONEWALL community modules, database services, and ONEWALL AI.
+            Real-time operational health, performance metrics, and uptime logs for all ONEWALL community modules, hosting services, and database sync.
           </p>
           <p className="text-xs font-mono text-[#7A626A] dark:text-zinc-500 pt-1">
             Last updated: {lastChecked} · Checked automatically every 30s

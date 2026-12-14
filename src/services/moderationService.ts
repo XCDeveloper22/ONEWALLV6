@@ -46,7 +46,6 @@ export interface FeatureFlags {
   worldChat: boolean;
   feedPosting: boolean;
   anonymousPosting: boolean;
-  aiReviewer: boolean;
   confessions: boolean;
   polls: boolean;
   marketplace: boolean;
@@ -59,7 +58,6 @@ export interface FeatureFlags {
   games: boolean;
   stories: boolean;
   directMessages: boolean;
-  aiAssistant: boolean;
   voiceVideoCalls: boolean;
   profileEditing: boolean;
   profileWallAndQa: boolean;
@@ -163,7 +161,6 @@ export const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
   worldChat: true,
   feedPosting: true,
   anonymousPosting: true,
-  aiReviewer: true,
   confessions: true,
   polls: true,
   marketplace: true,
@@ -176,7 +173,6 @@ export const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
   games: true,
   stories: true,
   directMessages: true,
-  aiAssistant: true,
   voiceVideoCalls: true,
   profileEditing: true,
   profileWallAndQa: true,
@@ -212,7 +208,7 @@ export const DEFAULT_SITE_BRANDING: SiteBrandingConfig = {
   heroBadgeText: '',
   heroHeadline: 'A campus space for students.',
   heroSubheadline:
-    'Post with your name or a codename, chat with your school in real time, and turn study notes into practice quizzes.',
+    'Post with your name or a codename, chat with your school in real time, and collaborate in study circles and campus projects.',
   footerNote: '',
   statusBannerMode: 'auto',
   statusBannerMessage: '',

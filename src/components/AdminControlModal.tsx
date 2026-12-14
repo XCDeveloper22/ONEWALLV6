@@ -29,7 +29,6 @@ import {
   MessageCircle,
   MessageSquare,
   MessageSquarePlus,
-  Mic,
   PackageSearch,
   Pin,
   Plus,
@@ -54,10 +53,6 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DEVELOPER_EMAIL, isOwnerEmail, OWNER_EMAIL } from '../lib/identity';
-import {
-  type AdminClientDirective,
-  type AdminWorkspaceSnapshotPayload,
-} from '../services/adminVoiceAiService';
 import { deleteWorldChatMessage, sendWorldChatMessage } from '../services/chatService';
 import {
   type AdminArcadeGameKey,
@@ -150,7 +145,6 @@ import type {
 } from '../types/social';
 import { isVideoStory, type UserStoryRecord } from '../types/stories';
 import { AdminHostingPanel } from './admin/AdminHostingPanel';
-import { AdminVoiceAssistant } from './AdminVoiceAssistant';
 import type { ResolvedMemberProfile } from './ProfileView';
 import { UserBadges } from './RoleBadge';
 import { useToast } from './ToastProvider';
@@ -391,7 +385,7 @@ const FEATURE_CONTROL_DEFS: ReadonlyArray<{
   { key: 'worldChat', label: 'World Chat', description: 'Live public messaging across the global community channel' },
   { key: 'directMessages', label: 'Direct Messages', description: 'Private 1-to-1 messages and voice/video call initiation' },
   { key: 'anonymousPosting', label: 'Anonymous Identity', description: 'Permit anonymous mode on Feed, Confessions, and Ideas' },
-  { key: 'groups', label: 'Groups & Study Circles', description: 'Topic communities, shared reviewers, and group discussions' },
+  { key: 'groups', label: 'Groups & Study Circles', description: 'Topic communities, shared study notes, and group discussions' },
   { key: 'events', label: 'Campus Events', description: 'Community calendar listings, schedules, and Going/Interested RSVPs' },
   { key: 'tutoring', label: 'Peer Tutoring & Notes', description: 'Tutoring offers/requests and shared lecture notes board' },
   { key: 'confessions', label: 'Confessions', description: 'Numbered community confessions and anonymous comment threads' },
@@ -400,7 +394,6 @@ const FEATURE_CONTROL_DEFS: ReadonlyArray<{
   { key: 'live', label: 'Live Streams', description: 'Browser camera, screen-share, and OBS WHIP live broadcasts' },
   { key: 'suggestions', label: 'Ideas & Suggestions', description: 'Feature requests, roadmap voting, and campus proposals' },
   { key: 'lostFound', label: 'Lost & Found', description: 'Lost or found item reports and resolution tracking' },
-  { key: 'aiReviewer', label: 'AI Reviewer', description: 'AI-powered quiz, flashcard, and reviewer study hub' },
   { key: 'games', label: 'Arcade & Tetris', description: 'Multiplayer Tetris Arena and solo arcade mini-games' },
   { key: 'websites', label: 'My Websites Hosting', description: 'Multi-user website upload, isolated builds, subdomains & custom domains' },
 ];
@@ -498,7 +491,6 @@ export function AdminControlModal({
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [copiedSql, setCopiedSql] = useState(false);
-  const [isVoiceAssistantOpen, setIsVoiceAssistantOpen] = useState(false);
 
   // Lazy-loaded Community Plus collections for complete moderation
   const [studyGroups, setStudyGroups] = useState<StudyGroupRecord[]>([]);
@@ -592,7 +584,6 @@ export function AdminControlModal({
 
   useEffect(() => {
     if (!isOpen || !authorized) {
-      setIsVoiceAssistantOpen(false);
       return;
     }
     void loadPlusCollections();
@@ -853,77 +844,6 @@ export function AdminControlModal({
     );
   }, [governance.auditLogs, auditQuery]);
 
-  const voiceWorkspaceSnapshot = useMemo<AdminWorkspaceSnapshotPayload>(() => {
-    const resolvedOnline =
-      onlineUsers.length > 0
-        ? onlineUsers.map((u) => ({
-            userId: u.user_id,
-            displayName: u.display_name,
-            username: u.username,
-            isVerified: u.is_verified,
-            isOwner: u.is_owner,
-          }))
-        : Object.values(membersMap)
-            .filter((m) => m.is_online)
-            .map((m) => ({
-              userId: m.user_id,
-              displayName: m.display_name,
-              username: m.username,
-              isVerified: m.is_verified || Boolean(verificationMap[m.user_id]?.is_verified),
-              isOwner: m.is_owner || Boolean(verificationMap[m.user_id]?.is_owner),
-            }));
-
-    return {
-      onlineUsers: resolvedOnline.slice(0, 60),
-      pendingReports: governance.reports
-        .filter((r) => r.status === 'pending')
-        .slice(0, 25)
-        .map((r) => ({
-          id: r.id,
-          targetType: r.targetType,
-          targetId: r.targetId,
-          targetAuthorId: r.targetAuthorId,
-          targetAuthorName: r.targetAuthorName,
-          targetExcerpt: r.targetExcerpt,
-          reason: r.reason,
-          reporterName: r.reporterName,
-          status: r.status,
-          createdAt: r.createdAt,
-        })),
-      spamSignals: spamSignals.slice(0, 15).map((s) => ({
-        id: s.id,
-        source: s.source,
-        authorName: s.authorName,
-        reason: s.reason,
-        sample: s.sample,
-      })),
-      governance: {
-        maintenanceEnabled: governance.maintenance.enabled,
-        maintenanceMessage: governance.maintenance.message,
-        readOnlyEnabled: governance.readOnlyMode.enabled,
-        readOnlyMessage: governance.readOnlyMode.message,
-        chatSlowModeSeconds: governance.chatSlowModeSeconds,
-        restrictedCount: analyticsMetrics.restrictedAccounts,
-        blockedWordsCount: governance.blockedWords.length,
-        featureFlags: { ...governance.featureFlags },
-      },
-      activeAdminTab: activeTab,
-    };
-  }, [
-    onlineUsers,
-    membersMap,
-    verificationMap,
-    governance.reports,
-    governance.maintenance,
-    governance.readOnlyMode,
-    governance.chatSlowModeSeconds,
-    analyticsMetrics.restrictedAccounts,
-    governance.blockedWords.length,
-    governance.featureFlags,
-    spamSignals,
-    activeTab,
-  ]);
-
   if (!authorized) {
     return null;
   }
@@ -960,231 +880,6 @@ export function AdminControlModal({
     setActionSuccess(msg);
     showToast({ type: 'success', title: msg });
     window.setTimeout(() => setActionSuccess((cur) => (cur === msg ? null : cur)), 2600);
-  }
-
-  async function handleApplyVoiceDirective(directive: AdminClientDirective) {
-    if (!authorized) return;
-
-    switch (directive.type) {
-      case 'navigate': {
-        const validTabs: ReadonlySet<AdminTab> = new Set([
-          'overview',
-          'reports',
-          'moderation',
-          'members',
-          'live-arcade',
-          'hosting',
-          'announcements',
-          'controls',
-          'system',
-        ]);
-        const adminTab =
-          typeof directive.adminTab === 'string' && validTabs.has(directive.adminTab as AdminTab)
-            ? (directive.adminTab as AdminTab)
-            : null;
-        if (adminTab) {
-          setActiveTab(adminTab);
-          if (directive.closeVoiceOverlay) {
-            setIsVoiceAssistantOpen(false);
-          }
-          showNotice(`Switched Admin Suite to ${adminTab}.`);
-          return;
-        }
-        const validSections = new Set([
-          'feed',
-          'messages',
-          'online',
-          'live',
-          'groups',
-          'events',
-          'tutoring',
-          'confessions',
-          'polls',
-          'marketplace',
-          'suggestions',
-          'lost-found',
-          'games',
-        ]);
-        const sec =
-          typeof directive.workspaceSection === 'string' &&
-          validSections.has(directive.workspaceSection)
-            ? (directive.workspaceSection as NonNullable<
-                Parameters<NonNullable<typeof onNavigateWorkspaceSection>>[0]
-              >)
-            : null;
-        if (sec && onNavigateWorkspaceSection) {
-          setIsVoiceAssistantOpen(false);
-          onClose();
-          onNavigateWorkspaceSection(sec);
-        }
-        return;
-      }
-
-      case 'prefill_announcement': {
-        const title =
-          typeof directive.title === 'string' && directive.title.trim()
-            ? directive.title.trim()
-            : 'Official Announcement';
-        const body = typeof directive.body === 'string' ? directive.body : '';
-        setAnnounceTitle(title);
-        setAnnounceBody(body);
-        setActiveTab('announcements');
-        showNotice('Announcement draft prepared in Announcements.');
-        return;
-      }
-
-      case 'announcement_published': {
-        const title =
-          typeof directive.title === 'string' && directive.title.trim()
-            ? directive.title.trim()
-            : 'Official Announcement';
-        const body = typeof directive.body === 'string' ? directive.body : '';
-        const createdPost = directive.createdPost as FeedPostRecord | null | undefined;
-        const createdChat = directive.createdChat as WorldChatMessage | null | undefined;
-        if (createdPost?.id) {
-          onFeedPostCreated?.(createdPost);
-        }
-        if (createdChat?.id) {
-          onChatMessageCreated?.(createdChat);
-        }
-        const postId = createdPost?.id || `announce-${Date.now()}`;
-        if (directive.pinBanner !== false) {
-          const banner: PinnedAnnouncementBanner = {
-            id: postId,
-            title,
-            body,
-            author_id: user.id,
-            author_name: displayName,
-            post_id: createdPost?.id,
-            created_at: new Date().toISOString(),
-          };
-          onSetPinnedAnnouncement?.(banner);
-          try {
-            const ch = supabase.channel('onewall-owner-broadcast');
-            ch.subscribe((status) => {
-              if (status === 'SUBSCRIBED') {
-                void ch
-                  .send({
-                    type: 'broadcast',
-                    event: 'pinned-banner',
-                    payload: { banner },
-                  })
-                  .finally(() => {
-                    window.setTimeout(() => void supabase.removeChannel(ch), 250);
-                  });
-              }
-            });
-          } catch {
-            // Non-blocking broadcast
-          }
-        }
-        try {
-          await notifyAllUsersOfOwnerPost({
-            actorId: user.id,
-            actorName: displayName,
-            actorAvatar: avatarUrl ?? '',
-            postId,
-            caption: body,
-            knownMemberIds: Object.keys(membersMap),
-            isAnnouncement: true,
-            customTitle: title,
-          });
-        } catch {
-          // Non-blocking notification
-        }
-        appendAuditLog({
-          actorId: user.id,
-          actorName: displayName,
-          action: 'Published platform announcement (AI Voice)',
-          targetLabel: title,
-          details: body.slice(0, 120),
-        });
-        showNotice(`Published "${title}" across ONEWALL.`);
-        return;
-      }
-
-      case 'content_deleted': {
-        const contentType = String(directive.contentType ?? '');
-        const targetId = String(directive.targetId ?? '');
-        if (!targetId) return;
-        if (contentType === 'feed_post') onDeleteFeedPost(targetId);
-        else if (contentType === 'feed_comment') onDeleteFeedComment?.(targetId);
-        else if (contentType === 'confession') onDeleteConfession(targetId);
-        else if (contentType === 'poll') onDeletePoll(targetId);
-        else if (contentType === 'marketplace_item') onDeleteMarketplaceItem(targetId);
-        else if (contentType === 'world_chat_message') onDeleteChatMessage(targetId);
-        appendAuditLog({
-          actorId: user.id,
-          actorName: displayName,
-          action: `Removed ${contentType.replace(/_/g, ' ')} (AI Voice)`,
-          targetLabel: targetId,
-          details: 'Confirmed via Admin Voice Assistant',
-        });
-        showNotice('Removed content via Admin Voice Assistant.');
-        return;
-      }
-
-      case 'resolve_report': {
-        const reportId = String(directive.reportId ?? '');
-        const nextStatus = String(directive.nextStatus ?? 'resolved') as ReportStatus;
-        if (!reportId) return;
-        updateReportStatus(reportId, nextStatus, user.id, displayName);
-        showNotice(`Marked report as ${nextStatus}.`);
-        return;
-      }
-
-      case 'restrict_user': {
-        const targetUserId = String(directive.targetUserId ?? '');
-        const targetName = String(directive.targetName ?? 'Member');
-        const statusRaw = String(directive.status ?? '');
-        const reason = String(directive.reason ?? 'Community guidelines moderation');
-        if (!targetUserId || targetUserId === user.id) return;
-        setUserRestriction({
-          targetUserId,
-          targetName,
-          status: statusRaw === 'restore' ? null : (statusRaw as 'restricted' | 'suspended'),
-          reason,
-          actorId: user.id,
-          actorName: displayName,
-        });
-        showNotice(
-          statusRaw === 'restore'
-            ? `Restored ${targetName}.`
-            : `${statusRaw === 'suspended' ? 'Suspended' : 'Restricted'} ${targetName}.`,
-        );
-        return;
-      }
-
-      case 'toggle_site_mode': {
-        const modeType = directive.modeType === 'read_only' ? 'read_only' : 'maintenance';
-        const enabled = Boolean(directive.enabled);
-        const msg =
-          typeof directive.message === 'string' && directive.message.trim()
-            ? directive.message.trim()
-            : modeType === 'read_only'
-              ? governance.readOnlyMode.message
-              : governance.maintenance.message;
-        if (modeType === 'read_only') {
-          updateReadOnlyMode({ enabled, message: msg }, user.id, displayName);
-          showNotice(`Read-Only mode ${enabled ? 'enabled' : 'disabled'}.`);
-        } else {
-          updateMaintenanceMode({ enabled, message: msg }, user.id, displayName);
-          showNotice(`Maintenance mode ${enabled ? 'enabled' : 'disabled'}.`);
-        }
-        return;
-      }
-
-      case 'broadcast_alert': {
-        const title = String(directive.title ?? 'System Notice');
-        const body = String(directive.body ?? '');
-        const tone =
-          directive.tone === 'warning' || directive.tone === 'error' ? directive.tone : 'info';
-        if (!body.trim()) return;
-        broadcastSystemAlert({ title, body, tone }, user.id, displayName);
-        showNotice(`Broadcast alert "${title}" sent.`);
-        return;
-      }
-    }
   }
 
   async function handleCopySql() {
@@ -1642,14 +1337,6 @@ export function AdminControlModal({
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setIsVoiceAssistantOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-300/35 text-emerald-100 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <Mic className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">AI Voice</span>
-                </button>
                 <button
                   type="button"
                   onClick={onClose}
@@ -4484,15 +4171,6 @@ export function AdminControlModal({
               </div>
             </div>
           </motion.div>
-
-          <AdminVoiceAssistant
-            isOpen={isVoiceAssistantOpen}
-            adminEmail={user.email ?? OWNER_EMAIL}
-            adminDisplayName={displayName}
-            workspaceSnapshot={voiceWorkspaceSnapshot}
-            onClose={() => setIsVoiceAssistantOpen(false)}
-            onApplyDirective={(directive) => void handleApplyVoiceDirective(directive)}
-          />
         </motion.div>
       )}
     </AnimatePresence>

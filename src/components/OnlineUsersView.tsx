@@ -81,8 +81,6 @@ const SECTION_LABELS: Record<WorkspaceSection, string> = {
   suggestions: 'In Suggestion Box',
   'lost-found': 'In Lost & Found',
   live: 'In Live Streams',
-  reviewer: 'Studying in AI Reviewer',
-  ai: 'Exploring AI Suite',
   games: 'Playing Mini Games',
   websites: 'In My Websites',
   profile: 'Viewing Profiles',

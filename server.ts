@@ -1,5 +1,4 @@
 import 'dotenv/config';
-import { GoogleGenAI } from '@google/genai';
 import crypto from 'crypto';
 import express from 'express';
 import fs from 'fs';
@@ -150,7 +149,6 @@ async function startServer() {
     worldChat: boolean;
     feedPosting: boolean;
     anonymousPosting: boolean;
-    aiReviewer: boolean;
     confessions: boolean;
     polls: boolean;
     marketplace: boolean;
@@ -163,7 +161,6 @@ async function startServer() {
     games: boolean;
     stories: boolean;
     directMessages: boolean;
-    aiAssistant: boolean;
     voiceVideoCalls: boolean;
     profileEditing: boolean;
     profileWallAndQa: boolean;
@@ -257,7 +254,6 @@ async function startServer() {
       worldChat: true,
       feedPosting: true,
       anonymousPosting: true,
-      aiReviewer: true,
       confessions: true,
       polls: true,
       marketplace: true,
@@ -270,7 +266,6 @@ async function startServer() {
       games: true,
       stories: true,
       directMessages: true,
-      aiAssistant: true,
       voiceVideoCalls: true,
       profileEditing: true,
       profileWallAndQa: true,
@@ -1519,339 +1514,6 @@ async function startServer() {
     }
   });
 
-  const AI_CHAT_MODELS = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'] as const;
-  const aiRateLimitBuckets = new Map<string, number[]>();
-  const AI_RATE_LIMIT_WINDOW_MS = 60_000;
-  const AI_RATE_LIMIT_MAX_REQUESTS = 15;
-
-  const extractExpressClientIp = (req: express.Request): string => {
-    const cfIp = typeof req.headers['cf-connecting-ip'] === 'string' ? req.headers['cf-connecting-ip'].trim() : '';
-    if (cfIp) return cfIp;
-    const xff = typeof req.headers['x-forwarded-for'] === 'string' ? req.headers['x-forwarded-for'].split(',')[0].trim() : '';
-    if (xff) return xff;
-    return req.ip || 'unknown';
-  };
-
-  const checkServerAiRateLimit = (userId: string) => {
-    const now = Date.now();
-    const cutoff = now - AI_RATE_LIMIT_WINDOW_MS;
-    if (aiRateLimitBuckets.size > 1000) {
-      for (const [key, timestamps] of aiRateLimitBuckets.entries()) {
-        const active = timestamps.filter((ts) => ts > cutoff);
-        if (active.length === 0) aiRateLimitBuckets.delete(key);
-        else aiRateLimitBuckets.set(key, active);
-      }
-    }
-    const recent = (aiRateLimitBuckets.get(userId) ?? []).filter((ts) => ts > cutoff);
-    if (recent.length >= AI_RATE_LIMIT_MAX_REQUESTS) {
-      const oldest = recent[0] ?? now;
-      const retryAfterSeconds = Math.max(
-        1,
-        Math.ceil((oldest + AI_RATE_LIMIT_WINDOW_MS - now) / 1000),
-      );
-      aiRateLimitBuckets.set(userId, recent);
-      return { allowed: false, remaining: 0, retryAfterSeconds };
-    }
-    recent.push(now);
-    aiRateLimitBuckets.set(userId, recent);
-    return {
-      allowed: true,
-      remaining: Math.max(0, AI_RATE_LIMIT_MAX_REQUESTS - recent.length),
-      retryAfterSeconds: 0,
-    };
-  };
-
-  const extractGeminiStatus = (err: unknown): number | null => {
-    if (!err || typeof err !== 'object') return null;
-    const rec = err as {
-      status?: unknown;
-      code?: unknown;
-      error?: { code?: unknown; status?: unknown };
-      response?: { status?: unknown };
-    };
-    for (const val of [rec.status, rec.code, rec.error?.code, rec.response?.status]) {
-      if (typeof val === 'number' && Number.isFinite(val)) return val;
-    }
-    const msg = err instanceof Error ? err.message : String(err ?? '');
-    const match = msg.match(/\b(400|401|403|404|429|500|502|503|504)\b/);
-    return match ? Number(match[1]) : null;
-  };
-
-  const isGeminiAuthError = (err: unknown): boolean => {
-    const status = extractGeminiStatus(err);
-    if (status === 401 || status === 403 || status === 400) return true;
-    const msg = (err instanceof Error ? err.message : String(err ?? '')).toLowerCase();
-    return (
-      msg.includes('api key') ||
-      msg.includes('api_key') ||
-      msg.includes('api_key_invalid') ||
-      msg.includes('permission_denied') ||
-      msg.includes('unauthenticated') ||
-      msg.includes('invalid_argument')
-    );
-  };
-
-  const isGeminiModelNotFound = (err: unknown): boolean => {
-    const status = extractGeminiStatus(err);
-    if (status === 404) return true;
-    const msg = (err instanceof Error ? err.message : String(err ?? '')).toLowerCase();
-    return (
-      msg.includes('not_found') ||
-      msg.includes('not found') ||
-      msg.includes('is not supported') ||
-      msg.includes('unknown model')
-    );
-  };
-
-  const isGeminiTransientError = (err: unknown): boolean => {
-    if (isGeminiAuthError(err) || isGeminiModelNotFound(err)) return false;
-    const status = extractGeminiStatus(err);
-    if (status === 503 || status === 429 || status === 500 || status === 502 || status === 504) {
-      return true;
-    }
-    const msg = (err instanceof Error ? err.message : String(err ?? '')).toLowerCase();
-    return (
-      msg.includes('unavailable') ||
-      msg.includes('high demand') ||
-      msg.includes('overloaded') ||
-      msg.includes('resource_exhausted') ||
-      msg.includes('quota') ||
-      msg.includes('rate limit') ||
-      msg.includes('internal') ||
-      msg.includes('try again') ||
-      msg.includes('timeout') ||
-      msg.includes('econnreset') ||
-      msg.includes('network') ||
-      msg.includes('fetch failed')
-    );
-  };
-
-  app.post('/api/ai/chat', async (req, res) => {
-    const geminiApiKey =
-      process.env.GEMINI_API_KEY?.trim() || process.env.AI_API_KEY?.trim() || '';
-    if (!geminiApiKey || geminiApiKey === 'MY_GEMINI_API_KEY') {
-      return res.status(503).json({
-        error: 'ONEWALL AI API key is not configured on the server yet.',
-        code: 'MISSING_API_KEY',
-      });
-    }
-
-    const authHeader = typeof req.headers.authorization === 'string' ? req.headers.authorization : '';
-    if (!authHeader.startsWith('Bearer ') || authHeader.length <= 7) {
-      return res.status(401).json({ error: 'Please sign in to OneWall to use ONEWALL AI.' });
-    }
-    const accessToken = authHeader.slice(7).trim();
-    if (!accessToken) {
-      return res.status(401).json({ error: 'Please sign in again to continue.' });
-    }
-
-    let userId = '';
-    let userEmail = '';
-    try {
-      const authRes = await fetch(`${SUPABASE_AUTH_BASE_URL}/auth/v1/user`, {
-        headers: {
-          apikey: SUPABASE_AUTH_ANON_KEY,
-          Authorization: `Bearer ${accessToken}`,
-        },
-      });
-      if (!authRes.ok) {
-        return res.status(401).json({ error: 'Your session expired. Please sign in again.' });
-      }
-      const userJson = (await authRes.json()) as { id?: string; email?: string };
-      userId = typeof userJson?.id === 'string' ? userJson.id : '';
-      userEmail = typeof userJson?.email === 'string' ? userJson.email.trim().toLowerCase() : '';
-      if (!userId) {
-        return res.status(401).json({ error: 'Your session expired. Please sign in again.' });
-      }
-    } catch {
-      return res.status(503).json({ error: 'Could not verify your session. Please try again.' });
-    }
-
-    if (!serverGovernanceState.featureFlags.aiAssistant && userEmail !== OWNER_EMAIL_SERVER) {
-      return res.status(503).json({
-        error: 'ONEWALL AI Assistant is currently disabled by an administrator.',
-        code: 'AI_DISABLED',
-      });
-    }
-
-    const rateLimit = checkServerAiRateLimit(`user:${userId}`);
-    const ipLimit = checkServerAiRateLimit(`ip:${extractExpressClientIp(req)}`);
-    if (!rateLimit.allowed || !ipLimit.allowed) {
-      const retryAfterSeconds = Math.max(rateLimit.retryAfterSeconds, ipLimit.retryAfterSeconds, 1);
-      res.setHeader('Retry-After', String(retryAfterSeconds));
-      return res.status(429).json({
-        error: `Too many requests. Please wait ${retryAfterSeconds}s before trying again.`,
-        code: 'RATE_LIMITED',
-      });
-    }
-
-    const body = (req.body || {}) as {
-      message?: unknown;
-      history?: unknown;
-      includeProfileContext?: unknown;
-    };
-    const message = typeof body.message === 'string' ? body.message.trim() : '';
-    if (!message) {
-      return res.status(400).json({ error: 'Please enter a message before sending.' });
-    }
-    if (message.length > 2000) {
-      return res.status(400).json({ error: 'Message is too long (maximum 2000 characters).' });
-    }
-
-    const cleanedHistory: Array<{ role: 'user' | 'model'; text: string }> = [];
-    if (Array.isArray(body.history)) {
-      for (const item of body.history.slice(-10)) {
-        if (!item || typeof item !== 'object') continue;
-        const rec = item as { role?: unknown; text?: unknown };
-        if ((rec.role !== 'user' && rec.role !== 'model') || typeof rec.text !== 'string') {
-          continue;
-        }
-        const text = rec.text.trim().slice(0, 1500);
-        if (!text) continue;
-        const prev = cleanedHistory[cleanedHistory.length - 1];
-        if (prev && prev.role === rec.role && prev.text === text) continue;
-        cleanedHistory.push({ role: rec.role, text });
-      }
-    }
-
-    const trailingTurn = cleanedHistory[cleanedHistory.length - 1];
-    if (trailingTurn?.role === 'user' && trailingTurn.text === message) {
-      cleanedHistory.pop();
-    }
-
-    let safeMemberName = '';
-    if (body.includeProfileContext === true) {
-      try {
-        const profileRes = await fetch(
-          `${SUPABASE_AUTH_BASE_URL}/rest/v1/user_profiles?user_id=eq.${encodeURIComponent(userId)}&select=display_name,username&limit=1`,
-          {
-            headers: {
-              apikey: SUPABASE_AUTH_ANON_KEY,
-              Authorization: `Bearer ${accessToken}`,
-            },
-          },
-        );
-        if (profileRes.ok) {
-          const rows = (await profileRes.json()) as Array<{
-            display_name?: string;
-            username?: string;
-          }>;
-          const rawName = rows?.[0]?.display_name?.trim() || rows?.[0]?.username?.trim() || '';
-          if (rawName) {
-            safeMemberName = rawName.replace(/[\r\n<>]/g, '').slice(0, 60);
-          }
-        }
-      } catch {
-        // Non-fatal profile lookup
-      }
-    }
-
-    const systemInstruction = [
-      'You are ONEWALL AI, a natural, helpful assistant inside OneWall.online.',
-      safeMemberName
-        ? `You are chatting with authenticated OneWall member "${safeMemberName}".`
-        : 'You are chatting with an authenticated OneWall member.',
-      'Response style rules (follow strictly):',
-      '1. Respond naturally and directly to the user message, like a thoughtful, helpful person in a real chat.',
-      '2. Never start with generic filler intros like "Sure! Here is..." or "Here are a few options...".',
-      '3. Do not turn replies into numbered lists or multiple variations unless the user explicitly asks for options or a list.',
-      '4. Keep replies concise when the question is simple; only go into detail when the topic genuinely needs it.',
-      '5. Format cleanly for a plain chat bubble without unnecessary markdown clutter unless code or structured formatting is asked for.',
-      '6. Safety boundaries: never claim access to private direct messages, hidden confessions, passwords, or database internals.',
-    ].join('\n');
-
-    const contents = [
-      ...cleanedHistory.map((turn) => ({
-        role: turn.role,
-        parts: [{ text: turn.text }],
-      })),
-      {
-        role: 'user' as const,
-        parts: [{ text: message }],
-      },
-    ];
-
-    const ai = new GoogleGenAI({
-      apiKey: geminiApiKey,
-      httpOptions: {
-        headers: {
-          'User-Agent': 'aistudio-build',
-        },
-      },
-    });
-
-    let lastStatus: number | null = null;
-
-    for (const modelName of AI_CHAT_MODELS) {
-      const maxAttempts = 2;
-      for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-        if (attempt > 0) {
-          await new Promise((resolve) => setTimeout(resolve, 600 * attempt + Math.floor(Math.random() * 150)));
-        }
-
-        try {
-          const response = await ai.models.generateContent({
-            model: modelName,
-            contents,
-            config: {
-              systemInstruction,
-            },
-          });
-
-          const reply = (response.text ?? '').trim();
-          if (!reply) {
-            lastStatus = 503;
-            continue;
-          }
-
-          return res.json({
-            reply,
-            model: modelName,
-            remainingRequests: rateLimit.remaining,
-          });
-        } catch (err) {
-          const status = extractGeminiStatus(err);
-          lastStatus = status;
-          const sanitizedMsg = (err instanceof Error ? err.message : String(err ?? ''))
-            .replace(/AIza[0-9A-Za-z_-]{15,}/g, '[REDACTED_KEY]')
-            .slice(0, 220);
-          console.error(`[api/ai/chat] (${modelName}, attempt ${attempt + 1}) error:`, sanitizedMsg);
-
-          if (isGeminiAuthError(err)) {
-            return res.status(status === 403 ? 403 : 400).json({
-              error:
-                'The AI provider key appears invalid or lacks permission. Please verify AI_API_KEY in Supabase Edge Function Secrets.',
-              code: status === 403 ? 'PERMISSION_DENIED' : 'API_KEY_INVALID',
-            });
-          }
-
-          if (isGeminiModelNotFound(err)) {
-            break;
-          }
-
-          if (isGeminiTransientError(err)) {
-            continue;
-          }
-
-          break;
-        }
-      }
-    }
-
-    if (lastStatus === 429) {
-      return res.status(429).json({
-        error:
-          'ONEWALL AI reached its provider quota limit right now. Please try again shortly.',
-        code: 'RESOURCE_EXHAUSTED',
-      });
-    }
-
-    return res.status(503).json({
-      error: 'ONEWALL AI is experiencing high demand right now. Please try again in a moment.',
-      code: 'HIGH_DEMAND',
-    });
-  });
-
   // ---------------------------------------------------------------------------
   // ONEWALL Mini Games: Server-Authoritative Multiplayer Tetris + Leaderboards
   // ---------------------------------------------------------------------------
@@ -2263,24 +1925,12 @@ async function startServer() {
     return res.json({ closed: true, activeRoomsCount: tetrisRooms.size });
   });
 
-  app.post('/api/admin/ai/reset-rate-limits', async (req, res) => {
-    const admin = await verifySupabaseAdminRequest(req);
-    if (!admin) {
-      return res.status(403).json({ error: 'Administrator privileges required.' });
-    }
-    const clearedUsers = aiRateLimitBuckets.size;
-    aiRateLimitBuckets.clear();
-    return res.json({ clearedUsers });
-  });
-
   app.get('/api/admin/runtime', async (req, res) => {
     const admin = await verifySupabaseAdminRequest(req);
     if (!admin) {
       return res.status(403).json({ error: 'Administrator privileges required.' });
     }
     pruneStaleLiveStreams();
-    const geminiApiKey =
-      process.env.GEMINI_API_KEY?.trim() || process.env.AI_API_KEY?.trim() || '';
     const liveStreams = Array.from(liveStreamsMap.values())
       .map((entry) => entry.stream)
       .filter((s) => s.is_live);
@@ -2303,12 +1953,10 @@ async function startServer() {
       memoryMb: Math.round(process.memoryUsage().rss / (1024 * 1024)),
       nodeVersion: process.version,
       envMode: process.env.NODE_ENV || 'development',
-      aiConfigured: Boolean(geminiApiKey && geminiApiKey !== 'MY_GEMINI_API_KEY'),
       activeLiveStreamsCount: liveStreams.length,
       activeTetrisRooms,
       connectedGameClientsCount: gameClients.size,
       totalLeaderboardEntries,
-      aiRateLimitUsersCount: aiRateLimitBuckets.size,
       liveStreams,
     });
   });

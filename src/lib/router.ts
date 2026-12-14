@@ -33,8 +33,6 @@ export interface ParsedAppRoute {
     | 'suggestions'
     | 'lost-found'
     | 'live'
-    | 'reviewer'
-    | 'ai'
     | 'games'
     | 'websites'
     | 'profile';
@@ -57,18 +55,16 @@ const VALID_SECTIONS = new Set([
   'suggestions',
   'lost-found',
   'live',
-  'reviewer',
-  'ai',
   'games',
   'websites',
   'profile',
 ]);
 
 const ROUTE_REGEX =
-  /^\/u\/([a-zA-Z0-9_-]+)\/apps(?:\/(chat|messages|online|notes|feed|groups|events|tutoring|confessions|polls|saved|marketplace|suggestions|lost-found|live|reviewer|ai|games|websites|profile)(?:\/([a-zA-Z0-9._@-]+))?)?\/?$/;
+  /^\/u\/([a-zA-Z0-9_-]+)\/apps(?:\/(chat|messages|online|notes|feed|groups|events|tutoring|confessions|polls|saved|marketplace|suggestions|lost-found|live|games|websites|profile)(?:\/([a-zA-Z0-9._@-]+))?)?\/?$/;
 
 const TOP_LEVEL_SECTION_REGEX =
-  /^\/(chat|messages|online|notes|feed|groups|events|tutoring|confessions|polls|saved|marketplace|suggestions|lost-found|live|reviewer|ai|games|websites|profile)(?:\.html)?(?:\/([a-zA-Z0-9._@-]+))?\/?$/;
+  /^\/(chat|messages|online|notes|feed|groups|events|tutoring|confessions|polls|saved|marketplace|suggestions|lost-found|live|games|websites|profile)(?:\.html)?(?:\/([a-zA-Z0-9._@-]+))?\/?$/;
 
 function hasOAuthParams(search = '', hash = ''): boolean {
   const combined = `${search}&${hash}`;
@@ -265,8 +261,6 @@ export function buildAppPath(options: {
     | 'suggestions'
     | 'lost-found'
     | 'live'
-    | 'reviewer'
-    | 'ai'
     | 'games'
     | 'websites'
     | 'profile';
@@ -357,14 +351,6 @@ export function buildAppPath(options: {
     return options.noteId
       ? `${base}/live/${encodeURIComponent(options.noteId)}`
       : `${base}/live`;
-  }
-
-  if (options.section === 'reviewer') {
-    return `${base}/reviewer`;
-  }
-
-  if (options.section === 'ai') {
-    return `${base}/ai`;
   }
 
   if (options.section === 'games') {

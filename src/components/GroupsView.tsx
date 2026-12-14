@@ -17,7 +17,6 @@ import {
   RefreshCw,
   Search,
   Send,
-  Sparkles,
   Trash2,
   UserPlus,
   Users,
@@ -38,7 +37,6 @@ import {
   sendGroupChatMessage,
   shareGroupMaterial,
 } from '../services/communityPlusService';
-import { fetchSavedStudyMaterials } from '../services/reviewerService';
 import {
   GROUP_TOPICS,
   type GroupChatMessageRecord,
@@ -48,7 +46,6 @@ import {
   type StudyGroupMemberRecord,
   type StudyGroupRecord,
 } from '../types/communityPlus';
-import type { SavedStudyMaterialRecord } from '../types/reviewer';
 import type { ResolvedMemberProfile } from './ProfileView';
 import { useToast } from './ToastProvider';
 import { UserAvatar } from './UserAvatar';
@@ -155,8 +152,6 @@ export function GroupsView({
   const [materialTitle, setMaterialTitle] = useState('');
   const [materialSummary, setMaterialSummary] = useState('');
   const [materialUrl, setMaterialUrl] = useState('');
-  const [savedReviewers, setSavedReviewers] = useState<SavedStudyMaterialRecord[]>([]);
-  const [selectedReviewerId, setSelectedReviewerId] = useState('');
   const [isSharingMaterial, setIsSharingMaterial] = useState(false);
 
   // Create Group modal
@@ -222,13 +217,6 @@ export function GroupsView({
     if (!selectedGroupId) return;
     void loadGroupDetails(selectedGroupId);
   }, [selectedGroupId, loadGroupDetails]);
-
-  useEffect(() => {
-    if (!isShareMaterialOpen) return;
-    void fetchSavedStudyMaterials(user.id)
-      .then((list) => setSavedReviewers(list))
-      .catch(() => setSavedReviewers([]));
-  }, [isShareMaterialOpen, user.id]);
 
   const membersByGroup = useMemo(() => {
     const map = new Map<string, StudyGroupMemberRecord[]>();
@@ -431,7 +419,6 @@ export function GroupsView({
       setMaterialTitle('');
       setMaterialSummary('');
       setMaterialUrl('');
-      setSelectedReviewerId('');
       setIsShareMaterialOpen(false);
       showToast({ type: 'success', title: 'Shared material with study circle' });
     } catch (err) {
@@ -578,7 +565,7 @@ export function GroupsView({
                 {(
                   [
                     { id: 'feed', label: `Feed (${posts.length})`, icon: FileText },
-                    { id: 'materials', label: `AI Reviewers & Notes (${materials.length})`, icon: BookOpen },
+                    { id: 'materials', label: `Study Notes & Guides (${materials.length})`, icon: BookOpen },
                     { id: 'chat', label: `Group Chat (${chatMessages.length})`, icon: MessageSquare },
                     { id: 'members', label: `Members (${selectedGroupMembers.length})`, icon: Users },
                   ] as const
@@ -609,7 +596,7 @@ export function GroupsView({
                 <Lock className="w-8 h-8 mx-auto text-[#881337] dark:text-rose-400" aria-hidden="true" />
                 <h2 className="font-serif text-xl font-semibold">Private Study Circle</h2>
                 <p className="text-sm text-[#5C434B] dark:text-zinc-400 max-w-md mx-auto">
-                  Join this circle to unlock its discussion feed, shared AI Reviewers, and group chat.
+                  Join this circle to unlock its discussion feed, shared study notes, and group chat.
                 </p>
                 <button
                   type="button"
@@ -758,9 +745,9 @@ export function GroupsView({
               <div className="space-y-4">
                 <div className="glass-surface rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h2 className="font-serif text-lg font-semibold">Shared AI Reviewers & Notes</h2>
+                    <h2 className="font-serif text-lg font-semibold">Shared Study Notes &amp; Guides</h2>
                     <p className="text-xs text-[#6B5058] dark:text-zinc-400">
-                      Contribute reviewers generated in ONEWALL AI Reviewer or external study decks.
+                      Share lecture notes, study guides, slide decks, or helpful links with your circle.
                     </p>
                   </div>
                   <button
@@ -769,7 +756,7 @@ export function GroupsView({
                     className="min-h-[40px] px-4 py-2 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Plus className="w-4 h-4" aria-hidden="true" />
-                    <span>{isShareMaterialOpen ? 'Close Form' : 'Share Reviewer / Note'}</span>
+                    <span>{isShareMaterialOpen ? 'Close Form' : 'Share Study Note'}</span>
                   </button>
                 </div>
 
@@ -778,41 +765,6 @@ export function GroupsView({
                     onSubmit={handleShareMaterial}
                     className="glass-surface rounded-2xl p-4 sm:p-5 space-y-3"
                   >
-                    {savedReviewers.length > 0 && (
-                      <div className="space-y-1">
-                        <label className="block text-xs font-semibold text-[#5C434B] dark:text-zinc-300">
-                          Import from your saved AI Reviewers (optional)
-                        </label>
-                        <select
-                          value={selectedReviewerId}
-                          onChange={(e) => {
-                            const id = e.target.value;
-                            setSelectedReviewerId(id);
-                            const found = savedReviewers.find((r) => r.id === id);
-                            if (found) {
-                              setMaterialType('reviewer');
-                              setMaterialTitle(found.title);
-                              const topicNames = (found.detected_topics ?? [])
-                                .slice(0, 4)
-                                .map((t) => t.title)
-                                .join(', ');
-                              setMaterialSummary(
-                                `AI ${found.material_type.toUpperCase()} covering: ${topicNames || found.title}`,
-                              );
-                            }
-                          }}
-                          className="w-full min-h-[40px] px-3 rounded-xl glass-input text-xs"
-                        >
-                          <option value="">-- Choose a saved AI Reviewer --</option>
-                          {savedReviewers.map((rev) => (
-                            <option key={rev.id} value={rev.id}>
-                              {rev.title} ({rev.material_type})
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
-
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                       <select
                         value={materialType}
@@ -823,8 +775,8 @@ export function GroupsView({
                         }
                         className="min-h-[40px] px-3 rounded-xl glass-input text-xs font-semibold"
                       >
-                        <option value="reviewer">AI Reviewer</option>
                         <option value="notes">Lecture Notes</option>
+                        <option value="reviewer">Study Guide</option>
                         <option value="slides">Slides / Deck</option>
                         <option value="link">Study Link</option>
                       </select>
@@ -875,7 +827,7 @@ export function GroupsView({
 
                 {materials.length === 0 ? (
                   <div className="glass-surface rounded-2xl p-10 text-center text-sm text-[#6B5058] dark:text-zinc-400">
-                    No reviewers or study notes shared in this group yet.
+                    No study notes or materials shared in this group yet.
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -889,8 +841,8 @@ export function GroupsView({
                           <div className="space-y-1.5">
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-[11px] font-mono uppercase tracking-wider text-[#881337] dark:text-rose-300 font-semibold flex items-center gap-1">
-                                <Sparkles className="w-3 h-3" aria-hidden="true" />
-                                {mat.material_type}
+                                <BookOpen className="w-3 h-3" aria-hidden="true" />
+                                {mat.material_type === 'reviewer' ? 'study guide' : mat.material_type}
                               </span>
                               {(mat.user_id === user.id || isOwner) && (
                                 <button
@@ -1076,7 +1028,7 @@ export function GroupsView({
                   Groups &amp; Study Circles
                 </h1>
                 <p className="text-sm text-[#5C434B] dark:text-zinc-400">
-                  Topic and class-based communities with private/public feeds, shared AI Reviewers, and live group chat.
+                  Topic and class-based communities with private/public feeds, shared study notes, and live group chat.
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">

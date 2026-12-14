@@ -15,8 +15,6 @@ export type WorkspaceSection =
   | 'suggestions'
   | 'lost-found'
   | 'live'
-  | 'reviewer'
-  | 'ai'
   | 'games'
   | 'websites'
   | 'profile';

@@ -8,7 +8,6 @@ import {
   Bell,
   BookOpen,
   Bookmark,
-  Brain,
   CalendarDays,
   Check,
   CheckCheck,
@@ -20,7 +19,6 @@ import {
   EyeOff,
   Gamepad2,
   Globe,
-  GraduationCap,
   Home,
   Info,
   Loader2,
@@ -226,7 +224,6 @@ import {
 } from '../services/communityPlusService';
 import type { CampusEventRecord, UserBadgeMetrics } from '../types/communityPlus';
 import { AdminControlModal } from './AdminControlModal';
-import { AiAssistantModal } from './AiAssistantModal';
 import { AndroidApkDownloadButton } from './AndroidApkDownloadButton';
 import { ConfessionsView } from './ConfessionsView';
 import { DeleteChatModal, type DeleteChatMode } from './DeleteChatModal';
@@ -245,9 +242,7 @@ import { PrivateCallOverlay, type PrivateCallSession } from './PrivateCallOverla
 import { PrivateMessagesView } from './PrivateMessagesView';
 import { ProfileView, type ResolvedMemberProfile } from './ProfileView';
 import { UserBadges } from './RoleBadge';
-import { AiHubView } from './AiHubView';
 import { GamesHubView } from './GamesHubView';
-import { ReviewerWorkspaceView } from './ReviewerWorkspaceView';
 import { SavedPostsView } from './SavedPostsView';
 import { SettingsModal } from './SettingsModal';
 import { SuggestionsView } from './SuggestionsView';
@@ -287,8 +282,6 @@ type SpaceMode =
   | 'suggestions'
   | 'lost-found'
   | 'live'
-  | 'reviewer'
-  | 'ai'
   | 'games'
   | 'websites'
   | 'profile'
@@ -395,7 +388,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   );
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
-  const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
   const [isNavMoreOpen, setIsNavMoreOpen] = useState(false);
   const [desktopHeaderWidth, setDesktopHeaderWidth] = useState<number>(() =>
     typeof window !== 'undefined' ? window.innerWidth : 1440,
@@ -1887,8 +1879,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                 : resolvedSection === 'polls'
                   ? selectedPollId
                   : resolvedSection === 'saved' ||
-                      resolvedSection === 'reviewer' ||
-                      resolvedSection === 'ai' ||
                       resolvedSection === 'games' ||
                       resolvedSection === 'websites'
                     ? null
@@ -2865,7 +2855,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       if (mode === 'live') return flags.live;
       if (mode === 'suggestions') return flags.suggestions;
       if (mode === 'lost-found') return flags.lostFound;
-      if (mode === 'ai') return flags.aiReviewer;
       if (mode === 'groups') return flags.groups;
       if (mode === 'events') return flags.events;
       if (mode === 'tutoring') return flags.tutoring;
@@ -2887,7 +2876,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     { id: 'events', label: 'Events', mobileLabel: 'Events', tier: 'secondary' },
     { id: 'tutoring', label: 'Tutoring', mobileLabel: 'Tutoring', tier: 'secondary' },
     { id: 'marketplace', label: 'Market', mobileLabel: 'Market', tier: 'secondary' },
-    { id: 'ai', label: 'Ai', mobileLabel: 'Ai', tier: 'secondary' },
   ].filter((tab) => isFeatureEnabledForViewer(tab.id as SpaceMode));
 
   const showDesktopNavLabels = desktopHeaderWidth >= 1160;
@@ -2929,7 +2917,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     spaceMode === 'events' ||
     spaceMode === 'tutoring' ||
     spaceMode === 'saved' ||
-    spaceMode === 'ai' ||
     spaceMode === 'games' ||
     spaceMode === 'confessions' ||
     spaceMode === 'polls' ||
@@ -2981,7 +2968,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       | 'marketplace'
       | 'suggestions'
       | 'lost-found'
-      | 'ai'
       | 'games'
       | 'websites',
     active: boolean,
@@ -3013,8 +2999,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
         return <MessageSquarePlus className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
       case 'lost-found':
         return <PackageSearch className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
-      case 'ai':
-        return <Brain className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
       case 'games':
         return <Gamepad2 className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
       case 'websites':
@@ -4767,8 +4751,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               onStartPrivateMessage={handleStartPrivateMessage}
             />
           </Suspense>
-        ) : spaceMode === 'ai' ? (
-          <AiHubView user={user} />
         ) : spaceMode === 'games' ? (
           <GamesHubView
             user={user}
@@ -4812,7 +4794,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             onOpenSettings={() => setIsSettingsModalOpen(true)}
             onOpenVerifyModal={() => setIsVerifyModalOpen(true)}
             onOpenAdminModal={() => setIsAdminModalOpen(true)}
-            onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
             onOpenAbout={() => setIsAboutModalOpen(true)}
             onSignOut={() => void handleSignOut()}
           />
@@ -5260,13 +5241,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
         onClose={() => setIsAboutModalOpen(false)}
       />
 
-      <AiAssistantModal
-        isOpen={isAiAssistantOpen && (isOwner || governance.featureFlags.aiAssistant !== false)}
-        displayName={displayName}
-        onClose={() => setIsAiAssistantOpen(false)}
-        onOpenReviewer={() => void handleSwitchSpace('ai')}
-      />
-
       {isOwner && (
         <AdminControlModal
           isOpen={isAdminModalOpen}
@@ -5573,7 +5547,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                         { id: 'marketplace', label: 'Marketplace', dest: 'marketplace' as MobileMenuDestination, icon: Store, badge: null },
                         { id: 'suggestions', label: 'Ideas & Suggestions', dest: 'suggestions' as MobileMenuDestination, icon: MessageSquarePlus, badge: null },
                         { id: 'lost-found', label: 'Lost & Found', dest: 'lost-found' as MobileMenuDestination, icon: PackageSearch, badge: null },
-                        { id: 'ai', label: 'Ai Suite & Reviewer', dest: 'ai' as MobileMenuDestination, icon: Brain, badge: null },
                         { id: 'games', label: 'Mini Games', dest: 'games' as MobileMenuDestination, icon: Gamepad2, badge: null },
                       ] as const
                     )
@@ -5652,30 +5625,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                       <span className="flex items-center gap-2.5">
                         <BadgeCheck className="w-[18px] h-[18px] fill-sky-500 text-white" aria-hidden="true" />
                         <span>Verify Account</span>
-                      </span>
-                      <ChevronRight className="w-4 h-4" aria-hidden="true" />
-                    </button>
-                  )}
-
-                  {(isOwner || governance.featureFlags.aiAssistant !== false) && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsRightDrawerOpen(false);
-                        setIsAiAssistantOpen(true);
-                      }}
-                      className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-[#881337] hover:bg-[#6D102A] dark:bg-[#9F1239] dark:hover:bg-[#BE123C] text-white flex items-center justify-between gap-2 text-sm font-semibold cursor-pointer transition-all shadow-sm"
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <span className="w-5 h-5 rounded-full bg-[#580B1F] inline-flex items-center justify-center shrink-0">
-                          <img
-                            src="/onewallnewlogo.png?v=6"
-                            alt=""
-                            aria-hidden="true"
-                            className="w-3.5 h-3.5 rounded-[3px] object-contain"
-                          />
-                        </span>
-                        <span>ONEWALL AI</span>
                       </span>
                       <ChevronRight className="w-4 h-4" aria-hidden="true" />
                     </button>

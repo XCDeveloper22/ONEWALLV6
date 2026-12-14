@@ -1447,7 +1447,6 @@ export function recordAndGetDailyStreak(userId: string): number {
 
 export const EMPTY_USER_BADGE_METRICS: UserBadgeMetrics = {
   lostFoundCount: 0,
-  reviewerCount: 0,
   worldChatCount: 0,
   suggestionsCount: 0,
   pollsCount: 0,
@@ -1496,7 +1495,6 @@ export async function fetchUserBadgeMetrics(userId: string): Promise<UserBadgeMe
 
   const [
     lostFoundCount,
-    reviewerCount,
     worldChatCount,
     suggestionsCount,
     pollsCreatedCount,
@@ -1517,7 +1515,6 @@ export async function fetchUserBadgeMetrics(userId: string): Promise<UserBadgeMe
     remoteStoriesCount,
   ] = await Promise.all([
     safeHeadCount('lost_found_items', 'user_id', userId),
-    safeHeadCount('ai_reviewer_materials', 'user_id', userId),
     safeHeadCount('world_chat_messages', 'user_id', userId),
     safeHeadCount('suggestions', 'user_id', userId),
     safeHeadCount('polls', 'user_id', userId),
@@ -1620,7 +1617,6 @@ export async function fetchUserBadgeMetrics(userId: string): Promise<UserBadgeMe
 
   return {
     lostFoundCount,
-    reviewerCount,
     worldChatCount,
     suggestionsCount,
     pollsCount: Math.max(pollsCreatedCount, pollsCreatedCount + (pollVotesCount > 0 ? 1 : 0)),
@@ -1655,7 +1651,6 @@ const REALTIME_MILESTONE_TABLES = [
   'user_follows',
   'world_chat_messages',
   'lost_found_items',
-  'ai_reviewer_materials',
   'marketplace_items',
   'suggestions',
   'polls',
@@ -1756,7 +1751,7 @@ export function buildAchievementBadges(params: {
   const comments = Math.max(params.commentsCount ?? 0, m.commentsCount ?? 0);
   const reactions = Math.max(params.reactionsCount ?? 0, m.reactionsCount ?? 0);
   const stories = Math.max(params.storiesCount ?? 0, m.storiesCount ?? 0);
-  const studyTotal = m.reviewerCount + m.groupsCount + m.tutoringCount;
+  const studyTotal = m.groupsCount + m.tutoringCount + m.notesCount;
   const maxArcadeScore = Math.max(
     m.tetrisBest,
     m.stickmanBest,
@@ -2040,7 +2035,7 @@ export function buildAchievementBadges(params: {
     {
       id: 'study_scholar',
       title: 'Study Scholar',
-      description: 'Create an AI Reviewer guide, join a Study Circle, or post tutoring help.',
+      description: 'Join a Study Circle, save study notes, or post tutoring help.',
       category: 'Study',
       tier: 'bronze',
       xp: 35,
@@ -2049,19 +2044,6 @@ export function buildAchievementBadges(params: {
       progressCurrent: Math.min(1, studyTotal),
       progressTarget: 1,
       unitLabel: 'item',
-    },
-    {
-      id: 'deck_master',
-      title: 'Reviewer Master',
-      description: 'Generate 3 study materials inside AI Reviewer.',
-      category: 'Study',
-      tier: 'gold',
-      xp: 110,
-      iconKey: 'book',
-      unlocked: m.reviewerCount >= 3,
-      progressCurrent: Math.min(3, m.reviewerCount),
-      progressTarget: 3,
-      unitLabel: 'guides',
     },
     {
       id: 'circle_builder',
@@ -2466,12 +2448,10 @@ export interface AdminRuntimeSnapshot {
   memoryMb: number;
   nodeVersion: string;
   envMode: string;
-  aiConfigured: boolean;
   activeLiveStreamsCount: number;
   activeTetrisRooms: AdminRuntimeRoomSummary[];
   connectedGameClientsCount: number;
   totalLeaderboardEntries: number;
-  aiRateLimitUsersCount: number;
   liveStreams: AdminLiveStreamSummary[];
 }
 
@@ -2537,18 +2517,4 @@ export async function adminClearAllLeaderboards(): Promise<void> {
     const err = (await res.json().catch(() => ({}))) as { error?: string };
     throw new Error(err.error || 'Failed to clear all leaderboards.');
   }
-}
-
-export async function adminResetAiRateLimits(): Promise<number> {
-  const token = await getSupabaseBearerToken();
-  const res = await fetch('/api/admin/ai/reset-rate-limits', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) {
-    const err = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(err.error || 'Failed to reset AI rate limits.');
-  }
-  const payload = (await res.json()) as { clearedUsers?: number };
-  return Number(payload.clearedUsers) || 0;
 }

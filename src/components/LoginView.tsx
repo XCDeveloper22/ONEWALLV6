@@ -5,6 +5,7 @@ import {
   ExternalLink,
   EyeOff,
   Flag,
+  Globe,
   HelpCircle,
   Home,
   Layers,
@@ -114,10 +115,10 @@ const ONEWALL_DIRECTORY_SPACES: ReadonlyArray<DirectorySpaceItem> = [
     targetSection: 'spotlight',
   },
   {
-    id: 'ai-reviewer',
-    name: 'AI Reviewer Study Hub',
-    code: 'PDF · DOCX · FLASHCARDS',
-    meta: 'Study AI',
+    id: 'websites',
+    name: 'My Websites Hosting',
+    code: 'SUBDOMAINS · STATIC & VITE',
+    meta: 'Deploy live',
     targetSection: 'features',
   },
   {
@@ -203,7 +204,7 @@ const COMMUNITY_PREVIEW_CARDS: ReadonlyArray<CommunitySnippetCard> = [
     author: 'Aira Reyes',
     timeAndSpace: '6m · Wall',
     handle: '@aira.cs',
-    body: 'Uploaded our Data Structures midterm notes to AI Reviewer and generated a 25-question practice quiz in seconds. Sharing the link on the wall for section B!',
+    body: 'Published our Software Engineering project showcase live on myteam.onewall.online in under a minute using drag-and-drop ZIP deploy!',
   },
   {
     id: 'p2',
@@ -300,7 +301,7 @@ const FAQ_ITEMS: ReadonlyArray<FaqItem> = [
     id: 'what-is-onewall',
     question: 'What is OneWall?',
     answer:
-      'OneWall is a student and community hub combining a public and anonymous campus wall, 24h stories, Messenger-style direct messages, World Chat, live streams, and an AI Reviewer study workspace. Read more in our ',
+      'OneWall is a student and community hub combining a public and anonymous campus wall, 24h stories, Messenger-style direct messages, World Chat, live streams, study circles, and student website hosting. Read more in our ',
     hasPolicyLinks: true,
   },
   {
@@ -316,10 +317,10 @@ const FAQ_ITEMS: ReadonlyArray<FaqItem> = [
       'Yes. You can switch between Public Feed and Anonymous Mode with one tap, configure a custom codename, post numbered entries in Confessions, or join Anonymous World Chat while moderation rules still protect everyone.',
   },
   {
-    id: 'ai-reviewer',
-    question: 'What can OneWall AI Reviewer do?',
+    id: 'websites-hosting',
+    question: 'What can OneWall My Websites do?',
     answer:
-      'Upload PDFs, Word documents, PowerPoint decks, text notes, or photos of study material to generate structured reviewers, interactive flashcards, multiple-choice quizzes, and practice exams.',
+      'Upload static HTML/CSS/JS folders or ZIP archives for React, Vite, and Vue sites to deploy them to an isolated subdomain or connect your own custom domain.',
   },
   {
     id: 'safety',
@@ -903,7 +904,7 @@ export function LoginView({
 
               <p className="text-[15px] sm:text-base text-[#5C434B] dark:text-zinc-300 leading-relaxed max-w-[46ch]">
                 {governance.siteBranding.heroSubheadline ||
-                  'Post with your name or a codename, chat with your school in real time, and turn study notes into practice quizzes.'}
+                  'Post with your name or a codename, chat with your school in real time, and collaborate in study circles and campus projects.'}
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -1091,7 +1092,7 @@ export function LoginView({
                 The feed and composer built for campus talk.
               </h2>
               <p className="text-sm sm:text-base text-[#5C434B] dark:text-zinc-400 leading-relaxed">
-                OneWall keeps your feed, anonymous spaces, and AI study hub together in one responsive flow.
+                OneWall keeps your feed, anonymous spaces, and student project hosting together in one responsive flow.
               </p>
             </div>
 
@@ -1172,17 +1173,17 @@ export function LoginView({
                 </div>
               </div>
 
-              {/* Feature Card 3: AI Reviewer */}
+              {/* Feature Card 3: My Websites Hosting */}
               <div className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.08] dark:border-white/[0.1] p-5 flex flex-col justify-between gap-5">
                 <div className="space-y-1.5">
                   <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#881337] dark:text-rose-400">
-                    AI Study Hub
+                    My Websites
                   </p>
                   <h3 className="text-lg font-bold text-[#1C1014] dark:text-white">
-                    Notes to quizzes in one click.
+                    Ship campus projects online.
                   </h3>
                   <p className="text-xs sm:text-[13px] text-[#5C434B] dark:text-zinc-400 leading-relaxed">
-                    Drop PDFs, Word files, slides, or images to generate structured reviewers, flashcards, and exams.
+                    Drop ZIP archives or HTML, CSS, JS, and Vite bundles to publish live with rollback and domain controls.
                   </p>
                 </div>
 
@@ -1190,24 +1191,24 @@ export function LoginView({
                 <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#07090F] border border-black/[0.08] dark:border-white/[0.09] p-3.5 space-y-2.5">
                   <div className="flex items-center justify-between text-[11px] font-semibold">
                     <span className="inline-flex items-center gap-1.5 text-[#881337] dark:text-rose-300">
-                      <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Biology_Midterm.pdf</span>
+                      <Globe className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>portfolio-site.zip</span>
                     </span>
-                    <span className="font-mono text-[#6B5058] dark:text-zinc-400">Ready</span>
+                    <span className="font-mono text-emerald-600 dark:text-emerald-400">Published</span>
                   </div>
                   <div className="grid grid-cols-3 gap-1.5 text-[10px] font-semibold text-center">
                     <span className="py-1.5 rounded-md bg-[#881337]/12 text-[#881337] dark:bg-rose-500/20 dark:text-rose-300">
-                      Reviewer
+                      Live URL
                     </span>
                     <span className="py-1.5 rounded-md bg-black/[0.04] dark:bg-white/[0.05] text-[#5C434B] dark:text-zinc-300">
-                      Flashcards
+                      History
                     </span>
                     <span className="py-1.5 rounded-md bg-black/[0.04] dark:bg-white/[0.05] text-[#5C434B] dark:text-zinc-300">
-                      Quiz
+                      Domains
                     </span>
                   </div>
                   <p className="text-[11px] text-[#5C434B] dark:text-zinc-400 leading-snug">
-                    15 key concepts · 20 practice questions generated.
+                    14 assets deployed · Instant preview &amp; custom domain routing.
                   </p>
                 </div>
               </div>

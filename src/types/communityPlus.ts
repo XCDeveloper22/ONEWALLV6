@@ -217,7 +217,6 @@ export interface AchievementBadgeItem {
 
 export interface UserBadgeMetrics {
   lostFoundCount: number;
-  reviewerCount: number;
   worldChatCount: number;
   suggestionsCount: number;
   pollsCount: number;

@@ -77,16 +77,6 @@ const SECTION_SEO_LABELS: Record<WorkspaceSection, { title: string; description:
     description:
       'Watch or broadcast live on OneWall from your phone camera, desktop screen, or OBS Studio.',
   },
-  reviewer: {
-    title: 'OneWall – AI Reviewer, Quizzes, Flashcards & Exam Prep',
-    description:
-      'Upload PDFs, Word docs, slides, notes, or study photos to build structured reviewers, quizzes, and flashcards on OneWall.',
-  },
-  ai: {
-    title: 'OneWall – AI Academic Suite: Notes, Planner & Reviewer',
-    description:
-      'Generate AI lecture notes, study plans, and interactive review quizzes on OneWall.',
-  },
   games: {
     title: 'OneWall – Mini Games Arcade',
     description:

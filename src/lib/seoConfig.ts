@@ -74,7 +74,7 @@ export const PUBLIC_SEO_ROUTES: Record<PublicSeoRouteKey, PublicSeoRouteMeta> = 
       'OneWall is a social platform built for college students. Share posts, connect with fellow students, join communities, chat, and discover campus stories.',
     h1: 'A campus space for students.',
     lead:
-      'Post with your name or a codename, chat with your school in real time, and turn study notes into practice quizzes on OneWall.',
+      'Post with your name or a codename, chat with your school in real time, and build or host campus projects on OneWall.',
     breadcrumbName: 'Home',
     robots: 'index, follow',
     crawlableSections: [
@@ -85,9 +85,9 @@ export const PUBLIC_SEO_ROUTES: Record<PublicSeoRouteKey, PublicSeoRouteMeta> = 
         ],
       },
       {
-        heading: 'Community Feed, Real-Time Chat, and AI Study Tools',
+        heading: 'Community Feed, Real-Time Chat, and Campus Hosting',
         paragraphs: [
-          'Switch seamlessly between public posting and anonymous confessions, jump into World Chat or direct messages, explore live community polls and marketplace listings, and turn lecture notes into structured study reviewers.',
+          'Switch seamlessly between public posting and anonymous confessions, jump into World Chat or direct messages, explore live community polls and marketplace listings, and publish student web projects.',
         ],
       },
     ],
@@ -160,7 +160,7 @@ export const PUBLIC_SEO_ROUTES: Record<PublicSeoRouteKey, PublicSeoRouteMeta> = 
     canonicalUrl: `${CANONICAL_ORIGIN}/help`,
     title: 'OneWall Help Center – Account, Privacy & Community Support',
     description:
-      'Explore the OneWall Help Center for guides on Google sign-in, anonymous posting, campus chats, AI study tools, and safety controls.',
+      'Explore the OneWall Help Center for guides on Google sign-in, anonymous posting, campus chats, study circles, and safety controls.',
     h1: 'OneWall Help Center',
     lead:
       'Find answers to common questions about joining OneWall, posting publicly or anonymously, messaging, and managing your account privacy.',

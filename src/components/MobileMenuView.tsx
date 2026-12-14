@@ -10,7 +10,6 @@ import {
   EyeOff,
   Gamepad2,
   Globe,
-  GraduationCap,
   Info,
   Loader2,
   LogOut,
@@ -46,7 +45,6 @@ export type MobileMenuDestination =
   | 'lost-found'
   | 'saved'
   | 'live'
-  | 'ai'
   | 'games'
   | 'websites'
   | 'world-chat'
@@ -69,7 +67,6 @@ interface MobileMenuViewProps {
   onOpenSettings: () => void;
   onOpenVerifyModal: () => void;
   onOpenAdminModal: () => void;
-  onOpenAiAssistant?: () => void;
   onOpenAbout?: () => void;
   onSignOut: () => void;
 }
@@ -102,7 +99,6 @@ export function MobileMenuView({
   onOpenSettings,
   onOpenVerifyModal,
   onOpenAdminModal,
-  onOpenAiAssistant,
   onOpenAbout,
   onSignOut,
 }: MobileMenuViewProps) {
@@ -121,8 +117,6 @@ export function MobileMenuView({
         return featureFlags.tutoring;
       case 'games':
         return featureFlags.games;
-      case 'ai':
-        return featureFlags.aiReviewer;
       case 'confessions':
         return featureFlags.confessions;
       case 'polls':
@@ -163,7 +157,7 @@ export function MobileMenuView({
     {
       id: 'groups',
       title: 'Groups & Study Circles',
-      subtitle: 'Topic feeds, shared reviewers & chat',
+      subtitle: 'Topic feeds, shared notes & chat',
       icon: Users,
       iconBg: 'bg-rose-500/12 dark:bg-rose-400/15 border-rose-500/25 dark:border-rose-400/25',
       iconColor: 'text-[#881337] dark:text-rose-300',
@@ -183,14 +177,6 @@ export function MobileMenuView({
       icon: BookOpen,
       iconBg: 'bg-sky-500/12 dark:bg-sky-400/15 border-sky-500/25 dark:border-sky-400/25',
       iconColor: 'text-sky-700 dark:text-sky-300',
-    },
-    {
-      id: 'ai',
-      title: 'Ai Suite & Reviewer',
-      subtitle: 'Notes, presentations, planner & review',
-      icon: GraduationCap,
-      iconBg: 'bg-emerald-500/12 dark:bg-emerald-400/15 border-emerald-500/25 dark:border-emerald-400/25',
-      iconColor: 'text-emerald-700 dark:text-emerald-300',
     },
     {
       id: 'games',
@@ -358,33 +344,6 @@ export function MobileMenuView({
             All shortcuts
           </h2>
           <div className="grid grid-cols-1 min-[345px]:grid-cols-2 gap-2.5">
-            {onOpenAiAssistant && (isOwner || featureFlags?.aiAssistant !== false) && (
-              <button
-                type="button"
-                onClick={onOpenAiAssistant}
-                className="min-[345px]:col-span-2 min-h-[68px] p-3.5 rounded-2xl bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] backdrop-blur-md border border-white/20 text-white shadow-md hover:brightness-105 active:scale-[0.99] transition-all text-left flex items-center justify-between gap-3 cursor-pointer"
-              >
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <span className="w-10 h-10 rounded-xl bg-white/95 shadow-xs ring-1 ring-white/50 flex items-center justify-center shrink-0">
-                    <img
-                      src="/onewallnewlogo.png?v=6"
-                      alt=""
-                      aria-hidden="true"
-                      className="w-7 h-7 rounded-md object-contain"
-                    />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[15px] font-bold leading-tight break-words">
-                      ONEWALL AI
-                    </p>
-                    <p className="text-[13px] text-white/90 leading-snug mt-0.5 break-words">
-                      Ask anything, brainstorm, or share thoughts
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-white/85 shrink-0" aria-hidden="true" />
-              </button>
-            )}
             {visibleShortcuts.map((item) => {
               const Icon = item.icon;
               return (
