@@ -2470,7 +2470,7 @@ export function FeedView({
                         : 'Search posts, #hashtags, @users...'
                     }
                     aria-label="Search feed posts, hashtags, and files"
-                    className={`w-full pl-9 pr-3 py-2 min-h-[38px] text-sm rounded-full focus:outline-none transition-colors ${
+                    className={`w-full pl-9 pr-3 py-2 min-h-[38px] text-sm rounded-xl focus:outline-none transition-colors ${
                       isAnonSpace
                         ? 'bg-[#0E0B16]/80 border border-[#2C233F] focus:border-[#F6DF8D]/50 text-white placeholder:text-zinc-300'
                         : 'glass-input focus:border-[#881337]/50 dark:focus:border-rose-400/50 text-[#1C1014] dark:text-white placeholder:text-[#6B5058] dark:placeholder:text-zinc-400'
@@ -2569,7 +2569,7 @@ export function FeedView({
 
             {onOpenSection && !isAnonSpace && (
               <div className="glass-surface rounded-2xl p-2.5 space-y-0.5">
-                <p className="px-2.5 py-1.5 text-[12px] font-bold uppercase tracking-wider text-[#5C434B] dark:text-zinc-400">
+                <p className="px-2.5 py-1.5 text-xs font-semibold text-[#5C434B] dark:text-zinc-400">
                   Shortcuts
                 </p>
                 <button
@@ -2710,7 +2710,7 @@ export function FeedView({
                         : 'Search posts, #hashtags, @users...'
                     }
                     aria-label="Search feed posts, hashtags, and files"
-                    className={`w-full pl-9 pr-3 py-2 min-h-[40px] text-sm rounded-full focus:outline-none ${
+                    className={`w-full pl-9 pr-3 py-2 min-h-[40px] text-sm rounded-xl focus:outline-none transition-colors ${
                       isAnonSpace
                         ? 'bg-[#0E0B16]/80 border border-[#2C233F] text-white placeholder:text-zinc-300'
                         : 'glass-input focus:border-[#881337]/50 dark:focus:border-rose-400/50 text-[#1C1014] dark:text-white placeholder:text-[#6B5058] dark:placeholder:text-zinc-400'
@@ -2724,7 +2724,7 @@ export function FeedView({
                   }
                   aria-label={`Sorted by ${sortMode}`}
                   title={sortMode === 'trending' ? 'Showing Trending' : 'Showing Latest'}
-                  className={`min-h-[40px] px-3 inline-flex items-center gap-1 rounded-full text-xs font-semibold cursor-pointer shrink-0 ${
+                  className={`min-h-[40px] px-3 inline-flex items-center gap-1 rounded-xl text-xs font-semibold cursor-pointer shrink-0 ${
                     sortMode === 'trending'
                       ? 'bg-[#881337]/12 text-[#881337] dark:bg-rose-500/20 dark:text-rose-200 backdrop-blur-md border border-[#881337]/20 dark:border-rose-400/25'
                       : isAnonSpace
@@ -2744,7 +2744,7 @@ export function FeedView({
                   onClick={onRefresh}
                   disabled={isRefreshing}
                   aria-label="Refresh feed"
-                  className={`min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full cursor-pointer disabled:opacity-60 shrink-0 ${
+                  className={`min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl cursor-pointer disabled:opacity-60 shrink-0 ${
                     isAnonSpace
                       ? 'bg-[#0E0B16]/85 border border-[#2C233F] text-[#F6DF8D] hover:bg-[#1E182D]'
                       : 'glass-subtle hover:bg-white/80 dark:hover:bg-white/[0.1] text-[#881337] dark:text-rose-300'
@@ -2847,7 +2847,7 @@ export function FeedView({
               /* Facebook Stories ("My Story" Phone Gallery + Active 24h Stories Strip + Story Archive) */
               <div className="space-y-2">
                 <div className="flex items-center justify-between px-0.5">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#6B5058] dark:text-zinc-400">
+                  <span className="text-xs font-semibold text-[#5C434B] dark:text-zinc-400">
                     Stories
                   </span>
                   <button
@@ -3094,10 +3094,10 @@ export function FeedView({
                     }
                     aria-label="Write a feed post"
                     disabled={isPublishing}
-                    className={`w-full resize-none rounded-2xl px-4 py-2.5 text-[15px] sm:text-[16px] leading-[1.45] focus:outline-none transition-colors ${
+                    className={`w-full resize-none rounded-xl px-4 py-2.5 text-[15px] sm:text-[16px] leading-[1.45] focus:outline-none transition-colors ${
                       isAnonSpace
                         ? 'bg-[#0E0B16]/80 border border-[#2C233F] focus:border-[#F6DF8D]/50 text-white placeholder:text-zinc-300'
-                        : 'glass-input text-[#050505] dark:text-white placeholder:text-[#65676B] dark:placeholder:text-zinc-300 focus:border-[#1877F2]/50'
+                        : 'glass-input text-[#1C1014] dark:text-white placeholder:text-[#6B5058] dark:placeholder:text-zinc-400 focus:border-[#881337]/50 dark:focus:border-rose-400/50'
                     }`}
                   />
                   {composerMention && (
@@ -3972,14 +3972,14 @@ export function FeedView({
                                       }}
                                       aria-label={isSaved ? 'Remove from Saved' : 'Save post'}
                                       title={isSaved ? 'Saved' : 'Save post'}
-                                      className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                                      className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
                                         isAnonSpace
                                           ? isSaved
                                             ? 'text-[#F6DF8D] bg-[#2D141B]'
                                             : 'text-zinc-300 hover:bg-[#1E182D]'
                                           : isSaved
-                                            ? 'text-[#1877F2] dark:text-sky-400 bg-[#E7F3FF] dark:bg-sky-950/60'
-                                            : 'text-[#65676B] dark:text-zinc-200 hover:bg-[#F2F3F5] dark:hover:bg-zinc-800'
+                                            ? 'text-[#881337] dark:text-rose-300 bg-[#881337]/10 dark:bg-rose-500/15'
+                                            : 'text-[#65676B] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.08]'
                                       }`}
                                     >
                                       <Bookmark
@@ -3987,7 +3987,7 @@ export function FeedView({
                                           isSaved
                                             ? isAnonSpace
                                               ? 'fill-[#F6DF8D]'
-                                              : 'fill-[#1877F2] dark:fill-sky-400'
+                                              : 'fill-[#881337] dark:fill-rose-300'
                                             : ''
                                         }`}
                                         aria-hidden="true"
@@ -4007,10 +4007,10 @@ export function FeedView({
                                         )
                                       }
                                       aria-label="Post options"
-                                      className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                                      className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
                                         isAnonSpace
                                           ? 'text-zinc-300 hover:bg-[#1E182D]'
-                                          : 'text-[#65676B] dark:text-zinc-200 hover:bg-[#F2F3F5] dark:hover:bg-zinc-800'
+                                          : 'text-[#65676B] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.08]'
                                       }`}
                                     >
                                       <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
@@ -4099,12 +4099,12 @@ export function FeedView({
                                   }
                                   title={pinnedFeedPostId === post.id ? 'Unpin from top' : 'Pin post to top'}
                                   aria-label={pinnedFeedPostId === post.id ? 'Unpin post' : 'Pin post to top'}
-                                  className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                                  className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
                                     pinnedFeedPostId === post.id
                                       ? 'bg-[#881337] text-white'
                                       : isAnonSpace
                                         ? 'text-zinc-300 hover:bg-[#1E182D]'
-                                        : 'text-[#65676B] dark:text-zinc-200 hover:bg-[#F2F3F5] dark:hover:bg-zinc-800'
+                                        : 'text-[#65676B] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.08]'
                                   }`}
                                 >
                                   <Pin className="w-4 h-4" aria-hidden="true" />
@@ -4145,7 +4145,7 @@ export function FeedView({
                                       onClick={() => setConfirmDeleteId(post.id)}
                                       whileTap={{ scale: 0.94 }}
                                       aria-label="Delete post"
-                                      className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                                      className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
                                         isAnonSpace
                                           ? 'text-zinc-300 hover:text-red-400 hover:bg-red-950/50'
                                           : 'text-[#65676B] dark:text-zinc-200 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40'

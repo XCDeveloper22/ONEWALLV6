@@ -275,7 +275,7 @@ export function MobileMenuView({
       <div className="max-w-2xl mx-auto px-3 sm:px-4 py-3.5 sm:py-4 space-y-3.5 sm:space-y-4 pb-8">
         {/* Top Title Row */}
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1C1014] dark:text-zinc-100">
+          <h1 className="font-serif text-xl sm:text-2xl font-extrabold tracking-tight text-[#1C1014] dark:text-zinc-100">
             Menu
           </h1>
           <div className="flex items-center gap-2">
@@ -284,7 +284,7 @@ export function MobileMenuView({
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="min-h-[44px] px-3.5 rounded-full glass-subtle text-[#1C1014] dark:text-zinc-100 hover:bg-white/90 dark:hover:bg-zinc-800/80 inline-flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer"
+              className="min-h-[44px] px-3.5 rounded-xl glass-subtle text-[#1C1014] dark:text-zinc-100 hover:bg-white/90 dark:hover:bg-zinc-800/80 inline-flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer"
             >
               {theme === 'dark' ? (
                 <>
@@ -302,7 +302,7 @@ export function MobileMenuView({
               type="button"
               onClick={onOpenSettings}
               aria-label="Open settings"
-              className="min-h-[44px] min-w-[44px] rounded-full glass-subtle text-[#1C1014] dark:text-zinc-100 hover:bg-white/90 dark:hover:bg-zinc-800/80 flex items-center justify-center transition-colors cursor-pointer"
+              className="min-h-[44px] min-w-[44px] rounded-xl glass-subtle text-[#1C1014] dark:text-zinc-100 hover:bg-white/90 dark:hover:bg-zinc-800/80 flex items-center justify-center transition-colors cursor-pointer"
             >
               <Settings className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -340,7 +340,7 @@ export function MobileMenuView({
 
         {/* All Shortcuts Grid */}
         <section aria-label="All ONEWALL shortcuts" className="space-y-2.5">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-[#5C434B] dark:text-zinc-400 px-0.5">
+          <h2 className="text-xs font-semibold text-[#5C434B] dark:text-zinc-400 px-0.5">
             All shortcuts
           </h2>
           <div className="grid grid-cols-1 min-[345px]:grid-cols-2 gap-2.5">

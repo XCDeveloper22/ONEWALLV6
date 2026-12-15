@@ -46,7 +46,7 @@ export function OnewallLogo({
 
       {showWordmark && (
         <span
-          className={`font-serif font-bold tracking-tight leading-none whitespace-nowrap ${dims.text} ${
+          className={`font-serif font-extrabold tracking-[-0.025em] leading-none whitespace-nowrap ${dims.text} ${
             wordmarkClassName
               ? wordmarkClassName
               : inverted

@@ -201,7 +201,7 @@ export function ProjectUploadDropzone({
                 type="button"
                 disabled={disabled}
                 onClick={() => fileInputRef.current?.click()}
-                className="px-3.5 py-2 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-all disabled:opacity-50"
               >
                 <FileCode2 className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Choose ZIP or Files</span>
@@ -253,7 +253,7 @@ export function ProjectUploadDropzone({
             <button
               type="button"
               onClick={() => onPrepared(null)}
-              className="px-2.5 py-1 rounded-lg glass-subtle text-xs font-semibold text-red-700 dark:text-red-300 inline-flex items-center gap-1 cursor-pointer"
+              className="px-2.5 py-1 rounded-lg glass-subtle text-xs font-semibold text-red-700 dark:text-red-300 inline-flex items-center gap-1 cursor-pointer hover:bg-red-500/10"
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Clear</span>
@@ -287,16 +287,16 @@ export function ProjectUploadDropzone({
           )}
 
           {/* File Structure Tree Preview */}
-          <div className="rounded-xl bg-black/[0.03] dark:bg-black/30 border border-black/[0.06] dark:border-white/[0.08] max-h-44 overflow-y-auto divide-y divide-black/[0.04] dark:divide-white/[0.05]">
+          <div className="rounded-xl bg-black/[0.025] dark:bg-black/35 border border-black/[0.06] dark:border-white/[0.08] max-h-44 overflow-y-auto divide-y divide-black/[0.04] dark:divide-white/[0.05]">
             {preparedBundle.inspection.files.slice(0, 120).map((f) => (
               <div
                 key={f.path}
-                className="px-3 py-1.5 flex items-center justify-between gap-2 text-[11px]"
+                className="px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] hover:bg-black/[0.025] dark:hover:bg-white/[0.03] transition-colors"
               >
                 <span className="font-mono text-[#1C1014] dark:text-zinc-200 truncate">
                   {f.path}
                 </span>
-                <span className="text-[#6B5058] dark:text-zinc-400 tabular-nums shrink-0">
+                <span className="text-[#6B5058] dark:text-zinc-400 font-mono tabular-nums shrink-0">
                   {formatBytes(f.size)}
                 </span>
               </div>

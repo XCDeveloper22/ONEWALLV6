@@ -15,7 +15,6 @@ import {
   Phone,
   Radio,
   Search,
-  Sparkles,
   Store,
   Sun,
   Video,
@@ -538,7 +537,7 @@ export function LoginView({
 
   const renderGoogleOAuthButton = (label: string) => {
     const baseClasses =
-      'w-full inline-flex items-center justify-center gap-2.5 px-5 py-3 min-h-[46px] rounded-xl text-sm font-bold bg-white text-[#1C1014] border border-black/[0.14] dark:border-transparent hover:bg-zinc-100 transition-colors whitespace-nowrap shadow-xs cursor-pointer disabled:opacity-65';
+      'w-full inline-flex items-center justify-center gap-3 px-5 py-3 min-h-[48px] rounded-xl text-sm font-bold bg-[#F8FAFC] hover:bg-[#F1F5F9] dark:bg-white dark:hover:bg-zinc-100 text-[#1C1014] border border-black/[0.14] dark:border-transparent transition-colors whitespace-nowrap shadow-xs cursor-pointer disabled:opacity-65';
 
     if (isInIframe && oauthUrl) {
       return (
@@ -587,7 +586,7 @@ export function LoginView({
       >
         {/* Minimal Auth Top Bar */}
         <header className="w-full px-4 sm:px-6 pt-safe">
-          <div className="h-14 flex items-center justify-between gap-4">
+          <div className="max-w-[1120px] mx-auto h-14 flex items-center justify-between gap-4">
             <a
               href="/"
               onClick={(e) => handleLinkClick(e, '/')}
@@ -614,25 +613,29 @@ export function LoginView({
         </header>
 
         {/* Centered Auth Card */}
-        <main className="flex-1 flex flex-col items-center justify-center px-4 pb-10 pt-2">
-          <div className="w-full max-w-[390px] space-y-3">
+        <main className="flex-1 flex flex-col items-center justify-center px-4 pb-12 pt-4">
+          <div className="w-full max-w-[440px]">
             {/* Primary Card */}
-            <div className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.09] dark:border-white/[0.1] px-6 py-7 sm:px-8 sm:py-8 shadow-xs space-y-6 text-center">
-              <div className="flex flex-col items-center space-y-2.5">
+            <div className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.08] dark:border-white/[0.1] p-6 sm:p-8 shadow-[0_14px_40px_-14px_rgba(28,16,20,0.12)] dark:shadow-[0_22px_50px_-14px_rgba(0,0,0,0.65)] space-y-6">
+              {/* Brand & Heading */}
+              <div className="flex flex-col items-center text-center space-y-3">
                 <OnewallLogo size="md" showWordmark={true} />
-                <h1 className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-[#1C1014] dark:text-white">
-                  {isSignupMode ? 'Create your OneWall account' : 'Log in to OneWall'}
-                </h1>
-                <p className="text-xs sm:text-[13px] text-[#5C434B] dark:text-zinc-400 leading-relaxed max-w-[28ch]">
-                  {isSignupMode
-                    ? 'Join your student community using your Google account — no password required.'
-                    : 'Sign back in quickly with your Google account.'}
-                </p>
+                <div className="space-y-1.5">
+                  <h1 className="font-serif text-2xl font-extrabold tracking-tight text-[#1C1014] dark:text-white leading-tight">
+                    {isSignupMode ? 'Create your OneWall account' : 'Log in to OneWall'}
+                  </h1>
+                  <p className="text-sm text-[#5C434B] dark:text-zinc-400 leading-relaxed max-w-[34ch] mx-auto">
+                    {isSignupMode
+                      ? 'Join your student community with Google — no password required.'
+                      : 'Sign back in quickly with your Google account.'}
+                  </p>
+                </div>
               </div>
 
-              <div className="space-y-3">
+              {/* Auth Action */}
+              <div className="pt-5 border-t border-black/[0.07] dark:border-white/[0.08] space-y-3.5">
                 {isSignupMode && !governance.accessControl.allowNewSignups ? (
-                  <div className="rounded-xl bg-amber-500/12 border border-amber-500/30 px-4 py-3 text-left space-y-2">
+                  <div className="rounded-xl bg-amber-500/12 border border-amber-500/30 px-4 py-3.5 text-left space-y-2">
                     <p className="text-xs font-bold text-amber-800 dark:text-amber-300">
                       Sign-ups Temporarily Paused
                     </p>
@@ -666,10 +669,22 @@ export function LoginView({
                     </motion.div>
                   )}
                 </AnimatePresence>
+
+                <p className="text-center text-xs text-[#5C434B] dark:text-zinc-400">
+                  {isSignupMode ? 'Already have an account?' : 'New to OneWall?'}{' '}
+                  <button
+                    type="button"
+                    onClick={() => openAuthView(isSignupMode ? 'login' : 'signup')}
+                    className="font-semibold text-[#881337] dark:text-rose-300 hover:underline underline-offset-4 cursor-pointer"
+                  >
+                    {isSignupMode ? 'Log in' : 'Sign up'}
+                  </button>
+                </p>
               </div>
 
-              <p className="text-xs text-[#6B5058] dark:text-zinc-400 leading-relaxed">
-                By continuing, you agree to the{' '}
+              {/* Terms Footer */}
+              <p className="pt-4 border-t border-black/[0.06] dark:border-white/[0.08] text-center text-xs text-[#6B5058] dark:text-zinc-400 leading-relaxed">
+                By continuing, you agree to our{' '}
                 <a
                   href="/terms"
                   onClick={(e) => handleLinkClick(e, '/terms')}
@@ -892,13 +907,13 @@ export function LoginView({
               </div>
 
               {governance.siteBranding.heroBadgeText && (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#881337]/10 dark:bg-rose-500/15 border border-[#881337]/20 dark:border-rose-400/25 text-xs font-semibold text-[#881337] dark:text-rose-300">
-                  <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#881337] dark:text-rose-300 tracking-wide">
+                  <span className="w-5 h-[2px] rounded-full bg-[#881337] dark:bg-rose-400 shrink-0" aria-hidden="true" />
                   <span>{governance.siteBranding.heroBadgeText}</span>
                 </div>
               )}
 
-              <h1 className="font-serif text-[clamp(2.2rem,4.4vw,3.45rem)] font-bold tracking-tight leading-[1.06] text-[#1C1014] dark:text-white text-balance">
+              <h1 className="font-serif text-[clamp(2.25rem,4.5vw,3.5rem)] font-extrabold tracking-[-0.025em] leading-[1.06] text-[#1C1014] dark:text-white text-balance">
                 {governance.siteBranding.heroHeadline || 'A campus space for students.'}
               </h1>
 
@@ -944,7 +959,7 @@ export function LoginView({
             {/* Right Interactive Spaces Directory Card */}
             {governance.accessControl.allowPublicLandingDirectory && (
               <div className="lg:col-span-6">
-                <div className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.09] dark:border-white/[0.1] p-4 sm:p-5 shadow-xs space-y-3.5">
+                <div className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.08] dark:border-white/[0.1] p-4 sm:p-5 shadow-[0_10px_30px_-14px_rgba(28,16,20,0.1)] dark:shadow-[0_18px_40px_-14px_rgba(0,0,0,0.6)] space-y-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-[15px] font-bold text-[#1C1014] dark:text-white">
                     Find your space
@@ -959,9 +974,9 @@ export function LoginView({
                     type="search"
                     value={spaceQuery}
                     onChange={(e) => setSpaceQuery(e.target.value)}
-                    placeholder="Search features, feed, chat, AI..."
+                    placeholder="Search spaces, feed, chat, websites..."
                     aria-label="Search ONEWALL spaces"
-                    className="w-full pl-3.5 pr-10 py-2.5 min-h-[42px] text-[16px] md:text-sm rounded-xl bg-[#F8FAFC] dark:bg-[#07090F] border border-black/[0.1] dark:border-white/[0.12] focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none text-[#1C1014] dark:text-zinc-100 placeholder:text-[#6B5058] dark:placeholder:text-zinc-500"
+                    className="w-full pl-3.5 pr-10 py-2.5 min-h-[42px] text-[16px] md:text-sm rounded-xl bg-[#F8FAFC] dark:bg-[#07090F] border border-black/[0.1] dark:border-white/[0.12] focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none text-[#1C1014] dark:text-zinc-100 placeholder:text-[#6B5058] dark:placeholder:text-zinc-500 transition-colors"
                   />
                   <Search
                     className="w-4 h-4 text-[#6B5058] dark:text-zinc-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -1046,7 +1061,7 @@ export function LoginView({
                 {COMMUNITY_PREVIEW_CARDS.map((card) => (
                   <article
                     key={card.id}
-                    className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.08] dark:border-white/[0.1] p-4 flex flex-col gap-3 shadow-2xs"
+                    className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.08] dark:border-white/[0.1] p-4 flex flex-col gap-3 shadow-[0_6px_20px_-12px_rgba(28,16,20,0.08)] dark:shadow-[0_10px_28px_-14px_rgba(0,0,0,0.5)] hover:border-black/[0.14] dark:hover:border-white/[0.16] transition-colors"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
@@ -1085,10 +1100,10 @@ export function LoginView({
             className="py-12 sm:py-16 space-y-7"
           >
             <div className="space-y-2 max-w-2xl">
-              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#881337] dark:text-rose-400">
+              <p className="text-xs font-semibold text-[#881337] dark:text-rose-400">
                 Main Features
               </p>
-              <h2 className="font-serif text-2xl sm:text-4xl font-bold tracking-tight text-[#1C1014] dark:text-white">
+              <h2 className="font-serif text-2xl sm:text-4xl font-extrabold tracking-[-0.02em] text-[#1C1014] dark:text-white">
                 The feed and composer built for campus talk.
               </h2>
               <p className="text-sm sm:text-base text-[#5C434B] dark:text-zinc-400 leading-relaxed">
@@ -1098,9 +1113,9 @@ export function LoginView({
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               {/* Feature Card 1: Post Feed */}
-              <div className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.08] dark:border-white/[0.1] p-5 flex flex-col justify-between gap-5">
+              <div className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.08] dark:border-white/[0.1] p-5 shadow-[0_8px_24px_-12px_rgba(28,16,20,0.08)] dark:shadow-[0_14px_32px_-14px_rgba(0,0,0,0.5)] flex flex-col justify-between gap-5">
                 <div className="space-y-1.5">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#881337] dark:text-rose-400">
+                  <p className="text-xs font-semibold text-[#881337] dark:text-rose-400">
                     Post Feed
                   </p>
                   <h3 className="text-lg font-bold text-[#1C1014] dark:text-white">
@@ -1138,9 +1153,9 @@ export function LoginView({
               </div>
 
               {/* Feature Card 2: Public & Anonymous Composer */}
-              <div className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.08] dark:border-white/[0.1] p-5 flex flex-col justify-between gap-5">
+              <div className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.08] dark:border-white/[0.1] p-5 shadow-[0_8px_24px_-12px_rgba(28,16,20,0.08)] dark:shadow-[0_14px_32px_-14px_rgba(0,0,0,0.5)] flex flex-col justify-between gap-5">
                 <div className="space-y-1.5">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#881337] dark:text-rose-400">
+                  <p className="text-xs font-semibold text-[#881337] dark:text-rose-400">
                     Campus Composer
                   </p>
                   <h3 className="text-lg font-bold text-[#1C1014] dark:text-white">
@@ -1174,9 +1189,9 @@ export function LoginView({
               </div>
 
               {/* Feature Card 3: My Websites Hosting */}
-              <div className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.08] dark:border-white/[0.1] p-5 flex flex-col justify-between gap-5">
+              <div className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.08] dark:border-white/[0.1] p-5 shadow-[0_8px_24px_-12px_rgba(28,16,20,0.08)] dark:shadow-[0_14px_32px_-14px_rgba(0,0,0,0.5)] flex flex-col justify-between gap-5">
                 <div className="space-y-1.5">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#881337] dark:text-rose-400">
+                  <p className="text-xs font-semibold text-[#881337] dark:text-rose-400">
                     My Websites
                   </p>
                   <h3 className="text-lg font-bold text-[#1C1014] dark:text-white">
@@ -1224,10 +1239,10 @@ export function LoginView({
           >
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
               <div className="lg:col-span-6 space-y-2">
-                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#881337] dark:text-rose-400">
+                <p className="text-xs font-semibold text-[#881337] dark:text-rose-400">
                   Chat Features
                 </p>
-                <h2 className="font-serif text-2xl sm:text-4xl font-bold tracking-tight text-[#1C1014] dark:text-white leading-[1.1]">
+                <h2 className="font-serif text-2xl sm:text-4xl font-extrabold tracking-[-0.02em] text-[#1C1014] dark:text-white leading-[1.1]">
                   Message 1-on-1, join World Chat, or talk anonymously.
                 </h2>
               </div>
@@ -1236,14 +1251,14 @@ export function LoginView({
               </p>
             </div>
 
-            <div className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.08] dark:border-white/[0.1] p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.08] dark:border-white/[0.1] p-5 sm:p-8 shadow-[0_8px_24px_-12px_rgba(28,16,20,0.08)] dark:shadow-[0_14px_32px_-14px_rgba(0,0,0,0.5)] grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               {/* Left Spotlight Controls */}
               <div className="lg:col-span-7 space-y-5">
                 <div className="space-y-2.5">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#881337] dark:text-rose-400">
+                  <p className="text-xs font-semibold text-[#881337] dark:text-rose-400">
                     Spotlight
                   </p>
-                  <h3 className="font-serif text-2xl sm:text-3xl font-bold text-[#1C1014] dark:text-white">
+                  <h3 className="font-serif text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1C1014] dark:text-white">
                     {activeSpotlight.heading}
                   </h3>
                   <p className="text-sm text-[#5C434B] dark:text-zinc-300 leading-relaxed max-w-lg">
@@ -1399,9 +1414,9 @@ export function LoginView({
 
           {/* 6. FAQ ACCORDION */}
           <section id="landing-faq" className="pb-10">
-            <div className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.08] dark:border-white/[0.1] p-5 sm:p-6">
-              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#6B5058] dark:text-zinc-400 mb-3">
-                FAQ
+            <div className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.08] dark:border-white/[0.1] p-5 sm:p-6 shadow-[0_8px_24px_-12px_rgba(28,16,20,0.08)] dark:shadow-[0_14px_32px_-14px_rgba(0,0,0,0.5)]">
+              <p className="text-xs font-semibold text-[#6B5058] dark:text-zinc-400 mb-3">
+                Frequently asked questions
               </p>
 
               <div className="divide-y divide-black/[0.07] dark:divide-white/[0.08]">
@@ -1460,8 +1475,8 @@ export function LoginView({
 
           {/* 7. BOTTOM JOIN CTA BOX */}
           <section className="pb-12">
-            <div className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.08] dark:border-white/[0.1] px-5 py-8 sm:py-10 text-center space-y-5">
-              <h2 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#1C1014] dark:text-white">
+            <div className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.08] dark:border-white/[0.1] px-5 py-8 sm:py-10 text-center space-y-5 shadow-[0_8px_24px_-12px_rgba(28,16,20,0.08)] dark:shadow-[0_14px_32px_-14px_rgba(0,0,0,0.5)]">
+              <h2 className="font-serif text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1C1014] dark:text-white">
                 Join your campus on OneWall.
               </h2>
 

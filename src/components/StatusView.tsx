@@ -157,30 +157,27 @@ export function StatusView({ onBackToLogin, onNavigate }: StatusViewProps) {
             <OnewallLogo size="sm" showWordmark={true} />
           </a>
           <span
-            className={`hidden sm:inline-flex text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-full backdrop-blur-sm border items-center gap-1.5 whitespace-nowrap ${
+            className={`hidden sm:inline-flex text-xs font-semibold pl-2.5 border-l border-black/[0.1] dark:border-white/[0.12] items-center gap-1.5 whitespace-nowrap ${
               effectiveMode === 'maintenance'
-                ? 'bg-rose-500/12 text-rose-800 dark:text-rose-300 border-rose-500/25'
+                ? 'text-rose-700 dark:text-rose-300'
                 : effectiveMode === 'degraded'
-                  ? 'bg-amber-500/12 text-amber-800 dark:text-amber-300 border-amber-500/25'
-                  : 'bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 border-emerald-500/25'
+                  ? 'text-amber-700 dark:text-amber-300'
+                  : 'text-emerald-700 dark:text-emerald-300'
             }`}
           >
-            <span
-              className={`w-2 h-2 rounded-full ${
-                effectiveMode === 'maintenance'
-                  ? 'bg-rose-500'
-                  : effectiveMode === 'degraded'
-                    ? 'bg-amber-500'
-                    : 'bg-emerald-500'
-              }`}
-              aria-hidden="true"
-            />
+            {effectiveMode === 'maintenance' ? (
+              <Wrench className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            ) : effectiveMode === 'degraded' ? (
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            )}
             <span>
               {effectiveMode === 'maintenance'
                 ? 'Maintenance'
                 : effectiveMode === 'degraded'
                   ? 'Degraded'
-                  : 'Operational'}
+                  : 'All Systems Operational'}
             </span>
           </span>
         </div>
@@ -237,7 +234,7 @@ export function StatusView({ onBackToLogin, onNavigate }: StatusViewProps) {
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900 shadow-xs mb-1">
             <Activity className="w-7 h-7" aria-hidden="true" />
           </div>
-          <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-[#1C1014] dark:text-zinc-100">
+          <h1 className="font-serif text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1C1014] dark:text-zinc-100">
             OneWall System Status
           </h1>
           <p className="text-sm sm:text-base text-[#5C434B] dark:text-zinc-400 max-w-lg mx-auto leading-relaxed">
@@ -315,11 +312,13 @@ export function StatusView({ onBackToLogin, onNavigate }: StatusViewProps) {
           </h2>
           <div className="glass-surface rounded-2xl overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.08]">
             {services.map((svc) => (
-              <div key={svc.name} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors">
+              <div key={svc.name} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-black/[0.025] dark:hover:bg-white/[0.03] transition-colors">
                 <div className="flex items-start gap-3 min-w-0">
-                  <span className={`w-3 h-3 rounded-full mt-1 shrink-0 ${
-                    svc.status === 'operational' ? 'bg-emerald-500' : 'bg-amber-500'
-                  }`} aria-hidden="true" />
+                  {svc.status === 'operational' ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" aria-hidden="true" />
+                  )}
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-[#1C1014] dark:text-zinc-100 break-words leading-snug">
                       {svc.name}
@@ -330,7 +329,7 @@ export function StatusView({ onBackToLogin, onNavigate }: StatusViewProps) {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-4 sm:gap-6 self-end sm:self-center shrink-0 text-xs">
+                <div className="flex items-center gap-5 sm:gap-7 self-end sm:self-center shrink-0 text-xs tabular-nums">
                   <div className="text-right">
                     <p className="font-mono font-semibold text-[#1C1014] dark:text-zinc-200">{svc.latency}</p>
                     <p className="text-[10px] text-[#7A626A] dark:text-zinc-500">Latency</p>
@@ -339,10 +338,10 @@ export function StatusView({ onBackToLogin, onNavigate }: StatusViewProps) {
                     <p className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">{svc.uptime}</p>
                     <p className="text-[10px] text-[#7A626A] dark:text-zinc-500">30-day Uptime</p>
                   </div>
-                  <span className={`px-2.5 py-1 rounded-lg text-xs font-bold capitalize ${
+                  <span className={`inline-flex items-center gap-1.5 text-xs font-semibold capitalize min-w-[86px] justify-end ${
                     svc.status === 'operational'
-                      ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
-                      : 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-amber-700 dark:text-amber-400'
                   }`}>
                     {svc.status}
                   </span>
@@ -363,7 +362,7 @@ export function StatusView({ onBackToLogin, onNavigate }: StatusViewProps) {
                 Past performance across all ONEWALL web and edge services
               </p>
             </div>
-            <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 font-mono">
+            <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">
               99.96% Overall Average
             </span>
           </div>

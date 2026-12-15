@@ -279,11 +279,11 @@ export function PublicPageView({
         </div>
 
         {/* Hero / Page Header */}
-        <section className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.08] dark:border-white/[0.1] p-6 sm:p-8 space-y-4">
+        <section className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.08] dark:border-white/[0.1] p-6 sm:p-8 shadow-[0_8px_24px_-12px_rgba(28,16,20,0.08)] dark:shadow-[0_14px_32px_-14px_rgba(0,0,0,0.5)] space-y-4">
           <div className="w-12 h-12 rounded-2xl bg-[#881337]/10 dark:bg-rose-500/15 text-[#881337] dark:text-rose-300 flex items-center justify-center">
             {renderBadgeIcon()}
           </div>
-          <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-[#1C1014] dark:text-white">
+          <h1 className="font-serif text-3xl sm:text-4xl font-extrabold tracking-[-0.02em] text-[#1C1014] dark:text-white">
             {meta.h1}
           </h1>
           <p className="text-sm sm:text-base text-[#5C434B] dark:text-zinc-300 leading-relaxed max-w-[65ch]">
