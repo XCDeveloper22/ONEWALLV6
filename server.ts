@@ -6,7 +6,6 @@ import http from 'http';
 import path from 'path';
 import { Readable } from 'stream';
 import { WebSocket, WebSocketServer } from 'ws';
-import { createHostingRouter } from './server/hosting/router';
 import { isNotFoundRoute, isPrivateWorkspaceRoute } from './src/lib/router';
 import {
   applySeoToHtmlTemplate,
@@ -17,16 +16,7 @@ import {
 async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
-  const defaultJsonParser = express.json({ limit: '1mb' });
-  app.use((req, res, next) => {
-    if (
-      req.path === '/api/hosting/inspect-archive' ||
-      /^\/api\/hosting\/projects\/[^/]+\/deploy$/.test(req.path)
-    ) {
-      return next();
-    }
-    return defaultJsonParser(req, res, next);
-  });
+  app.use(express.json({ limit: '1mb' }));
   app.use(
     '/api/livestream/whip',
     express.text({
@@ -137,13 +127,6 @@ async function startServer() {
     return verified;
   };
 
-  app.use(
-    createHostingRouter({
-      verifyUser: verifySupabaseUserToken,
-      verifyAdmin: verifySupabaseAdminRequest,
-    }),
-  );
-
   // Persistent platform governance state (synced with Admin Command Center)
   interface ServerFeatureFlags {
     worldChat: boolean;
@@ -172,7 +155,6 @@ async function startServer() {
     pwaInstallPrompt: boolean;
     adsEnabled: boolean;
     verificationRequests: boolean;
-    websites: boolean;
   }
 
   interface ServerGameFlags {
@@ -277,7 +259,6 @@ async function startServer() {
       pwaInstallPrompt: true,
       adsEnabled: true,
       verificationRequests: true,
-      websites: true,
     },
     gameFlags: {
       tetris: true,
@@ -2377,9 +2358,7 @@ async function startServer() {
     app.get('*', (req, res) => {
       if (
         req.path.startsWith('/api/') ||
-        req.path.startsWith('/assets/') ||
-        req.path.startsWith('/sites/') ||
-        req.path === '/sites'
+        req.path.startsWith('/assets/')
       ) {
         res.status(404).json({ error: 'Not found' });
         return;
@@ -2517,8 +2496,6 @@ export class ErrorOverlay extends BaseEl {}
         req.path.startsWith('/src/') ||
         req.path.startsWith('/node_modules/') ||
         req.path.startsWith('/assets/') ||
-        req.path.startsWith('/sites/') ||
-        req.path === '/sites' ||
         req.path === '/offline.html' ||
         req.query.import !== undefined
       ) {

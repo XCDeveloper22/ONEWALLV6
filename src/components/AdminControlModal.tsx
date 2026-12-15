@@ -37,7 +37,6 @@ import {
   RefreshCw,
   Search,
   Send,
-  Server,
   ShieldAlert,
   ShieldBan,
   ShieldCheck,
@@ -112,7 +111,6 @@ import {
   notifyAllUsersOfOwnerPost,
 } from '../services/socialService';
 import { PHOTOS_ALBUMS_SETUP_SQL } from '../services/photosService';
-import { HOSTING_SETUP_SQL } from '../services/hostingSchemaSql';
 import { deleteUserStory, STORIES_SETUP_SQL } from '../services/storiesService';
 import {
   adminSetUserDeveloper,
@@ -144,7 +142,6 @@ import type {
   PinnedAnnouncementBanner,
 } from '../types/social';
 import { isVideoStory, type UserStoryRecord } from '../types/stories';
-import { AdminHostingPanel } from './admin/AdminHostingPanel';
 import type { ResolvedMemberProfile } from './ProfileView';
 import { UserBadges } from './RoleBadge';
 import { useToast } from './ToastProvider';
@@ -222,7 +219,6 @@ export type AdminTab =
   | 'moderation'
   | 'members'
   | 'live-arcade'
-  | 'hosting'
   | 'announcements'
   | 'controls'
   | 'system';
@@ -260,8 +256,6 @@ ${STORIES_SETUP_SQL}
 ${COMMUNITY_PLUS_SETUP_SQL}
 
 ${PHOTOS_ALBUMS_SETUP_SQL}
-
-${HOSTING_SETUP_SQL}
 
 -- Unified Admin Policies for xandercamarin@gmail.com across all ONEWALL community tables
 do $$
@@ -395,7 +389,6 @@ const FEATURE_CONTROL_DEFS: ReadonlyArray<{
   { key: 'suggestions', label: 'Ideas & Suggestions', description: 'Feature requests, roadmap voting, and campus proposals' },
   { key: 'lostFound', label: 'Lost & Found', description: 'Lost or found item reports and resolution tracking' },
   { key: 'games', label: 'Arcade & Tetris', description: 'Multiplayer Tetris Arena and solo arcade mini-games' },
-  { key: 'websites', label: 'My Websites Hosting', description: 'Multi-user website upload, isolated builds, subdomains & custom domains' },
 ];
 
 function formatDateShort(iso?: string | null): string {
@@ -1254,7 +1247,6 @@ export function AdminControlModal({
       icon: Radio,
       badge: liveStreams.length > 0 ? `${liveStreams.length} live` : undefined,
     },
-    { id: 'hosting', label: 'Web Hosting', icon: Server },
     { id: 'announcements', label: 'Announcements', icon: Megaphone },
     {
       id: 'controls',
@@ -4028,8 +4020,6 @@ export function AdminControlModal({
                     </div>
                   </div>
                 )}
-
-                {activeTab === 'hosting' && <AdminHostingPanel onNotice={showNotice} />}
 
                 {/* =========================================================
                     8. AUDIT LOG & SYSTEM SQL TAB

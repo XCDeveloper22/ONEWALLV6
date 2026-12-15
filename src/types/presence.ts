@@ -16,7 +16,6 @@ export type WorkspaceSection =
   | 'lost-found'
   | 'live'
   | 'games'
-  | 'websites'
   | 'profile';
 
 export type OnlineUsersFilterMode = 'online' | 'offline';

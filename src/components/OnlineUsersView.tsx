@@ -82,7 +82,6 @@ const SECTION_LABELS: Record<WorkspaceSection, string> = {
   'lost-found': 'In Lost & Found',
   live: 'In Live Streams',
   games: 'Playing Mini Games',
-  websites: 'In My Websites',
   profile: 'Viewing Profiles',
 };
 

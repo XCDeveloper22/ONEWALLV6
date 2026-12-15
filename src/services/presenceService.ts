@@ -75,7 +75,6 @@ function normalizeSection(raw: unknown): WorkspaceSection {
     raw === 'suggestions' ||
     raw === 'lost-found' ||
     raw === 'live' ||
-    raw === 'websites' ||
     raw === 'profile'
   ) {
     return raw;

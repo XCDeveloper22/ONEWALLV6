@@ -5,7 +5,6 @@ import {
   ExternalLink,
   EyeOff,
   Flag,
-  Globe,
   HelpCircle,
   Home,
   Layers,
@@ -114,13 +113,6 @@ const ONEWALL_DIRECTORY_SPACES: ReadonlyArray<DirectorySpaceItem> = [
     targetSection: 'spotlight',
   },
   {
-    id: 'websites',
-    name: 'My Websites Hosting',
-    code: 'SUBDOMAINS · STATIC & VITE',
-    meta: 'Deploy live',
-    targetSection: 'features',
-  },
-  {
     id: 'confessions',
     name: 'Anonymous Confessions',
     code: 'NUMBERED CAMPUS WALL',
@@ -203,7 +195,7 @@ const COMMUNITY_PREVIEW_CARDS: ReadonlyArray<CommunitySnippetCard> = [
     author: 'Aira Reyes',
     timeAndSpace: '6m · Wall',
     handle: '@aira.cs',
-    body: 'Published our Software Engineering project showcase live on myteam.onewall.online in under a minute using drag-and-drop ZIP deploy!',
+    body: 'Uploaded our full Data Structures reviewer pack to Tutoring & Notes before tomorrow’s quiz — hope it helps everyone!',
   },
   {
     id: 'p2',
@@ -300,7 +292,7 @@ const FAQ_ITEMS: ReadonlyArray<FaqItem> = [
     id: 'what-is-onewall',
     question: 'What is OneWall?',
     answer:
-      'OneWall is a student and community hub combining a public and anonymous campus wall, 24h stories, Messenger-style direct messages, World Chat, live streams, study circles, and student website hosting. Read more in our ',
+      'OneWall is a student and community hub combining a public and anonymous campus wall, 24h stories, Messenger-style direct messages, World Chat, live streams, and study circles. Read more in our ',
     hasPolicyLinks: true,
   },
   {
@@ -314,12 +306,6 @@ const FAQ_ITEMS: ReadonlyArray<FaqItem> = [
     question: 'Can I post or chat anonymously?',
     answer:
       'Yes. You can switch between Public Feed and Anonymous Mode with one tap, configure a custom codename, post numbered entries in Confessions, or join Anonymous World Chat while moderation rules still protect everyone.',
-  },
-  {
-    id: 'websites-hosting',
-    question: 'What can OneWall My Websites do?',
-    answer:
-      'Upload static HTML/CSS/JS folders or ZIP archives for React, Vite, and Vue sites to deploy them to an isolated subdomain or connect your own custom domain.',
   },
   {
     id: 'safety',
@@ -974,7 +960,7 @@ export function LoginView({
                     type="search"
                     value={spaceQuery}
                     onChange={(e) => setSpaceQuery(e.target.value)}
-                    placeholder="Search spaces, feed, chat, websites..."
+                    placeholder="Search spaces, feed, chat, confessions..."
                     aria-label="Search ONEWALL spaces"
                     className="w-full pl-3.5 pr-10 py-2.5 min-h-[42px] text-[16px] md:text-sm rounded-xl bg-[#F8FAFC] dark:bg-[#07090F] border border-black/[0.1] dark:border-white/[0.12] focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none text-[#1C1014] dark:text-zinc-100 placeholder:text-[#6B5058] dark:placeholder:text-zinc-500 transition-colors"
                   />
@@ -1107,7 +1093,7 @@ export function LoginView({
                 The feed and composer built for campus talk.
               </h2>
               <p className="text-sm sm:text-base text-[#5C434B] dark:text-zinc-400 leading-relaxed">
-                OneWall keeps your feed, anonymous spaces, and student project hosting together in one responsive flow.
+                OneWall keeps your feed, anonymous spaces, and live campus rooms together in one responsive flow.
               </p>
             </div>
 
@@ -1188,17 +1174,17 @@ export function LoginView({
                 </div>
               </div>
 
-              {/* Feature Card 3: My Websites Hosting */}
+              {/* Feature Card 3: Live Streams & Study Rooms */}
               <div className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.08] dark:border-white/[0.1] p-5 shadow-[0_8px_24px_-12px_rgba(28,16,20,0.08)] dark:shadow-[0_14px_32px_-14px_rgba(0,0,0,0.5)] flex flex-col justify-between gap-5">
                 <div className="space-y-1.5">
                   <p className="text-xs font-semibold text-[#881337] dark:text-rose-400">
-                    My Websites
+                    Live Streams
                   </p>
                   <h3 className="text-lg font-bold text-[#1C1014] dark:text-white">
-                    Ship campus projects online.
+                    Go live with campus peers.
                   </h3>
                   <p className="text-xs sm:text-[13px] text-[#5C434B] dark:text-zinc-400 leading-relaxed">
-                    Drop ZIP archives or HTML, CSS, JS, and Vite bundles to publish live with rollback and domain controls.
+                    Broadcast from your phone camera, desktop screen, or OBS Studio with live chat and reactions.
                   </p>
                 </div>
 
@@ -1206,24 +1192,24 @@ export function LoginView({
                 <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#07090F] border border-black/[0.08] dark:border-white/[0.09] p-3.5 space-y-2.5">
                   <div className="flex items-center justify-between text-[11px] font-semibold">
                     <span className="inline-flex items-center gap-1.5 text-[#881337] dark:text-rose-300">
-                      <Globe className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>portfolio-site.zip</span>
+                      <Radio className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Finals Review Stream</span>
                     </span>
-                    <span className="font-mono text-emerald-600 dark:text-emerald-400">Published</span>
+                    <span className="font-mono text-emerald-600 dark:text-emerald-400">LIVE · 32</span>
                   </div>
                   <div className="grid grid-cols-3 gap-1.5 text-[10px] font-semibold text-center">
                     <span className="py-1.5 rounded-md bg-[#881337]/12 text-[#881337] dark:bg-rose-500/20 dark:text-rose-300">
-                      Live URL
+                      Camera
                     </span>
                     <span className="py-1.5 rounded-md bg-black/[0.04] dark:bg-white/[0.05] text-[#5C434B] dark:text-zinc-300">
-                      History
+                      Screen
                     </span>
                     <span className="py-1.5 rounded-md bg-black/[0.04] dark:bg-white/[0.05] text-[#5C434B] dark:text-zinc-300">
-                      Domains
+                      OBS WHIP
                     </span>
                   </div>
                   <p className="text-[11px] text-[#5C434B] dark:text-zinc-400 leading-snug">
-                    14 assets deployed · Instant preview &amp; custom domain routing.
+                    Real-time stream room with interactive chat &amp; study circle alerts.
                   </p>
                 </div>
               </div>

@@ -268,7 +268,7 @@ export const PUBLIC_SEO_ROUTES: Record<PublicSeoRouteKey, PublicSeoRouteMeta> = 
       'Monitor real-time operational health, uptime history, database sync, and edge availability for OneWall.',
     h1: 'OneWall System Status',
     lead:
-      'Live operational availability and performance monitoring across OneWall web hosting, realtime sync, media storage, and authentication.',
+      'Live operational availability and performance monitoring across OneWall web modules, realtime sync, media storage, and authentication.',
     breadcrumbName: 'System Status',
     robots: 'index, follow',
     crawlableSections: [

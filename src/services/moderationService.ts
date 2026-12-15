@@ -69,7 +69,6 @@ export interface FeatureFlags {
   pwaInstallPrompt: boolean;
   adsEnabled: boolean;
   verificationRequests: boolean;
-  websites: boolean;
 }
 
 export interface GameFlags {
@@ -184,7 +183,6 @@ export const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
   pwaInstallPrompt: true,
   adsEnabled: true,
   verificationRequests: true,
-  websites: true,
 };
 
 export const DEFAULT_GAME_FLAGS: GameFlags = {

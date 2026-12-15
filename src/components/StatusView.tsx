@@ -77,7 +77,7 @@ export function StatusView({ onBackToLogin, onNavigate }: StatusViewProps) {
   const services: ServiceStatus[] = [
     {
       name: 'ONEWALL Web Application & PWA',
-      category: 'Frontend & Edge Hosting',
+      category: 'Frontend & Edge Delivery',
       status: 'operational',
       uptime: '99.98%',
       latency: '24ms',
@@ -238,7 +238,7 @@ export function StatusView({ onBackToLogin, onNavigate }: StatusViewProps) {
             OneWall System Status
           </h1>
           <p className="text-sm sm:text-base text-[#5C434B] dark:text-zinc-400 max-w-lg mx-auto leading-relaxed">
-            Real-time operational health, performance metrics, and uptime logs for all ONEWALL community modules, hosting services, and database sync.
+            Real-time operational health, performance metrics, and uptime logs for all ONEWALL community modules, live streams, and database sync.
           </p>
           <p className="text-xs font-mono text-[#7A626A] dark:text-zinc-500 pt-1">
             Last updated: {lastChecked} · Checked automatically every 30s

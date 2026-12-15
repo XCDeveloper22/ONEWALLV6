@@ -82,11 +82,6 @@ const SECTION_SEO_LABELS: Record<WorkspaceSection, { title: string; description:
     description:
       'Play solo or multiplayer mini games inside the OneWall community arcade.',
   },
-  websites: {
-    title: 'OneWall – My Websites Hosting & Deployment',
-    description:
-      'Upload, build, and deploy static websites, React, Vite, and Vue apps to your OneWall subdomain or custom domain.',
-  },
   profile: {
     title: 'OneWall – Member Profiles, Covers & Friends',
     description:
