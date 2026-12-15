@@ -1106,7 +1106,7 @@ export function MarketplaceView({
 
         <AdSenseUnit
           adClient="ca-pub-3254626386978617"
-          adSlot="7983765248"
+          adSlot="9739135393"
         />
       </div>
 

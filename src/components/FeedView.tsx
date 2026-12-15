@@ -2652,7 +2652,7 @@ export function FeedView({
 
             <AdSenseUnit
               adClient="ca-pub-3254626386978617"
-              adSlot="7983765248"
+              adSlot="9739135393"
               isDarkSurface={isAnonSpace}
             />
           </aside>
@@ -5716,7 +5716,7 @@ export function FeedView({
                             <AdSenseUnit
                               key="feed-inline-adsense-unit-2"
                               adClient="ca-pub-3254626386978617"
-                              adSlot="7983765248"
+                              adSlot="9739135393"
                               isDarkSurface={isAnonSpace}
                             />,
                           ]

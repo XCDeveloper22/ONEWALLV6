@@ -3064,16 +3064,57 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       {/* Clean Modern ONEWALL Top Navigation Bar (Hidden in Fullscreen Messenger) */}
       {spaceMode !== 'messages' && (
         <header className="relative shrink-0 pt-safe glass-bar border-b border-black/[0.06] dark:border-white/[0.08] shadow-[0_1px_12px_rgba(15,23,42,0.04)] z-30 print:hidden">
-        {/* Mobile Row 1: Compact Brand Left · Notifications, Profile, Menu Right */}
-        <div className="md:hidden h-[46px] px-2.5 flex items-center justify-between gap-1.5 min-w-0">
-          <button
-            type="button"
-            onClick={() => void handleSwitchSpace('feed')}
-            className="min-h-[44px] px-1 flex items-center shrink-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#881337] cursor-pointer"
-            aria-label="Go to ONEWALL Feed"
-          >
-            <OnewallLogo size="sm" />
-          </button>
+        {/* Mobile Row 1: Brand + Search Left · Notifications, Profile, Menu Right */}
+        <div className="md:hidden h-[46px] px-2.5 flex items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={() => void handleSwitchSpace('feed')}
+              className="min-h-[44px] px-1 flex items-center shrink-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#881337] cursor-pointer"
+              aria-label="Go to ONEWALL Feed"
+            >
+              <OnewallLogo size="sm" />
+            </button>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (
+                  spaceMode !== 'feed' &&
+                  spaceMode !== 'marketplace' &&
+                  spaceMode !== 'suggestions' &&
+                  spaceMode !== 'lost-found' &&
+                  spaceMode !== 'online'
+                ) {
+                  void handleSwitchSpace('feed');
+                }
+              }}
+              className="relative flex-1 min-w-0 max-w-[180px]"
+            >
+              <Search
+                className="w-3.5 h-3.5 text-[#6B5058] dark:text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search..."
+                aria-label="Search OneWall"
+                className="w-full h-8 pl-8 pr-6 rounded-full glass-input text-[13px] text-[#1C1014] dark:text-zinc-100 placeholder:text-[#6B5058] dark:placeholder:text-zinc-400 focus:outline-none focus:border-[#881337]/50 dark:focus:border-rose-400/50 transition-colors"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full flex items-center justify-center text-[#6B5058] dark:text-zinc-400 hover:text-[#1C1014] dark:hover:text-white cursor-pointer"
+                >
+                  <X className="w-3 h-3" aria-hidden="true" />
+                </button>
+              )}
+            </form>
+          </div>
 
           <div className="flex items-center justify-end gap-1 shrink-0">
 
@@ -3154,19 +3195,71 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
         {/* Desktop & Tablet Bar: Responsive Flexbox with Zero Horizontal Scrollbar & Dynamic More Dropdown */}
         <div
           ref={desktopHeaderRef}
-          className="hidden md:flex h-14 px-3 lg:px-4 items-center justify-between gap-3 lg:gap-4 w-full max-w-full min-w-0"
+          className="hidden md:flex h-14 px-3 lg:px-4 items-center justify-between gap-2.5 lg:gap-4 w-full max-w-full min-w-0"
         >
-          <button
-            type="button"
-            onClick={() => {
-              setIsNavMoreOpen(false);
-              void handleSwitchSpace('feed');
-            }}
-            className="h-10 flex items-center shrink-0 rounded-xl px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#881337] cursor-pointer"
-            aria-label="Go to ONEWALL Feed"
-          >
-            <OnewallLogo size="sm" />
-          </button>
+          <div className="flex items-center gap-2.5 lg:gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setIsNavMoreOpen(false);
+                void handleSwitchSpace('feed');
+              }}
+              className="h-10 flex items-center shrink-0 rounded-xl px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#881337] cursor-pointer"
+              aria-label="Go to ONEWALL Feed"
+            >
+              <OnewallLogo size="sm" />
+            </button>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setIsNavMoreOpen(false);
+                if (
+                  spaceMode !== 'feed' &&
+                  spaceMode !== 'marketplace' &&
+                  spaceMode !== 'suggestions' &&
+                  spaceMode !== 'lost-found' &&
+                  spaceMode !== 'online'
+                ) {
+                  void handleSwitchSpace('feed');
+                }
+              }}
+              className="relative w-44 lg:w-56 xl:w-64 shrink-0"
+            >
+              <Search
+                className="w-4 h-4 text-[#6B5058] dark:text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={
+                  spaceMode === 'marketplace'
+                    ? 'Search marketplace...'
+                    : spaceMode === 'online'
+                      ? 'Search members...'
+                      : spaceMode === 'suggestions'
+                        ? 'Search ideas...'
+                        : spaceMode === 'lost-found'
+                          ? 'Search lost & found...'
+                          : 'Search OneWall...'
+                }
+                aria-label="Search OneWall"
+                className="w-full h-9 pl-9 pr-8 rounded-full glass-input text-[13px] text-[#1C1014] dark:text-zinc-100 placeholder:text-[#6B5058] dark:placeholder:text-zinc-400 focus:outline-none focus:border-[#881337]/50 dark:focus:border-rose-400/50 transition-colors"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full flex items-center justify-center text-[#6B5058] dark:text-zinc-400 hover:bg-black/[0.06] dark:hover:bg-white/[0.1] hover:text-[#1C1014] dark:hover:text-white transition-colors cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </form>
+          </div>
 
           <nav
             ref={desktopNavRef}

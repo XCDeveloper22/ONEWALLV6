@@ -18,7 +18,7 @@ export interface AdSenseUnitProps {
 }
 
 const DEFAULT_AD_CLIENT = 'ca-pub-3254626386978617';
-const DEFAULT_AD_SLOT = '7983765248';
+const DEFAULT_AD_SLOT = '9739135393';
 
 function ensureAdSenseScript(adClient: string): void {
   if (typeof document === 'undefined') return;
