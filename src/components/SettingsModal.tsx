@@ -177,7 +177,7 @@ export function SettingsModal({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
             onClick={onClose}
-            className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4"
             role="dialog"
             aria-modal="true"
             aria-labelledby="settings-modal-title"
@@ -208,7 +208,7 @@ export function SettingsModal({
                 </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+              <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-3.5 sm:space-y-4">
                 {/* Account Card */}
                 <section className="p-4 glass-surface rounded-2xl space-y-3">
                   <span className="block text-xs font-mono font-semibold uppercase tracking-wider text-[#6B5058] dark:text-zinc-400">
@@ -277,8 +277,8 @@ export function SettingsModal({
                   </span>
 
                   {/* Light / Dark Mode Switcher */}
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div className="flex items-start sm:items-center gap-3 min-w-0 sm:flex-1">
                       <span className="w-9 h-9 rounded-xl glass-subtle border border-black/[0.07] dark:border-white/[0.10] text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0">
                         {theme === 'dark' ? (
                           <Moon className="w-4 h-4" aria-hidden="true" />
@@ -286,21 +286,21 @@ export function SettingsModal({
                           <Sun className="w-4 h-4" aria-hidden="true" />
                         )}
                       </span>
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="text-sm font-semibold leading-snug">Theme Mode</p>
                         <p className="text-xs sm:text-[13px] text-[#4A353C] dark:text-zinc-300 leading-relaxed">
                           {theme === 'dark' ? 'Dark obsidian glass active' : 'Light campus mode active'}
                         </p>
                       </div>
                     </div>
-                    <div className="inline-flex items-center p-1 rounded-xl glass-subtle shrink-0">
+                    <div className="grid grid-cols-2 sm:inline-flex items-center p-1 rounded-xl glass-subtle w-full sm:w-auto shrink-0 gap-1">
                       <button
                         type="button"
                         onClick={() => {
                           setTheme('light');
                           showToast({ type: 'info', title: 'Light theme enabled' });
                         }}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                        className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-[34px] text-xs font-bold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                           theme === 'light'
                             ? 'bg-[#881337] text-white shadow-xs'
                             : 'text-[#5C434B] dark:text-zinc-300'
@@ -315,7 +315,7 @@ export function SettingsModal({
                           setTheme('dark');
                           showToast({ type: 'info', title: 'Dark theme enabled' });
                         }}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                        className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-[34px] text-xs font-bold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                           theme === 'dark'
                             ? 'bg-zinc-950/90 text-white shadow-xs border border-white/15'
                             : 'text-[#5C434B] dark:text-zinc-300'
@@ -328,8 +328,8 @@ export function SettingsModal({
                   </div>
 
                   {/* Sound Chime Toggle */}
-                  <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-black/[0.08] dark:border-white/[0.10]">
-                    <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-3 border-t border-black/[0.08] dark:border-white/[0.10]">
+                    <div className="flex items-start sm:items-center gap-3 min-w-0 sm:flex-1">
                       <span className="w-9 h-9 rounded-xl glass-subtle border border-black/[0.07] dark:border-white/[0.10] text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0">
                         {soundMuted ? (
                           <VolumeX className="w-4 h-4" aria-hidden="true" />
@@ -337,7 +337,7 @@ export function SettingsModal({
                           <Volume2 className="w-4 h-4" aria-hidden="true" />
                         )}
                       </span>
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="text-sm font-semibold leading-snug">Notification Chime</p>
                         <p className="text-xs sm:text-[13px] text-[#4A353C] dark:text-zinc-300 leading-relaxed">
                           {soundMuted ? 'Muted' : 'Sound alert on incoming DM & calls'}
@@ -347,7 +347,7 @@ export function SettingsModal({
                     <button
                       type="button"
                       onClick={onToggleSound}
-                      className={`px-3.5 py-1.5 min-h-[36px] text-xs font-semibold rounded-xl border transition-colors cursor-pointer shrink-0 ${
+                      className={`w-full sm:w-auto px-4 py-1.5 min-h-[38px] text-xs font-semibold rounded-xl border transition-colors cursor-pointer shrink-0 whitespace-nowrap inline-flex items-center justify-center ${
                         soundMuted
                           ? 'glass-subtle text-[#4A353C] dark:text-zinc-300 hover:bg-white/80 dark:hover:bg-white/10'
                           : 'bg-[#881337] border-[#881337] text-white hover:bg-[#6D102A]'
@@ -358,12 +358,12 @@ export function SettingsModal({
                   </div>
 
                   {/* Media Autoplay Preference */}
-                  <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-black/[0.08] dark:border-white/[0.10]">
-                    <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-3 border-t border-black/[0.08] dark:border-white/[0.10]">
+                    <div className="flex items-start sm:items-center gap-3 min-w-0 sm:flex-1">
                       <span className="w-9 h-9 rounded-xl glass-subtle border border-black/[0.07] dark:border-white/[0.10] text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0">
                         <PlayCircle className="w-4 h-4" aria-hidden="true" />
                       </span>
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="text-sm font-semibold leading-snug">Autoplay Media &amp; Videos</p>
                         <p className="text-xs sm:text-[13px] text-[#4A353C] dark:text-zinc-300 leading-relaxed">
                           Automatically play attached feed videos
@@ -380,7 +380,7 @@ export function SettingsModal({
                           title: nextVal ? 'Autoplay enabled' : 'Autoplay paused',
                         });
                       }}
-                      className={`px-3.5 py-1.5 min-h-[36px] text-xs font-semibold rounded-xl border transition-colors cursor-pointer shrink-0 ${
+                      className={`w-full sm:w-auto px-4 py-1.5 min-h-[38px] text-xs font-semibold rounded-xl border transition-colors cursor-pointer shrink-0 whitespace-nowrap inline-flex items-center justify-center ${
                         safety.privacy.autoplayMedia
                           ? 'bg-[#881337] border-[#881337] text-white'
                           : 'glass-subtle text-[#4A353C] dark:text-zinc-300 hover:bg-white/80 dark:hover:bg-white/10'
@@ -404,19 +404,19 @@ export function SettingsModal({
                   </div>
 
                   {/* Profile Visibility */}
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div className="flex items-start sm:items-center gap-3 min-w-0 sm:flex-1">
                       <span className="w-9 h-9 rounded-xl glass-subtle border border-black/[0.07] dark:border-white/[0.10] text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0">
                         <Eye className="w-4 h-4" aria-hidden="true" />
                       </span>
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="text-sm font-semibold leading-snug">Profile Visibility</p>
                         <p className="text-xs sm:text-[13px] text-[#4A353C] dark:text-zinc-300 leading-relaxed">
                           Who can discover and view your campus profile
                         </p>
                       </div>
                     </div>
-                    <div className="inline-flex items-center p-1 rounded-xl glass-subtle shrink-0">
+                    <div className="grid grid-cols-3 sm:inline-flex items-center p-1 rounded-xl glass-subtle w-full sm:w-auto shrink-0 gap-1">
                       {(
                         [
                           { id: 'everyone', label: 'Everyone' },
@@ -434,7 +434,7 @@ export function SettingsModal({
                               title: `Profile visibility: ${opt.label}`,
                             });
                           }}
-                          className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                          className={`px-2.5 py-1.5 min-h-[34px] text-xs font-bold rounded-lg transition-colors cursor-pointer whitespace-nowrap text-center ${
                             safety.privacy.profileVisibility === opt.id
                               ? 'bg-[#881337] text-white shadow-xs'
                               : 'text-[#4A353C] dark:text-zinc-300'
@@ -447,19 +447,19 @@ export function SettingsModal({
                   </div>
 
                   {/* Direct Message Permissions */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-black/[0.08] dark:border-white/[0.10]">
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-3 border-t border-black/[0.08] dark:border-white/[0.10]">
+                    <div className="flex items-start sm:items-center gap-3 min-w-0 sm:flex-1">
                       <span className="w-9 h-9 rounded-xl glass-subtle border border-black/[0.07] dark:border-white/[0.10] text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0">
                         <MessageCircle className="w-4 h-4" aria-hidden="true" />
                       </span>
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="text-sm font-semibold leading-snug">Who can message you</p>
                         <p className="text-xs sm:text-[13px] text-[#4A353C] dark:text-zinc-300 leading-relaxed">
                           Filter direct message requests
                         </p>
                       </div>
                     </div>
-                    <div className="inline-flex items-center p-1 rounded-xl glass-subtle shrink-0">
+                    <div className="grid grid-cols-2 sm:inline-flex items-center p-1 rounded-xl glass-subtle w-full sm:w-auto shrink-0 gap-1">
                       {(
                         [
                           { id: 'everyone', label: 'Everyone' },
@@ -476,7 +476,7 @@ export function SettingsModal({
                               title: `DM permission: ${opt.label}`,
                             });
                           }}
-                          className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                          className={`px-2.5 py-1.5 min-h-[34px] text-xs font-bold rounded-lg transition-colors cursor-pointer whitespace-nowrap text-center ${
                             safety.privacy.dmPermission === opt.id
                               ? 'bg-[#881337] text-white shadow-xs'
                               : 'text-[#4A353C] dark:text-zinc-300'
@@ -576,7 +576,7 @@ export function SettingsModal({
                       Session Management
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-2 text-xs text-[#6B5058] dark:text-zinc-400">
+                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-[#6B5058] dark:text-zinc-400">
                     <span>Auth Provider: <strong className="text-[#1C1014] dark:text-zinc-100">{providerLabel}</strong></span>
                     <span className="font-mono tabular-nums">
                       {user.last_sign_in_at
@@ -619,14 +619,14 @@ export function SettingsModal({
                   <span className="block text-xs font-mono font-semibold uppercase tracking-wider text-[#6B5058] dark:text-zinc-400">
                     About &amp; Policies
                   </span>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => setLegalModalTab('about')}
-                      className="col-span-2 min-h-[40px] px-3 rounded-xl bg-emerald-500/12 dark:bg-emerald-400/15 hover:bg-emerald-500/20 backdrop-blur-md text-emerald-800 dark:text-emerald-200 border border-emerald-500/25 text-xs font-bold flex items-center justify-between gap-2 cursor-pointer"
+                      className="sm:col-span-2 min-h-[40px] px-3 rounded-xl bg-emerald-500/12 dark:bg-emerald-400/15 hover:bg-emerald-500/20 backdrop-blur-md text-emerald-800 dark:text-emerald-200 border border-emerald-500/25 text-xs font-bold flex items-center justify-between gap-2 cursor-pointer text-left"
                     >
                       <span>About OneWall (Our Story, Mission &amp; Creator)</span>
-                      <Info className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+                      <Info className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
@@ -634,7 +634,7 @@ export function SettingsModal({
                       className="min-h-[40px] px-3 rounded-xl glass-subtle hover:bg-white/80 dark:hover:bg-white/10 text-[#4C0519] dark:text-zinc-100 text-xs font-bold flex items-center justify-between gap-2 cursor-pointer"
                     >
                       <span>Terms of Service</span>
-                      <FileText className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
+                      <FileText className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400 shrink-0" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
@@ -642,7 +642,7 @@ export function SettingsModal({
                       className="min-h-[40px] px-3 rounded-xl glass-subtle hover:bg-white/80 dark:hover:bg-white/10 text-[#4C0519] dark:text-zinc-100 text-xs font-bold flex items-center justify-between gap-2 cursor-pointer"
                     >
                       <span>Privacy Policy</span>
-                      <Shield className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
+                      <Shield className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400 shrink-0" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
@@ -650,7 +650,7 @@ export function SettingsModal({
                       className="min-h-[40px] px-3 rounded-xl glass-subtle hover:bg-white/80 dark:hover:bg-white/10 text-[#4C0519] dark:text-zinc-100 text-xs font-bold flex items-center justify-between gap-2 cursor-pointer"
                     >
                       <span>Community Guidelines</span>
-                      <FileText className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
+                      <FileText className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400 shrink-0" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
@@ -658,7 +658,7 @@ export function SettingsModal({
                       className="min-h-[40px] px-3 rounded-xl glass-subtle hover:bg-white/80 dark:hover:bg-white/10 text-[#4C0519] dark:text-zinc-100 text-xs font-bold flex items-center justify-between gap-2 cursor-pointer"
                     >
                       <span>Cookie Policy</span>
-                      <FileText className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
+                      <FileText className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400 shrink-0" aria-hidden="true" />
                     </button>
                   </div>
                 </section>

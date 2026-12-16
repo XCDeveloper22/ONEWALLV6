@@ -52,9 +52,9 @@ export function AndroidApkDownloadButton({
   if (variant === 'settings') {
     return (
       <div
-        className={`flex items-center justify-between gap-3 pt-2.5 border-t border-black/[0.08] dark:border-white/[0.10] ${className}`}
+        className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-3 border-t border-black/[0.08] dark:border-white/[0.10] ${className}`}
       >
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-start sm:items-center gap-3 min-w-0 sm:flex-1">
           <span className="w-9 h-9 rounded-xl glass-subtle border border-black/[0.07] dark:border-white/[0.10] text-[#166534] dark:text-emerald-400 flex items-center justify-center shrink-0">
             {completed ? (
               <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
@@ -62,7 +62,7 @@ export function AndroidApkDownloadButton({
               <AndroidIcon className="w-4 h-4" />
             )}
           </span>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold leading-snug">Download APK for Android</p>
             <p className="text-xs sm:text-[13px] text-[#4A353C] dark:text-zinc-300 leading-relaxed">
               {completed
@@ -75,7 +75,7 @@ export function AndroidApkDownloadButton({
           type="button"
           onClick={() => void handleDownload()}
           disabled={isDownloading}
-          className="px-3.5 py-1.5 min-h-[36px] text-xs font-semibold rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 whitespace-nowrap disabled:opacity-65"
+          className="w-full sm:w-auto px-4 py-1.5 min-h-[38px] text-xs font-semibold rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0 whitespace-nowrap disabled:opacity-65"
         >
           {isDownloading ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden="true" />

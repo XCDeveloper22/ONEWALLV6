@@ -47,7 +47,7 @@ export function AdSenseUnit({
   const adsEnabled = governance.featureFlags.adsEnabled;
   const insRef = useRef<HTMLModElement | null>(null);
   const pushedRef = useRef(false);
-  const [isUnfilled, setIsUnfilled] = useState(false);
+  const [adStatus, setAdStatus] = useState<'pending' | 'filled' | 'unfilled'>('pending');
 
   useEffect(() => {
     if (!adsEnabled) return;
@@ -56,22 +56,34 @@ export function AdSenseUnit({
 
     ensureAdSenseScript(adClient);
 
-    const statusObserver = new MutationObserver(() => {
-      if (ins.getAttribute('data-ad-status') === 'unfilled') {
-        setIsUnfilled(true);
-      } else if (ins.getAttribute('data-ad-status') === 'filled') {
-        setIsUnfilled(false);
+    const syncFromDom = () => {
+      const attr = ins.getAttribute('data-ad-status');
+      if (attr === 'unfilled') {
+        setAdStatus('unfilled');
+      } else if (attr === 'filled' || ins.querySelector('iframe')) {
+        setAdStatus('filled');
       }
-    });
+    };
+
+    const statusObserver = new MutationObserver(syncFromDom);
     statusObserver.observe(ins, {
       attributes: true,
+      childList: true,
       attributeFilter: ['data-ad-status'],
     });
+
+    const fallbackTimer = window.setTimeout(() => {
+      const attr = ins.getAttribute('data-ad-status');
+      if (attr !== 'filled' && !ins.querySelector('iframe')) {
+        setAdStatus('unfilled');
+      }
+    }, 4500);
 
     const tryPush = () => {
       if (pushedRef.current) return true;
       if (ins.getAttribute('data-adsbygoogle-status')) {
         pushedRef.current = true;
+        syncFromDom();
         return true;
       }
       if (ins.offsetWidth <= 0) return false;
@@ -80,13 +92,14 @@ export function AdSenseUnit({
       try {
         (window.adsbygoogle = window.adsbygoogle || []).push({});
       } catch {
-        // Ignore duplicate push or blocked ad script errors gracefully
+        setAdStatus('unfilled');
       }
       return true;
     };
 
     if (tryPush()) {
       return () => {
+        window.clearTimeout(fallbackTimer);
         statusObserver.disconnect();
       };
     }
@@ -106,38 +119,47 @@ export function AdSenseUnit({
     });
 
     return () => {
+      window.clearTimeout(fallbackTimer);
       window.cancelAnimationFrame(rafId);
       resizeObserver?.disconnect();
       statusObserver.disconnect();
     };
   }, [adClient, adSlot, adsEnabled]);
 
-  if (!adsEnabled || isUnfilled) {
+  if (!adsEnabled || adStatus === 'unfilled') {
     return null;
   }
+
+  const isFilled = adStatus === 'filled';
 
   return (
     <aside
       aria-label="Advertisement"
-      className={`rounded-2xl p-3 overflow-hidden transition-colors ${
-        isDarkSurface
-          ? 'bg-[#161221]/85 backdrop-blur-xl border border-[#2C233F] shadow-sm'
-          : 'glass-surface'
-      } ${className}`}
+      className={
+        isFilled
+          ? `rounded-2xl p-3 overflow-hidden transition-colors ${
+              isDarkSurface
+                ? 'bg-[#161221]/85 backdrop-blur-xl border border-[#2C233F] shadow-sm'
+                : 'glass-surface'
+            } ${className}`
+          : 'w-full h-0 overflow-hidden opacity-0 pointer-events-none'
+      }
     >
-      <div className="flex items-center justify-between gap-2 px-1 pb-2">
-        <span
-          className={`text-[10px] font-bold uppercase tracking-wider ${
-            isDarkSurface ? 'text-zinc-400' : 'text-[#7A626A] dark:text-zinc-400'
-          }`}
-        >
-          {label}
-        </span>
-      </div>
+      {isFilled && (
+        <div className="flex items-center justify-between gap-2 px-1 pb-2">
+          <span
+            className={`text-[10px] font-bold uppercase tracking-wider ${
+              isDarkSurface ? 'text-zinc-400' : 'text-[#7A626A] dark:text-zinc-400'
+            }`}
+          >
+            {label}
+          </span>
+        </div>
+      )}
       <div className="w-full overflow-hidden rounded-xl">
         <ins
           ref={insRef}
-          className="adsbygoogle block w-full min-h-[100px]"
+          className={`adsbygoogle block w-full ${isFilled ? 'min-h-[90px]' : ''}`}
           data-ad-client={adClient}
           data-ad-slot={adSlot}
           data-ad-format={adFormat}

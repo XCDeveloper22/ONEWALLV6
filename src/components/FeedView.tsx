@@ -36,6 +36,7 @@ import {
   Play,
   Plus,
   Presentation,
+  Radio,
   RefreshCw,
   Repeat2,
   Search,
@@ -96,6 +97,7 @@ import {
   subscribeToStoryViews,
 } from '../services/storiesService';
 import type { VerificationMap } from '../services/verificationService';
+import { formatLiveSourceLabel } from '../services/livestreamService';
 import type { ConfessionRecord, SaveItemInput } from '../types/features';
 import type { MarketplaceItemRecord } from '../types/marketplace';
 import {
@@ -105,6 +107,7 @@ import {
   isStoryPost,
   MAX_FEED_MEDIA_COUNT,
 } from '../types/feed';
+import type { LiveStreamRecord } from '../types/livestream';
 import type { OnlineUserPresence } from '../types/presence';
 import {
   type FeedCommentRecord,
@@ -237,6 +240,9 @@ interface FeedViewProps {
       | 'tutoring',
   ) => void;
   composeTrigger?: number;
+  liveStreams?: LiveStreamRecord[];
+  onGoLive?: () => void;
+  onWatchLiveStream?: (stream: LiveStreamRecord) => void;
 }
 
 interface StagedAttachment {
@@ -512,6 +518,9 @@ export function FeedView({
   requireVerifiedToPost = false,
   pinnedFeedPostId = null,
   onTogglePinPost,
+  liveStreams = [],
+  onGoLive,
+  onWatchLiveStream,
 }: FeedViewProps) {
   const { showToast } = useToast();
   const { safety, toggleBlockUser, toggleMuteUser } = useUserSafety(user.id);
@@ -524,6 +533,7 @@ export function FeedView({
       featureFlags?.feedPosting === false ||
       (Boolean(requireVerifiedToPost) && !isVerified));
   const canUploadMedia = isOwner || featureFlags?.mediaUploads !== false;
+  const canGoLive = Boolean(onGoLive) && (isOwner || featureFlags?.live !== false);
   const showLinkPreviews = featureFlags?.linkPreviews !== false;
   const canSavePosts = featureFlags?.savedPosts !== false;
 
@@ -2134,7 +2144,7 @@ export function FeedView({
   return (
     <div
       ref={feedScrollRef}
-      className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2.5 sm:px-5 lg:px-6 py-4 transition-colors duration-500 relative bg-transparent"
+      className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2.5 sm:px-5 lg:px-6 py-3 sm:py-4 transition-colors duration-500 relative bg-transparent"
     >
       {/* Hidden Phone Gallery Input for Facebook "My Story" (No capture attribute so mobile opens Photo/Video Gallery picker) */}
       <input
@@ -2148,7 +2158,7 @@ export function FeedView({
         }}
       />
 
-      <div className="w-full max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 items-start pb-10">
+      <div className="w-full max-w-[1380px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start pb-10">
           {/* Left Navigation Rail */}
           <aside className="hidden lg:flex lg:col-span-3 flex-col gap-3 lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto lg:overscroll-contain scrollbar-none">
             <div className={`rounded-2xl p-2.5 space-y-1 ${cardSurface}`}>
@@ -2270,6 +2280,25 @@ export function FeedView({
                 <p className="px-2.5 py-1.5 text-xs font-semibold text-[#5C434B] dark:text-zinc-400">
                   Shortcuts
                 </p>
+                {canGoLive && (
+                  <button
+                    type="button"
+                    onClick={onGoLive}
+                    className="w-full px-2.5 py-2 min-h-[42px] rounded-xl flex items-center justify-between gap-2 text-[14px] font-semibold text-[#1C1014] dark:text-zinc-100 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <span className="w-8 h-8 rounded-xl bg-rose-500/15 border border-rose-500/25 text-rose-600 dark:text-rose-400 backdrop-blur-md flex items-center justify-center shrink-0">
+                        <Radio className="w-4 h-4" aria-hidden="true" />
+                      </span>
+                      <span>Go Live</span>
+                    </span>
+                    {liveStreams.length > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-bold uppercase tabular-nums">
+                        {liveStreams.length} Live
+                      </span>
+                    )}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => onOpenSection('confessions')}
@@ -2351,60 +2380,11 @@ export function FeedView({
           </aside>
 
           {/* Center Feed Column */}
-          <div className="lg:col-span-6 space-y-4 min-w-0">
-            {/* Mobile Search + Sort + Filter Strip */}
-            <div className={`lg:hidden rounded-2xl p-3 space-y-2.5 ${cardSurface}`}>
-              <div className="flex items-center gap-2">
-                <div className="relative flex-1">
-                  <Search
-                    className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-[#5C434B] dark:text-zinc-400"
-                    aria-hidden="true"
-                  />
-                  <input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => onSearchChange(e.target.value)}
-                    placeholder="Search posts, #hashtags, @users..."
-                    aria-label="Search feed posts, hashtags, and files"
-                    className="w-full pl-9 pr-3 py-2 min-h-[40px] text-sm rounded-xl focus:outline-none transition-colors glass-input focus:border-[#881337]/50 dark:focus:border-rose-400/50 text-[#1C1014] dark:text-white placeholder:text-[#6B5058] dark:placeholder:text-zinc-400"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSortMode((prev) => (prev === 'latest' ? 'trending' : 'latest'))
-                  }
-                  aria-label={`Sorted by ${sortMode}`}
-                  title={sortMode === 'trending' ? 'Showing Trending' : 'Showing Latest'}
-                  className={`min-h-[40px] px-3 inline-flex items-center gap-1 rounded-xl text-xs font-semibold cursor-pointer shrink-0 ${
-                    sortMode === 'trending'
-                      ? 'bg-[#881337]/12 text-[#881337] dark:bg-rose-500/20 dark:text-rose-200 backdrop-blur-md border border-[#881337]/20 dark:border-rose-400/25'
-                      : 'glass-subtle text-[#1C1014] dark:text-white'
-                  }`}
-                >
-                  {sortMode === 'trending' ? (
-                    <Flame className="w-3.5 h-3.5" aria-hidden="true" />
-                  ) : (
-                    <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                  )}
-                  <span>{sortMode === 'trending' ? 'Trending' : 'Latest'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onRefresh}
-                  disabled={isRefreshing}
-                  aria-label="Refresh feed"
-                  className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl cursor-pointer disabled:opacity-60 shrink-0 glass-subtle hover:bg-white/80 dark:hover:bg-white/[0.1] text-[#881337] dark:text-rose-300"
-                >
-                  <RefreshCw
-                    className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`}
-                    aria-hidden="true"
-                  />
-                </button>
-              </div>
-
+          <div className="lg:col-span-6 space-y-3 sm:space-y-4 min-w-0">
+            {/* Mobile Compact Filter + Sort + Refresh Strip (Search is in Top Header) */}
+            <div className={`lg:hidden rounded-2xl p-2 flex items-center gap-1.5 ${cardSurface}`}>
               <div
-                className="flex items-center gap-1 overflow-x-auto scrollbar-none p-1 rounded-xl glass-subtle"
+                className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto scrollbar-none p-0.5 rounded-xl glass-subtle"
                 role="tablist"
                 aria-label="Filter feed posts"
               >
@@ -2417,7 +2397,7 @@ export function FeedView({
                       role="tab"
                       aria-selected={active}
                       onClick={() => onFilterChange(tab.id)}
-                      className={`flex-1 min-w-[60px] px-3 py-1.5 min-h-[38px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      className={`flex-1 min-w-[52px] px-2.5 py-1.5 min-h-[36px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         active
                           ? 'bg-white/90 dark:bg-zinc-800/90 text-[#881337] dark:text-rose-300 shadow-xs'
                           : 'text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
@@ -2428,6 +2408,40 @@ export function FeedView({
                   );
                 })}
               </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setSortMode((prev) => (prev === 'latest' ? 'trending' : 'latest'))
+                }
+                aria-label={`Sorted by ${sortMode}`}
+                title={sortMode === 'trending' ? 'Showing Trending' : 'Showing Latest'}
+                className={`min-h-[38px] px-2.5 inline-flex items-center gap-1 rounded-xl text-xs font-semibold cursor-pointer shrink-0 ${
+                  sortMode === 'trending'
+                    ? 'bg-[#881337]/12 text-[#881337] dark:bg-rose-500/20 dark:text-rose-200 backdrop-blur-md border border-[#881337]/20 dark:border-rose-400/25'
+                    : 'glass-subtle text-[#1C1014] dark:text-white'
+                }`}
+              >
+                {sortMode === 'trending' ? (
+                  <Flame className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                <span className="hidden min-[380px]:inline">
+                  {sortMode === 'trending' ? 'Top' : 'New'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={onRefresh}
+                disabled={isRefreshing}
+                aria-label="Refresh feed"
+                className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-xl cursor-pointer disabled:opacity-60 shrink-0 glass-subtle hover:bg-white/80 dark:hover:bg-white/[0.1] text-[#881337] dark:text-rose-300"
+              >
+                <RefreshCw
+                  className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
             </div>
 
             <AnimatePresence>
@@ -2556,6 +2570,79 @@ export function FeedView({
                   })}
                 </div>
               </div>
+            )}
+
+            {/* Facebook-Style Active Live Broadcasts Right Inside Feed */}
+            {liveStreams.length > 0 && onWatchLiveStream && (
+              <section
+                aria-label="Live now in feed"
+                className="glass-surface rounded-2xl p-3 sm:p-3.5 space-y-2.5 border border-rose-500/25 dark:border-rose-400/25"
+              >
+                <div className="flex items-center justify-between gap-2 px-0.5">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold uppercase tracking-wider">
+                      <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" aria-hidden="true" />
+                      LIVE NOW
+                    </span>
+                    <span className="text-xs font-semibold text-[#5C434B] dark:text-zinc-300 tabular-nums">
+                      {liveStreams.length} {liveStreams.length === 1 ? 'stream' : 'streams'} active
+                    </span>
+                  </div>
+                  {canGoLive && (
+                    <button
+                      type="button"
+                      onClick={onGoLive}
+                      className="text-xs font-bold text-[#881337] dark:text-rose-300 hover:underline cursor-pointer"
+                    >
+                      + Go Live
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-stretch gap-2.5 overflow-x-auto scrollbar-none pb-0.5">
+                  {liveStreams.map((stream) => (
+                    <div
+                      key={stream.code}
+                      className="min-w-[240px] max-w-[280px] flex-1 rounded-xl glass-subtle p-2.5 flex items-center justify-between gap-2.5 shrink-0"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onWatchLiveStream(stream)}
+                        className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
+                      >
+                        <div className="relative shrink-0">
+                          <AvatarBadge
+                            avatarUrl={stream.host_avatar || null}
+                            name={stream.host_name}
+                            size="md"
+                          />
+                          <span className="absolute -bottom-0.5 -right-0.5 px-1 rounded bg-rose-600 text-white text-[8px] font-extrabold uppercase tracking-wider ring-2 ring-white dark:ring-zinc-900">
+                            LIVE
+                          </span>
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-[#1C1014] dark:text-white truncate">
+                            {stream.title}
+                          </p>
+                          <p className="text-[11px] text-[#5C434B] dark:text-zinc-400 truncate">
+                            {stream.host_name} · {formatLiveSourceLabel(stream)}
+                          </p>
+                          <p className="text-[10px] font-mono text-rose-700 dark:text-rose-300 tabular-nums">
+                            {stream.viewer_count} watching
+                          </p>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onWatchLiveStream(stream)}
+                        className="min-h-[34px] px-3 rounded-lg bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-bold shrink-0 cursor-pointer"
+                      >
+                        Watch
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </section>
             )}
 
             <AnimatePresence>
@@ -2943,42 +3030,64 @@ export function FeedView({
                 )}
               </AnimatePresence>
 
-              {/* Hairline Composer Action Bar */}
-              <div className="mt-3 pt-2.5 border-t flex flex-wrap items-center justify-between gap-2 border-black/[0.08] dark:border-white/[0.10]">
-                <div className="flex flex-wrap items-center gap-1">
-                  <input
-                    ref={imageInputRef}
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    className="hidden"
-                    onChange={(e) => {
-                      if (e.target.files) addFilesToComposer(e.target.files);
-                      e.target.value = '';
-                    }}
-                  />
-                  <input
-                    ref={videoInputRef}
-                    type="file"
-                    accept="video/*"
-                    multiple
-                    className="hidden"
-                    onChange={(e) => {
-                      if (e.target.files) addFilesToComposer(e.target.files);
-                      e.target.value = '';
-                    }}
-                  />
-                  <input
-                    ref={documentInputRef}
-                    type="file"
-                    accept={DOCUMENT_ACCEPT_ATTR}
-                    multiple
-                    className="hidden"
-                    onChange={(e) => {
-                      if (e.target.files) addFilesToComposer(e.target.files);
-                      e.target.value = '';
-                    }}
-                  />
+              {/* Hairline Facebook-Style Composer Action Bar */}
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files) addFilesToComposer(e.target.files);
+                  e.target.value = '';
+                }}
+              />
+              <input
+                ref={videoInputRef}
+                type="file"
+                accept="video/*"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files) addFilesToComposer(e.target.files);
+                  e.target.value = '';
+                }}
+              />
+              <input
+                ref={documentInputRef}
+                type="file"
+                accept={DOCUMENT_ACCEPT_ATTR}
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files) addFilesToComposer(e.target.files);
+                  e.target.value = '';
+                }}
+              />
+
+              <div className="mt-3 pt-2 border-t border-black/[0.08] dark:border-white/[0.10] space-y-2">
+                <div
+                  className={`grid gap-1 ${
+                    canGoLive && canUploadMedia
+                      ? 'grid-cols-4'
+                      : canUploadMedia
+                        ? 'grid-cols-3'
+                        : canGoLive
+                          ? 'grid-cols-1'
+                          : 'hidden'
+                  }`}
+                >
+                  {canGoLive && (
+                    <button
+                      type="button"
+                      disabled={isPublishing}
+                      onClick={onGoLive}
+                      className="inline-flex items-center justify-center gap-1.5 px-2 py-2 min-h-[42px] text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer disabled:opacity-50 text-[#4A353C] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.07]"
+                    >
+                      <Radio className="w-[18px] h-[18px] text-rose-600 dark:text-rose-400 shrink-0" aria-hidden="true" />
+                      <span>Live</span>
+                    </button>
+                  )}
 
                   {canUploadMedia && (
                     <>
@@ -2986,9 +3095,9 @@ export function FeedView({
                         type="button"
                         disabled={isPublishing || attachments.length >= MAX_FEED_MEDIA_COUNT}
                         onClick={() => imageInputRef.current?.click()}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 text-[#4A353C] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.07]"
+                        className="inline-flex items-center justify-center gap-1.5 px-2 py-2 min-h-[42px] text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer disabled:opacity-50 text-[#4A353C] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.07]"
                       >
-                        <ImagePlus className="w-5 h-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                        <ImagePlus className="w-[18px] h-[18px] text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
                         <span>Photo</span>
                       </button>
 
@@ -2996,9 +3105,9 @@ export function FeedView({
                         type="button"
                         disabled={isPublishing || attachments.length >= MAX_FEED_MEDIA_COUNT}
                         onClick={() => videoInputRef.current?.click()}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 text-[#4A353C] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.07]"
+                        className="inline-flex items-center justify-center gap-1.5 px-2 py-2 min-h-[42px] text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer disabled:opacity-50 text-[#4A353C] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.07]"
                       >
-                        <VideoIcon className="w-5 h-5 text-[#9F1239] dark:text-rose-400" aria-hidden="true" />
+                        <VideoIcon className="w-[18px] h-[18px] text-[#9F1239] dark:text-rose-400 shrink-0" aria-hidden="true" />
                         <span>Video</span>
                       </button>
 
@@ -3007,59 +3116,65 @@ export function FeedView({
                         disabled={isPublishing || attachments.length >= MAX_FEED_MEDIA_COUNT}
                         onClick={() => documentInputRef.current?.click()}
                         title="Attach PDF, Word, Excel, or PowerPoint files"
-                        className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 text-[#4A353C] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.07]"
+                        className="inline-flex items-center justify-center gap-1.5 px-2 py-2 min-h-[42px] text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer disabled:opacity-50 text-[#4A353C] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.07]"
                       >
-                        <Paperclip className="w-5 h-5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                        <Paperclip className="w-[18px] h-[18px] text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
                         <span>File</span>
                       </button>
                     </>
                   )}
-
-                  {caption.trim().length > 0 && (
-                    <button
-                      type="button"
-                      disabled={isPublishing}
-                      onClick={handleSaveDraft}
-                      title="Save post to drafts"
-                      className="inline-flex items-center gap-1.5 px-2.5 py-2 min-h-[40px] text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer text-[#4A353C] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.07]"
-                    >
-                      <FileEdit className="w-4 h-4" aria-hidden="true" />
-                      <span className="hidden sm:inline">Save Draft</span>
-                    </button>
-                  )}
-
-                  {drafts.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setShowDraftsDrawer((prev) => !prev)}
-                      className={`inline-flex items-center gap-1 px-2.5 py-2 min-h-[40px] text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        showDraftsDrawer
-                          ? 'bg-[#881337]/12 text-[#881337] dark:text-rose-300'
-                          : 'text-[#881337] dark:text-rose-300 hover:bg-[#881337]/10 dark:hover:bg-rose-500/15'
-                      }`}
-                    >
-                      <span>Drafts ({drafts.length})</span>
-                    </button>
-                  )}
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={!canSubmit}
-                  className="w-full min-[380px]:w-auto min-[380px]:ml-auto inline-flex items-center justify-center gap-2 px-5 py-2 min-h-[44px] sm:min-h-[40px] text-sm font-semibold rounded-full transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 text-white bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 shadow-sm disabled:bg-none disabled:bg-black/[0.08] dark:disabled:bg-white/[0.1] disabled:text-[#6B5058] dark:disabled:text-zinc-500"
-                >
-                  {isPublishing ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                      <span>{uploadProgressText ?? 'Posting...'}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Send className="w-4 h-4" aria-hidden="true" />
-                      <span>Post</span>
-                    </>
-                  )}
-                </button>
+                {(canSubmit || drafts.length > 0 || caption.trim().length > 0) && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-black/[0.06] dark:border-white/[0.08]">
+                    <div className="flex items-center gap-1.5">
+                      {caption.trim().length > 0 && (
+                        <button
+                          type="button"
+                          disabled={isPublishing}
+                          onClick={handleSaveDraft}
+                          title="Save post to drafts"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer glass-subtle text-[#4A353C] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.07]"
+                        >
+                          <FileEdit className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Save Draft</span>
+                        </button>
+                      )}
+
+                      {drafts.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowDraftsDrawer((prev) => !prev)}
+                          className={`inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                            showDraftsDrawer
+                              ? 'bg-[#881337]/12 text-[#881337] dark:text-rose-300'
+                              : 'glass-subtle text-[#881337] dark:text-rose-300 hover:bg-[#881337]/10 dark:hover:bg-rose-500/15'
+                          }`}
+                        >
+                          <span>Drafts ({drafts.length})</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={!canSubmit}
+                      className="ml-auto inline-flex items-center justify-center gap-2 px-6 py-2 min-h-[40px] text-sm font-semibold rounded-full transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 text-white bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 shadow-sm disabled:bg-none disabled:bg-black/[0.08] dark:disabled:bg-white/[0.1] disabled:text-[#6B5058] dark:disabled:text-zinc-500"
+                    >
+                      {isPublishing ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                          <span>{uploadProgressText ?? 'Posting...'}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Send className="w-4 h-4" aria-hidden="true" />
+                          <span>Post</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
               </div>
             </motion.form>
 
@@ -4175,189 +4290,10 @@ export function FeedView({
                             })();
 
                             return (
-                              <div className="px-4 pb-3 pt-1.5">
-                                {/* Instagram × Facebook Hybrid Action Bar (React · Comment · Share Left · Bookmark Right) */}
-                                <div className="relative flex items-center justify-between gap-2 py-1 border-t border-black/[0.06] dark:border-white/[0.08]">
-                                  <div className="flex items-center gap-1 sm:gap-2">
-                                    <div
-                                      data-reaction-picker-root
-                                      className="relative"
-                                      onMouseEnter={() => {
-                                        if (reactionHoverTimerRef.current) {
-                                          window.clearTimeout(reactionHoverTimerRef.current);
-                                          reactionHoverTimerRef.current = null;
-                                        }
-                                        setOpenPickerPostId(post.id);
-                                      }}
-                                      onMouseLeave={() => {
-                                        if (reactionHoverTimerRef.current) {
-                                          window.clearTimeout(reactionHoverTimerRef.current);
-                                        }
-                                        reactionHoverTimerRef.current = window.setTimeout(() => {
-                                          setOpenPickerPostId((prev) =>
-                                            prev === post.id ? null : prev,
-                                          );
-                                          reactionHoverTimerRef.current = null;
-                                        }, 180);
-                                      }}
-                                    >
-                                      <button
-                                        type="button"
-                                        disabled={busyReactionPostId === post.id}
-                                        onClick={() => {
-                                          if (myReaction) {
-                                            void handleReact(post, myReaction.reaction, myReaction);
-                                          } else {
-                                            void handleReact(post, 'love', null);
-                                          }
-                                        }}
-                                        aria-expanded={openPickerPostId === post.id}
-                                        aria-label="React to post"
-                                        className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 min-h-[40px] text-[14px] font-semibold rounded-xl transition-colors cursor-pointer ${
-                                          activeOption
-                                            ? 'text-[#881337] dark:text-rose-400 hover:bg-rose-500/10'
-                                            : 'text-[#1C1014] dark:text-zinc-100 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
-                                        }`}
-                                      >
-                                        {activeOption ? (
-                                          <>
-                                            <span className="text-lg leading-none animate-ig-heart-pop">
-                                              {activeOption.symbol}
-                                            </span>
-                                            <span>{activeOption.label}</span>
-                                          </>
-                                        ) : (
-                                          <>
-                                            <Heart className="w-[21px] h-[21px]" strokeWidth={1.9} aria-hidden="true" />
-                                            <span className="hidden min-[380px]:inline">Like</span>
-                                          </>
-                                        )}
-                                      </button>
-
-                                      <AnimatePresence>
-                                        {openPickerPostId === post.id && (
-                                          <motion.div
-                                            initial={{ opacity: 0, y: 6, scale: 0.94 }}
-                                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                                            exit={{ opacity: 0, y: 6, scale: 0.94 }}
-                                            transition={{ duration: 0.14 }}
-                                            className="absolute left-0 bottom-full pb-2 z-30"
-                                          >
-                                            <div className="max-w-[calc(100vw-3rem)] overflow-x-auto flex items-center gap-1 px-2 py-1.5 glass-modal rounded-full">
-                                              {REACTION_OPTIONS.map((opt) => (
-                                                <button
-                                                  key={opt.id}
-                                                  type="button"
-                                                  title={opt.label}
-                                                  aria-label={`React ${opt.label}`}
-                                                  onClick={() =>
-                                                    void handleReact(post, opt.id, myReaction)
-                                                  }
-                                                  className={`w-9 h-9 rounded-full flex items-center justify-center text-xl hover:bg-black/5 dark:hover:bg-white/10 transition-transform hover:scale-125 cursor-pointer ${
-                                                    myReaction?.reaction === opt.id
-                                                      ? 'bg-[#881337]/12 dark:bg-rose-500/20'
-                                                      : ''
-                                                  }`}
-                                                >
-                                                  {opt.symbol}
-                                                </button>
-                                              ))}
-                                            </div>
-                                          </motion.div>
-                                        )}
-                                      </AnimatePresence>
-                                    </div>
-
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setOpenCommentsByPost((prev) => ({
-                                          ...prev,
-                                          [post.id]: !isCommentsOpen,
-                                        }))
-                                      }
-                                      className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 min-h-[40px] text-[14px] font-semibold whitespace-nowrap rounded-xl transition-colors cursor-pointer text-[#1C1014] dark:text-zinc-100 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
-                                    >
-                                      <MessageCircle className="w-[20px] h-[20px] shrink-0" strokeWidth={1.9} aria-hidden="true" />
-                                      <span className="hidden min-[380px]:inline">Comment</span>
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      onClick={() => openShareDialog(post)}
-                                      className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 min-h-[40px] text-[14px] font-semibold whitespace-nowrap rounded-xl transition-colors cursor-pointer text-[#1C1014] dark:text-zinc-100 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
-                                    >
-                                      {copiedPostId === post.id ? (
-                                        <>
-                                          <Check className="w-[19px] h-[19px] shrink-0 text-emerald-500" aria-hidden="true" />
-                                          <span className="text-emerald-500 hidden min-[380px]:inline">Copied</span>
-                                        </>
-                                      ) : (
-                                        <>
-                                          <Send className="w-[19px] h-[19px] shrink-0" strokeWidth={1.9} aria-hidden="true" />
-                                          <span className="hidden min-[380px]:inline">Share</span>
-                                        </>
-                                      )}
-                                    </button>
-                                  </div>
-
-                                  {canSavePosts && onToggleSave && (() => {
-                                    const isAnnouncement =
-                                      /announcement|notice|advisory|memo|schedule|reminder/i.test(
-                                        summaryPreview,
-                                      );
-                                    const saveType = isAnnouncement ? 'announcement' : 'feed';
-                                    const isSaved =
-                                      Boolean(savedSourceIds?.has(`feed:${post.id}`)) ||
-                                      Boolean(savedSourceIds?.has(`announcement:${post.id}`));
-                                    const firstImg =
-                                      post.media.find((m) => m.type === 'image')?.url ??
-                                      repostImages[0]?.url ??
-                                      '';
-                                    return (
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          onToggleSave({
-                                            item_type: saveType,
-                                            source_id: post.id,
-                                            title:
-                                              summaryPreview.trim().slice(0, 72) ||
-                                              `${authorLabel}'s post`,
-                                            excerpt:
-                                              summaryPreview || `${post.media.length} attachment(s)`,
-                                            author_label: authorLabel,
-                                            thumbnail_url: firstImg,
-                                          });
-                                          showToast({
-                                            type: 'success',
-                                            title: isSaved ? 'Removed from Saved' : 'Saved post',
-                                          });
-                                        }}
-                                        aria-label={isSaved ? 'Remove from Saved' : 'Save post'}
-                                        title={isSaved ? 'Saved' : 'Save post'}
-                                        className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
-                                          isSaved
-                                            ? 'text-[#881337] dark:text-rose-300 bg-[#881337]/10 dark:bg-rose-500/15'
-                                            : 'text-[#1C1014] dark:text-zinc-100 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
-                                        }`}
-                                      >
-                                        <Bookmark
-                                          className={`w-[20px] h-[20px] ${
-                                            isSaved
-                                              ? 'fill-[#881337] dark:fill-rose-300'
-                                              : ''
-                                          }`}
-                                          strokeWidth={1.9}
-                                          aria-hidden="true"
-                                        />
-                                      </button>
-                                    );
-                                  })()}
-                                </div>
-
+                              <div className="px-3.5 sm:px-4 pb-2.5 pt-1">
+                                {/* Facebook-Style Reaction & Comment Summary ABOVE the Action Bar */}
                                 {(postReactions.length > 0 || postComments.length > 0) && (
-                                  <div className="flex items-center justify-between gap-2 pt-1.5 pb-1 text-[13px] text-[#5C434B] dark:text-zinc-300">
+                                  <div className="flex items-center justify-between gap-2 pt-1 pb-2 text-[13px] text-[#5C434B] dark:text-zinc-300">
                                     {postReactions.length > 0 ? (
                                       <button
                                         type="button"
@@ -4406,6 +4342,186 @@ export function FeedView({
                                     )}
                                   </div>
                                 )}
+
+                                {/* Balanced Facebook-Style Action Bar (Like · Comment · Share + Bookmark) */}
+                                <div className="relative flex items-center justify-between gap-1 pt-1 border-t border-black/[0.06] dark:border-white/[0.08]">
+                                  <div className="flex items-center flex-1 min-w-0 gap-0.5 sm:gap-1">
+                                    <div
+                                      data-reaction-picker-root
+                                      className="relative flex-1 min-w-0"
+                                      onMouseEnter={() => {
+                                        if (reactionHoverTimerRef.current) {
+                                          window.clearTimeout(reactionHoverTimerRef.current);
+                                          reactionHoverTimerRef.current = null;
+                                        }
+                                        setOpenPickerPostId(post.id);
+                                      }}
+                                      onMouseLeave={() => {
+                                        if (reactionHoverTimerRef.current) {
+                                          window.clearTimeout(reactionHoverTimerRef.current);
+                                        }
+                                        reactionHoverTimerRef.current = window.setTimeout(() => {
+                                          setOpenPickerPostId((prev) =>
+                                            prev === post.id ? null : prev,
+                                          );
+                                          reactionHoverTimerRef.current = null;
+                                        }, 180);
+                                      }}
+                                    >
+                                      <button
+                                        type="button"
+                                        disabled={busyReactionPostId === post.id}
+                                        onClick={() => {
+                                          if (myReaction) {
+                                            void handleReact(post, myReaction.reaction, myReaction);
+                                          } else {
+                                            void handleReact(post, 'love', null);
+                                          }
+                                        }}
+                                        aria-expanded={openPickerPostId === post.id}
+                                        aria-label="React to post"
+                                        className={`w-full inline-flex items-center justify-center gap-1.5 px-2 py-2 min-h-[42px] text-[13px] sm:text-[14px] font-semibold rounded-xl transition-colors cursor-pointer whitespace-nowrap ${
+                                          activeOption
+                                            ? 'text-[#881337] dark:text-rose-400 hover:bg-rose-500/10'
+                                            : 'text-[#1C1014] dark:text-zinc-100 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                                        }`}
+                                      >
+                                        {activeOption ? (
+                                          <>
+                                            <span className="text-lg leading-none animate-ig-heart-pop">
+                                              {activeOption.symbol}
+                                            </span>
+                                            <span className="truncate">{activeOption.label}</span>
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Heart className="w-[19px] h-[19px] shrink-0" strokeWidth={1.9} aria-hidden="true" />
+                                            <span>Like</span>
+                                          </>
+                                        )}
+                                      </button>
+
+                                      <AnimatePresence>
+                                        {openPickerPostId === post.id && (
+                                          <motion.div
+                                            initial={{ opacity: 0, y: 6, scale: 0.94 }}
+                                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                                            exit={{ opacity: 0, y: 6, scale: 0.94 }}
+                                            transition={{ duration: 0.14 }}
+                                            className="absolute left-0 bottom-full pb-2 z-30"
+                                          >
+                                            <div className="max-w-[calc(100vw-2.5rem)] overflow-x-auto flex items-center gap-1 px-2 py-1.5 glass-modal rounded-full">
+                                              {REACTION_OPTIONS.map((opt) => (
+                                                <button
+                                                  key={opt.id}
+                                                  type="button"
+                                                  title={opt.label}
+                                                  aria-label={`React ${opt.label}`}
+                                                  onClick={() =>
+                                                    void handleReact(post, opt.id, myReaction)
+                                                  }
+                                                  className={`w-9 h-9 rounded-full flex items-center justify-center text-xl hover:bg-black/5 dark:hover:bg-white/10 transition-transform hover:scale-125 cursor-pointer shrink-0 ${
+                                                    myReaction?.reaction === opt.id
+                                                      ? 'bg-[#881337]/12 dark:bg-rose-500/20'
+                                                      : ''
+                                                  }`}
+                                                >
+                                                  {opt.symbol}
+                                                </button>
+                                              ))}
+                                            </div>
+                                          </motion.div>
+                                        )}
+                                      </AnimatePresence>
+                                    </div>
+
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setOpenCommentsByPost((prev) => ({
+                                          ...prev,
+                                          [post.id]: !isCommentsOpen,
+                                        }))
+                                      }
+                                      className="flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 px-2 py-2 min-h-[42px] text-[13px] sm:text-[14px] font-semibold whitespace-nowrap rounded-xl transition-colors cursor-pointer text-[#1C1014] dark:text-zinc-100 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
+                                    >
+                                      <MessageCircle className="w-[19px] h-[19px] shrink-0" strokeWidth={1.9} aria-hidden="true" />
+                                      <span>Comment</span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => openShareDialog(post)}
+                                      className="flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 px-2 py-2 min-h-[42px] text-[13px] sm:text-[14px] font-semibold whitespace-nowrap rounded-xl transition-colors cursor-pointer text-[#1C1014] dark:text-zinc-100 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
+                                    >
+                                      {copiedPostId === post.id ? (
+                                        <>
+                                          <Check className="w-[18px] h-[18px] shrink-0 text-emerald-500" aria-hidden="true" />
+                                          <span className="text-emerald-500">Copied</span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Send className="w-[18px] h-[18px] shrink-0" strokeWidth={1.9} aria-hidden="true" />
+                                          <span>Share</span>
+                                        </>
+                                      )}
+                                    </button>
+                                  </div>
+
+                                  {canSavePosts && onToggleSave && (() => {
+                                    const isAnnouncement =
+                                      /announcement|notice|advisory|memo|schedule|reminder/i.test(
+                                        summaryPreview,
+                                      );
+                                    const saveType = isAnnouncement ? 'announcement' : 'feed';
+                                    const isSaved =
+                                      Boolean(savedSourceIds?.has(`feed:${post.id}`)) ||
+                                      Boolean(savedSourceIds?.has(`announcement:${post.id}`));
+                                    const firstImg =
+                                      post.media.find((m) => m.type === 'image')?.url ??
+                                      repostImages[0]?.url ??
+                                      '';
+                                    return (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          onToggleSave({
+                                            item_type: saveType,
+                                            source_id: post.id,
+                                            title:
+                                              summaryPreview.trim().slice(0, 72) ||
+                                              `${authorLabel}'s post`,
+                                            excerpt:
+                                              summaryPreview || `${post.media.length} attachment(s)`,
+                                            author_label: authorLabel,
+                                            thumbnail_url: firstImg,
+                                          });
+                                          showToast({
+                                            type: 'success',
+                                            title: isSaved ? 'Removed from Saved' : 'Saved post',
+                                          });
+                                        }}
+                                        aria-label={isSaved ? 'Remove from Saved' : 'Save post'}
+                                        title={isSaved ? 'Saved' : 'Save post'}
+                                        className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                                          isSaved
+                                            ? 'text-[#881337] dark:text-rose-300 bg-[#881337]/10 dark:bg-rose-500/15'
+                                            : 'text-[#1C1014] dark:text-zinc-100 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                                        }`}
+                                      >
+                                        <Bookmark
+                                          className={`w-[19px] h-[19px] ${
+                                            isSaved
+                                              ? 'fill-[#881337] dark:fill-rose-300'
+                                              : ''
+                                          }`}
+                                          strokeWidth={1.9}
+                                          aria-hidden="true"
+                                        />
+                                      </button>
+                                    );
+                                  })()}
+                                </div>
 
                                 {/* Pill Comments Section */}
                                 <AnimatePresence>

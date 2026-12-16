@@ -131,6 +131,7 @@ import {
   type MarketplaceSetupReason,
   subscribeToMarketplaceItems,
 } from '../services/marketplaceService';
+import { fetchLiveStreams } from '../services/livestreamService';
 import {
   type PresenceController,
   subscribeToActiveUsers,
@@ -474,6 +475,11 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   const [selectedLiveStreamCode, setSelectedLiveStreamCode] = useState<string | null>(
     initialRoute.section === 'live' ? initialRoute.noteId : null,
   );
+  const [liveStreams, setLiveStreams] = useState<LiveStreamRecord[]>([]);
+  const [liveInitialMode, setLiveInitialMode] = useState<'lobby' | 'studio' | 'watch'>(() =>
+    initialRoute.section === 'live' && initialRoute.noteId ? 'watch' : 'lobby',
+  );
+  const [liveStudioLaunchNonce, setLiveStudioLaunchNonce] = useState(0);
   const [selectedProfileParam, setSelectedProfileParam] = useState<string | null>(
     initialRoute.section === 'profile' ? initialRoute.noteId : null,
   );
@@ -749,6 +755,39 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   useEffect(() => {
     initNotificationAudioUnlock();
   }, []);
+
+  useEffect(() => {
+    if (spaceMode === 'live') return;
+    let cancelled = false;
+    const syncFeedLiveStreams = async () => {
+      try {
+        const list = await fetchLiveStreams();
+        if (!cancelled) {
+          setLiveStreams(list.filter((item) => item?.code && item.is_live));
+        }
+      } catch {
+        // Ignore transient network errors
+      }
+    };
+
+    void syncFeedLiveStreams();
+    const intervalId = window.setInterval(() => {
+      void syncFeedLiveStreams();
+    }, 20000);
+
+    const lobbyWatcher = supabase
+      .channel(`onewall-feed-live-watch-${user.id}`)
+      .on('broadcast', { event: 'live-lobby-refresh' }, () => {
+        void syncFeedLiveStreams();
+      })
+      .subscribe();
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+      void supabase.removeChannel(lobbyWatcher);
+    };
+  }, [spaceMode, user.id]);
 
   useEffect(() => {
     knownNotificationIdsRef.current = new Set();
@@ -2256,7 +2295,24 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     }
   }
 
+  function handleGoLiveFromFeed() {
+    setSelectedLiveStreamCode(null);
+    setLiveInitialMode('studio');
+    setLiveStudioLaunchNonce((n) => n + 1);
+    void handleSwitchSpace('live');
+  }
+
+  function handleWatchLiveStreamFromFeed(stream: LiveStreamRecord) {
+    setSelectedLiveStreamCode(stream.code);
+    setLiveInitialMode('watch');
+    void handleSwitchSpace('live');
+  }
+
   function handleMobileMenuNavigate(destination: MobileMenuDestination) {
+    if (destination === 'live') {
+      handleGoLiveFromFeed();
+      return;
+    }
     if (destination === 'world-chat') {
       setDmChannel('world');
       if (viewport.isMobile) {
@@ -2859,7 +2915,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
 
   const facebookNavTabs = [
     { id: 'feed', label: 'Feed', mobileLabel: 'Feed', tier: 'primary' },
-    { id: 'live', label: 'Live', mobileLabel: 'Live', tier: 'primary' },
+    { id: 'groups', label: 'Groups', mobileLabel: 'Groups', tier: 'primary' },
     { id: 'confessions', label: 'Confessions', mobileLabel: 'Confess', tier: 'primary' },
     { id: 'polls', label: 'Polls', mobileLabel: 'Polls', tier: 'primary' },
     { id: 'events', label: 'Events', mobileLabel: 'Events', tier: 'secondary' },
@@ -3065,12 +3121,12 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       {spaceMode !== 'messages' && (
         <header className="relative shrink-0 pt-safe glass-bar border-b border-black/[0.06] dark:border-white/[0.08] shadow-[0_1px_12px_rgba(15,23,42,0.04)] z-30 print:hidden">
         {/* Mobile Row 1: Brand + Search Left · Notifications, Profile, Menu Right */}
-        <div className="md:hidden h-[46px] px-2.5 flex items-center justify-between gap-2 min-w-0">
-          <div className="flex items-center gap-1.5 min-w-0 flex-1">
+        <div className="md:hidden h-[52px] px-3 flex items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             <button
               type="button"
               onClick={() => void handleSwitchSpace('feed')}
-              className="min-h-[44px] px-1 flex items-center shrink-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#881337] cursor-pointer"
+              className="min-h-[44px] px-0.5 flex items-center shrink-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#881337] cursor-pointer"
               aria-label="Go to ONEWALL Feed"
             >
               <OnewallLogo size="sm" />
@@ -3089,7 +3145,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                   void handleSwitchSpace('feed');
                 }
               }}
-              className="relative flex-1 min-w-0 max-w-[180px]"
+              className="relative flex-1 min-w-0"
             >
               <Search
                 className="w-3.5 h-3.5 text-[#6B5058] dark:text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -3101,7 +3157,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search..."
                 aria-label="Search OneWall"
-                className="w-full h-8 pl-8 pr-6 rounded-full glass-input text-[13px] text-[#1C1014] dark:text-zinc-100 placeholder:text-[#6B5058] dark:placeholder:text-zinc-400 focus:outline-none focus:border-[#881337]/50 dark:focus:border-rose-400/50 transition-colors"
+                className="w-full h-9 pl-8 pr-6 rounded-full glass-input text-[13px] text-[#1C1014] dark:text-zinc-100 placeholder:text-[#6B5058] dark:placeholder:text-zinc-400 focus:outline-none focus:border-[#881337]/50 dark:focus:border-rose-400/50 transition-colors"
               />
               {searchQuery && (
                 <button
@@ -3116,15 +3172,14 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             </form>
           </div>
 
-          <div className="flex items-center justify-end gap-1 shrink-0">
-
+          <div className="flex items-center justify-end gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => setIsNotificationsOpen((prev) => !prev)}
               aria-label="Open notifications"
               title="Notifications"
               aria-expanded={isNotificationsOpen}
-              className={`relative w-10 h-10 min-w-[44px] min-h-[44px] -my-1 rounded-full inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
+              className={`relative w-10 h-10 rounded-full inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
                 isNotificationsOpen
                   ? 'bg-[#881337]/15 dark:bg-rose-500/20 text-[#881337] dark:text-rose-300 border border-[#881337]/25'
                   : 'glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-zinc-700 dark:text-zinc-100'
@@ -3136,7 +3191,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                 aria-hidden="true"
               />
               {unreadNotificationCount > 0 && (
-                <span className="absolute top-0.5 right-0.5 px-1 min-w-[16px] h-[16px] flex items-center justify-center text-[9px] font-mono font-bold text-white bg-[#881337] rounded-full tabular-nums ring-2 ring-white dark:ring-zinc-900">
+                <span className="absolute -top-0.5 -right-0.5 px-1 min-w-[16px] h-[16px] flex items-center justify-center text-[9px] font-mono font-bold text-white bg-[#881337] rounded-full tabular-nums ring-2 ring-white dark:ring-zinc-900">
                   {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
                 </span>
               )}
@@ -3148,7 +3203,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               aria-label="Open my profile"
               title={displayName}
               aria-current={isViewingOwnProfile ? 'page' : undefined}
-              className="w-11 h-11 -my-1 rounded-full inline-flex items-center justify-center transition-transform active:scale-95 shrink-0 cursor-pointer"
+              className="w-10 h-10 rounded-full inline-flex items-center justify-center transition-transform active:scale-95 shrink-0 cursor-pointer"
             >
               {avatarUrl && !avatarFailed ? (
                 <img
@@ -3177,7 +3232,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               aria-label="Open Menu"
               title="Menu"
               aria-expanded={isMobileMoreActive}
-              className={`w-10 h-10 min-w-[44px] min-h-[44px] -my-1 rounded-full inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
+              className={`w-10 h-10 rounded-full inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
                 isMobileMoreActive
                   ? 'bg-[#881337]/15 dark:bg-rose-500/20 text-[#881337] dark:text-rose-300 border border-[#881337]/25'
                   : 'glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-zinc-700 dark:text-zinc-100'
@@ -4481,6 +4536,9 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             savedCount={savedItems.length}
             onToggleSave={governance.featureFlags.savedPosts !== false ? handleToggleSaveItem : undefined}
             onOpenSection={(section) => void handleSwitchSpace(section)}
+            liveStreams={liveStreams}
+            onGoLive={handleGoLiveFromFeed}
+            onWatchLiveStream={handleWatchLiveStreamFromFeed}
           />
         ) : spaceMode === 'confessions' ? (
           <ConfessionsView
@@ -4762,8 +4820,15 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             membersMap={membersMap}
             developerUserIds={governance.developerUserIds}
             initialStreamCode={selectedLiveStreamCode}
+            initialMode={liveInitialMode}
+            studioLaunchNonce={liveStudioLaunchNonce}
             isSectionVisible={spaceMode === 'live'}
             onActiveStreamCodeChange={setSelectedLiveStreamCode}
+            onExitToFeed={() => {
+              setSelectedLiveStreamCode(null);
+              setLiveInitialMode('lobby');
+              void handleSwitchSpace('feed');
+            }}
             onOpenProfile={handleOpenProfile}
             onShareStreamToFeed={(stream, watchUrl) => void handleShareLiveToFeed(stream, watchUrl)}
             onShareStreamToWorldChat={(stream, watchUrl) =>
@@ -4908,8 +4973,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
         )}
       </main>
 
-      {/* Mobile Bottom Navigation Bar: Feed · Live · + · Chat · Profile */}
-      {!showStageOnMobile && !(spaceMode === 'messages' && mobileMessagesPane === 'threads') && (
+      {/* Mobile Bottom Navigation Bar: Feed · Groups · + · Chat · Profile */}
+      {!showStageOnMobile && !(spaceMode === 'messages' && mobileMessagesPane === 'threads') && spaceMode !== 'live' && (
         <nav
           className="md:hidden shrink-0 pb-safe glass-bar border-t border-black/[0.08] dark:border-white/[0.10] z-30 print:hidden"
           role="navigation"
@@ -4938,25 +5003,27 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               </span>
             </button>
 
-            {/* 2. Live */}
+            {/* 2. Groups */}
             <button
               type="button"
-              onClick={() => void handleSwitchSpace('live')}
-              aria-label="Live streams"
-              aria-current={spaceMode === 'live' ? 'page' : undefined}
+              onClick={() =>
+                void handleSwitchSpace(isFeatureEnabledForViewer('groups') ? 'groups' : 'online')
+              }
+              aria-label="Groups & Study Circles"
+              aria-current={spaceMode === 'groups' ? 'page' : undefined}
               className={`min-h-[48px] flex flex-col items-center justify-center gap-1 px-1 rounded-xl transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
-                spaceMode === 'live'
+                spaceMode === 'groups' || spaceMode === 'online'
                   ? 'text-[#881337] dark:text-rose-400'
                   : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
               }`}
             >
-              <Radio
+              <Users
                 className="w-[21px] h-[21px]"
-                strokeWidth={spaceMode === 'live' ? 2.4 : 1.9}
+                strokeWidth={spaceMode === 'groups' || spaceMode === 'online' ? 2.4 : 1.9}
                 aria-hidden="true"
               />
               <span className="text-[11px] font-semibold leading-none whitespace-nowrap">
-                Live
+                {isFeatureEnabledForViewer('groups') ? 'Groups' : 'People'}
               </span>
             </button>
 

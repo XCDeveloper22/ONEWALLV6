@@ -91,8 +91,11 @@ interface LiveStreamViewProps {
   membersMap: Record<string, ResolvedMemberProfile>;
   developerUserIds?: string[];
   initialStreamCode?: string | null;
+  initialMode?: 'lobby' | 'studio' | 'watch';
+  studioLaunchNonce?: number;
   isSectionVisible?: boolean;
   onActiveStreamCodeChange?: (code: string | null) => void;
+  onExitToFeed?: () => void;
   onOpenProfile: (userId: string) => void;
   onShareStreamToFeed?: (stream: LiveStreamRecord, watchUrl: string) => void;
   onShareStreamToWorldChat?: (stream: LiveStreamRecord, watchUrl: string) => void;
@@ -251,15 +254,20 @@ export function LiveStreamView({
   membersMap,
   developerUserIds = [],
   initialStreamCode,
+  initialMode = 'lobby',
+  studioLaunchNonce = 0,
   isSectionVisible = true,
   onActiveStreamCodeChange,
+  onExitToFeed,
   onOpenProfile,
   onShareStreamToFeed,
   onShareStreamToWorldChat,
   onFollowHost,
   followingIds,
 }: LiveStreamViewProps) {
-  const [viewMode, setViewMode] = useState<'lobby' | 'studio' | 'watch'>('lobby');
+  const [viewMode, setViewMode] = useState<'lobby' | 'studio' | 'watch'>(
+    initialMode === 'studio' && !initialStreamCode ? 'studio' : 'lobby',
+  );
   const [streams, setStreams] = useState<LiveStreamRecord[]>([]);
   const [isLoadingStreams, setIsLoadingStreams] = useState(true);
   const [sourceFilter, setSourceFilter] = useState<'all' | LiveStreamSourceMode>('all');
@@ -1565,16 +1573,28 @@ export function LiveStreamView({
     }
   };
 
-  const handleOpenStudio = async () => {
+  const handleOpenStudio = useCallback(async () => {
     closeRoomChannelAndPeers();
     setWatchedCode(null);
     setWatchedStream(null);
     onActiveStreamCodeChange?.(null);
     setViewMode('studio');
-    if (studioSource === 'camera') {
+    if (studioSourceRef.current === 'camera') {
       await startCameraSource(selectedDeviceId || undefined);
     }
-  };
+  }, [closeRoomChannelAndPeers, onActiveStreamCodeChange, selectedDeviceId, startCameraSource]);
+
+  const handledLaunchNonceRef = useRef<number>(-1);
+  useEffect(() => {
+    if (!isSectionVisible) return;
+    if (initialStreamCode) return;
+    if (initialMode !== 'studio' && studioLaunchNonce <= 0) return;
+    if (handledLaunchNonceRef.current === studioLaunchNonce) return;
+    handledLaunchNonceRef.current = studioLaunchNonce;
+    if (!isBroadcastingRef.current) {
+      void handleOpenStudio();
+    }
+  }, [handleOpenStudio, initialMode, initialStreamCode, isSectionVisible, studioLaunchNonce]);
 
   // Join Watch Stage (by stream card click, manual code/link input, or direct shared URL)
   const openWatchStream = useCallback(
@@ -1861,9 +1881,13 @@ export function LiveStreamView({
     closeRoomChannelAndPeers();
     setWatchedCode(null);
     setWatchedStream(null);
-    setViewMode('lobby');
     onActiveStreamCodeChange?.(null);
-    void refreshStreamsList();
+    if (onExitToFeed) {
+      onExitToFeed();
+    } else {
+      setViewMode('lobby');
+      void refreshStreamsList();
+    }
   };
 
   const toggleWatchFullscreen = () => {
@@ -2024,25 +2048,37 @@ export function LiveStreamView({
                 type="button"
                 onClick={() => {
                   if (isBroadcasting) {
-                    void stopBroadcastCleanly().then(() => setViewMode('lobby'));
+                    void stopBroadcastCleanly().then(() => {
+                      if (onExitToFeed) onExitToFeed();
+                      else setViewMode('lobby');
+                    });
                   } else {
                     stopObsBridge();
                     stopLocalMediaSources();
-                    setViewMode('lobby');
+                    if (onExitToFeed) onExitToFeed();
+                    else setViewMode('lobby');
                   }
                 }}
                 className="min-h-[42px] px-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-                <span>{isBroadcasting ? 'End & Exit' : 'Back to Lobby'}</span>
+                <span>
+                  {isBroadcasting
+                    ? 'End & Exit'
+                    : onExitToFeed
+                      ? 'Back to Feed'
+                      : 'Back to Lobby'}
+                </span>
               </button>
               <div className="min-w-0">
                 <h1 className="text-lg sm:text-xl font-bold tracking-tight flex items-center gap-2">
                   <Radio className="w-5 h-5 text-rose-400 shrink-0" aria-hidden="true" />
-                  <span className="truncate">ONEWALL Live Studio</span>
+                  <span className="truncate">Go Live to Feed</span>
                 </h1>
-                <p className="text-xs text-white/65 truncate">
-                  Go live from phone camera, desktop screen up to 250 FPS, or OBS Studio
+                <p className="text-xs text-white/70 truncate">
+                  {isBroadcasting
+                    ? 'You are live — followers can watch directly from the Feed'
+                    : 'Choose Camera, Screen Share, or OBS, add a title, and tap Go Live'}
                 </p>
               </div>
             </div>
@@ -2105,20 +2141,20 @@ export function LiveStreamView({
                   [
                     {
                       id: 'camera',
-                      label: 'Phone / Cam',
-                      sub: 'Front, rear or webcam',
+                      label: 'Camera',
+                      sub: 'Phone or webcam',
                       icon: Camera,
                     },
                     {
                       id: 'screen',
-                      label: '4K Screen Share',
-                      sub: `4K · Up to 250 FPS (${studioFps})`,
+                      label: 'Screen Share',
+                      sub: `Up to 250 FPS (${studioFps})`,
                       icon: Monitor,
                     },
                     {
                       id: 'obs',
                       label: 'OBS Studio',
-                      sub: 'WHIP & Virtual Cam',
+                      sub: 'Stream key & cam',
                       icon: Terminal,
                     },
                   ] as const
@@ -2130,7 +2166,7 @@ export function LiveStreamView({
                       key={item.id}
                       type="button"
                       onClick={() => void handleSelectStudioSource(item.id)}
-                      className={`min-h-[64px] p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+                      className={`min-h-[58px] p-2.5 sm:p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-2 sm:gap-2.5 ${
                         active
                           ? 'bg-[#4C0519]/75 border-rose-400/70 text-white shadow-lg shadow-rose-950/30'
                           : 'bg-white/5 border-white/10 text-white/80 hover:bg-white/10'
