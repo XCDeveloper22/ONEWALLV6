@@ -6,31 +6,23 @@ import {
   Copy,
   Eye,
   EyeOff,
-  Flame,
-  Gauge,
   Globe,
-  Heart,
   Link2,
   Loader2,
   Maximize2,
   MessageCircle,
-  MessageSquare,
   Mic,
   MicOff,
   Minimize2,
   Monitor,
-  MonitorOff,
   PictureInPicture2,
   Radio,
   RefreshCw,
   RotateCw,
   Send,
   Share2,
-  SlidersHorizontal,
   SwitchCamera,
   Terminal,
-  UserPlus,
-  Users,
   Video,
   VideoOff,
   Volume2,
@@ -123,17 +115,6 @@ const LIVE_CATEGORIES = [
 
 const REACTION_EMOJIS = ['❤️', '🔥', '👏', '😮', '🎉'];
 
-function getInitials(name: string): string {
-  return (
-    name
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? '')
-      .join('') || 'U'
-  );
-}
-
 function formatStreamDuration(startedAt: string): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - Date.parse(startedAt)) / 1000));
   const hrs = Math.floor(diffSec / 3600);
@@ -143,17 +124,6 @@ function formatStreamDuration(startedAt: string): string {
     return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   }
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-}
-
-function formatClock(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat('en-US', {
-      hour: 'numeric',
-      minute: '2-digit',
-    }).format(new Date(iso));
-  } catch {
-    return 'Now';
-  }
 }
 
 type VideoRotationDeg = 0 | 90 | 180 | 270;
@@ -237,12 +207,6 @@ function getRotatedVideoInnerStyle(
   return { transform: `rotate(${rotationDeg}deg)` };
 }
 
-function formatOrientationLabel(orientation: VideoDimensionsInfo['orientation']): string {
-  if (orientation === 'portrait') return 'Portrait';
-  if (orientation === 'square') return 'Square';
-  return 'Landscape';
-}
-
 export function LiveStreamView({
   user,
   displayName,
@@ -315,7 +279,6 @@ export function LiveStreamView({
   const [studioAdaptiveLabel, setStudioAdaptiveLabel] = useState<string>('4K Auto');
   const [studioRotation, setStudioRotation] = useState<VideoRotationDeg>(0);
   const [watchDimensions, setWatchDimensions] = useState<VideoDimensionsInfo | null>(null);
-  const [watchAdaptiveLabel, setWatchAdaptiveLabel] = useState<string | null>(null);
   const [watchHostRotation, setWatchHostRotation] = useState<VideoRotationDeg>(0);
   const [watchRotationOverride, setWatchRotationOverride] = useState<VideoRotationDeg | null>(null);
   const [studioStageSize, setStudioStageSize] = useState<{ width: number; height: number }>({
@@ -577,7 +540,7 @@ export function LiveStreamView({
     return () => {
       observers.forEach((ro) => ro.disconnect());
     };
-  }, [viewMode, isPlayerFullscreen, isStudioFullscreen, showOverlayChat]);
+  }, [viewMode, isBroadcasting, isPlayerFullscreen, isStudioFullscreen, showOverlayChat]);
 
   const triggerReactionBurst = useCallback((burst: LiveReactionBurst) => {
     setFloatingBursts((prev) => [...prev.slice(-14), burst]);
@@ -893,7 +856,6 @@ export function LiveStreamView({
       watchVideoRef.current.srcObject = null;
     }
     setWatchDimensions(null);
-    setWatchAdaptiveLabel(null);
     setWatchHostRotation(0);
     setWatchRotationOverride(null);
 
@@ -1702,9 +1664,6 @@ export function LiveStreamView({
             return;
           }
           if (signal.type === 'video-meta') {
-            if (signal.meta.adaptiveTierLabel) {
-              setWatchAdaptiveLabel(signal.meta.adaptiveTierLabel);
-            }
             if (
               signal.meta.rotationDeg === 0 ||
               signal.meta.rotationDeg === 90 ||
@@ -2037,86 +1996,339 @@ export function LiveStreamView({
   if (viewMode === 'studio') {
     const liveViewerCount = roomViewers.length;
     const liveElapsed = activeStudioStream ? formatStreamDuration(activeStudioStream.started_at) : '00:00';
+    const effStudioDims = getEffectiveVideoDimensions(studioDimensions, studioRotation);
+    const studioInnerRotStyle = getRotatedVideoInnerStyle(
+      studioStageSize,
+      effStudioDims,
+      studioRotation,
+    );
 
-    return (
-      <div className="h-full min-h-0 flex flex-col bg-[#0A070A] text-white overflow-y-auto">
-        <div className="max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
-          {/* Studio Top Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <button
-                type="button"
-                onClick={() => {
-                  if (isBroadcasting) {
-                    void stopBroadcastCleanly().then(() => {
-                      if (onExitToFeed) onExitToFeed();
-                      else setViewMode('lobby');
-                    });
-                  } else {
-                    stopObsBridge();
-                    stopLocalMediaSources();
-                    if (onExitToFeed) onExitToFeed();
-                    else setViewMode('lobby');
-                  }
-                }}
-                className="min-h-[42px] px-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-                <span>
-                  {isBroadcasting
-                    ? 'End & Exit'
-                    : onExitToFeed
-                      ? 'Back to Feed'
-                      : 'Back to Lobby'}
-                </span>
-              </button>
+    // ACTIVE BROADCAST -> ALWAYS FULLSCREEN (Facebook Live style)
+    if (isBroadcasting && activeStudioStream) {
+      return (
+        <div
+          ref={studioStageRef}
+          className="fixed inset-0 z-[95] bg-black text-white flex flex-col overflow-hidden"
+        >
+          {/* Top Fullscreen Live Header */}
+          <header className="absolute inset-x-0 top-0 z-30 pt-[max(0.75rem,env(safe-area-inset-top))] px-3 sm:px-5 pb-8 bg-gradient-to-b from-black/85 via-black/45 to-transparent flex items-center justify-between gap-2 pointer-events-none">
+            <div className="flex items-center gap-2.5 min-w-0 pointer-events-auto">
+              <UserAvatar
+                src={avatarUrl}
+                name={displayName}
+                className="w-9 h-9 ring-2 ring-rose-500 shrink-0"
+              />
               <div className="min-w-0">
-                <h1 className="text-lg sm:text-xl font-bold tracking-tight flex items-center gap-2">
-                  <Radio className="w-5 h-5 text-rose-400 shrink-0" aria-hidden="true" />
-                  <span className="truncate">Go Live to Feed</span>
-                </h1>
-                <p className="text-xs text-white/70 truncate">
-                  {isBroadcasting
-                    ? 'You are live — followers can watch directly from the Feed'
-                    : 'Choose Camera, Screen Share, or OBS, add a title, and tap Go Live'}
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-xs sm:text-sm font-bold text-white truncate max-w-[140px] sm:max-w-[240px]">
+                    {displayName}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold uppercase tracking-wide inline-flex items-center gap-1 tabular-nums">
+                    <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                    <span>LIVE · {liveElapsed}</span>
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-white text-[11px] font-semibold inline-flex items-center gap-1 tabular-nums">
+                    <Eye className="w-3.5 h-3.5 text-rose-300" aria-hidden="true" />
+                    <span>
+                      {liveViewerCount} {liveViewerCount === 1 ? 'viewer' : 'viewers'}
+                    </span>
+                  </span>
+                </div>
+                <p className="text-[11px] text-white/75 truncate max-w-[220px] sm:max-w-sm mt-0.5">
+                  {studioTitle || activeStudioStream.title}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 flex-wrap">
-              {isBroadcasting && activeStudioStream ? (
-                <>
-                  <span className="px-3 py-1.5 rounded-full bg-rose-600 text-white text-xs font-bold uppercase tracking-wide inline-flex items-center gap-1.5 tabular-nums">
-                    LIVE · {liveElapsed}
-                  </span>
-                  <span className="px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-white text-xs font-semibold inline-flex items-center gap-1.5 tabular-nums">
-                    <Eye className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-                    {liveViewerCount} watching
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => void stopBroadcastCleanly()}
-                    className="min-h-[40px] px-4 rounded-full bg-red-600 hover:bg-red-500 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
-                  >
-                    End Broadcast
-                  </button>
-                </>
-              ) : (
+            <div className="flex items-center gap-1.5 sm:gap-2 pointer-events-auto shrink-0">
+              <button
+                type="button"
+                onClick={() => copyText(activeWatchUrl, 'link')}
+                title="Copy live stream link"
+                aria-label="Copy live stream link"
+                className="w-9 h-9 rounded-full bg-black/55 hover:bg-white/20 backdrop-blur-md border border-white/15 text-white flex items-center justify-center cursor-pointer"
+              >
+                {copiedKeyField === 'link' ? (
+                  <Check className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+                ) : (
+                  <Link2 className="w-4 h-4" aria-hidden="true" />
+                )}
+              </button>
+
+              {onShareStreamToFeed && (
                 <button
                   type="button"
-                  onClick={() => void handleStartLiveBroadcast()}
-                  disabled={isPreparingBroadcast}
-                  className="min-h-[44px] px-5 rounded-full bg-gradient-to-r from-[#881337] to-[#BE123C] hover:from-[#9F1239] hover:to-[#E11D48] text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer shadow-lg shadow-rose-900/40 disabled:opacity-60 whitespace-nowrap"
+                  onClick={() => onShareStreamToFeed(activeStudioStream, activeWatchUrl)}
+                  title="Share to Feed"
+                  aria-label="Share to Feed"
+                  className="hidden sm:inline-flex h-9 px-3 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-white text-xs font-semibold items-center gap-1.5 cursor-pointer"
                 >
-                  {isPreparingBroadcast ? (
-                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Radio className="w-4 h-4" aria-hidden="true" />
-                  )}
-                  <span>{isPreparingBroadcast ? 'Starting...' : 'Go Live Now'}</span>
+                  <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Share</span>
                 </button>
               )}
+
+              <button
+                type="button"
+                onClick={toggleStudioFullscreen}
+                title={isStudioFullscreen ? 'Exit Browser Fullscreen' : 'Browser Fullscreen'}
+                aria-label={isStudioFullscreen ? 'Exit Browser Fullscreen' : 'Browser Fullscreen'}
+                className="w-9 h-9 rounded-full bg-black/55 hover:bg-white/20 backdrop-blur-md border border-white/15 text-white flex items-center justify-center cursor-pointer"
+              >
+                {isStudioFullscreen ? (
+                  <Minimize2 className="w-4 h-4" aria-hidden="true" />
+                ) : (
+                  <Maximize2 className="w-4 h-4" aria-hidden="true" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (document.fullscreenElement) {
+                    void document.exitFullscreen().catch(() => {});
+                  }
+                  void stopBroadcastCleanly().then(() => {
+                    if (onExitToFeed) onExitToFeed();
+                    else setViewMode('lobby');
+                  });
+                }}
+                className="min-h-[38px] px-3.5 sm:px-4 rounded-full bg-red-600 hover:bg-red-500 text-white text-xs font-bold cursor-pointer whitespace-nowrap shadow-lg"
+              >
+                End Live
+              </button>
             </div>
+          </header>
+
+          {/* Fullscreen Video Stage */}
+          <div
+            ref={studioStageAreaRef}
+            className="flex-1 min-h-0 w-full flex items-center justify-center relative overflow-hidden bg-black"
+          >
+            <div
+              style={computeFittedVideoStyle(studioStageSize, effStudioDims)}
+              className="relative flex items-center justify-center overflow-hidden bg-black"
+            >
+              <video
+                ref={studioPreviewVideoRef}
+                autoPlay
+                muted
+                playsInline
+                onLoadedMetadata={syncStudioDimensions}
+                onResize={syncStudioDimensions}
+                style={studioInnerRotStyle}
+                className={`w-full h-full object-contain ${
+                  studioSource === 'camera' && cameraFacing === 'user' && !selectedDeviceId
+                    ? 'scale-x-[-1]'
+                    : ''
+                }`}
+              />
+            </div>
+
+            {studioNotice && (
+              <div className="absolute top-16 left-1/2 -translate-x-1/2 z-30 max-w-md w-[90%] rounded-2xl bg-black/75 backdrop-blur-md border border-amber-400/40 px-4 py-2 text-xs text-amber-100 flex items-center justify-between gap-2">
+                <span>{studioNotice}</span>
+                <button
+                  type="button"
+                  onClick={() => setStudioNotice(null)}
+                  className="p-1 text-amber-200 hover:text-white cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+
+            {/* Floating Reactions */}
+            <div className="pointer-events-none absolute right-4 bottom-28 z-20 flex flex-col items-end gap-1.5">
+              {floatingBursts.map((b) => (
+                <div
+                  key={b.id}
+                  className="px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md text-xs font-semibold text-white inline-flex items-center gap-1 animate-bounce"
+                >
+                  <span>{b.emoji}</span>
+                  <span className="text-[10px] text-white/75">{b.author_name}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Facebook Live Bottom Overlay: Live Comments + Camera/Mic Controls + Reply Input */}
+          <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col justify-end bg-gradient-to-t from-black/90 via-black/55 to-transparent pt-12 px-3 sm:px-6 pb-[max(0.85rem,env(safe-area-inset-bottom))] gap-2.5 pointer-events-none">
+            {showOverlayChat && (
+              <div
+                ref={overlayChatScrollRef}
+                className="pointer-events-auto max-h-[26dvh] sm:max-h-[220px] w-full max-w-md overflow-y-auto space-y-1.5 pr-1"
+              >
+                {chatMessages.length === 0 ? (
+                  <p className="inline-block rounded-2xl bg-black/45 backdrop-blur-md border border-white/10 px-3 py-1.5 text-xs text-white/75">
+                    You&apos;re live! Viewer comments will appear here.
+                  </p>
+                ) : (
+                  chatMessages.slice(-15).map((msg) => (
+                    <div
+                      key={msg.id}
+                      className="inline-flex items-start gap-2 max-w-full rounded-2xl bg-black/55 backdrop-blur-md border border-white/10 px-3 py-1.5 text-xs leading-snug"
+                    >
+                      <UserAvatar
+                        src={msg.author_avatar}
+                        name={msg.author_name}
+                        className="w-5 h-5 shrink-0 mt-0.5"
+                        fallbackClassName="bg-rose-700 text-white font-bold shrink-0"
+                        initialsClassName="text-[9px]"
+                      />
+                      <div className="min-w-0 break-words">
+                        <span className="font-bold text-rose-300 mr-1.5">{msg.author_name}</span>
+                        <span className="text-white/95">{msg.body}</span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+
+            <div className="pointer-events-auto flex flex-wrap items-center justify-between gap-2 max-w-3xl">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => void handleToggleMic()}
+                  className={`min-h-[38px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer backdrop-blur-md ${
+                    micEnabled ? 'bg-white/15 hover:bg-white/25 text-white' : 'bg-red-600 text-white'
+                  }`}
+                >
+                  {micEnabled ? <Mic className="w-3.5 h-3.5" aria-hidden="true" /> : <MicOff className="w-3.5 h-3.5" aria-hidden="true" />}
+                  <span>{micEnabled ? 'Mic On' : 'Muted'}</span>
+                </button>
+
+                {studioSource === 'camera' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleCamera()}
+                      className={`min-h-[38px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer backdrop-blur-md ${
+                        camEnabled ? 'bg-white/15 hover:bg-white/25 text-white' : 'bg-white text-zinc-900'
+                      }`}
+                    >
+                      {camEnabled ? <Video className="w-3.5 h-3.5" aria-hidden="true" /> : <VideoOff className="w-3.5 h-3.5" aria-hidden="true" />}
+                      <span>{camEnabled ? 'Cam On' : 'Cam Off'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleFlipCamera()}
+                      className="min-h-[38px] px-3 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <SwitchCamera className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Flip</span>
+                    </button>
+                  </>
+                )}
+
+                {studioSource === 'screen' && (
+                  <button
+                    type="button"
+                    onClick={() => void startScreenSource(studioFps)}
+                    className="min-h-[38px] px-3 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Monitor className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Switch Screen</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = nextRotationStep(studioRotation);
+                    setStudioRotation(next);
+                    studioRotationRef.current = next;
+                    if (studioDimensions) {
+                      broadcastHostVideoMeta(studioDimensions, undefined, next);
+                    }
+                  }}
+                  title="Rotate camera view"
+                  aria-label="Rotate camera view"
+                  className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-white flex items-center justify-center cursor-pointer"
+                >
+                  <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowOverlayChat((prev) => !prev)}
+                  title={showOverlayChat ? 'Hide comments' : 'Show comments'}
+                  aria-label={showOverlayChat ? 'Hide comments' : 'Show comments'}
+                  className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-white flex items-center justify-center cursor-pointer"
+                >
+                  {showOverlayChat ? (
+                    <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
+                  ) : (
+                    <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <form
+              onSubmit={handleSendChat}
+              className="pointer-events-auto flex items-center gap-2 max-w-lg"
+            >
+              <input
+                type="text"
+                value={chatDraft}
+                onChange={(e) => setChatDraft(e.target.value)}
+                placeholder="Write a comment to viewers..."
+                className="flex-1 min-w-0 min-h-[42px] px-4 rounded-full bg-white/15 backdrop-blur-md border border-white/15 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-rose-400"
+              />
+              <button
+                type="submit"
+                disabled={!chatDraft.trim()}
+                aria-label="Send comment"
+                className="w-10 h-10 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center disabled:opacity-40 cursor-pointer shrink-0"
+              >
+                <Send className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </form>
+          </div>
+        </div>
+      );
+    }
+
+    // PRE-LIVE SETUP (Simple, clean Facebook-style Go Live setup)
+    return (
+      <div className="h-full min-h-0 flex flex-col bg-[#0B090E] text-white overflow-y-auto">
+        <div className="max-w-3xl w-full mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-4 pb-10">
+          {/* Top Bar */}
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                stopObsBridge();
+                stopLocalMediaSources();
+                if (onExitToFeed) onExitToFeed();
+                else setViewMode('lobby');
+              }}
+              className="min-h-[40px] px-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              <span>{onExitToFeed ? 'Back to Feed' : 'Back'}</span>
+            </button>
+
+            <h1 className="text-base sm:text-lg font-bold tracking-tight flex items-center gap-2">
+              <Radio className="w-4 h-4 text-rose-400" aria-hidden="true" />
+              <span>Go Live</span>
+            </h1>
+
+            <button
+              type="button"
+              onClick={() => void handleStartLiveBroadcast()}
+              disabled={isPreparingBroadcast}
+              className="min-h-[42px] px-5 rounded-full bg-gradient-to-r from-[#881337] to-[#E11D48] hover:brightness-110 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer shadow-lg disabled:opacity-60 whitespace-nowrap"
+            >
+              {isPreparingBroadcast ? (
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Radio className="w-4 h-4" aria-hidden="true" />
+              )}
+              <span>{isPreparingBroadcast ? 'Starting...' : 'Go Live Now'}</span>
+            </button>
           </div>
 
           {studioNotice && (
@@ -2132,591 +2344,269 @@ export function LiveStreamView({
             </div>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            {/* Left Stage + Controls */}
-            <div className="lg:col-span-8 space-y-4">
-              {/* Source Switcher */}
-              <div className="grid grid-cols-3 gap-2">
-                {(
-                  [
-                    {
-                      id: 'camera',
-                      label: 'Camera',
-                      sub: 'Phone or webcam',
-                      icon: Camera,
-                    },
-                    {
-                      id: 'screen',
-                      label: 'Screen Share',
-                      sub: `Up to 250 FPS (${studioFps})`,
-                      icon: Monitor,
-                    },
-                    {
-                      id: 'obs',
-                      label: 'OBS Studio',
-                      sub: 'Stream key & cam',
-                      icon: Terminal,
-                    },
-                  ] as const
-                ).map((item) => {
-                  const Icon = item.icon;
-                  const active = studioSource === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => void handleSelectStudioSource(item.id)}
-                      className={`min-h-[58px] p-2.5 sm:p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-2 sm:gap-2.5 ${
-                        active
-                          ? 'bg-[#4C0519]/75 border-rose-400/70 text-white shadow-lg shadow-rose-950/30'
-                          : 'bg-white/5 border-white/10 text-white/80 hover:bg-white/10'
-                      }`}
-                    >
-                      <span
-                        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                          active ? 'bg-rose-500/30 text-rose-200' : 'bg-white/10 text-white/75'
-                        }`}
-                      >
-                        <Icon className="w-4 h-4" aria-hidden="true" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-xs sm:text-sm font-bold truncate">{item.label}</p>
-                        <p className="text-[11px] text-white/60 truncate hidden sm:block">
-                          {item.sub}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })}
+          {/* Simple Source Switcher */}
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                { id: 'camera', label: 'Camera', icon: Camera },
+                { id: 'screen', label: 'Screen Share', icon: Monitor },
+                { id: 'obs', label: 'OBS Studio', icon: Terminal },
+              ] as const
+            ).map((item) => {
+              const Icon = item.icon;
+              const active = studioSource === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => void handleSelectStudioSource(item.id)}
+                  className={`min-h-[48px] px-3 py-2.5 rounded-2xl border text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center justify-center gap-2 ${
+                    active
+                      ? 'bg-[#881337] border-rose-400/60 text-white shadow-md'
+                      : 'bg-white/6 border-white/10 text-white/80 hover:bg-white/12'
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Clean Preview Stage */}
+          <div
+            ref={studioStageRef}
+            className="relative w-full rounded-2xl overflow-hidden bg-black border border-white/12 shadow-2xl flex flex-col"
+          >
+            <div
+              ref={studioStageAreaRef}
+              className="relative w-full h-[280px] sm:h-[380px] flex items-center justify-center overflow-hidden bg-black"
+            >
+              <div
+                style={computeFittedVideoStyle(studioStageSize, effStudioDims)}
+                className="relative flex items-center justify-center overflow-hidden bg-black"
+              >
+                <video
+                  ref={studioPreviewVideoRef}
+                  autoPlay
+                  muted
+                  playsInline
+                  onLoadedMetadata={syncStudioDimensions}
+                  onResize={syncStudioDimensions}
+                  style={studioInnerRotStyle}
+                  className={`w-full h-full object-contain ${
+                    studioSource === 'camera' && cameraFacing === 'user' && !selectedDeviceId
+                      ? 'scale-x-[-1]'
+                      : ''
+                  }`}
+                />
               </div>
 
-              {/* Dynamic Orientation & 4K Live Preview Player */}
-              <div
-                ref={studioStageRef}
-                className={
-                  isStudioFullscreen
-                    ? 'fixed inset-0 z-[95] bg-black flex flex-col overflow-hidden'
-                    : 'relative w-full rounded-2xl overflow-hidden bg-black border border-white/15 shadow-2xl flex flex-col'
-                }
-              >
-                {/* Top Studio Telemetry Overlay */}
-                <div className="absolute inset-x-0 top-0 z-20 p-3 bg-gradient-to-b from-black/85 via-black/40 to-transparent flex items-center justify-between gap-2 pointer-events-none">
-                  <div className="flex items-center gap-1.5 flex-wrap pointer-events-auto">
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide ${
-                        isBroadcasting ? 'bg-rose-600 text-white' : 'bg-white/15 text-white/90'
-                      }`}
-                    >
-                      {isBroadcasting ? 'LIVE' : 'PREVIEW'}
-                    </span>
-                    {(() => {
-                      const effStudioDims = getEffectiveVideoDimensions(
-                        studioDimensions,
-                        studioRotation,
-                      );
-                      return effStudioDims ? (
-                        <span className="px-2.5 py-0.5 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-[11px] font-mono text-white/95 inline-flex items-center gap-1.5">
-                          <span className="text-emerald-300 font-bold">
-                            {effStudioDims.tierLabel}
-                          </span>
-                          <span className="text-white/40">·</span>
-                          <span>{formatOrientationLabel(effStudioDims.orientation)}</span>
-                          <span className="text-white/40 hidden sm:inline">·</span>
-                          <span className="hidden sm:inline text-white/75">
-                            {effStudioDims.width}×{effStudioDims.height}
-                          </span>
-                          <span className="text-white/40">·</span>
-                          <span>{effStudioDims.fps ?? studioFps} FPS</span>
-                        </span>
-                      ) : (
-                        <span className="px-2.5 py-0.5 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-[11px] font-mono text-white/80">
-                          4K Auto · {studioFps} FPS
-                        </span>
-                      );
-                    })()}
-                    {isBroadcasting && (
-                      <span className="px-2.5 py-0.5 rounded-full bg-white/10 backdrop-blur-md text-[10px] font-semibold text-amber-200 hidden sm:inline-flex items-center gap-1">
-                        <SlidersHorizontal className="w-3 h-3" aria-hidden="true" />
-                        <span>{studioAdaptiveLabel}</span>
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-1.5 pointer-events-auto shrink-0">
+              {studioSource === 'obs' && !obsConnected && (
+                <div className="absolute inset-0 bg-black/90 flex flex-col items-center justify-center p-6 text-center z-10">
+                  <Terminal className="w-9 h-9 text-rose-300 mb-2.5" aria-hidden="true" />
+                  <p className="text-sm font-bold text-white">
+                    {obsWaitingStatus === 'disconnected' ? 'OBS Disconnected' : 'Ready for OBS Studio'}
+                  </p>
+                  <p className="text-xs text-white/65 max-w-sm mt-1">
+                    Copy the Server URL and Stream Key below into OBS Settings → Stream → WHIP.
+                  </p>
+                  {obsVirtualCamera && (
                     <button
                       type="button"
                       onClick={() => {
-                        const next = nextRotationStep(studioRotation);
-                        setStudioRotation(next);
-                        studioRotationRef.current = next;
-                        if (studioDimensions) {
-                          broadcastHostVideoMeta(studioDimensions, undefined, next);
-                        }
+                        setSelectedDeviceId(obsVirtualCamera.deviceId);
+                        void handleSelectStudioSource('camera').then(() =>
+                          startCameraSource(obsVirtualCamera.deviceId),
+                        );
                       }}
-                      title={`Rotate preview (${studioRotation}°)`}
-                      aria-label="Rotate preview"
-                      className={`h-9 px-2.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
-                        studioRotation !== 0
-                          ? 'bg-emerald-600/80 border-emerald-400 text-white'
-                          : 'bg-black/60 hover:bg-white/25 border-white/15 text-white'
-                      }`}
+                      className="mt-3 min-h-[38px] px-4 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold cursor-pointer"
                     >
-                      <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span className="hidden sm:inline">
-                        {studioRotation === 0 ? 'Rotate' : `${studioRotation}°`}
-                      </span>
+                      Use OBS Virtual Camera
                     </button>
-
-                    <button
-                      type="button"
-                      onClick={toggleStudioFullscreen}
-                      title={isStudioFullscreen ? 'Exit Fullscreen' : 'Fullscreen Preview'}
-                      aria-label={isStudioFullscreen ? 'Exit Fullscreen' : 'Fullscreen Preview'}
-                      className="w-9 h-9 rounded-full bg-black/60 hover:bg-white/25 border border-white/15 text-white flex items-center justify-center cursor-pointer"
-                    >
-                      {isStudioFullscreen ? (
-                        <Minimize2 className="w-4 h-4" aria-hidden="true" />
-                      ) : (
-                        <Maximize2 className="w-4 h-4" aria-hidden="true" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Orientation-faithful Video Stage */}
-                <div
-                  ref={studioStageAreaRef}
-                  className={
-                    isStudioFullscreen
-                      ? 'flex-1 min-h-0 w-full flex items-center justify-center relative overflow-hidden bg-black'
-                      : 'relative w-full h-[300px] sm:h-[420px] lg:h-[480px] flex items-center justify-center overflow-hidden bg-black'
-                  }
-                >
-                  {(() => {
-                    const effStudioDims = getEffectiveVideoDimensions(
-                      studioDimensions,
-                      studioRotation,
-                    );
-                    const innerRotStyle = getRotatedVideoInnerStyle(
-                      studioStageSize,
-                      effStudioDims,
-                      studioRotation,
-                    );
-                    return (
-                      <div
-                        style={computeFittedVideoStyle(studioStageSize, effStudioDims)}
-                        className="relative flex items-center justify-center overflow-hidden bg-black"
-                      >
-                        <video
-                          ref={studioPreviewVideoRef}
-                          autoPlay
-                          muted
-                          playsInline
-                          onLoadedMetadata={syncStudioDimensions}
-                          onResize={syncStudioDimensions}
-                          style={innerRotStyle}
-                          className={`w-full h-full object-contain ${
-                            studioSource === 'camera' && cameraFacing === 'user' && !selectedDeviceId
-                              ? 'scale-x-[-1]'
-                              : ''
-                          }`}
-                        />
-                      </div>
-                    );
-                  })()}
-
-                  {studioSource === 'obs' && !obsConnected && (
-                    <div className="absolute inset-0 bg-gradient-to-br from-[#280712]/95 via-[#120C14]/95 to-black flex flex-col items-center justify-center p-6 text-center z-10">
-                      <Terminal className="w-10 h-10 text-rose-300 mb-3" aria-hidden="true" />
-                      <h2 className="text-base sm:text-lg font-bold text-white">
-                        {obsWaitingStatus === 'disconnected'
-                          ? 'OBS Disconnected'
-                          : 'Waiting for OBS Studio Feed'}
-                      </h2>
-                      <p className="text-xs text-white/70 max-w-md mt-1">
-                        Paste the WHIP Server URL and Bearer Token below into OBS Settings → Stream →
-                        Service: WHIP, then click Start Streaming.
-                      </p>
-                      {obsVirtualCamera && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedDeviceId(obsVirtualCamera.deviceId);
-                            void handleSelectStudioSource('camera').then(() =>
-                              startCameraSource(obsVirtualCamera.deviceId),
-                            );
-                          }}
-                          className="mt-4 min-h-[40px] px-4 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold cursor-pointer"
-                        >
-                          Use OBS Virtual Camera Instead
-                        </button>
-                      )}
-                    </div>
                   )}
-
-                  {studioSource === 'screen' && !localScreenStreamRef.current && (
-                    <div className="absolute inset-0 bg-gradient-to-br from-[#1C0B16] via-[#0F0C14] to-black flex flex-col items-center justify-center p-6 text-center z-10">
-                      <Monitor className="w-10 h-10 text-emerald-300 mb-3" aria-hidden="true" />
-                      <h2 className="text-base font-bold text-white">Share Your Screen Live in 4K</h2>
-                      <p className="text-xs text-white/70 mt-1 max-w-sm">
-                        Auto-detects portrait, landscape &amp; square displays up to 3840×2160 with
-                        adaptive bitrate and {studioFps} FPS capture.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => void startScreenSource(studioFps)}
-                        className="mt-4 min-h-[42px] px-5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
-                      >
-                        <Monitor className="w-4 h-4" aria-hidden="true" />
-                        <span>Capture 4K Screen ({studioFps} FPS)</span>
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Floating Reactions Overlay */}
-                  <div className="pointer-events-none absolute right-4 bottom-16 z-20 flex flex-col items-end gap-1.5">
-                    {floatingBursts.map((b) => (
-                      <div
-                        key={b.id}
-                        className="px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md text-xs font-semibold text-white inline-flex items-center gap-1 animate-bounce"
-                      >
-                        <span>{b.emoji}</span>
-                        <span className="text-[10px] text-white/75">{b.author_name}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Studio Media Control Overlay */}
-                <div className="absolute inset-x-0 bottom-0 z-20 p-3 bg-gradient-to-t from-black/90 via-black/55 to-transparent flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <button
-                      type="button"
-                      onClick={() => void handleToggleMic()}
-                      className={`min-h-[38px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-                        micEnabled
-                          ? 'bg-white/15 hover:bg-white/25 text-white'
-                          : 'bg-red-600 text-white'
-                      }`}
-                    >
-                      {micEnabled ? (
-                        <Mic className="w-3.5 h-3.5" aria-hidden="true" />
-                      ) : (
-                        <MicOff className="w-3.5 h-3.5" aria-hidden="true" />
-                      )}
-                      <span>{micEnabled ? 'Mic On' : 'Mic Off'}</span>
-                    </button>
-
-                    {studioSource === 'camera' && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => void handleToggleCamera()}
-                          className={`min-h-[38px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-                            camEnabled
-                              ? 'bg-white/15 hover:bg-white/25 text-white'
-                              : 'bg-white text-zinc-900'
-                          }`}
-                        >
-                          {camEnabled ? (
-                            <Video className="w-3.5 h-3.5" aria-hidden="true" />
-                          ) : (
-                            <VideoOff className="w-3.5 h-3.5" aria-hidden="true" />
-                          )}
-                          <span>{camEnabled ? 'Cam On' : 'Cam Off'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleFlipCamera()}
-                          className="min-h-[38px] px-3 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                        >
-                          <SwitchCamera className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Flip</span>
-                        </button>
-                      </>
-                    )}
-
-                    {studioSource === 'screen' && (
-                      <button
-                        type="button"
-                        onClick={() => void startScreenSource(studioFps)}
-                        className="min-h-[38px] px-3 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Monitor className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>{localScreenStreamRef.current ? 'Change Screen' : 'Start Screen'}</span>
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Screen FPS Selector */}
-                  <div className="flex items-center gap-1 bg-black/65 backdrop-blur-md border border-white/15 rounded-full p-1">
-                    <span className="px-2 text-[10px] font-mono text-white/70 hidden sm:inline">
-                      FPS
-                    </span>
-                    {SCREEN_SHARE_FPS_OPTIONS.map((fpsVal) => (
-                      <button
-                        key={fpsVal}
-                        type="button"
-                        onClick={() => void handleSelectFps(fpsVal)}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-mono font-bold cursor-pointer transition-colors tabular-nums ${
-                          studioFps === fpsVal
-                            ? 'bg-[#9F1239] text-white'
-                            : 'text-white/75 hover:bg-white/15'
-                        }`}
-                      >
-                        {fpsVal}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* OBS WHIP Configuration Panel */}
-              {studioSource === 'obs' && (
-                <div className="rounded-2xl bg-white/5 border border-white/12 p-4 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                        <Terminal className="w-4 h-4 text-rose-300" aria-hidden="true" />
-                        OBS Studio WHIP Setup
-                      </h2>
-                      <p className="text-xs text-white/65">
-                        In OBS Studio 30+: Settings → Stream → Service: <strong>WHIP</strong>
-                      </p>
-                    </div>
-                    <span
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                        obsConnected
-                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
-                          : 'bg-white/10 text-white/75'
-                      }`}
-                    >
-                      {obsConnected ? 'OBS Connected' : 'Ready for OBS'}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="rounded-xl bg-black/45 border border-white/10 p-3 space-y-1.5">
-                      <span className="text-[11px] font-semibold text-white/60">
-                        WHIP Server URL
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <code className="flex-1 min-w-0 text-xs font-mono text-rose-200 truncate">
-                          {studioWhipUrl || 'Initializing...'}
-                        </code>
-                        <button
-                          type="button"
-                          onClick={() => copyText(studioWhipUrl, 'url')}
-                          className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
-                        >
-                          {copiedKeyField === 'url' ? (
-                            <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-                          ) : (
-                            <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                          )}
-                          <span>{copiedKeyField === 'url' ? 'Copied' : 'Copy'}</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="rounded-xl bg-black/45 border border-white/10 p-3 space-y-1.5">
-                      <span className="text-[11px] font-semibold text-white/60">
-                        Bearer Token (Stream Key)
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <code className="flex-1 min-w-0 text-xs font-mono text-amber-200 truncate">
-                          {studioStreamKey || 'Initializing...'}
-                        </code>
-                        <button
-                          type="button"
-                          onClick={() => copyText(studioStreamKey, 'key')}
-                          className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
-                        >
-                          {copiedKeyField === 'key' ? (
-                            <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-                          ) : (
-                            <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                          )}
-                          <span>{copiedKeyField === 'key' ? 'Copied' : 'Copy'}</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
                 </div>
               )}
 
-              {/* Camera Device Selector (Surfaces OBS Virtual Camera if available) */}
-              {studioSource === 'camera' && cameraDevices.length > 0 && (
-                <div className="rounded-2xl bg-white/5 border border-white/10 p-3.5 flex flex-wrap items-center justify-between gap-3">
-                  <label className="text-xs font-semibold text-white/80">
-                    Camera Device {obsVirtualCamera ? '(OBS Virtual Camera detected)' : ''}
-                  </label>
-                  <select
-                    value={selectedDeviceId}
-                    onChange={(e) => {
-                      const id = e.target.value;
-                      setSelectedDeviceId(id);
-                      void startCameraSource(id || undefined);
-                    }}
-                    className="min-h-[38px] px-3 rounded-xl bg-black/50 border border-white/15 text-xs text-white focus:outline-none focus:border-rose-400"
+              {studioSource === 'screen' && !localScreenStreamRef.current && (
+                <div className="absolute inset-0 bg-black/90 flex flex-col items-center justify-center p-6 text-center z-10">
+                  <Monitor className="w-9 h-9 text-emerald-300 mb-2.5" aria-hidden="true" />
+                  <p className="text-sm font-bold text-white">Share your screen live</p>
+                  <button
+                    type="button"
+                    onClick={() => void startScreenSource(studioFps)}
+                    className="mt-3 min-h-[42px] px-5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
                   >
-                    <option value="">Default Device Camera</option>
-                    {cameraDevices.map((dev, i) => (
-                      <option key={dev.deviceId} value={dev.deviceId}>
-                        {dev.label || `Camera ${i + 1}`}
-                      </option>
-                    ))}
-                  </select>
+                    <Monitor className="w-4 h-4" aria-hidden="true" />
+                    <span>Select Screen</span>
+                  </button>
                 </div>
               )}
-
-              {/* Stream Details & Shareable Link Card */}
-              <div className="rounded-2xl bg-white/5 border border-white/12 p-4 space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="sm:col-span-2">
-                    <label className="block text-[11px] font-semibold text-white/65 mb-1">
-                      Stream Title
-                    </label>
-                    <input
-                      type="text"
-                      value={studioTitle}
-                      onChange={(e) => setStudioTitle(e.target.value)}
-                      onBlur={() => {
-                        if (activeStudioStream && studioStreamKey && studioTitle.trim()) {
-                          void updateLiveStreamSession(activeStudioStream.code, studioStreamKey, {
-                            title: studioTitle.trim(),
-                          });
-                        }
-                      }}
-                      placeholder="What are you streaming today?"
-                      className="w-full min-h-[42px] px-3.5 rounded-xl bg-black/45 border border-white/15 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-rose-400"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-white/65 mb-1">
-                      Category
-                    </label>
-                    <select
-                      value={studioCategory}
-                      onChange={(e) => {
-                        const cat = e.target.value;
-                        setStudioCategory(cat);
-                        if (activeStudioStream && studioStreamKey) {
-                          void updateLiveStreamSession(activeStudioStream.code, studioStreamKey, {
-                            category: cat,
-                          });
-                        }
-                      }}
-                      className="w-full min-h-[42px] px-3 rounded-xl bg-black/45 border border-white/15 text-sm text-white focus:outline-none focus:border-rose-400"
-                    >
-                      {LIVE_CATEGORIES.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {activeStudioStream && (
-                  <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0 flex-1">
-                      <Link2 className="w-4 h-4 text-rose-300 shrink-0" aria-hidden="true" />
-                      <span className="text-xs font-mono text-white/80 truncate">
-                        {activeWatchUrl}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <button
-                        type="button"
-                        onClick={() => copyText(activeWatchUrl, 'link')}
-                        className="min-h-[36px] px-3 rounded-full bg-white/12 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        {copiedKeyField === 'link' ? (
-                          <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-                        ) : (
-                          <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                        )}
-                        <span>{copiedKeyField === 'link' ? 'Link Copied' : 'Copy Link'}</span>
-                      </button>
-                      {onShareStreamToFeed && (
-                        <button
-                          type="button"
-                          onClick={() => onShareStreamToFeed(activeStudioStream, activeWatchUrl)}
-                          className="min-h-[36px] px-3 rounded-full bg-[#881337] hover:bg-[#9F1239] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                        >
-                          <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Share to Feed</span>
-                        </button>
-                      )}
-                      {onShareStreamToWorldChat && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onShareStreamToWorldChat(activeStudioStream, activeWatchUrl)
-                          }
-                          className="min-h-[36px] px-3 rounded-full bg-white/12 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                        >
-                          <Globe className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>World Chat</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
             </div>
 
-            {/* Right Live Chat Panel */}
-            <aside className="lg:col-span-4 rounded-2xl bg-white/5 border border-white/12 flex flex-col h-[420px] lg:h-[620px] overflow-hidden">
-              <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <MessageCircle className="w-4 h-4 text-rose-300" aria-hidden="true" />
-                  <h2 className="text-sm font-bold text-white">Live Stream Chat</h2>
-                </div>
-                <span className="text-[11px] font-mono text-white/65 tabular-nums">
-                  {liveViewerCount} viewers
-                </span>
-              </div>
+            {/* Bottom Preview Controls */}
+            <div className="p-3 bg-black/75 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => void handleToggleMic()}
+                  className={`min-h-[38px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                    micEnabled ? 'bg-white/15 hover:bg-white/25 text-white' : 'bg-red-600 text-white'
+                  }`}
+                >
+                  {micEnabled ? <Mic className="w-3.5 h-3.5" aria-hidden="true" /> : <MicOff className="w-3.5 h-3.5" aria-hidden="true" />}
+                  <span>{micEnabled ? 'Mic On' : 'Mic Off'}</span>
+                </button>
 
-              <div ref={chatScrollRef} className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-2.5">
-                {chatMessages.length === 0 ? (
-                  <p className="text-xs text-white/50 text-center py-10">
-                    {isBroadcasting
-                      ? 'Chat messages from viewers will appear here live.'
-                      : 'Click Go Live Now to start your stream and chat with viewers.'}
-                  </p>
-                ) : (
-                  chatMessages.map((msg) => (
-                    <div key={msg.id} className="text-xs leading-relaxed break-words">
-                      <span className="font-bold text-rose-300 mr-1.5">{msg.author_name}:</span>
-                      <span className="text-white/90">{msg.body}</span>
-                    </div>
-                  ))
+                {studioSource === 'camera' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleCamera()}
+                      className={`min-h-[38px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                        camEnabled ? 'bg-white/15 hover:bg-white/25 text-white' : 'bg-white text-zinc-900'
+                      }`}
+                    >
+                      {camEnabled ? <Video className="w-3.5 h-3.5" aria-hidden="true" /> : <VideoOff className="w-3.5 h-3.5" aria-hidden="true" />}
+                      <span>{camEnabled ? 'Cam On' : 'Cam Off'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleFlipCamera()}
+                      className="min-h-[38px] px-3 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <SwitchCamera className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Flip</span>
+                    </button>
+                  </>
+                )}
+
+                {studioSource === 'screen' && (
+                  <button
+                    type="button"
+                    onClick={() => void startScreenSource(studioFps)}
+                    className="min-h-[38px] px-3 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Monitor className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{localScreenStreamRef.current ? 'Change Screen' : 'Start Screen'}</span>
+                  </button>
                 )}
               </div>
 
-              <form
-                onSubmit={handleSendChat}
-                className="p-3 border-t border-white/10 bg-black/30 flex items-center gap-2"
+              {studioSource === 'screen' && (
+                <div className="flex items-center gap-1 bg-white/10 rounded-full p-1">
+                  {SCREEN_SHARE_FPS_OPTIONS.map((fpsVal) => (
+                    <button
+                      key={fpsVal}
+                      type="button"
+                      onClick={() => void handleSelectFps(fpsVal)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-mono font-bold cursor-pointer ${
+                        studioFps === fpsVal ? 'bg-[#9F1239] text-white' : 'text-white/75 hover:bg-white/15'
+                      }`}
+                    >
+                      {fpsVal} FPS
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* OBS Settings when OBS selected */}
+          {studioSource === 'obs' && (
+            <div className="rounded-2xl bg-white/5 border border-white/12 p-4 space-y-3">
+              <p className="text-xs font-bold text-white flex items-center gap-2">
+                <Terminal className="w-4 h-4 text-rose-300" aria-hidden="true" />
+                <span>OBS Studio WHIP Credentials</span>
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="rounded-xl bg-black/45 border border-white/10 p-3 space-y-1">
+                  <span className="text-[11px] text-white/60">Server URL</span>
+                  <div className="flex items-center gap-2">
+                    <code className="flex-1 min-w-0 text-xs font-mono text-rose-200 truncate">
+                      {studioWhipUrl || 'Initializing...'}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => copyText(studioWhipUrl, 'url')}
+                      className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold cursor-pointer shrink-0"
+                    >
+                      {copiedKeyField === 'url' ? 'Copied' : 'Copy'}
+                    </button>
+                  </div>
+                </div>
+                <div className="rounded-xl bg-black/45 border border-white/10 p-3 space-y-1">
+                  <span className="text-[11px] text-white/60">Bearer Token</span>
+                  <div className="flex items-center gap-2">
+                    <code className="flex-1 min-w-0 text-xs font-mono text-amber-200 truncate">
+                      {studioStreamKey || 'Initializing...'}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => copyText(studioStreamKey, 'key')}
+                      className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold cursor-pointer shrink-0"
+                    >
+                      {copiedKeyField === 'key' ? 'Copied' : 'Copy'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Camera selector if multiple cameras */}
+          {studioSource === 'camera' && cameraDevices.length > 1 && (
+            <div className="rounded-2xl bg-white/5 border border-white/10 p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <label className="text-xs font-semibold text-white/80">Camera</label>
+              <select
+                value={selectedDeviceId}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  setSelectedDeviceId(id);
+                  void startCameraSource(id || undefined);
+                }}
+                className="min-h-[38px] px-3 rounded-xl bg-black/50 border border-white/15 text-xs text-white focus:outline-none focus:border-rose-400"
               >
-                <input
-                  type="text"
-                  value={chatDraft}
-                  onChange={(e) => setChatDraft(e.target.value)}
-                  disabled={!isBroadcasting}
-                  placeholder={isBroadcasting ? 'Say something to viewers...' : 'Go live to chat'}
-                  className="flex-1 min-w-0 min-h-[40px] px-3.5 rounded-full bg-white/10 border border-white/10 text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-rose-400 disabled:opacity-50"
-                />
-                <button
-                  type="submit"
-                  disabled={!isBroadcasting || !chatDraft.trim()}
-                  className="w-10 h-10 rounded-full bg-[#881337] hover:bg-[#9F1239] text-white flex items-center justify-center disabled:opacity-40 cursor-pointer shrink-0"
-                >
-                  <Send className="w-4 h-4" aria-hidden="true" />
-                </button>
-              </form>
-            </aside>
+                <option value="">Default Camera</option>
+                {cameraDevices.map((dev, i) => (
+                  <option key={dev.deviceId} value={dev.deviceId}>
+                    {dev.label || `Camera ${i + 1}`}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* Simple Title + Category */}
+          <div className="rounded-2xl bg-white/5 border border-white/12 p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-white/75 mb-1.5">
+                Live Title
+              </label>
+              <input
+                type="text"
+                value={studioTitle}
+                onChange={(e) => setStudioTitle(e.target.value)}
+                placeholder="Describe your live video..."
+                className="w-full min-h-[42px] px-3.5 rounded-xl bg-black/45 border border-white/15 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-rose-400"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-white/75 mb-1.5">
+                Category
+              </label>
+              <select
+                value={studioCategory}
+                onChange={(e) => setStudioCategory(e.target.value)}
+                className="w-full min-h-[42px] px-3 rounded-xl bg-black/45 border border-white/15 text-sm text-white focus:outline-none focus:border-rose-400"
+              >
+                {LIVE_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
       </div>
@@ -2724,21 +2614,16 @@ export function LiveStreamView({
   }
 
   // ==========================
-  // VIEW 2: FACEBOOK LIVE VIEWER STAGE
+  // VIEW 2: FULLSCREEN FACEBOOK LIVE VIEWER
   // ==========================
   if (viewMode === 'watch' && watchedCode) {
     const isHostFollowing = watchedStream ? followingIds?.has(watchedStream.host_id) : false;
     const isOwnHost = watchedStream?.host_id === user.id;
-    const liveViewerCount = Math.max(roomViewers.length, watchedStream?.viewer_count ?? 0);
+    const liveViewerCount =
+      roomViewers.length > 0 ? roomViewers.length : watchedStream?.viewer_count ?? 0;
     const liveDuration = watchedStream ? formatStreamDuration(watchedStream.started_at) : '00:00';
     const effectiveRotation: VideoRotationDeg = watchRotationOverride ?? watchHostRotation;
     const effectiveWatchDims = getEffectiveVideoDimensions(watchDimensions, effectiveRotation);
-    const showAdaptiveNote = Boolean(
-      watchAdaptiveLabel &&
-        watchAdaptiveLabel.includes('Adaptive') &&
-        effectiveWatchDims &&
-        !watchAdaptiveLabel.includes(effectiveWatchDims.tierLabel),
-    );
     const watchInnerRotatedStyle = getRotatedVideoInnerStyle(
       watchStageSize,
       effectiveWatchDims,
@@ -2753,38 +2638,26 @@ export function LiveStreamView({
     return (
       <div
         ref={watchContainerRef}
-        className={
-          isPlayerFullscreen
-            ? 'fixed inset-0 z-[95] bg-black text-white flex flex-col overflow-hidden'
-            : 'fixed inset-0 z-[85] bg-[#09070B] text-white flex flex-col lg:flex-row overflow-hidden'
-        }
+        className="fixed inset-0 z-[95] bg-black text-white flex flex-col overflow-hidden"
       >
-        {/* Main Facebook Live Video Stage (Fullscreen target) */}
         <div
           ref={watchStageRef}
           className="relative flex-1 min-w-0 min-h-0 flex flex-col bg-black overflow-hidden"
         >
-          {/* Facebook Live Top Header Bar: structured cleanly on desktop non-fullscreen, floating overlay on mobile/fullscreen */}
-          <header
-            className={
-              isPlayerFullscreen
-                ? 'absolute inset-x-0 top-0 z-30 pt-[max(0.65rem,env(safe-area-inset-top))] px-3 sm:px-4 pb-6 bg-gradient-to-b from-black/85 via-black/45 to-transparent flex flex-wrap items-center justify-between gap-2 pointer-events-none'
-                : 'absolute inset-x-0 top-0 lg:static z-30 pt-[max(0.65rem,env(safe-area-inset-top))] lg:pt-2.5 px-3 sm:px-4 pb-6 lg:pb-2.5 bg-gradient-to-b from-black/85 via-black/45 to-transparent lg:bg-none lg:bg-[#0D0B10] lg:border-b lg:border-white/10 flex flex-wrap items-center justify-between gap-2 pointer-events-none lg:pointer-events-auto shrink-0'
-            }
-          >
-            {/* Left: Back + Host Avatar, Name, Follow */}
-            <div className="flex items-center gap-2 min-w-0 max-w-full pointer-events-auto">
+          {/* Clean Fullscreen Top Overlay */}
+          <header className="absolute inset-x-0 top-0 z-30 pt-[max(0.75rem,env(safe-area-inset-top))] px-3 sm:px-5 pb-8 bg-gradient-to-b from-black/85 via-black/40 to-transparent flex items-center justify-between gap-2 pointer-events-none">
+            <div className="flex items-center gap-2 min-w-0 pointer-events-auto">
               <button
                 type="button"
                 onClick={handleLeaveWatch}
-                title="Exit live stream"
-                aria-label="Exit live stream"
-                className="w-10 h-10 rounded-full bg-black/55 lg:bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 text-white flex items-center justify-center cursor-pointer shrink-0"
+                title="Leave live stream"
+                aria-label="Leave live stream"
+                className="w-10 h-10 rounded-full bg-black/55 hover:bg-white/20 backdrop-blur-md border border-white/15 text-white flex items-center justify-center cursor-pointer shrink-0"
               >
                 <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               </button>
 
-              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 min-w-0 max-w-[calc(100%-3rem)] sm:max-w-none bg-black/45 lg:bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl sm:rounded-full pl-1.5 pr-2.5 py-1.5 sm:py-1">
+              <div className="flex items-center gap-2 min-w-0 bg-black/45 backdrop-blur-md border border-white/10 rounded-full pl-1.5 pr-3 py-1">
                 <button
                   type="button"
                   onClick={() => watchedStream && onOpenProfile(watchedStream.host_id)}
@@ -2796,9 +2669,9 @@ export function LiveStreamView({
                     className="w-8 h-8 ring-2 ring-rose-500"
                   />
                 </button>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1 flex-wrap min-w-0">
-                    <span className="text-xs font-bold text-white break-words leading-tight max-w-[180px] sm:max-w-[260px]">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1 min-w-0">
+                    <span className="text-xs font-bold text-white truncate max-w-[130px] sm:max-w-[220px]">
                       {watchedStream?.host_name || 'ONEWALL Creator'}
                     </span>
                     {watchedStream && (
@@ -2814,8 +2687,8 @@ export function LiveStreamView({
                       />
                     )}
                   </div>
-                  <p className="text-[10px] text-white/75 break-words leading-tight max-w-[200px] sm:max-w-[260px]">
-                    {watchedStream?.title || `Stream ${watchedCode}`}
+                  <p className="text-[10px] text-white/75 truncate max-w-[150px] sm:max-w-[240px]">
+                    {watchedStream?.title || 'Live Broadcast'}
                   </p>
                 </div>
 
@@ -2823,77 +2696,41 @@ export function LiveStreamView({
                   <button
                     type="button"
                     onClick={() => onFollowHost(watchedStream.host_id)}
-                    className={`ml-1 min-h-[30px] px-3 rounded-full text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer shrink-0 ${
+                    className={`ml-1 min-h-[28px] px-2.5 rounded-full text-[11px] font-bold whitespace-nowrap cursor-pointer shrink-0 ${
                       isHostFollowing
                         ? 'bg-white/20 text-white'
                         : 'bg-rose-600 hover:bg-rose-500 text-white'
                     }`}
                   >
-                    <span>{isHostFollowing ? 'Following' : 'Follow'}</span>
+                    {isHostFollowing ? 'Following' : 'Follow'}
                   </button>
                 )}
               </div>
             </div>
 
-            {/* Right: LIVE Pill + Viewers + Resolution/Orientation + Rotate + Fullscreen */}
-            <div className="flex items-center gap-1.5 flex-wrap justify-end pointer-events-auto shrink-0">
+            <div className="flex items-center gap-1.5 pointer-events-auto shrink-0">
               <span
                 className={`px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wide inline-flex items-center gap-1.5 tabular-nums ${
-                  watchStatus === 'live'
-                    ? 'bg-rose-600 text-white shadow-sm'
-                    : 'bg-zinc-700 text-white/80'
+                  watchStatus === 'live' ? 'bg-rose-600 text-white' : 'bg-zinc-700 text-white/80'
                 }`}
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
                 <span>
                   {watchStatus === 'live' ? `LIVE · ${liveDuration}` : watchStatus.toUpperCase()}
                 </span>
               </span>
 
-              <span className="px-2.5 py-1 rounded-full bg-black/55 lg:bg-white/10 backdrop-blur-md border border-white/15 text-xs font-mono text-white inline-flex items-center gap-1 tabular-nums">
-                <Eye className="w-3.5 h-3.5 text-white/90" aria-hidden="true" />
+              <span className="px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-xs font-semibold text-white inline-flex items-center gap-1 tabular-nums">
+                <Eye className="w-3.5 h-3.5 text-rose-300" aria-hidden="true" />
                 <span>{liveViewerCount}</span>
               </span>
-
-              {effectiveWatchDims && (
-                <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/55 lg:bg-white/10 backdrop-blur-md border border-white/15 text-[11px] font-mono text-emerald-300">
-                  <span>{effectiveWatchDims.tierLabel}</span>
-                  <span className="text-white/40">·</span>
-                  <span className="text-white/90">
-                    {formatOrientationLabel(effectiveWatchDims.orientation)}
-                  </span>
-                  {effectiveWatchDims.fps ? (
-                    <>
-                      <span className="text-white/40">·</span>
-                      <span className="text-white/80">{effectiveWatchDims.fps} FPS</span>
-                    </>
-                  ) : null}
-                  {showAdaptiveNote && (
-                    <span className="text-amber-300 ml-1">({watchAdaptiveLabel})</span>
-                  )}
-                </span>
-              )}
-
-              <button
-                type="button"
-                onClick={handleCycleWatchRotation}
-                title={`Rotate video (${effectiveRotation}°)`}
-                aria-label="Rotate video"
-                className={`w-9 h-9 rounded-full backdrop-blur-md border flex items-center justify-center cursor-pointer ${
-                  effectiveRotation !== 0
-                    ? 'bg-emerald-600/80 border-emerald-400 text-white'
-                    : 'bg-black/55 lg:bg-white/10 hover:bg-white/20 border-white/15 text-white'
-                }`}
-              >
-                <RotateCw className="w-4 h-4" aria-hidden="true" />
-              </button>
 
               <button
                 type="button"
                 onClick={() => copyText(activeWatchUrl, 'watch')}
                 title="Copy stream link"
                 aria-label="Copy stream link"
-                className="w-9 h-9 rounded-full bg-black/55 lg:bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 text-white flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 rounded-full bg-black/55 hover:bg-white/20 backdrop-blur-md border border-white/15 text-white flex items-center justify-center cursor-pointer"
               >
                 {copiedWatchLink ? (
                   <Check className="w-4 h-4 text-emerald-400" aria-hidden="true" />
@@ -2905,9 +2742,9 @@ export function LiveStreamView({
               <button
                 type="button"
                 onClick={toggleWatchFullscreen}
-                title={isPlayerFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-                aria-label={isPlayerFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-                className="w-9 h-9 rounded-full bg-black/55 lg:bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 text-white flex items-center justify-center cursor-pointer"
+                title={isPlayerFullscreen ? 'Exit Browser Fullscreen' : 'Browser Fullscreen'}
+                aria-label={isPlayerFullscreen ? 'Exit Browser Fullscreen' : 'Browser Fullscreen'}
+                className="w-9 h-9 rounded-full bg-black/55 hover:bg-white/20 backdrop-blur-md border border-white/15 text-white flex items-center justify-center cursor-pointer"
               >
                 {isPlayerFullscreen ? (
                   <Minimize2 className="w-4 h-4" aria-hidden="true" />
@@ -2918,7 +2755,7 @@ export function LiveStreamView({
             </div>
           </header>
 
-          {/* Center Dynamic Aspect-Ratio Stage (Never crops; rotates cleanly when requested) */}
+          {/* Fullscreen Video Stage */}
           <div
             ref={watchStageAreaRef}
             className="flex-1 min-h-0 w-full flex items-center justify-center relative overflow-hidden bg-black"
@@ -2943,28 +2780,27 @@ export function LiveStreamView({
               <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center p-6 text-center z-10">
                 <Loader2 className="w-8 h-8 text-rose-400 animate-spin mb-2.5" aria-hidden="true" />
                 <p className="text-sm font-bold text-white">
-                  {isLoadingWatch ? 'Loading stream...' : 'Connecting to live video feed...'}
+                  {isLoadingWatch ? 'Loading stream...' : 'Joining live stream...'}
                 </p>
-                <p className="text-xs text-white/60 mt-1">Room {watchedCode}</p>
               </div>
             )}
 
             {(watchStatus === 'ended' || watchStatus === 'not-found') && (
-              <div className="absolute inset-0 bg-gradient-to-br from-[#210912] via-[#100D14] to-black flex flex-col items-center justify-center p-6 text-center z-10">
+              <div className="absolute inset-0 bg-black/90 flex flex-col items-center justify-center p-6 text-center z-10">
                 <WifiOff className="w-10 h-10 text-rose-300 mb-3" aria-hidden="true" />
                 <h2 className="text-lg font-bold text-white">
-                  {watchStatus === 'ended' ? 'Broadcast Ended' : 'Livestream Offline'}
+                  {watchStatus === 'ended' ? 'Live Ended' : 'Stream Unavailable'}
                 </h2>
                 <p className="text-xs text-white/70 mt-1 max-w-sm">
                   {watchStatus === 'ended'
-                    ? 'This livestream has finished. Check back in the lobby for more live creators.'
-                    : 'No active broadcaster was found on this link right now.'}
+                    ? 'This live video has ended.'
+                    : 'This broadcast is no longer active.'}
                 </p>
                 <div className="mt-4 flex items-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => void openWatchStream(watchedCode)}
-                    className="min-h-[42px] px-4 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[40px] px-4 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Retry</span>
@@ -2972,16 +2808,16 @@ export function LiveStreamView({
                   <button
                     type="button"
                     onClick={handleLeaveWatch}
-                    className="min-h-[42px] px-4 rounded-full bg-[#881337] hover:bg-[#9F1239] text-white text-xs font-semibold cursor-pointer"
+                    className="min-h-[40px] px-4 rounded-full bg-[#881337] hover:bg-[#9F1239] text-white text-xs font-semibold cursor-pointer"
                   >
-                    Back to Lobby
+                    Back
                   </button>
                 </div>
               </div>
             )}
 
             {/* Floating Reactions */}
-            <div className="pointer-events-none absolute right-4 bottom-24 lg:bottom-8 z-20 flex flex-col items-end gap-1.5">
+            <div className="pointer-events-none absolute right-4 bottom-28 z-20 flex flex-col items-end gap-1.5">
               {floatingBursts.map((b) => (
                 <div
                   key={b.id}
@@ -2994,34 +2830,17 @@ export function LiveStreamView({
             </div>
           </div>
 
-          {/* Facebook Live Bottom Overlay: Mobile ALWAYS + Desktop when in Fullscreen */}
-          <div
-            className={`${
-              isPlayerFullscreen ? 'flex' : 'flex lg:hidden'
-            } absolute inset-x-0 bottom-0 z-30 flex-col justify-end bg-gradient-to-t from-black/95 via-black/65 to-transparent pt-10 px-3 sm:px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] gap-2.5 pointer-events-none`}
-          >
-            {/* Mobile Resolution / Orientation Pill */}
-            {effectiveWatchDims && (
-              <div className="flex sm:hidden items-center gap-1.5 pointer-events-auto">
-                <span className="px-2.5 py-0.5 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[10px] font-mono text-emerald-300">
-                  {effectiveWatchDims.tierLabel} ·{' '}
-                  {formatOrientationLabel(effectiveWatchDims.orientation)}
-                  {effectiveWatchDims.fps ? ` · ${effectiveWatchDims.fps} FPS` : ''}
-                  {effectiveRotation !== 0 ? ` · ${effectiveRotation}°` : ''}
-                </span>
-              </div>
-            )}
-
-            {/* Translucent Facebook Live Floating Comments */}
+          {/* Facebook Live Bottom Overlay (Mobile & Desktop): Comments + Reactions + Input */}
+          <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col justify-end bg-gradient-to-t from-black/90 via-black/55 to-transparent pt-12 px-3 sm:px-6 pb-[max(0.85rem,env(safe-area-inset-bottom))] gap-2.5 pointer-events-none">
             {showOverlayChat && (
               <div
                 ref={overlayChatScrollRef}
-                className="pointer-events-auto max-h-[24dvh] sm:max-h-[210px] w-full max-w-md overflow-y-auto space-y-1.5 pr-1"
+                className="pointer-events-auto max-h-[26dvh] sm:max-h-[230px] w-full max-w-md overflow-y-auto space-y-1.5 pr-1"
               >
-                {chatMessages.slice(-12).map((msg) => (
+                {chatMessages.slice(-15).map((msg) => (
                   <div
                     key={msg.id}
-                    className="inline-flex items-start gap-2 max-w-full rounded-2xl bg-black/50 backdrop-blur-md border border-white/10 px-3 py-1.5 text-xs leading-snug"
+                    className="inline-flex items-start gap-2 max-w-full rounded-2xl bg-black/55 backdrop-blur-md border border-white/10 px-3 py-1.5 text-xs leading-snug"
                   >
                     <UserAvatar
                       src={msg.author_avatar}
@@ -3039,20 +2858,19 @@ export function LiveStreamView({
               </div>
             )}
 
-            {/* Audio, Rotate, Chat-Overlay Toggle, PiP, Reactions & Fullscreen Row */}
-            <div className="pointer-events-auto flex flex-wrap items-center justify-between gap-2">
+            <div className="pointer-events-auto flex flex-wrap items-center justify-between gap-2 max-w-3xl">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <button
                   type="button"
                   onClick={() => setViewerMuted((prev) => !prev)}
-                  className="min-h-[40px] px-3 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[38px] px-3 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   {viewerMuted ? (
                     <VolumeX className="w-4 h-4" aria-hidden="true" />
                   ) : (
                     <Volume2 className="w-4 h-4" aria-hidden="true" />
                   )}
-                  <span>{viewerMuted ? 'Unmute' : 'Audio On'}</span>
+                  <span>{viewerMuted ? 'Unmute' : 'Sound On'}</span>
                 </button>
 
                 {viewerAutoplayBlocked && (
@@ -3066,7 +2884,7 @@ export function LiveStreamView({
                       }
                       setViewerAutoplayBlocked(false);
                     }}
-                    className="min-h-[40px] px-3 rounded-full bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer"
+                    className="min-h-[38px] px-3 rounded-full bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer"
                   >
                     Tap for Audio
                   </button>
@@ -3076,32 +2894,24 @@ export function LiveStreamView({
                   type="button"
                   onClick={handleCycleWatchRotation}
                   title="Rotate Screen"
-                  className={`min-h-[40px] px-3 rounded-full backdrop-blur-md text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-                    effectiveRotation !== 0
-                      ? 'bg-emerald-600/85 text-white'
-                      : 'bg-white/15 hover:bg-white/25 text-white'
-                  }`}
+                  aria-label="Rotate Screen"
+                  className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-white flex items-center justify-center cursor-pointer"
                 >
                   <RotateCw className="w-4 h-4" aria-hidden="true" />
-                  <span className="hidden sm:inline">
-                    {effectiveRotation === 0 ? 'Rotate' : `${effectiveRotation}°`}
-                  </span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setShowOverlayChat((prev) => !prev)}
-                  title={showOverlayChat ? 'Hide Live Comments' : 'Show Live Comments'}
-                  className="min-h-[40px] px-3 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  title={showOverlayChat ? 'Hide comments' : 'Show comments'}
+                  aria-label={showOverlayChat ? 'Hide comments' : 'Show comments'}
+                  className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-white flex items-center justify-center cursor-pointer"
                 >
                   {showOverlayChat ? (
                     <EyeOff className="w-4 h-4" aria-hidden="true" />
                   ) : (
-                    <MessageSquare className="w-4 h-4" aria-hidden="true" />
+                    <MessageCircle className="w-4 h-4" aria-hidden="true" />
                   )}
-                  <span className="hidden sm:inline">
-                    {showOverlayChat ? 'Hide Chat' : 'Show Chat'}
-                  </span>
                 </button>
 
                 {typeof document !== 'undefined' && 'pictureInPictureEnabled' in document && (
@@ -3118,29 +2928,15 @@ export function LiveStreamView({
                     }}
                     title="Picture in Picture"
                     aria-label="Picture in Picture"
-                    className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-white flex items-center justify-center cursor-pointer"
+                    className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-white flex items-center justify-center cursor-pointer"
                   >
                     <PictureInPicture2 className="w-4 h-4" aria-hidden="true" />
                   </button>
                 )}
-
-                <button
-                  type="button"
-                  onClick={toggleWatchFullscreen}
-                  title={isPlayerFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-                  aria-label={isPlayerFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-                  className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-white flex items-center justify-center cursor-pointer"
-                >
-                  {isPlayerFullscreen ? (
-                    <Minimize2 className="w-4 h-4" aria-hidden="true" />
-                  ) : (
-                    <Maximize2 className="w-4 h-4" aria-hidden="true" />
-                  )}
-                </button>
               </div>
 
-              {/* Facebook Live Quick Reactions */}
-              <div className="flex items-center gap-1 bg-black/50 backdrop-blur-md border border-white/15 rounded-full px-1.5 py-1">
+              {/* Quick Reactions */}
+              <div className="flex items-center gap-1 bg-black/55 backdrop-blur-md border border-white/15 rounded-full px-1.5 py-1">
                 {REACTION_EMOJIS.map((emoji) => (
                   <button
                     key={emoji}
@@ -3158,7 +2954,7 @@ export function LiveStreamView({
             {/* Facebook Live Comment Bar */}
             <form
               onSubmit={handleSendChat}
-              className="pointer-events-auto flex items-center gap-2 max-w-xl"
+              className="pointer-events-auto flex items-center gap-2 max-w-lg"
             >
               <input
                 type="text"
@@ -3177,236 +2973,33 @@ export function LiveStreamView({
               </button>
             </form>
           </div>
-
-          {/* Desktop Theater Dedicated Bottom Control Bar (always visible, never overlaps video) */}
-          {!isPlayerFullscreen && (
-            <div className="hidden lg:flex shrink-0 z-20 px-4 py-2.5 bg-[#0D0B10] border-t border-white/10 items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setViewerMuted((prev) => !prev)}
-                  className="min-h-[38px] px-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  {viewerMuted ? (
-                    <VolumeX className="w-4 h-4" aria-hidden="true" />
-                  ) : (
-                    <Volume2 className="w-4 h-4" aria-hidden="true" />
-                  )}
-                  <span>{viewerMuted ? 'Unmute' : 'Audio On'}</span>
-                </button>
-
-                {viewerAutoplayBlocked && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (watchVideoRef.current) {
-                        watchVideoRef.current.muted = false;
-                        setViewerMuted(false);
-                        void watchVideoRef.current.play().catch(() => {});
-                      }
-                      setViewerAutoplayBlocked(false);
-                    }}
-                    className="min-h-[38px] px-3.5 rounded-full bg-amber-400 text-zinc-950 text-xs font-bold cursor-pointer"
-                  >
-                    Tap to Play Audio
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={handleCycleWatchRotation}
-                  title="Rotate video orientation"
-                  className={`min-h-[38px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-                    effectiveRotation !== 0
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-white/10 hover:bg-white/20 text-white'
-                  }`}
-                >
-                  <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>
-                    {effectiveRotation === 0 ? 'Rotate Screen' : `Rotated ${effectiveRotation}°`}
-                  </span>
-                </button>
-
-                {effectiveWatchDims && (
-                  <span className="px-2.5 py-1 rounded-full bg-white/8 border border-white/10 text-[11px] font-mono text-white/85">
-                    {effectiveWatchDims.width}×{effectiveWatchDims.height} ·{' '}
-                    {formatOrientationLabel(effectiveWatchDims.orientation)}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                {typeof document !== 'undefined' && 'pictureInPictureEnabled' in document && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const vid = watchVideoRef.current;
-                      if (!vid) return;
-                      if (document.pictureInPictureElement) {
-                        void document.exitPictureInPicture().catch(() => {});
-                      } else {
-                        void vid.requestPictureInPicture?.().catch(() => {});
-                      }
-                    }}
-                    title="Picture in Picture"
-                    aria-label="Picture in Picture"
-                    className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
-                  >
-                    <PictureInPicture2 className="w-4 h-4" aria-hidden="true" />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={toggleWatchFullscreen}
-                  title="Enter Facebook Live Fullscreen"
-                  aria-label="Enter Fullscreen"
-                  className="min-h-[38px] px-3.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Maximize2 className="w-4 h-4" aria-hidden="true" />
-                  <span>Fullscreen</span>
-                </button>
-              </div>
-            </div>
-          )}
         </div>
-
-        {/* Desktop Non-Fullscreen Facebook Live Right Comments & Info Sidebar */}
-        {!isPlayerFullscreen && (
-          <aside className="hidden lg:flex flex-col w-[340px] xl:w-[370px] shrink-0 border-l border-white/10 bg-[#121015] h-full min-h-0">
-            {/* Stream Info Header */}
-            <div className="p-4 border-b border-white/10 space-y-2.5">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <h1 className="text-sm font-bold text-white leading-snug line-clamp-2">
-                    {watchedStream?.title || `Stream ${watchedCode}`}
-                  </h1>
-                  <p className="text-xs text-white/65 mt-0.5">
-                    {watchedStream ? formatLiveSourceLabel(watchedStream) : 'Live Stream'} ·{' '}
-                    {watchedStream?.category || 'Live'}
-                  </p>
-                </div>
-                <span className="px-2.5 py-1 rounded-full bg-white/8 border border-white/10 text-[11px] font-mono text-white/80 shrink-0 tabular-nums">
-                  {liveViewerCount} watching
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between gap-2 pt-1">
-                <span className="text-[11px] font-mono text-white/50">Room {watchedCode}</span>
-                <div className="flex items-center gap-1 bg-white/6 border border-white/10 rounded-full px-1.5 py-0.5">
-                  {REACTION_EMOJIS.map((emoji) => (
-                    <button
-                      key={emoji}
-                      type="button"
-                      onClick={() => handleSendReaction(emoji)}
-                      className="w-7 h-7 rounded-full hover:bg-white/15 text-sm flex items-center justify-center cursor-pointer transition-transform active:scale-125"
-                      aria-label={`React ${emoji}`}
-                    >
-                      {emoji}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Comments Header */}
-            <div className="px-4 py-2.5 border-b border-white/10 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <MessageCircle className="w-4 h-4 text-rose-300" aria-hidden="true" />
-                <h2 className="text-xs font-bold uppercase tracking-wider text-white/80">
-                  Live Comments
-                </h2>
-              </div>
-              {watchDimensions && (
-                <span className="text-[11px] font-mono text-emerald-300">
-                  {watchDimensions.tierLabel} · {formatOrientationLabel(watchDimensions.orientation)}
-                </span>
-              )}
-            </div>
-
-            {/* Live Comments Stream */}
-            <div ref={chatScrollRef} className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-2.5">
-              {chatMessages.length === 0 ? (
-                <p className="text-xs text-white/45 text-center py-12">
-                  Be the first to comment on this live broadcast!
-                </p>
-              ) : (
-                chatMessages.map((msg) => (
-                  <div key={msg.id} className="flex items-start gap-2.5">
-                    <UserAvatar
-                      src={msg.author_avatar}
-                      name={msg.author_name}
-                      className="w-7 h-7 shrink-0 mt-0.5"
-                      initialsClassName="text-[10px]"
-                    />
-                    <div className="min-w-0 flex-1 rounded-2xl bg-white/7 border border-white/8 px-3 py-2 text-xs leading-relaxed break-words">
-                      <div className="flex items-start justify-between gap-2 mb-0.5">
-                        <span className="font-bold text-rose-300 break-words leading-snug">{msg.author_name}</span>
-                        <span className="text-[10px] font-mono text-white/40 shrink-0 pt-0.5">
-                          {formatClock(msg.created_at)}
-                        </span>
-                      </div>
-                      <p className="text-white/95">{msg.body}</p>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-
-            {/* Comment Composer */}
-            <form
-              onSubmit={handleSendChat}
-              className="p-3 border-t border-white/10 bg-black/35 flex items-center gap-2"
-            >
-              <input
-                type="text"
-                value={chatDraft}
-                onChange={(e) => setChatDraft(e.target.value)}
-                placeholder="Write a comment..."
-                className="flex-1 min-w-0 min-h-[42px] px-4 rounded-full bg-white/10 border border-white/10 text-xs text-white placeholder:text-white/45 focus:outline-none focus:border-rose-400"
-              />
-              <button
-                type="submit"
-                disabled={!chatDraft.trim()}
-                aria-label="Send comment"
-                className="w-10 h-10 rounded-full bg-[#881337] hover:bg-[#9F1239] text-white flex items-center justify-center disabled:opacity-40 cursor-pointer shrink-0"
-              >
-                <Send className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </form>
-          </aside>
-        )}
       </div>
     );
   }
 
   // ==========================
-  // VIEW 3: LIVESTREAM LOBBY
+  // VIEW 3: SIMPLE LIVESTREAM LOBBY
   // ==========================
   return (
     <div className="h-full min-h-0 overflow-y-auto bg-transparent text-[#1C1014] dark:text-zinc-100">
-      <div className="max-w-6xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-5 pb-12">
-        {/* Hero Header */}
-        <section className="rounded-3xl bg-gradient-to-br from-[#3A0413] via-[#580B1F] to-[#881337] text-white p-5 sm:p-7 shadow-xl border border-rose-900/40 flex flex-col md:flex-row md:items-center justify-between gap-5">
-          <div className="space-y-2 max-w-2xl">
+      <div className="max-w-5xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-5 pb-12">
+        <section className="rounded-3xl bg-gradient-to-br from-[#3A0413] via-[#580B1F] to-[#881337] text-white p-5 sm:p-6 shadow-xl border border-rose-900/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1.5">
             <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rose-200">
               <Radio className="w-4 h-4" aria-hidden="true" />
               <span>ONEWALL Live</span>
             </div>
             <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
-              Broadcast Live on Phone, Desktop, or OBS Studio
+              Watch Live or Start Your Own Stream
             </h1>
-            <p className="text-xs sm:text-sm text-rose-100/85 leading-relaxed">
-              Stream directly from your mobile camera, share your screen up to 250 FPS, or connect
-              OBS Studio via WHIP with instant shareable watch links.
-            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => void handleOpenStudio()}
-              className="min-h-[46px] px-5 rounded-full bg-white text-[#4C0519] hover:bg-rose-50 text-sm font-bold inline-flex items-center gap-2 cursor-pointer shadow-lg whitespace-nowrap"
+              className="min-h-[44px] px-5 rounded-full bg-white text-[#4C0519] hover:bg-rose-50 text-sm font-bold inline-flex items-center gap-2 cursor-pointer shadow-lg whitespace-nowrap"
             >
               <Radio className="w-4 h-4 text-[#881337]" aria-hidden="true" />
               <span>Go Live</span>
@@ -3414,7 +3007,7 @@ export function LiveStreamView({
             <button
               type="button"
               onClick={() => void refreshStreamsList()}
-              className="min-h-[46px] px-4 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="min-h-[44px] px-4 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Refresh</span>
@@ -3422,15 +3015,14 @@ export function LiveStreamView({
           </div>
         </section>
 
-        {/* Join by Link/Code + Filters */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             {(
               [
                 { id: 'all', label: 'All Live' },
-                { id: 'camera', label: 'Phone & Cam' },
+                { id: 'camera', label: 'Camera' },
                 { id: 'screen', label: 'Screen Share' },
-                { id: 'obs', label: 'OBS Studio' },
+                { id: 'obs', label: 'OBS' },
               ] as const
             ).map((tab) => {
               const active = sourceFilter === tab.id;
@@ -3439,7 +3031,7 @@ export function LiveStreamView({
                   key={tab.id}
                   type="button"
                   onClick={() => setSourceFilter(tab.id)}
-                  className={`min-h-[42px] sm:min-h-[38px] px-3.5 rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     active
                       ? 'bg-[#881337] text-white shadow-xs'
                       : 'glass-subtle text-[#5C434B] dark:text-zinc-100 hover:bg-black/5 dark:hover:bg-white/10'
@@ -3456,7 +3048,7 @@ export function LiveStreamView({
               e.preventDefault();
               const parsed = extractLiveCodeFromInput(joinInput);
               if (!parsed) {
-                setLobbyNotice('Paste a stream link or code like LIVE-A1B2C3.');
+                setLobbyNotice('Paste a stream link or code.');
                 return;
               }
               setLobbyNotice(null);
@@ -3468,8 +3060,8 @@ export function LiveStreamView({
               type="text"
               value={joinInput}
               onChange={(e) => setJoinInput(e.target.value)}
-              placeholder="Paste live link or LIVE-code..."
-              className="flex-1 sm:w-64 min-h-[44px] sm:min-h-[40px] px-3.5 rounded-full glass-input text-xs text-[#1C1014] dark:text-white placeholder:text-[#6F545D] dark:placeholder:text-zinc-300 focus:outline-none focus:border-[#881337]"
+              placeholder="Paste live link or code..."
+              className="flex-1 sm:w-56 min-h-[40px] px-3.5 rounded-full glass-input text-xs text-[#1C1014] dark:text-white placeholder:text-[#6F545D] dark:placeholder:text-zinc-300 focus:outline-none focus:border-[#881337]"
             />
             <button
               type="submit"
@@ -3483,42 +3075,35 @@ export function LiveStreamView({
         {lobbyNotice && (
           <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 px-4 py-2.5 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2">
             <span>{lobbyNotice}</span>
-            <button
-              type="button"
-              onClick={() => setLobbyNotice(null)}
-              className="p-1 cursor-pointer"
-            >
+            <button type="button" onClick={() => setLobbyNotice(null)} className="p-1 cursor-pointer">
               <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           </div>
         )}
 
-        {/* Active Streams Grid */}
         {isLoadingStreams ? (
           <div className="py-16 flex flex-col items-center justify-center text-sm text-[#6F545D] dark:text-zinc-200 gap-2">
             <Loader2 className="w-6 h-6 animate-spin text-[#881337] dark:text-rose-300" aria-hidden="true" />
-            <span>Loading active livestreams...</span>
+            <span>Loading livestreams...</span>
           </div>
         ) : filteredStreams.length === 0 ? (
-          <div className="rounded-3xl glass-surface p-8 sm:p-12 text-center space-y-4">
+          <div className="rounded-3xl glass-surface p-8 sm:p-12 text-center space-y-3">
             <div className="w-14 h-14 mx-auto rounded-2xl glass-subtle text-[#881337] dark:text-rose-300 flex items-center justify-center">
               <Radio className="w-7 h-7" aria-hidden="true" />
             </div>
-            <div className="space-y-1 max-w-md mx-auto">
-              <h2 className="text-lg font-bold text-[#1C1014] dark:text-white">
-                No active livestreams right now
-              </h2>
-              <p className="text-xs sm:text-sm text-[#6F545D] dark:text-zinc-200">
-                Be the first to go live on phone, share your screen up to 250 FPS, or connect OBS
-                Studio.
-              </p>
-            </div>
+            <h2 className="text-lg font-bold text-[#1C1014] dark:text-white">
+              No one is live right now
+            </h2>
+            <p className="text-xs sm:text-sm text-[#6F545D] dark:text-zinc-300 max-w-sm mx-auto">
+              Start a live video so friends and followers can watch and comment in real time.
+            </p>
             <button
               type="button"
               onClick={() => void handleOpenStudio()}
               className="min-h-[44px] px-6 rounded-full bg-[#881337] hover:bg-[#9F1239] text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
             >
-              <span>Start a Livestream</span>
+              <Globe className="w-4 h-4" aria-hidden="true" />
+              <span>Go Live</span>
             </button>
           </div>
         ) : (
@@ -3539,9 +3124,9 @@ export function LiveStreamView({
                       <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold uppercase tracking-wide">
                         LIVE
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-full bg-black/50 backdrop-blur-sm text-white text-[11px] font-mono inline-flex items-center gap-1 tabular-nums">
-                        <Eye className="w-3 h-3 text-emerald-400" aria-hidden="true" />
-                        {stream.viewer_count}
+                      <span className="px-2.5 py-0.5 rounded-full bg-black/55 backdrop-blur-sm text-white text-[11px] font-semibold inline-flex items-center gap-1 tabular-nums">
+                        <Eye className="w-3 h-3 text-rose-300" aria-hidden="true" />
+                        <span>{stream.viewer_count}</span>
                       </span>
                     </div>
 
@@ -3557,9 +3142,9 @@ export function LiveStreamView({
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 text-[11px] text-white/85">
-                      <span className="font-semibold">{formatLiveSourceLabel(stream)}</span>
-                      <span className="font-mono">{stream.category}</span>
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-white/80">
+                      <span>{formatLiveSourceLabel(stream)}</span>
+                      <span>{stream.category}</span>
                     </div>
                   </button>
 
@@ -3580,7 +3165,7 @@ export function LiveStreamView({
                         <h3 className="text-sm font-bold text-[#1C1014] dark:text-white break-words leading-snug">
                           {stream.title}
                         </h3>
-                        <div className="flex items-center flex-wrap gap-1 text-xs text-[#6F545D] dark:text-zinc-200 mt-0.5">
+                        <div className="flex items-center flex-wrap gap-1 text-xs text-[#6F545D] dark:text-zinc-300 mt-0.5">
                           <span className="break-words leading-snug">{stream.host_name}</span>
                           <UserBadges
                             isOwner={stream.host_is_owner}
@@ -3602,17 +3187,17 @@ export function LiveStreamView({
                         onClick={() => void openWatchStream(stream.code, stream)}
                         className="flex-1 min-h-[38px] px-3 rounded-xl bg-[#881337] hover:bg-[#9F1239] text-white text-xs font-bold cursor-pointer"
                       >
-                        Watch Stream
+                        Watch Live
                       </button>
                       <button
                         type="button"
                         onClick={() => copyText(watchUrl, 'link')}
-                        title="Copy share link"
-                        aria-label="Copy share link"
+                        title="Copy link"
+                        aria-label="Copy link"
                         className="min-h-[38px] px-3 rounded-xl glass-subtle hover:bg-black/5 dark:hover:bg-white/10 text-[#4C0519] dark:text-zinc-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Link</span>
+                        <span>Share</span>
                       </button>
                     </div>
                   </div>

@@ -3196,35 +3196,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
 
             <button
               type="button"
-              onClick={() => handleOpenProfile(user.id)}
-              aria-label="Open my profile"
-              title={displayName}
-              aria-current={isViewingOwnProfile ? 'page' : undefined}
-              className="w-10 h-10 rounded-full inline-flex items-center justify-center transition-transform active:scale-95 shrink-0 cursor-pointer"
-            >
-              {avatarUrl && !avatarFailed ? (
-                <img
-                  src={avatarUrl}
-                  alt={displayName}
-                  referrerPolicy="no-referrer"
-                  onError={() => setAvatarFailed(true)}
-                  className={`w-9 h-9 rounded-full object-cover border border-zinc-200 dark:border-zinc-700 ${
-                    isViewingOwnProfile ? 'ring-2 ring-[#881337] dark:ring-rose-400 ring-offset-1 dark:ring-offset-zinc-900' : ''
-                  }`}
-                />
-              ) : (
-                <span
-                  className={`w-9 h-9 rounded-full bg-gradient-to-br from-[#881337] to-[#4C0519] text-white text-xs font-bold flex items-center justify-center ${
-                    isViewingOwnProfile ? 'ring-2 ring-[#881337] dark:ring-rose-400 ring-offset-1 dark:ring-offset-zinc-900' : ''
-                  }`}
-                >
-                  {getUserInitials(user)}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
               onClick={() => void handleSwitchSpace(spaceMode === 'menu' ? 'feed' : 'menu')}
               aria-label="Open Menu"
               title="Menu"
@@ -3479,7 +3450,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             )}
           </nav>
 
-          {/* Right Zone: Android APK, Admin/Verify, Messages, Notifications, Profile, Main Menu */}
+          {/* Right Zone: Android APK, Admin/Verify, Messages, Notifications, Main Menu */}
           <div className="flex items-center gap-1.5 shrink-0">
             <AndroidApkDownloadButton variant="header" />
 
@@ -3556,31 +3527,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               {unreadNotificationCount > 0 && (
                 <span className="absolute -top-1 -right-1 px-1 min-w-[17px] h-[17px] flex items-center justify-center text-[10px] font-mono font-bold text-white bg-[#881337] rounded-full tabular-nums ring-2 ring-white dark:ring-zinc-900">
                   {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleOpenProfile(user.id)}
-              title={displayName}
-              aria-label="Open my profile"
-              aria-current={isViewingOwnProfile ? 'page' : undefined}
-              className={`w-9 h-9 rounded-full inline-flex items-center justify-center transition-transform hover:scale-105 cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#881337] ${
-                isViewingOwnProfile ? 'ring-2 ring-[#881337] dark:ring-rose-400 ring-offset-2 dark:ring-offset-zinc-900' : ''
-              }`}
-            >
-              {avatarUrl && !avatarFailed ? (
-                <img
-                  src={avatarUrl}
-                  alt={displayName}
-                  referrerPolicy="no-referrer"
-                  onError={() => setAvatarFailed(true)}
-                  className="w-9 h-9 rounded-full object-cover border border-zinc-200 dark:border-zinc-700"
-                />
-              ) : (
-                <span className="w-9 h-9 rounded-full bg-gradient-to-br from-[#881337] to-[#4C0519] text-white text-xs font-bold flex items-center justify-center">
-                  {getUserInitials(user)}
                 </span>
               )}
             </button>

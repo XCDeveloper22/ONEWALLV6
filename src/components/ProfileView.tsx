@@ -17,17 +17,16 @@ import {
   HelpCircle,
   History,
   Image as ImageIcon,
-  ImagePlus,
   LayoutGrid,
   List,
   Loader2,
   Lock,
   MapPin,
   MessageSquare,
+  Paperclip,
   PhoneCall,
   Search,
   Send,
-  Settings,
   Share2,
   Sparkles,
   Trash2,
@@ -55,7 +54,12 @@ import {
   subscribeToRealtimeBadgeMetrics,
   updateProfileQaSettings,
 } from '../services/communityPlusService';
-import { createFeedPost, uploadFeedMediaFiles } from '../services/feedService';
+import {
+  createFeedPost,
+  DOCUMENT_ACCEPT_ATTR,
+  uploadFeedMediaFiles,
+  validateFeedFile,
+} from '../services/feedService';
 import { type FeatureFlags, useUserSafety } from '../services/moderationService';
 import {
   ensurePermanentPublicProfileMediaUrl,
@@ -94,7 +98,7 @@ import {
   updateOwnProfile,
   updateOwnProfileMedia,
 } from '../services/socialService';
-import { type FeedPostRecord, isStoryPost } from '../types/feed';
+import { type FeedPostRecord, isStoryPost, MAX_FEED_MEDIA_COUNT } from '../types/feed';
 import type { OnlineUserPresence } from '../types/presence';
 import {
   type BannerTone,
@@ -167,7 +171,7 @@ interface ProfileViewProps {
   onStartPrivateMessage: (userId: string) => void;
   onStartPrivateCall?: (member: ResolvedMemberProfile, withVideo: boolean) => void;
   onOpenFeedPost: (postId: string) => void;
-  onOpenSettings: () => void;
+  onOpenSettings?: () => void;
   onProfileSaved: (profile: UserProfileRecord) => void;
   onUserUpdated?: (user: User) => void;
   onFollowChanged: () => void;
@@ -242,7 +246,6 @@ export function ProfileView({
   onStartPrivateMessage,
   onStartPrivateCall,
   onOpenFeedPost,
-  onOpenSettings,
   onProfileSaved,
   onUserUpdated,
   onFollowChanged,
@@ -418,6 +421,129 @@ export function ProfileView({
   const [answeringQuestionId, setAnsweringQuestionId] = useState<string | null>(null);
   const [answerDraftById, setAnswerDraftById] = useState<Record<string, string>>({});
   const [isSavingQa, setIsSavingQa] = useState(false);
+
+  // Direct Timeline Post Composer state
+  const [timelineDraft, setTimelineDraft] = useState('');
+  const [timelineQueuedFiles, setTimelineQueuedFiles] = useState<
+    Array<{ id: string; file: File; type: 'image' | 'video' | 'document'; previewUrl: string }>
+  >([]);
+  const [isPostingTimeline, setIsPostingTimeline] = useState(false);
+  const [timelineUploadPct, setTimelineUploadPct] = useState<number | null>(null);
+  const [isTimelineDragOver, setIsTimelineDragOver] = useState(false);
+  const [timelinePostError, setTimelinePostError] = useState<string | null>(null);
+  const timelineMediaInputRef = useRef<HTMLInputElement>(null);
+  const timelineFileInputRef = useRef<HTMLInputElement>(null);
+  const timelineQueuedRef = useRef(timelineQueuedFiles);
+  timelineQueuedRef.current = timelineQueuedFiles;
+
+  useEffect(() => {
+    return () => {
+      timelineQueuedRef.current.forEach((item) => {
+        if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+      });
+    };
+  }, []);
+
+  const addTimelineFiles = (incoming: FileList | File[]) => {
+    const list = Array.from(incoming);
+    if (list.length === 0) return;
+    setTimelinePostError(null);
+
+    const remaining = Math.max(0, MAX_FEED_MEDIA_COUNT - timelineQueuedFiles.length);
+    if (remaining === 0) {
+      setTimelinePostError(`You can attach up to ${MAX_FEED_MEDIA_COUNT} files per post.`);
+      return;
+    }
+
+    const accepted: Array<{
+      id: string;
+      file: File;
+      type: 'image' | 'video' | 'document';
+      previewUrl: string;
+    }> = [];
+    for (const file of list.slice(0, remaining)) {
+      const check = validateFeedFile(file);
+      if ('error' in check) {
+        setTimelinePostError(check.error);
+        continue;
+      }
+      const previewUrl =
+        check.type === 'image' || check.type === 'video' ? URL.createObjectURL(file) : '';
+      accepted.push({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        file,
+        type: check.type,
+        previewUrl,
+      });
+    }
+    if (accepted.length > 0) {
+      setTimelineQueuedFiles((prev) => [...prev, ...accepted]);
+    }
+  };
+
+  const removeTimelineQueuedFile = (id: string) => {
+    setTimelineQueuedFiles((prev) => {
+      const target = prev.find((item) => item.id === id);
+      if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((item) => item.id !== id);
+    });
+  };
+
+  const handleSubmitTimelinePost = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isPostingTimeline) return;
+    const clean = timelineDraft.trim();
+    if (!clean && timelineQueuedFiles.length === 0) {
+      setTimelinePostError('Write something or attach a photo, video, or file.');
+      return;
+    }
+
+    setTimelinePostError(null);
+    setIsPostingTimeline(true);
+    setTimelineUploadPct(timelineQueuedFiles.length > 0 ? 0 : null);
+
+    try {
+      let uploadedMedia: Awaited<ReturnType<typeof uploadFeedMediaFiles>> = [];
+      if (timelineQueuedFiles.length > 0) {
+        uploadedMedia = await uploadFeedMediaFiles(
+          user.id,
+          timelineQueuedFiles.map((q) => q.file),
+          (completed, total, currentPct) => {
+            if (typeof currentPct === 'number') {
+              const overall = Math.round(((completed + currentPct / 100) / Math.max(1, total)) * 100);
+              setTimelineUploadPct(Math.min(99, overall));
+            }
+          },
+        );
+      }
+
+      const created = await createFeedPost({
+        userId: user.id,
+        authorName: displayName,
+        authorAvatar: sanitizeWebsiteAvatarUrl(avatarUrl, user),
+        isAnonymous: false,
+        authorIsOwner: isOwner,
+        authorIsVerified: isVerified,
+        caption: clean,
+        media: uploadedMedia,
+      });
+
+      timelineQueuedFiles.forEach((item) => {
+        if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+      });
+      setTimelineQueuedFiles([]);
+      setTimelineDraft('');
+      setTimelineUploadPct(null);
+      setPostsSubTab('timeline');
+      onPostCreated?.(created);
+      showToast({ type: 'success', title: 'Posted to your timeline & Feed' });
+    } catch (err) {
+      setTimelinePostError(err instanceof Error ? err.message : 'Failed to publish post.');
+    } finally {
+      setIsPostingTimeline(false);
+      setTimelineUploadPct(null);
+    }
+  };
 
   const tabAnchorRef = useRef<HTMLDivElement>(null);
 
@@ -1375,7 +1501,7 @@ export function ProfileView({
   }
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-transparent text-[#1C1014] dark:text-zinc-100">
+    <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-x-none touch-pan-y bg-transparent text-[#1C1014] dark:text-zinc-100">
       {(errorBanner || localError) && (
         <div className="w-full px-4 sm:px-6 lg:px-8 pt-4">
           <div
@@ -1389,7 +1515,7 @@ export function ProfileView({
       )}
 
       {/* Facebook-Style Profile Header: 16:9 Cover Photo + Overlapping Avatar + Navigation Tabs */}
-      <section className="bg-white/75 dark:bg-zinc-900/70 backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08] shadow-[0_4px_20px_-6px_rgba(15,23,42,0.06)]">
+      <section className="overflow-x-hidden bg-white/75 dark:bg-zinc-900/70 backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08] shadow-[0_4px_20px_-6px_rgba(15,23,42,0.06)]">
         <div className="max-w-7xl mx-auto">
           {/* Responsive 16:9 Cover Photo Container */}
           <div
@@ -1591,7 +1717,33 @@ export function ProfileView({
                       isVerified={resolvedVerified}
                     />
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm font-medium text-[#5C434B] dark:text-zinc-400">
+                  {activeProfile.bio.trim() ? (
+                    <p className="mt-1.5 text-[14.5px] sm:text-[15px] text-[#2D141B] dark:text-zinc-200 leading-relaxed max-w-2xl break-words">
+                      <RichTextWithMentions
+                        text={activeProfile.bio.trim()}
+                        membersMap={membersMap}
+                        onOpenProfile={onSelectUser}
+                      />
+                    </p>
+                  ) : (
+                    isOwnProfile &&
+                    canEditProfile && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsEditing(true);
+                          if (profileTab !== 'posts' && profileTab !== 'about') {
+                            setProfileTab('posts');
+                          }
+                        }}
+                        className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#881337] dark:text-rose-300 hover:underline cursor-pointer"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Add bio</span>
+                      </button>
+                    )
+                  )}
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm font-medium text-[#5C434B] dark:text-zinc-400">
                     <button
                       type="button"
                       onClick={() => {
@@ -1671,51 +1823,6 @@ export function ProfileView({
               <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto lg:shrink-0 pb-1">
                 {isOwnProfile ? (
                   <>
-                    {canEditProfile && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsEditing((prev) => !prev);
-                            if (profileTab !== 'posts' && profileTab !== 'about') {
-                              setProfileTab('about');
-                            }
-                          }}
-                          className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] text-sm font-semibold text-[#1C1014] dark:text-zinc-100 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                        >
-                          {isEditing ? (
-                            <>
-                              <X className="w-4 h-4" aria-hidden="true" />
-                              <span>Cancel Edit</span>
-                            </>
-                          ) : (
-                            <>
-                              <Edit3 className="w-4 h-4" aria-hidden="true" />
-                              <span>Edit Profile</span>
-                            </>
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setUploadDefaultAlbumId(null);
-                            setIsUploadModalOpen(true);
-                          }}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] text-sm font-semibold text-white bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer"
-                        >
-                          <ImagePlus className="w-4 h-4" aria-hidden="true" />
-                          <span>Add Photos</span>
-                        </button>
-                      </>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => void handleCopyProfileLink()}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] text-sm font-semibold text-[#4C0519] dark:text-rose-300 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <Share2 className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
-                      <span>Copy Link</span>
-                    </button>
                     {canUseStories && (
                       <button
                         type="button"
@@ -1726,13 +1833,37 @@ export function ProfileView({
                         <span>Story Archive</span>
                       </button>
                     )}
+                    {canEditProfile && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsEditing((prev) => !prev);
+                          if (profileTab !== 'posts' && profileTab !== 'about') {
+                            setProfileTab('about');
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] text-sm font-semibold text-[#1C1014] dark:text-zinc-100 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        {isEditing ? (
+                          <>
+                            <X className="w-4 h-4" aria-hidden="true" />
+                            <span>Cancel Edit</span>
+                          </>
+                        ) : (
+                          <>
+                            <Edit3 className="w-4 h-4" aria-hidden="true" />
+                            <span>Edit Profile</span>
+                          </>
+                        )}
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={onOpenSettings}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] text-sm font-semibold text-[#4C0519] dark:text-zinc-100 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      onClick={() => void handleCopyProfileLink()}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] text-sm font-semibold text-[#4C0519] dark:text-rose-300 glass-subtle hover:bg-white/80 dark:hover:bg-zinc-800/80 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
-                      <Settings className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
-                      <span>Settings</span>
+                      <Share2 className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
+                      <span>Copy link</span>
                     </button>
                   </>
                 ) : (
@@ -1887,7 +2018,7 @@ export function ProfileView({
             <nav
               ref={tabAnchorRef}
               aria-label="Profile sections"
-              className="mt-4 pt-2 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center gap-1 overflow-x-auto no-scrollbar"
+              className="mt-4 pt-2 border-t border-black/[0.06] dark:border-white/[0.08] w-full max-w-full flex items-center gap-1 overflow-x-auto overscroll-x-contain touch-pan-x select-none no-scrollbar"
             >
               {(
                 [
@@ -1903,8 +2034,9 @@ export function ProfileView({
                   <button
                     key={tab.id}
                     type="button"
+                    draggable={false}
                     onClick={() => setProfileTab(tab.id)}
-                    className={`relative px-3.5 sm:px-4 py-2.5 min-h-[44px] text-sm font-semibold whitespace-nowrap rounded-xl transition-colors cursor-pointer inline-flex items-center gap-1.5 shrink-0 ${
+                    className={`relative px-3.5 sm:px-4 py-2.5 min-h-[44px] text-sm font-semibold whitespace-nowrap rounded-xl transition-colors cursor-pointer inline-flex items-center gap-1.5 shrink-0 select-none ${
                       active
                         ? 'text-[#881337] dark:text-rose-300 bg-[#881337]/10 dark:bg-rose-500/15'
                         : 'text-[#5C434B] dark:text-zinc-400 hover:bg-black/5 dark:hover:bg-white/10 hover:text-[#1C1014] dark:hover:text-white'
