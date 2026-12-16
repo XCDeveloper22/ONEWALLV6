@@ -102,7 +102,7 @@ const ONEWALL_DIRECTORY_SPACES: ReadonlyArray<DirectorySpaceItem> = [
     id: 'feed',
     name: 'Community Feed & Stories',
     code: 'WALL · 24H STORIES',
-    meta: 'Public & Anon',
+    meta: 'Wall · Stories',
     targetSection: 'features',
   },
   {
@@ -226,7 +226,7 @@ const COMMUNITY_PREVIEW_CARDS: ReadonlyArray<CommunitySnippetCard> = [
   },
 ];
 
-type SpotlightMode = 'dm' | 'world' | 'anon';
+type SpotlightMode = 'dm' | 'world';
 
 const SPOTLIGHT_CONTENT: Record<
   SpotlightMode,
@@ -265,19 +265,6 @@ const SPOTLIGHT_CONTENT: Record<
       { sender: 'Nadia P.', time: '8:15 PM', text: 'Thank you!! Saved me from walking across campus.' },
     ],
   },
-  anon: {
-    tabLabel: 'Anonymous Chat',
-    heading: 'Talk privately with a codename.',
-    description:
-      'Switch to your pixel codename inside Anonymous Feed or Anonymous World Chat while keeping moderation and report safety tools visible.',
-    roomTitle: 'Anonymous World Chat',
-    roomStatus: 'Codename active · Safe mode',
-    messages: [
-      { sender: 'PixelFox #19', time: '10:02 PM', text: 'Honestly nervous about tomorrow’s thesis defense.' },
-      { sender: 'You', time: '10:03 PM', text: 'You prepared for months — take a deep breath, you’ve got this.', isOwn: true },
-      { sender: 'PixelFox #19', time: '10:03 PM', text: 'Appreciate the support, seriously needed that.' },
-    ],
-  },
 };
 
 interface FaqItem {
@@ -292,7 +279,7 @@ const FAQ_ITEMS: ReadonlyArray<FaqItem> = [
     id: 'what-is-onewall',
     question: 'What is OneWall?',
     answer:
-      'OneWall is a student and community hub combining a public and anonymous campus wall, 24h stories, Messenger-style direct messages, World Chat, live streams, and study circles. Read more in our ',
+      'OneWall is a student and community hub combining a campus wall, 24h stories, Messenger-style direct messages, World Chat, live streams, and study circles. Read more in our ',
     hasPolicyLinks: true,
   },
   {
@@ -302,10 +289,10 @@ const FAQ_ITEMS: ReadonlyArray<FaqItem> = [
       'Click "Sign up" and choose "Continue with Google" to sign in securely with Google authentication. You can customize your display name, username, avatar, and privacy controls right after signing in.',
   },
   {
-    id: 'anonymous-mode',
-    question: 'Can I post or chat anonymously?',
+    id: 'confessions-wall',
+    question: 'Can I post confessions anonymously?',
     answer:
-      'Yes. You can switch between Public Feed and Anonymous Mode with one tap, configure a custom codename, post numbered entries in Confessions, or join Anonymous World Chat while moderation rules still protect everyone.',
+      'Yes. You can post numbered entries in the dedicated Confessions wall with a custom codename while moderation rules and safety tools still protect everyone.',
   },
   {
     id: 'safety',
@@ -1093,7 +1080,7 @@ export function LoginView({
                 The feed and composer built for campus talk.
               </h2>
               <p className="text-sm sm:text-base text-[#5C434B] dark:text-zinc-400 leading-relaxed">
-                OneWall keeps your feed, anonymous spaces, and live campus rooms together in one responsive flow.
+                OneWall keeps your feed, stories, and live campus rooms together in one responsive flow.
               </p>
             </div>
 
@@ -1138,28 +1125,28 @@ export function LoginView({
                 </div>
               </div>
 
-              {/* Feature Card 2: Public & Anonymous Composer */}
+              {/* Feature Card 2: Campus Composer */}
               <div className="rounded-2xl bg-white dark:bg-[#0D1017] border border-black/[0.08] dark:border-white/[0.1] p-5 shadow-[0_8px_24px_-12px_rgba(28,16,20,0.08)] dark:shadow-[0_14px_32px_-14px_rgba(0,0,0,0.5)] flex flex-col justify-between gap-5">
                 <div className="space-y-1.5">
                   <p className="text-xs font-semibold text-[#881337] dark:text-rose-400">
                     Campus Composer
                   </p>
                   <h3 className="text-lg font-bold text-[#1C1014] dark:text-white">
-                    Post publicly or go anonymous.
+                    Share thoughts, photos &amp; polls.
                   </h3>
                   <p className="text-xs sm:text-[13px] text-[#5C434B] dark:text-zinc-400 leading-relaxed">
-                    Share media, @mentions, link previews, or switch to Anonymous Mode anytime from the same feed.
+                    Publish media, @mentions, link previews, and interactive polls directly to your community feed.
                   </p>
                 </div>
 
                 {/* Built-in UI Preview Frame */}
                 <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#07090F] border border-black/[0.08] dark:border-white/[0.09] p-3.5 space-y-2.5">
-                  <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-black/[0.04] dark:bg-white/[0.05] text-[11px] font-semibold">
-                    <span className="py-1 text-center rounded-md bg-[#881337] text-white">
-                      Public Feed
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#5C434B] dark:text-zinc-300">
+                    <span className="px-2 py-0.5 rounded-md bg-[#881337]/10 text-[#881337] dark:bg-rose-500/20 dark:text-rose-300">
+                      Campus Wall
                     </span>
-                    <span className="py-1 text-center rounded-md text-[#5C434B] dark:text-zinc-400">
-                      Anonymous
+                    <span className="text-[10px] font-mono text-[#6B5058] dark:text-zinc-400">
+                      @mentions · Links
                     </span>
                   </div>
                   <div className="rounded-lg bg-white dark:bg-[#0D1017] border border-black/[0.08] dark:border-white/[0.08] px-3 py-2 text-xs text-[#6B5058] dark:text-zinc-400">
@@ -1229,11 +1216,11 @@ export function LoginView({
                   Chat Features
                 </p>
                 <h2 className="font-serif text-2xl sm:text-4xl font-extrabold tracking-[-0.02em] text-[#1C1014] dark:text-white leading-[1.1]">
-                  Message 1-on-1, join World Chat, or talk anonymously.
+                  Message 1-on-1 or join World Chat.
                 </h2>
               </div>
               <p className="lg:col-span-6 text-sm sm:text-base text-[#5C434B] dark:text-zinc-400 leading-relaxed">
-                OneWall gives students multiple ways to connect: Messenger-style private chats with voice &amp; video calls, a shared World Chat room, and safe codename discussions.
+                OneWall gives students multiple ways to connect: Messenger-style private chats with voice &amp; video calls and a shared World Chat room.
               </p>
             </div>
 

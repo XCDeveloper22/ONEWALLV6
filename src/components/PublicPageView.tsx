@@ -71,10 +71,10 @@ const HELP_TOPICS: ReadonlyArray<{
   {
     title: 'Posting on the Community Feed & Confessions',
     summary:
-      'Share thoughts, media, polls, or campus updates publicly or switch to Anonymous Mode.',
+      'Share thoughts, media, polls, or campus updates directly on your community feed.',
     steps: [
       'Use the Campus Composer at the top of the Feed to publish text, images, @mentions, or polls.',
-      'Switch to Anonymous Confessions or configure a codename when you want privacy.',
+      'Visit Confessions when you want to share numbered anonymous campus entries.',
       'Save posts into private collections or share post cards directly into World Chat or DMs.',
     ],
   },

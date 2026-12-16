@@ -378,7 +378,7 @@ const FEATURE_CONTROL_DEFS: ReadonlyArray<{
   { key: 'stories', label: '24h Stories', description: 'Allow creating and browsing 24-hour Stories on Feed and Profiles' },
   { key: 'worldChat', label: 'World Chat', description: 'Live public messaging across the global community channel' },
   { key: 'directMessages', label: 'Direct Messages', description: 'Private 1-to-1 messages and voice/video call initiation' },
-  { key: 'anonymousPosting', label: 'Anonymous Identity', description: 'Permit anonymous mode on Feed, Confessions, and Ideas' },
+  { key: 'anonymousPosting', label: 'Anonymous Identity', description: 'Permit anonymous posting on Confessions and Ideas' },
   { key: 'groups', label: 'Groups & Study Circles', description: 'Topic communities, shared study notes, and group discussions' },
   { key: 'events', label: 'Campus Events', description: 'Community calendar listings, schedules, and Going/Interested RSVPs' },
   { key: 'tutoring', label: 'Peer Tutoring & Notes', description: 'Tutoring offers/requests and shared lecture notes board' },

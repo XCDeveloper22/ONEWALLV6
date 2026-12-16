@@ -4,7 +4,6 @@ import {
   Ban,
   ExternalLink,
   Eye,
-  EyeOff,
   FileText,
   Info,
   KeyRound,
@@ -487,41 +486,6 @@ export function SettingsModal({
                         </button>
                       ))}
                     </div>
-                  </div>
-
-                  {/* Anonymous by Default */}
-                  <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-black/[0.08] dark:border-white/[0.10]">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-9 h-9 rounded-xl glass-subtle border border-black/[0.07] dark:border-white/[0.10] text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0">
-                        <EyeOff className="w-4 h-4" aria-hidden="true" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold leading-snug">Anonymous Mode Default</p>
-                        <p className="text-xs sm:text-[13px] text-[#4A353C] dark:text-zinc-300 leading-relaxed">
-                          Start new Feed posts &amp; comments anonymously
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const nextVal = !safety.privacy.anonymousByDefault;
-                        updatePrivacy({ anonymousByDefault: nextVal });
-                        showToast({
-                          type: 'info',
-                          title: nextVal
-                            ? 'Anonymous mode default ON'
-                            : 'Anonymous mode default OFF',
-                        });
-                      }}
-                      className={`px-3.5 py-1.5 min-h-[36px] text-xs font-semibold rounded-xl border transition-colors cursor-pointer shrink-0 ${
-                        safety.privacy.anonymousByDefault
-                          ? 'bg-[#4C0519] border-[#4C0519] text-[#F6DF8D]'
-                          : 'glass-subtle text-[#4A353C] dark:text-zinc-300 hover:bg-white/80 dark:hover:bg-white/10'
-                      }`}
-                    >
-                      {safety.privacy.anonymousByDefault ? 'On' : 'Off'}
-                    </button>
                   </div>
                 </section>
 

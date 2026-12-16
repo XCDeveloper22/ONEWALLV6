@@ -31,7 +31,6 @@ import {
   MoreHorizontal,
   Paperclip,
   Pause,
-  Pencil,
   Phone,
   Pin,
   Play,
@@ -55,12 +54,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DISCORD_SERVER_URL } from '../lib/identity';
 import { copyPictureToClipboard } from '../lib/imageClipboard';
-import {
-  AnonymousPixelAvatar,
-  getStoredAnonNickname,
-  hasConfiguredAnonNickname,
-  useAnonymousNickname,
-} from '../lib/pixelAvatar';
+import { AnonymousPixelAvatar } from '../lib/pixelAvatar';
 import {
   encodeFeedRepostCaption,
   parseFeedRepostCaption,
@@ -128,7 +122,6 @@ import {
   type UserStoryRecord,
 } from '../types/stories';
 import { AdSenseUnit } from './AdSenseUnit';
-import { AnonymousNicknameModal } from './AnonymousNicknameModal';
 import { DiscordIcon } from './DiscordIcon';
 import { ExpandableText } from './ExpandableText';
 import { LinkPreviewCard } from './LinkPreviewCard';
@@ -530,29 +523,12 @@ export function FeedView({
     (Boolean(readOnlyMode?.enabled) ||
       featureFlags?.feedPosting === false ||
       (Boolean(requireVerifiedToPost) && !isVerified));
-  const canPostAnonymously = isOwner || featureFlags?.anonymousPosting !== false;
   const canUploadMedia = isOwner || featureFlags?.mediaUploads !== false;
   const showLinkPreviews = featureFlags?.linkPreviews !== false;
   const canSavePosts = featureFlags?.savedPosts !== false;
 
-  // Separate Public vs Anonymous Dashboard state + smooth transition state
-  const { anonNickname, hasAnonNickname } = useAnonymousNickname(user);
-  const [feedSpace, setFeedSpace] = useState<'public' | 'anonymous'>(() =>
-    canPostAnonymously &&
-    safety.privacy.anonymousByDefault &&
-    hasConfiguredAnonNickname(user.id, user)
-      ? 'anonymous'
-      : 'public',
-  );
-  const [spaceTransitionTo, setSpaceTransitionTo] = useState<'public' | 'anonymous' | null>(null);
-  const [anonModalState, setAnonModalState] = useState<{
-    open: boolean;
-    isFirstTime: boolean;
-    onSavedCallback?: (nickname: string) => void;
-  } | null>(null);
   const [inspectingReactionsPostId, setInspectingReactionsPostId] = useState<string | null>(null);
   const [reactionFilterTab, setReactionFilterTab] = useState<'all' | FeedReactionType>('all');
-  const isAnonSpace = canPostAnonymously && feedSpace === 'anonymous';
 
   const [sortMode, setSortMode] = useState<'latest' | 'trending'>('latest');
   const [visibleCount, setVisibleCount] = useState(10);
@@ -596,7 +572,6 @@ export function FeedView({
   const [openCommentsByPost, setOpenCommentsByPost] = useState<Record<string, boolean>>({});
   const [commentDraftByPost, setCommentDraftByPost] = useState<Record<string, string>>({});
   const [activeCommentMentionPostId, setActiveCommentMentionPostId] = useState<string | null>(null);
-  const [commentAnonByPost, setCommentAnonByPost] = useState<Record<string, boolean>>({});
   const [sendingCommentPostId, setSendingCommentPostId] = useState<string | null>(null);
   const [deletingCommentId, setDeletingCommentId] = useState<string | null>(null);
   const [busyReactionPostId, setBusyReactionPostId] = useState<string | null>(null);
@@ -604,7 +579,6 @@ export function FeedView({
   const [replyingToCommentIdByPost, setReplyingToCommentIdByPost] = useState<Record<string, string | null>>({});
   const [replyingToLabelByPost, setReplyingToLabelByPost] = useState<Record<string, string>>({});
   const [replyDraftByPost, setReplyDraftByPost] = useState<Record<string, string>>({});
-  const [replyAnonByPost, setReplyAnonByPost] = useState<Record<string, boolean>>({});
   const [activeReplyMentionCommentId, setActiveReplyMentionCommentId] = useState<string | null>(null);
   const [expandedReplyThreadsByComment, setExpandedReplyThreadsByComment] = useState<Record<string, boolean>>({});
 
@@ -737,8 +711,8 @@ export function FeedView({
     [caption, composerCursor],
   );
 
-  // Separate non-anonymous and anonymous posts + filter out blocked/muted authors
-  const publicPosts = useMemo(
+  // Filter out anonymous posts & blocked/muted authors from the public Feed
+  const activeSpacePosts = useMemo(
     () =>
       posts.filter(
         (p) =>
@@ -749,63 +723,8 @@ export function FeedView({
       ),
     [posts, blockedSet, mutedSet],
   );
-  const anonPosts = useMemo(
-    () =>
-      posts.filter(
-        (p) =>
-          (Boolean(p.is_anonymous) || p.author_name === 'Anonymous') &&
-          !blockedSet.has(p.user_id) &&
-          !mutedSet.has(p.user_id),
-      ),
-    [posts, blockedSet, mutedSet],
-  );
-  const activeSpacePosts = isAnonSpace ? anonPosts : publicPosts;
 
-  const applyFeedSpaceSwitch = (nextSpace: 'public' | 'anonymous') => {
-    if (nextSpace === feedSpace) return;
-    setSpaceTransitionTo(nextSpace);
-    window.setTimeout(() => {
-      setFeedSpace(nextSpace);
-      onFilterChange('all');
-      setConfirmDeleteId(null);
-      setOpenPickerPostId(null);
-      feedScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-    }, 170);
-    window.setTimeout(() => {
-      setSpaceTransitionTo(null);
-    }, 680);
-  };
-
-  const switchFeedSpace = (nextSpace: 'public' | 'anonymous') => {
-    if (nextSpace === feedSpace) return;
-    if (nextSpace === 'anonymous' && !hasConfiguredAnonNickname(user.id, user)) {
-      setAnonModalState({
-        open: true,
-        isFirstTime: true,
-        onSavedCallback: () => applyFeedSpaceSwitch('anonymous'),
-      });
-      return;
-    }
-    applyFeedSpaceSwitch(nextSpace);
-  };
-
-  const ensureAnonNicknameThen = (callback: (nickname: string) => void) => {
-    if (hasConfiguredAnonNickname(user.id, user)) {
-      callback(getStoredAnonNickname(user.id, user) || anonNickname);
-      return;
-    }
-    setAnonModalState({
-      open: true,
-      isFirstTime: true,
-      onSavedCallback: callback,
-    });
-  };
-
-  const resolveAnonDisplayLabel = (rawName: string, isOwnItem: boolean): string => {
-    if (isOwnItem) {
-      const stored = getStoredAnonNickname(user.id, user) || anonNickname;
-      if (stored) return stored;
-    }
+  const resolveAnonDisplayLabel = (rawName: string): string => {
     const trimmed = rawName.trim();
     if (trimmed && trimmed !== 'Anonymous') return trimmed;
     return 'Anonymous';
@@ -836,20 +755,6 @@ export function FeedView({
     }
     return map;
   }, [posts]);
-
-  // Auto-open anonymous dashboard if selectedPostId points to an anonymous post
-  useEffect(() => {
-    if (!selectedPostId) return;
-    const found = posts.find((p) => p.id === selectedPostId);
-    if (found) {
-      const postIsAnon = Boolean(found.is_anonymous) || found.author_name === 'Anonymous';
-      if (postIsAnon && feedSpace !== 'anonymous') {
-        setFeedSpace('anonymous');
-      } else if (!postIsAnon && feedSpace !== 'public') {
-        setFeedSpace('public');
-      }
-    }
-  }, [selectedPostId, posts, feedSpace]);
 
   const myFollowingIds = useMemo(
     () => new Set(follows.filter((f) => f.follower_id === user.id).map((f) => f.following_id)),
@@ -1290,17 +1195,16 @@ export function FeedView({
         return false;
       }
       if (!q) return true;
-      const isAnonPost = Boolean(post.is_anonymous) || post.author_name === 'Anonymous';
-      const searchableAuthor = isAnonPost
-        ? `${resolveAnonDisplayLabel(post.author_name, post.user_id === user.id).toLowerCase()} anonymous`
-        : resolvePublicAuthor(post.user_id, post.author_name, post.author_avatar).name.toLowerCase();
-      const memberUsername = isAnonPost
-        ? ''
-        : (membersMap?.[post.user_id]?.username || '').toLowerCase();
+      const searchableAuthor = resolvePublicAuthor(
+        post.user_id,
+        post.author_name,
+        post.author_avatar,
+      ).name.toLowerCase();
+      const memberUsername = (membersMap?.[post.user_id]?.username || '').toLowerCase();
       const liveRepostOrig = repost ? postsById.get(repost.id) : undefined;
       const repostAuthor = repost
         ? repost.isAnonymous
-          ? `${resolveAnonDisplayLabel(liveRepostOrig?.author_name || repost.author, Boolean(liveRepostOrig && liveRepostOrig.user_id === user.id)).toLowerCase()} anonymous`
+          ? `${resolveAnonDisplayLabel(liveRepostOrig?.author_name || repost.author).toLowerCase()} anonymous`
           : resolvePublicAuthor(repost.userId, liveRepostOrig?.author_name || repost.author, repost.avatar).name.toLowerCase()
         : '';
       const repostCaption = repost?.caption.toLowerCase() ?? '';
@@ -1361,7 +1265,7 @@ export function FeedView({
 
   useEffect(() => {
     setVisibleCount(10);
-  }, [filterMode, searchQuery, feedSpace, sortMode]);
+  }, [filterMode, searchQuery, sortMode]);
 
   useEffect(() => {
     const sentinel = loadMoreSentinelRef.current;
@@ -1519,7 +1423,7 @@ export function FeedView({
           ? crypto.randomUUID()
           : `draft-${Date.now()}`,
       caption: cleanCaption,
-      isAnon: isAnonSpace,
+      isAnon: false,
       updatedAt: new Date().toISOString(),
     };
     setDrafts((prev) => [newDraft, ...prev].slice(0, 15));
@@ -1530,11 +1434,6 @@ export function FeedView({
 
   function handleRestoreDraft(draft: FeedDraftItem) {
     setCaption(draft.caption);
-    if (draft.isAnon && feedSpace !== 'anonymous') {
-      setFeedSpace('anonymous');
-    } else if (!draft.isAnon && feedSpace !== 'public') {
-      setFeedSpace('public');
-    }
     setDrafts((prev) => prev.filter((d) => d.id !== draft.id));
     setShowDraftsDrawer(false);
     composerInputRef.current?.focus();
@@ -1620,21 +1519,10 @@ export function FeedView({
       return;
     }
 
-    if (isAnonSpace && !hasConfiguredAnonNickname(user.id, user)) {
-      setAnonModalState({
-        open: true,
-        isFirstTime: true,
-        onSavedCallback: (savedNick) => {
-          void executePublishPost(savedNick);
-        },
-      });
-      return;
-    }
-
     await executePublishPost();
   }
 
-  async function executePublishPost(overrideAnonName?: string) {
+  async function executePublishPost() {
     if (isPublishing) return;
     const cleanCaption = caption.trim();
     if (!cleanCaption && attachments.length === 0) {
@@ -1669,15 +1557,11 @@ export function FeedView({
         setUploadProgressText('Publishing post...');
       }
 
-      const postingAnonymously = isAnonSpace;
-      const anonAuthor =
-        overrideAnonName || getStoredAnonNickname(user.id, user) || anonNickname || 'Anonymous';
-
       const created = await createFeedPost({
         userId: user.id,
-        authorName: postingAnonymously ? anonAuthor : displayName,
+        authorName: displayName,
         authorAvatar: avatarUrl ?? '',
-        isAnonymous: postingAnonymously,
+        isAnonymous: false,
         authorIsOwner: isOwner,
         authorIsVerified: isVerified,
         caption: cleanCaption,
@@ -1701,10 +1585,10 @@ export function FeedView({
       onPostCreated(created);
       showToast({
         type: 'success',
-        title: postingAnonymously ? 'Anonymous post published' : 'Post published to Feed',
+        title: 'Post published to Feed',
       });
 
-      if (isOwner && !postingAnonymously) {
+      if (isOwner) {
         void notifyAllUsersOfOwnerPost({
           actorId: user.id,
           actorName: displayName,
@@ -1878,35 +1762,22 @@ export function FeedView({
         return;
       }
     }
-    if (isAnonSpace && !hasConfiguredAnonNickname(user.id, user)) {
-      setAnonModalState({
-        open: true,
-        isFirstTime: true,
-        onSavedCallback: (savedNick) => {
-          void executeShareNowToFeed(savedNick);
-        },
-      });
-      return;
-    }
-
     await executeShareNowToFeed();
   }
 
-  async function executeShareNowToFeed(overrideAnonName?: string) {
+  async function executeShareNowToFeed() {
     if (!sharePost || isSharingToFeed) return;
     setIsSharingToFeed(true);
     setShareError(null);
 
     try {
       const encodedCaption = encodeFeedRepostCaption(shareQuote, sharePost);
-      const anonAuthor =
-        overrideAnonName || getStoredAnonNickname(user.id, user) || anonNickname || 'Anonymous';
 
       const created = await createFeedPost({
         userId: user.id,
-        authorName: isAnonSpace ? anonAuthor : displayName,
+        authorName: displayName,
         authorAvatar: avatarUrl ?? '',
-        isAnonymous: isAnonSpace,
+        isAnonymous: false,
         authorIsOwner: isOwner,
         authorIsVerified: isVerified,
         caption: encodedCaption,
@@ -1918,7 +1789,7 @@ export function FeedView({
       setShareQuote('');
       showToast({
         type: 'success',
-        title: isAnonSpace ? 'Shared to Anonymous Feed' : 'Shared to News Feed',
+        title: 'Shared to News Feed',
       });
     } catch (err) {
       setShareError(err instanceof Error ? err.message : 'Could not share post to feed.');
@@ -1959,14 +1830,11 @@ export function FeedView({
     const { quote, repost } = parseFeedRepostCaption(post.caption);
     const liveOrig = repost ? postsById.get(repost.id) : undefined;
     const postAuthorLabel = post.is_anonymous || post.author_name === 'Anonymous'
-      ? resolveAnonDisplayLabel(post.author_name, post.user_id === user.id)
+      ? resolveAnonDisplayLabel(post.author_name)
       : resolvePublicAuthor(post.user_id, post.author_name, post.author_avatar).name;
     const repostAuthorLabel = repost
       ? repost.isAnonymous
-        ? resolveAnonDisplayLabel(
-            liveOrig?.author_name || repost.author,
-            Boolean(liveOrig && liveOrig.user_id === user.id),
-          )
+        ? resolveAnonDisplayLabel(liveOrig?.author_name || repost.author)
         : resolvePublicAuthor(repost.userId, liveOrig?.author_name || repost.author, repost.avatar).name
       : '';
     const shareText = repost
@@ -2099,31 +1967,12 @@ export function FeedView({
       return;
     }
 
-    const commentAnon = canPostAnonymously
-      ? parentId
-        ? (replyAnonByPost[parentId] ?? isAnonSpace)
-        : (commentAnonByPost[post.id] !== undefined ? commentAnonByPost[post.id] : isAnonSpace)
-      : false;
-
-    if (commentAnon && !hasConfiguredAnonNickname(user.id, user)) {
-      setAnonModalState({
-        open: true,
-        isFirstTime: true,
-        onSavedCallback: (savedNick) => {
-          void executeSubmitComment(post, parentId, commentAnon, savedNick);
-        },
-      });
-      return;
-    }
-
-    await executeSubmitComment(post, parentId, commentAnon);
+    await executeSubmitComment(post, parentId);
   }
 
   async function executeSubmitComment(
     post: FeedPostRecord,
     parentId: string | null | undefined,
-    commentAnon: boolean,
-    overrideAnonName?: string,
   ) {
     const rawDraft = parentId ? replyDraftByPost[parentId] ?? '' : commentDraftByPost[post.id] ?? '';
     const body = rawDraft.trim();
@@ -2133,19 +1982,17 @@ export function FeedView({
     setSocialNotice(null);
 
     const parentComment = parentId ? comments.find((c) => c.id === parentId) : undefined;
-    const anonAuthor =
-      overrideAnonName || getStoredAnonNickname(user.id, user) || anonNickname || 'Anonymous';
 
     try {
       const created = await createFeedComment({
         postId: post.id,
         postAuthorId: post.user_id,
         userId: user.id,
-        authorName: commentAnon ? anonAuthor : displayName,
+        authorName: displayName,
         authorAvatar: avatarUrl ?? '',
         authorIsOwner: isOwner,
         authorIsVerified: isVerified,
-        isAnonymous: commentAnon,
+        isAnonymous: false,
         body,
         parentId: parentId || null,
         parentCommentAuthorId: parentComment?.user_id ?? null,
@@ -2267,7 +2114,7 @@ export function FeedView({
   const feedFilterTabs = [
     {
       id: 'all',
-      label: isAnonSpace ? 'Anonymous Feed' : 'News Feed',
+      label: 'News Feed',
       shortLabel: 'All',
       count: activeSpacePosts.length,
     },
@@ -2276,24 +2123,18 @@ export function FeedView({
     { id: 'files', label: 'Shared Files', shortLabel: 'Files', count: filesPostsCount },
     {
       id: 'mine',
-      label: isAnonSpace ? 'My Anon Posts' : 'My Timeline',
+      label: 'My Timeline',
       shortLabel: 'Mine',
       count: myPostsCount,
     },
   ] as const;
 
-  const cardSurface = isAnonSpace
-    ? 'bg-[#161221]/82 backdrop-blur-xl border border-[#2C233F]/90 text-zinc-100 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.48)]'
-    : 'glass-surface text-[#1C1014] dark:text-zinc-100';
+  const cardSurface = 'glass-surface text-[#1C1014] dark:text-zinc-100';
 
   return (
     <div
       ref={feedScrollRef}
-      className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2.5 sm:px-5 lg:px-6 py-4 transition-colors duration-500 relative ${
-        isAnonSpace
-          ? 'bg-[radial-gradient(ellipse_at_top,#1D142B_0%,#0B0912_65%)]'
-          : 'bg-transparent'
-      }`}
+      className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2.5 sm:px-5 lg:px-6 py-4 transition-colors duration-500 relative bg-transparent"
     >
       {/* Hidden Phone Gallery Input for Facebook "My Story" (No capture attribute so mobile opens Photo/Video Gallery picker) */}
       <input
@@ -2307,209 +2148,65 @@ export function FeedView({
         }}
       />
 
-      {/* Smooth Cinematic Mode Transition Overlay */}
-      <AnimatePresence>
-        {spaceTransitionTo && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.24 }}
-            className={`fixed inset-0 z-50 pointer-events-none flex items-center justify-center backdrop-blur-md ${
-              spaceTransitionTo === 'anonymous' ? 'bg-[#09070F]/80' : 'bg-white/55 dark:bg-[#0D0A0C]/75'
-            }`}
-          >
-            <motion.div
-              initial={{ scale: 0.88, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 1.06, opacity: 0 }}
-              transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
-              className={`px-6 py-5 rounded-3xl shadow-2xl flex flex-col items-center gap-2.5 border ${
-                spaceTransitionTo === 'anonymous'
-                  ? 'bg-[#161221]/90 backdrop-blur-2xl border-[#F6DF8D]/30 text-white'
-                  : 'glass-modal text-[#1C1014] dark:text-white'
-              }`}
-            >
-              <div
-                className={`w-14 h-14 rounded-2xl flex items-center justify-center ${
-                  spaceTransitionTo === 'anonymous'
-                    ? 'bg-[#2D141B] text-[#F6DF8D] border border-[#F6DF8D]/25'
-                    : 'bg-[#881337]/12 dark:bg-rose-500/15 text-[#881337] dark:text-rose-300 border border-[#881337]/20 dark:border-rose-400/25'
-                }`}
-              >
-                {spaceTransitionTo === 'anonymous' ? (
-                  <EyeOff className="w-7 h-7" aria-hidden="true" />
-                ) : (
-                  <Globe className="w-7 h-7" aria-hidden="true" />
-                )}
-              </div>
-              <p className="text-base font-bold">
-                {spaceTransitionTo === 'anonymous'
-                  ? 'Entering Anonymous Mode'
-                  : 'Returning to Public Feed'}
-              </p>
-              <p
-                className={`text-xs leading-relaxed ${
-                  spaceTransitionTo === 'anonymous' ? 'text-zinc-200' : 'text-[#5C434B] dark:text-zinc-300'
-                }`}
-              >
-                {spaceTransitionTo === 'anonymous'
-                  ? 'Switching dashboard to anonymous-only posts...'
-                  : 'Loading public timelines and stories...'}
-              </p>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <div
-        key={feedSpace}
-        className="w-full max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 items-start pb-10"
-      >
+      <div className="w-full max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 items-start pb-10">
           {/* Left Navigation Rail */}
           <aside className="hidden lg:flex lg:col-span-3 flex-col gap-3 lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto lg:overscroll-contain scrollbar-none">
-            {/* Dedicated Dashboard Mode Switcher */}
-            <div className={`rounded-2xl p-2 ${cardSurface}`}>
-              <div
-                className={`grid grid-cols-2 gap-1 p-1 rounded-xl ${
-                  isAnonSpace ? 'bg-[#0E0B16]/85 border border-[#2C233F]' : 'glass-subtle'
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => switchFeedSpace('public')}
-                  className={`py-2 px-2.5 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                    !isAnonSpace
-                      ? 'bg-[#881337] text-white shadow-xs'
-                      : 'text-zinc-400 hover:text-white'
-                  }`}
-                >
-                  <Globe className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Public Feed</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => switchFeedSpace('anonymous')}
-                  className={`py-2 px-2.5 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                    isAnonSpace
-                      ? 'bg-[#2D141B] text-[#F6DF8D] shadow-xs ring-1 ring-[#F6DF8D]/30'
-                      : 'text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
-                  }`}
-                >
-                  <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Anonymous</span>
-                  {anonPosts.length > 0 && (
-                    <span className="text-[10px] font-mono opacity-85 tabular-nums">
-                      ({anonPosts.length})
-                    </span>
-                  )}
-                </button>
-              </div>
-            </div>
-
             <div className={`rounded-2xl p-2.5 space-y-1 ${cardSurface}`}>
-              {isAnonSpace ? (
-                <div className="flex items-center gap-3 p-2">
-                  <AnonymousPixelAvatar
-                    seedId={user.id}
-                    alt={anonNickname || 'Anonymous'}
-                    className="w-10 h-10 rounded-full border border-[#F6DF8D]/35 bg-[#1A102B]"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <p className="text-[15px] font-bold text-[#F6DF8D] truncate">
-                        {anonNickname || 'Anonymous Mode'}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setAnonModalState({ open: true, isFirstTime: !hasAnonNickname })
-                        }
-                        title="Edit anonymous nickname"
-                        aria-label="Edit anonymous nickname"
-                        className="p-1 rounded-lg hover:bg-white/10 text-[#F6DF8D]/80 hover:text-[#F6DF8D] cursor-pointer shrink-0"
-                      >
-                        <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                      </button>
-                    </div>
-                    <p className="text-xs text-zinc-300">Pixel persona · Identity hidden</p>
-                  </div>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => onOpenProfile(user.id)}
-                  className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors text-left cursor-pointer"
-                >
-                  {storyGroupIndexByUserId.has(user.id) ? (
-                    <span className="p-[2px] rounded-full ig-story-ring shrink-0">
-                      <span className="block p-[1.5px] rounded-full ig-story-ring-inner">
-                        <AvatarBadge avatarUrl={avatarUrl} name={displayName} size="md" />
-                      </span>
+              <button
+                type="button"
+                onClick={() => onOpenProfile(user.id)}
+                className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors text-left cursor-pointer"
+              >
+                {storyGroupIndexByUserId.has(user.id) ? (
+                  <span className="p-[2px] rounded-full ig-story-ring shrink-0">
+                    <span className="block p-[1.5px] rounded-full ig-story-ring-inner">
+                      <AvatarBadge avatarUrl={avatarUrl} name={displayName} size="md" />
                     </span>
-                  ) : (
-                    <AvatarBadge avatarUrl={avatarUrl} name={displayName} size="md" />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1 min-w-0">
-                      <span className="text-[15px] font-semibold text-[#1C1014] dark:text-white truncate">
-                        {displayName}
-                      </span>
-                      <UserBadges
-                        isOwner={isOwner}
-                        isDeveloper={isDeveloper}
-                        isVerified={isVerified}
-                        compact
-                      />
-                    </div>
-                    <p className="text-xs text-[#5C434B] dark:text-zinc-400">View your timeline</p>
+                  </span>
+                ) : (
+                  <AvatarBadge avatarUrl={avatarUrl} name={displayName} size="md" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1 min-w-0">
+                    <span className="text-[15px] font-semibold text-[#1C1014] dark:text-white truncate">
+                      {displayName}
+                    </span>
+                    <UserBadges
+                      isOwner={isOwner}
+                      isDeveloper={isDeveloper}
+                      isVerified={isVerified}
+                      compact
+                    />
                   </div>
-                </button>
-              )}
+                  <p className="text-xs text-[#5C434B] dark:text-zinc-400">View your timeline</p>
+                </div>
+              </button>
 
               <div className="px-1 py-1.5 space-y-2">
                 <div className="relative">
                   <Search
-                    className={`w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none ${
-                      isAnonSpace ? 'text-zinc-300' : 'text-[#5C434B] dark:text-zinc-400'
-                    }`}
+                    className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-[#5C434B] dark:text-zinc-400"
                     aria-hidden="true"
                   />
                   <input
                     type="search"
                     value={searchQuery}
                     onChange={(e) => onSearchChange(e.target.value)}
-                    placeholder={
-                      isAnonSpace
-                        ? 'Search posts & #hashtags...'
-                        : 'Search posts, #hashtags, @users...'
-                    }
+                    placeholder="Search posts, #hashtags, @users..."
                     aria-label="Search feed posts, hashtags, and files"
-                    className={`w-full pl-9 pr-3 py-2 min-h-[38px] text-sm rounded-xl focus:outline-none transition-colors ${
-                      isAnonSpace
-                        ? 'bg-[#0E0B16]/80 border border-[#2C233F] focus:border-[#F6DF8D]/50 text-white placeholder:text-zinc-300'
-                        : 'glass-input focus:border-[#881337]/50 dark:focus:border-rose-400/50 text-[#1C1014] dark:text-white placeholder:text-[#6B5058] dark:placeholder:text-zinc-400'
-                    }`}
+                    className="w-full pl-9 pr-3 py-2 min-h-[38px] text-sm rounded-xl focus:outline-none transition-colors glass-input focus:border-[#881337]/50 dark:focus:border-rose-400/50 text-[#1C1014] dark:text-white placeholder:text-[#6B5058] dark:placeholder:text-zinc-400"
                   />
                 </div>
 
                 {/* Latest vs Trending Sort Switch */}
-                <div
-                  className={`grid grid-cols-2 gap-1 p-1 rounded-xl ${
-                    isAnonSpace ? 'bg-[#0E0B16]/85 border border-[#2C233F]' : 'glass-subtle'
-                  }`}
-                >
+                <div className="grid grid-cols-2 gap-1 p-1 rounded-xl glass-subtle">
                   <button
                     type="button"
                     onClick={() => setSortMode('latest')}
                     className={`py-1.5 px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                       sortMode === 'latest'
-                        ? isAnonSpace
-                          ? 'bg-[#2D141B] text-[#F6DF8D]'
-                          : 'bg-white/90 dark:bg-zinc-800/90 text-[#881337] dark:text-rose-300 shadow-xs'
-                        : isAnonSpace
-                          ? 'text-zinc-300 hover:text-white'
-                          : 'text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
+                        ? 'bg-white/90 dark:bg-zinc-800/90 text-[#881337] dark:text-rose-300 shadow-xs'
+                        : 'text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
                     }`}
                   >
                     <Clock className="w-3.5 h-3.5" aria-hidden="true" />
@@ -2520,12 +2217,8 @@ export function FeedView({
                     onClick={() => setSortMode('trending')}
                     className={`py-1.5 px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                       sortMode === 'trending'
-                        ? isAnonSpace
-                          ? 'bg-[#2D141B] text-[#F6DF8D]'
-                          : 'bg-white/90 dark:bg-zinc-800/90 text-[#881337] dark:text-rose-300 shadow-xs'
-                        : isAnonSpace
-                          ? 'text-zinc-300 hover:text-white'
-                          : 'text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
+                        ? 'bg-white/90 dark:bg-zinc-800/90 text-[#881337] dark:text-rose-300 shadow-xs'
+                        : 'text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
                     }`}
                   >
                     <Flame className="w-3.5 h-3.5" aria-hidden="true" />
@@ -2535,9 +2228,7 @@ export function FeedView({
               </div>
 
               <div
-                className={`pt-2 border-t space-y-0.5 ${
-                  isAnonSpace ? 'border-[#2C233F]' : 'border-black/[0.08] dark:border-white/[0.10]'
-                }`}
+                className="pt-2 border-t space-y-0.5 border-black/[0.08] dark:border-white/[0.10]"
                 role="tablist"
                 aria-label="Filter feed posts"
               >
@@ -2551,26 +2242,18 @@ export function FeedView({
                       aria-selected={active}
                       onClick={() => onFilterChange(tab.id)}
                       className={`w-full px-2.5 py-2 min-h-[40px] rounded-xl flex items-center justify-between gap-2 text-[14px] font-semibold transition-colors cursor-pointer ${
-                        isAnonSpace
-                          ? active
-                            ? 'bg-[#2D141B] text-[#F6DF8D]'
-                            : 'text-zinc-200 hover:bg-[#1E182D]'
-                          : active
-                            ? 'bg-[#881337]/10 dark:bg-rose-500/15 text-[#881337] dark:text-rose-300 border border-[#881337]/15 dark:border-rose-400/20'
-                            : 'text-[#1C1014] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                        active
+                          ? 'bg-[#881337]/10 dark:bg-rose-500/15 text-[#881337] dark:text-rose-300 border border-[#881337]/15 dark:border-rose-400/20'
+                          : 'text-[#1C1014] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
                       }`}
                     >
                       <span>{tab.label}</span>
                       {tab.count !== null && (
                         <span
                           className={`text-xs font-mono tabular-nums ${
-                            isAnonSpace
-                              ? active
-                                ? 'text-[#F6DF8D]'
-                                : 'text-zinc-300'
-                              : active
-                                ? 'text-[#881337] dark:text-rose-300'
-                                : 'text-[#5C434B] dark:text-zinc-400'
+                            active
+                              ? 'text-[#881337] dark:text-rose-300'
+                              : 'text-[#5C434B] dark:text-zinc-400'
                           }`}
                         >
                           {tab.count}
@@ -2582,7 +2265,7 @@ export function FeedView({
               </div>
             </div>
 
-            {onOpenSection && !isAnonSpace && (
+            {onOpenSection && (
               <div className="glass-surface rounded-2xl p-2.5 space-y-0.5">
                 <p className="px-2.5 py-1.5 text-xs font-semibold text-[#5C434B] dark:text-zinc-400">
                   Shortcuts
@@ -2635,7 +2318,7 @@ export function FeedView({
             )}
 
             <div className="flex items-center gap-2">
-              {!isVerified && !isOwner && !isAnonSpace && (
+              {!isVerified && !isOwner && (
                 <button
                   type="button"
                   onClick={onOpenVerifyModal}
@@ -2649,14 +2332,10 @@ export function FeedView({
                 type="button"
                 onClick={onRefresh}
                 disabled={isRefreshing}
-                className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[40px] text-xs font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60 ${
-                  isAnonSpace
-                    ? 'bg-[#161221]/85 backdrop-blur-xl border border-[#2C233F] text-zinc-100 hover:bg-[#1E182D]'
-                    : 'text-[#1C1014] dark:text-white glass-surface hover:bg-white/95 dark:hover:bg-zinc-800/80'
-                }`}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[40px] text-xs font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60 text-[#1C1014] dark:text-white glass-surface hover:bg-white/95 dark:hover:bg-zinc-800/80"
               >
                 <RefreshCw
-                  className={`w-4 h-4 ${isAnonSpace ? 'text-[#F6DF8D]' : 'text-[#881337] dark:text-rose-300'} ${
+                  className={`w-4 h-4 text-[#881337] dark:text-rose-300 ${
                     isRefreshing ? 'animate-spin' : ''
                   }`}
                   aria-hidden="true"
@@ -2668,68 +2347,26 @@ export function FeedView({
             <AdSenseUnit
               adClient="ca-pub-3254626386978617"
               adSlot="9739135393"
-              isDarkSurface={isAnonSpace}
             />
           </aside>
 
           {/* Center Feed Column */}
           <div className="lg:col-span-6 space-y-4 min-w-0">
-            {/* Mobile Space Switcher + Search + Sort + Filter Strip */}
+            {/* Mobile Search + Sort + Filter Strip */}
             <div className={`lg:hidden rounded-2xl p-3 space-y-2.5 ${cardSurface}`}>
-              <div
-                className={`grid grid-cols-2 gap-1 p-1 rounded-xl ${
-                  isAnonSpace ? 'bg-[#0E0B16]/85 border border-[#2C233F]' : 'glass-subtle'
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => switchFeedSpace('public')}
-                  className={`py-2 px-3 min-h-[38px] rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                    !isAnonSpace
-                      ? 'bg-[#881337] text-white shadow-xs'
-                      : 'text-zinc-400 hover:text-white'
-                  }`}
-                >
-                  <Globe className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Public Feed</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => switchFeedSpace('anonymous')}
-                  className={`py-2 px-3 min-h-[38px] rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                    isAnonSpace
-                      ? 'bg-[#2D141B] text-[#F6DF8D] shadow-xs ring-1 ring-[#F6DF8D]/30'
-                      : 'text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
-                  }`}
-                >
-                  <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Anonymous Mode</span>
-                </button>
-              </div>
-
               <div className="flex items-center gap-2">
                 <div className="relative flex-1">
                   <Search
-                    className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${
-                      isAnonSpace ? 'text-zinc-300' : 'text-[#5C434B] dark:text-zinc-400'
-                    }`}
+                    className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-[#5C434B] dark:text-zinc-400"
                     aria-hidden="true"
                   />
                   <input
                     type="search"
                     value={searchQuery}
                     onChange={(e) => onSearchChange(e.target.value)}
-                    placeholder={
-                      isAnonSpace
-                        ? 'Search posts & #hashtags...'
-                        : 'Search posts, #hashtags, @users...'
-                    }
+                    placeholder="Search posts, #hashtags, @users..."
                     aria-label="Search feed posts, hashtags, and files"
-                    className={`w-full pl-9 pr-3 py-2 min-h-[40px] text-sm rounded-xl focus:outline-none transition-colors ${
-                      isAnonSpace
-                        ? 'bg-[#0E0B16]/80 border border-[#2C233F] text-white placeholder:text-zinc-300'
-                        : 'glass-input focus:border-[#881337]/50 dark:focus:border-rose-400/50 text-[#1C1014] dark:text-white placeholder:text-[#6B5058] dark:placeholder:text-zinc-400'
-                    }`}
+                    className="w-full pl-9 pr-3 py-2 min-h-[40px] text-sm rounded-xl focus:outline-none transition-colors glass-input focus:border-[#881337]/50 dark:focus:border-rose-400/50 text-[#1C1014] dark:text-white placeholder:text-[#6B5058] dark:placeholder:text-zinc-400"
                   />
                 </div>
                 <button
@@ -2742,9 +2379,7 @@ export function FeedView({
                   className={`min-h-[40px] px-3 inline-flex items-center gap-1 rounded-xl text-xs font-semibold cursor-pointer shrink-0 ${
                     sortMode === 'trending'
                       ? 'bg-[#881337]/12 text-[#881337] dark:bg-rose-500/20 dark:text-rose-200 backdrop-blur-md border border-[#881337]/20 dark:border-rose-400/25'
-                      : isAnonSpace
-                        ? 'bg-[#0E0B16]/85 text-zinc-100 border border-[#2C233F]'
-                        : 'glass-subtle text-[#1C1014] dark:text-white'
+                      : 'glass-subtle text-[#1C1014] dark:text-white'
                   }`}
                 >
                   {sortMode === 'trending' ? (
@@ -2759,11 +2394,7 @@ export function FeedView({
                   onClick={onRefresh}
                   disabled={isRefreshing}
                   aria-label="Refresh feed"
-                  className={`min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl cursor-pointer disabled:opacity-60 shrink-0 ${
-                    isAnonSpace
-                      ? 'bg-[#0E0B16]/85 border border-[#2C233F] text-[#F6DF8D] hover:bg-[#1E182D]'
-                      : 'glass-subtle hover:bg-white/80 dark:hover:bg-white/[0.1] text-[#881337] dark:text-rose-300'
-                  }`}
+                  className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl cursor-pointer disabled:opacity-60 shrink-0 glass-subtle hover:bg-white/80 dark:hover:bg-white/[0.1] text-[#881337] dark:text-rose-300"
                 >
                   <RefreshCw
                     className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`}
@@ -2773,9 +2404,7 @@ export function FeedView({
               </div>
 
               <div
-                className={`flex items-center gap-1 overflow-x-auto scrollbar-none p-1 rounded-xl ${
-                  isAnonSpace ? 'bg-[#0E0B16]/85 border border-[#2C233F]' : 'glass-subtle'
-                }`}
+                className="flex items-center gap-1 overflow-x-auto scrollbar-none p-1 rounded-xl glass-subtle"
                 role="tablist"
                 aria-label="Filter feed posts"
               >
@@ -2789,13 +2418,9 @@ export function FeedView({
                       aria-selected={active}
                       onClick={() => onFilterChange(tab.id)}
                       className={`flex-1 min-w-[60px] px-3 py-1.5 min-h-[38px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        isAnonSpace
-                          ? active
-                            ? 'bg-[#2D141B] text-[#F6DF8D]'
-                            : 'text-zinc-200 hover:text-white'
-                          : active
-                            ? 'bg-white/90 dark:bg-zinc-800/90 text-[#881337] dark:text-rose-300 shadow-xs'
-                            : 'text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
+                        active
+                          ? 'bg-white/90 dark:bg-zinc-800/90 text-[#881337] dark:text-rose-300 shadow-xs'
+                          : 'text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
                       }`}
                     >
                       {tab.shortLabel}
@@ -2819,46 +2444,7 @@ export function FeedView({
               )}
             </AnimatePresence>
 
-            {/* Anonymous Mode Banner when inside Anonymous Dashboard */}
-            {isAnonSpace ? (
-              <div className="rounded-xl bg-gradient-to-r from-[#2D141B] via-[#1C1229] to-[#161221] border border-[#F6DF8D]/25 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 text-white shadow-md">
-                <div className="flex items-center gap-3 min-w-0">
-                  <AnonymousPixelAvatar
-                    seedId={user.id}
-                    alt={anonNickname || 'Anonymous'}
-                    className="w-10 h-10 rounded-full border border-[#F6DF8D]/40 bg-[#1A102B]"
-                  />
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-[#F6DF8D] truncate">
-                      Anonymous Dashboard · {anonNickname || 'Incognito Feed'}
-                    </p>
-                    <p className="text-xs text-zinc-300">
-                      Only anonymous posts appear here. Every member gets a unique pixel avatar.
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setAnonModalState({ open: true, isFirstTime: !hasAnonNickname })
-                    }
-                    className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-[#F6DF8D] bg-[#2D141B] hover:bg-[#3E1B25] border border-[#F6DF8D]/25 rounded-lg transition-colors cursor-pointer"
-                  >
-                    <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Nickname</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => switchFeedSpace('public')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-bold text-[#050505] bg-white hover:bg-zinc-100 rounded-lg transition-colors cursor-pointer"
-                  >
-                    <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Public Feed</span>
-                  </button>
-                </div>
-              </div>
-            ) : !isOwner && featureFlags?.stories === false ? null : (
+            {!isOwner && featureFlags?.stories === false ? null : (
               /* Instagram × Facebook Stories Strip ("Your Story" + Circular Gradient Rings + Story Archive) */
               <div className="glass-surface rounded-2xl px-3.5 py-3 space-y-2.5">
                 <div className="flex items-center justify-between px-0.5">
@@ -2987,7 +2573,7 @@ export function FeedView({
               )}
             </AnimatePresence>
 
-            {!isAnonSpace && !memoryDismissed && onThisDayMemory && (
+            {!memoryDismissed && onThisDayMemory && (
               <div className="rounded-2xl glass-surface p-4 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-semibold text-[#881337] dark:text-rose-300">
@@ -3050,32 +2636,20 @@ export function FeedView({
               onDrop={handleDrop}
               className={`relative rounded-2xl p-3.5 sm:p-4 transition-all ${cardSurface} ${
                 isDragging
-                  ? isAnonSpace
-                    ? 'ring-2 ring-[#F6DF8D]'
-                    : 'ring-2 ring-[#881337] bg-[#881337]/5 dark:bg-rose-950/30'
+                  ? 'ring-2 ring-[#881337] bg-[#881337]/5 dark:bg-rose-950/30'
                   : composerHighlight
-                    ? isAnonSpace
-                      ? 'ring-2 ring-[#F6DF8D] shadow-lg'
-                      : 'ring-2 ring-[#881337] dark:ring-emerald-400 shadow-lg'
+                    ? 'ring-2 ring-[#881337] dark:ring-emerald-400 shadow-lg'
                     : ''
               }`}
             >
               <div className="flex items-start gap-2.5">
-                {isAnonSpace ? (
-                  <AnonymousPixelAvatar
-                    seedId={user.id}
-                    alt={anonNickname || 'Anonymous'}
-                    className="w-10 h-10 rounded-full border border-[#F6DF8D]/35 bg-[#1A102B]"
-                  />
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => onOpenProfile(user.id)}
-                    className="shrink-0 cursor-pointer"
-                  >
-                    <AvatarBadge avatarUrl={avatarUrl} name={displayName} size="md" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => onOpenProfile(user.id)}
+                  className="shrink-0 cursor-pointer"
+                >
+                  <AvatarBadge avatarUrl={avatarUrl} name={displayName} size="md" />
+                </button>
 
                 <div className="flex-1 min-w-0">
                   <textarea
@@ -3089,25 +2663,16 @@ export function FeedView({
                     onKeyUp={(e) => setComposerCursor(e.currentTarget.selectionStart)}
                     onPaste={handlePasteFiles}
                     rows={caption.includes('\n') || attachments.length > 0 ? 3 : 2}
-                    placeholder={
-                      isAnonSpace
-                        ? `Post as ${anonNickname || 'Anonymous'}... Tag @username, #topic, or paste a link`
-                        : "What's on your mind?"
-                    }
+                    placeholder="What's on your mind?"
                     aria-label="Write a feed post"
                     disabled={isPublishing}
-                    className={`w-full resize-none rounded-xl px-4 py-2.5 text-[15px] sm:text-[16px] leading-[1.45] focus:outline-none transition-colors ${
-                      isAnonSpace
-                        ? 'bg-[#0E0B16]/80 border border-[#2C233F] focus:border-[#F6DF8D]/50 text-white placeholder:text-zinc-300'
-                        : 'glass-input text-[#1C1014] dark:text-white placeholder:text-[#6B5058] dark:placeholder:text-zinc-400 focus:border-[#881337]/50 dark:focus:border-rose-400/50'
-                    }`}
+                    className="w-full resize-none rounded-xl px-4 py-2.5 text-[15px] sm:text-[16px] leading-[1.45] focus:outline-none transition-colors glass-input text-[#1C1014] dark:text-white placeholder:text-[#6B5058] dark:placeholder:text-zinc-400 focus:border-[#881337]/50 dark:focus:border-rose-400/50"
                   />
                   {composerMention && (
                     <MentionSuggestionsPopover
                       query={composerMention.query}
                       membersMap={membersMap}
                       excludeUserId={user.id}
-                      darkSurface={isAnonSpace}
                       onSelect={(_, handle) => {
                         const res = insertMentionToken(caption, composerMention, handle);
                         setCaption(res.nextText);
@@ -3135,7 +2700,6 @@ export function FeedView({
                       key={url}
                       url={url}
                       compact
-                      darkSurface={isAnonSpace}
                       membersMap={membersMap}
                       onOpenProfile={onOpenProfile}
                       onDismiss={(targetUrl) =>
@@ -3155,11 +2719,7 @@ export function FeedView({
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: 'auto' }}
                     exit={{ opacity: 0, height: 0 }}
-                    className={`mt-3 rounded-xl border p-3 space-y-2 overflow-hidden ${
-                      isAnonSpace
-                        ? 'border-[#2C233F] bg-[#0E0B16]'
-                        : 'border-[#E4E6EB] dark:border-zinc-800 bg-[#F7F8FA] dark:bg-zinc-950'
-                    }`}
+                    className="mt-3 rounded-xl border p-3 space-y-2 overflow-hidden border-[#E4E6EB] dark:border-zinc-800 bg-[#F7F8FA] dark:bg-zinc-950"
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold dark:text-white">Saved Drafts ({drafts.length})</span>
@@ -3180,16 +2740,11 @@ export function FeedView({
                         {drafts.map((d) => (
                           <div
                             key={d.id}
-                            className={`flex items-center justify-between gap-2 p-2.5 rounded-lg border ${
-                              isAnonSpace
-                                ? 'border-[#2C233F] bg-[#161221]'
-                                : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900'
-                            }`}
+                            className="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900"
                           >
                             <div className="min-w-0 flex-1">
                               <p className="text-xs font-medium truncate dark:text-white">{d.caption}</p>
                               <p className="text-[11px] text-[#65676B] dark:text-zinc-200">
-                                {d.isAnon ? 'Anonymous Draft · ' : ''}
                                 {formatRelativeOrClock(d.updatedAt)}
                               </p>
                             </div>
@@ -3232,11 +2787,7 @@ export function FeedView({
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
-                    className={`mt-3 rounded-xl border p-2.5 space-y-2.5 ${
-                      isAnonSpace
-                        ? 'border-[#2C233F] bg-[#0E0B16]'
-                        : 'border-[#E4E6EB] dark:border-zinc-800 bg-[#F7F8FA] dark:bg-zinc-950'
-                    }`}
+                    className="mt-3 rounded-xl border p-2.5 space-y-2.5 border-[#E4E6EB] dark:border-zinc-800 bg-[#F7F8FA] dark:bg-zinc-950"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                       <span className="text-xs font-semibold tabular-nums">
@@ -3248,9 +2799,7 @@ export function FeedView({
                             type="button"
                             disabled={isPublishing}
                             onClick={() => imageInputRef.current?.click()}
-                            className={`text-xs font-semibold hover:underline cursor-pointer disabled:opacity-50 ${
-                              isAnonSpace ? 'text-[#F6DF8D]' : 'text-[#1877F2]'
-                            }`}
+                            className="text-xs font-semibold hover:underline cursor-pointer disabled:opacity-50 text-[#1877F2]"
                           >
                             + Add photos
                           </button>
@@ -3278,9 +2827,7 @@ export function FeedView({
                       {mediaAttachments.map((item) => (
                         <div
                           key={item.id}
-                          className={`relative group rounded-lg overflow-hidden border bg-zinc-900/10 ${
-                            isAnonSpace ? 'border-[#2C233F]' : 'border-[#E4E6EB]'
-                          } ${
+                          className={`relative group rounded-lg overflow-hidden border bg-zinc-900/10 border-[#E4E6EB] ${
                             mediaAttachments.length === 1
                               ? 'flex items-center justify-center'
                               : mediaAttachments.length <= 4
@@ -3350,11 +2897,7 @@ export function FeedView({
                       return (
                         <div
                           key={item.id}
-                          className={`flex items-center justify-between gap-3 px-3 py-2 rounded-xl border ${
-                            isAnonSpace
-                              ? 'border-[#2C233F] bg-[#0E0B16]'
-                              : 'border-[#E4E6EB] dark:border-zinc-800 bg-[#F7F8FA] dark:bg-zinc-950'
-                          }`}
+                          className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-[#E4E6EB] dark:border-zinc-800 bg-[#F7F8FA] dark:bg-zinc-950"
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
                             <span
@@ -3401,11 +2944,7 @@ export function FeedView({
               </AnimatePresence>
 
               {/* Hairline Composer Action Bar */}
-              <div
-                className={`mt-3 pt-2.5 border-t flex flex-wrap items-center justify-between gap-2 ${
-                  isAnonSpace ? 'border-[#2C233F]' : 'border-black/[0.08] dark:border-white/[0.10]'
-                }`}
-              >
+              <div className="mt-3 pt-2.5 border-t flex flex-wrap items-center justify-between gap-2 border-black/[0.08] dark:border-white/[0.10]">
                 <div className="flex flex-wrap items-center gap-1">
                   <input
                     ref={imageInputRef}
@@ -3447,11 +2986,7 @@ export function FeedView({
                         type="button"
                         disabled={isPublishing || attachments.length >= MAX_FEED_MEDIA_COUNT}
                         onClick={() => imageInputRef.current?.click()}
-                        className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 ${
-                          isAnonSpace
-                            ? 'text-zinc-100 hover:bg-[#1E182D]'
-                            : 'text-[#4A353C] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.07]'
-                        }`}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 text-[#4A353C] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.07]"
                       >
                         <ImagePlus className="w-5 h-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                         <span>Photo</span>
@@ -3461,11 +2996,7 @@ export function FeedView({
                         type="button"
                         disabled={isPublishing || attachments.length >= MAX_FEED_MEDIA_COUNT}
                         onClick={() => videoInputRef.current?.click()}
-                        className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 ${
-                          isAnonSpace
-                            ? 'text-zinc-100 hover:bg-[#1E182D]'
-                            : 'text-[#4A353C] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.07]'
-                        }`}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 text-[#4A353C] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.07]"
                       >
                         <VideoIcon className="w-5 h-5 text-[#9F1239] dark:text-rose-400" aria-hidden="true" />
                         <span>Video</span>
@@ -3476,11 +3007,7 @@ export function FeedView({
                         disabled={isPublishing || attachments.length >= MAX_FEED_MEDIA_COUNT}
                         onClick={() => documentInputRef.current?.click()}
                         title="Attach PDF, Word, Excel, or PowerPoint files"
-                        className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 ${
-                          isAnonSpace
-                            ? 'text-zinc-100 hover:bg-[#1E182D]'
-                            : 'text-[#4A353C] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.07]'
-                        }`}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 text-[#4A353C] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.07]"
                       >
                         <Paperclip className="w-5 h-5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
                         <span>File</span>
@@ -3488,45 +3015,13 @@ export function FeedView({
                     </>
                   )}
 
-                  {/* Clicking Anonymous switches the dashboard straight into Anonymous Mode (or back to Public Feed) */}
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={isAnonSpace}
-                    disabled={isPublishing || !canPostAnonymously}
-                    title={
-                      !canPostAnonymously
-                        ? 'Anonymous posting is disabled by Admin'
-                        : isAnonSpace
-                          ? 'Switch back to Public Feed'
-                          : 'Switch to Anonymous Feed'
-                    }
-                    onClick={() =>
-                      canPostAnonymously && switchFeedSpace(isAnonSpace ? 'public' : 'anonymous')
-                    }
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-2 min-h-[40px] text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 ${
-                      isAnonSpace
-                        ? 'bg-[#2D141B] text-[#F6DF8D] ring-1 ring-[#F6DF8D]/30'
-                        : 'text-[#4A353C] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.07]'
-                    }`}
-                  >
-                    <EyeOff className="w-4 h-4" aria-hidden="true" />
-                    <span className="hidden sm:inline">
-                      {isAnonSpace ? 'Exit Anonymous' : 'Anonymous'}
-                    </span>
-                  </button>
-
                   {caption.trim().length > 0 && (
                     <button
                       type="button"
                       disabled={isPublishing}
                       onClick={handleSaveDraft}
                       title="Save post to drafts"
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-2 min-h-[40px] text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        isAnonSpace
-                          ? 'text-zinc-100 hover:bg-[#1E182D]'
-                          : 'text-[#4A353C] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.07]'
-                      }`}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-2 min-h-[40px] text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer text-[#4A353C] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.07]"
                     >
                       <FileEdit className="w-4 h-4" aria-hidden="true" />
                       <span className="hidden sm:inline">Save Draft</span>
@@ -3540,9 +3035,7 @@ export function FeedView({
                       className={`inline-flex items-center gap-1 px-2.5 py-2 min-h-[40px] text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         showDraftsDrawer
                           ? 'bg-[#881337]/12 text-[#881337] dark:text-rose-300'
-                          : isAnonSpace
-                            ? 'text-[#F6DF8D] hover:bg-[#1E182D]'
-                            : 'text-[#881337] dark:text-rose-300 hover:bg-[#881337]/10 dark:hover:bg-rose-500/15'
+                          : 'text-[#881337] dark:text-rose-300 hover:bg-[#881337]/10 dark:hover:bg-rose-500/15'
                       }`}
                     >
                       <span>Drafts ({drafts.length})</span>
@@ -3553,11 +3046,7 @@ export function FeedView({
                 <button
                   type="submit"
                   disabled={!canSubmit}
-                  className={`w-full min-[380px]:w-auto min-[380px]:ml-auto inline-flex items-center justify-center gap-2 px-5 py-2 min-h-[44px] sm:min-h-[40px] text-sm font-semibold rounded-full transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 ${
-                    isAnonSpace
-                      ? 'bg-[#F6DF8D] text-[#140F1C] hover:bg-[#F8E7A6]'
-                      : 'text-white bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 shadow-sm disabled:bg-none disabled:bg-black/[0.08] dark:disabled:bg-white/[0.1] disabled:text-[#6B5058] dark:disabled:text-zinc-500'
-                  }`}
+                  className="w-full min-[380px]:w-auto min-[380px]:ml-auto inline-flex items-center justify-center gap-2 px-5 py-2 min-h-[44px] sm:min-h-[40px] text-sm font-semibold rounded-full transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 text-white bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 shadow-sm disabled:bg-none disabled:bg-black/[0.08] dark:disabled:bg-white/[0.1] disabled:text-[#6B5058] dark:disabled:text-zinc-500"
                 >
                   {isPublishing ? (
                     <>
@@ -3567,7 +3056,7 @@ export function FeedView({
                   ) : (
                     <>
                       <Send className="w-4 h-4" aria-hidden="true" />
-                      <span>{isAnonSpace ? `Post as ${anonNickname || 'Anonymous'}` : 'Post'}</span>
+                      <span>Post</span>
                     </>
                   )}
                 </button>
@@ -3604,14 +3093,8 @@ export function FeedView({
                   transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
                   className={`rounded-xl px-6 py-12 text-center space-y-3 ${cardSurface}`}
                 >
-                  <div
-                    className={`w-12 h-12 rounded-full flex items-center justify-center mx-auto ${
-                      isAnonSpace ? 'bg-[#2D141B] text-[#F6DF8D]' : 'bg-[#E7F3FF] dark:bg-sky-950/60 text-[#1877F2]'
-                    }`}
-                  >
-                    {isAnonSpace ? (
-                      <EyeOff className="w-5 h-5" aria-hidden="true" />
-                    ) : searchQuery.trim() ? (
+                  <div className="w-12 h-12 rounded-full flex items-center justify-center mx-auto bg-[#E7F3FF] dark:bg-sky-950/60 text-[#1877F2]">
+                    {searchQuery.trim() ? (
                       <Search className="w-5 h-5" aria-hidden="true" />
                     ) : filterMode === 'videos' ? (
                       <Film className="w-5 h-5" aria-hidden="true" />
@@ -3624,22 +3107,14 @@ export function FeedView({
                   <div>
                     <h2 className="text-lg sm:text-xl font-bold mb-1">
                       {activeSpacePosts.length === 0
-                        ? isAnonSpace
-                          ? 'No anonymous posts yet'
-                          : 'Your ONEWALL feed is quiet'
+                        ? 'Your ONEWALL feed is quiet'
                         : searchQuery.trim()
                           ? `No matches for "${searchQuery.trim()}"`
                           : 'No posts match this filter'}
                     </h2>
-                    <p
-                      className={`text-sm max-w-md mx-auto ${
-                        isAnonSpace ? 'text-zinc-200' : 'text-[#65676B] dark:text-zinc-200'
-                      }`}
-                    >
+                    <p className="text-sm max-w-md mx-auto text-[#65676B] dark:text-zinc-200">
                       {activeSpacePosts.length === 0
-                        ? isAnonSpace
-                          ? 'Share your first anonymous thought, photo, video, or link above.'
-                          : 'Start the conversation by sharing a post, story, or link above.'
+                        ? 'Start the conversation by sharing a post, story, or link above.'
                         : 'Try clearing your search query or switching back to All posts.'}
                     </p>
                   </div>
@@ -3674,7 +3149,7 @@ export function FeedView({
                         post.author_avatar,
                       );
                       const authorLabel = isAnon
-                        ? resolveAnonDisplayLabel(post.author_name, isOwn)
+                        ? resolveAnonDisplayLabel(post.author_name)
                         : resolvedPostAuthor.name;
                       const postIsOwner =
                         !isAnon &&
@@ -3725,10 +3200,7 @@ export function FeedView({
                           : false;
                       const repostDisplayAuthor = repost
                         ? repost.isAnonymous
-                          ? resolveAnonDisplayLabel(
-                              liveOrigRepost?.author_name || repost.author,
-                              Boolean(liveOrigRepost && liveOrigRepost.user_id === user.id),
-                            )
+                          ? resolveAnonDisplayLabel(liveOrigRepost?.author_name || repost.author)
                           : resolvePublicAuthor(
                               repost.userId,
                               liveOrigRepost?.author_name || repost.author,
@@ -3757,9 +3229,7 @@ export function FeedView({
                           transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
                           className={`rounded-2xl overflow-hidden transition-colors ${cardSurface} ${
                             isHighlighted
-                              ? isAnonSpace
-                                ? 'ring-2 ring-[#F6DF8D]'
-                                : 'ring-2 ring-[#881337] dark:ring-rose-400'
+                              ? 'ring-2 ring-[#881337] dark:ring-rose-400'
                               : isOwnerPost
                                 ? 'ring-1 ring-amber-400/65 bg-gradient-to-b from-amber-50/45 via-transparent to-transparent dark:from-amber-950/25 dark:via-transparent dark:to-transparent'
                                 : ''
@@ -3831,11 +3301,7 @@ export function FeedView({
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-1.5 flex-wrap">
                                   {isAnon ? (
-                                    <span
-                                      className={`text-[15px] font-semibold break-words leading-snug ${
-                                        isAnonSpace ? 'text-zinc-100' : 'text-[#050505] dark:text-white'
-                                      }`}
-                                    >
+                                    <span className="text-[15px] font-semibold break-words leading-snug text-[#050505] dark:text-white">
                                       {authorLabel}
                                     </span>
                                   ) : (
@@ -3855,13 +3321,7 @@ export function FeedView({
                                     compact
                                   />
                                   {repost && (
-                                    <span
-                                      className={`text-[13px] font-normal ${
-                                        isAnonSpace
-                                          ? 'text-zinc-200'
-                                          : 'text-[#65676B] dark:text-zinc-200'
-                                      }`}
-                                    >
+                                    <span className="text-[13px] font-normal text-[#65676B] dark:text-zinc-200">
                                       shared{' '}
                                       {repost.isAnonymous || !repost.userId ? (
                                         <span className="font-semibold text-[#050505] dark:text-white">
@@ -3922,9 +3382,7 @@ export function FeedView({
                                 </div>
 
                                 <div
-                                  className={`flex flex-wrap items-center gap-1 text-[12px] mt-0.5 ${
-                                    isAnonSpace ? 'text-zinc-300' : 'text-[#65676B] dark:text-zinc-400'
-                                  }`}
+                                  className="flex flex-wrap items-center gap-1 text-[12px] mt-0.5 text-[#65676B] dark:text-zinc-400"
                                   title={formatFullDateTime(post.created_at)}
                                 >
                                   <span>{formatRelativeOrClock(post.created_at)}</span>
@@ -3950,23 +3408,13 @@ export function FeedView({
                                         )
                                       }
                                       aria-label="Post options"
-                                      className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
-                                        isAnonSpace
-                                          ? 'text-zinc-300 hover:bg-[#1E182D]'
-                                          : 'text-[#65676B] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.08]'
-                                      }`}
+                                      className="w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer text-[#65676B] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.08]"
                                     >
                                       <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
                                     </button>
 
                                     {openMenuPostId === post.id && (
-                                      <div
-                                        className={`absolute right-0 top-full mt-1 w-48 rounded-xl border py-1 z-30 ${
-                                          isAnonSpace
-                                            ? 'bg-[#1A1426]/92 backdrop-blur-2xl border-[#2C233F] text-white shadow-xl'
-                                            : 'glass-modal text-[#1C1014] dark:text-white'
-                                        }`}
-                                      >
+                                      <div className="absolute right-0 top-full mt-1 w-48 rounded-xl border py-1 z-30 glass-modal text-[#1C1014] dark:text-white">
                                         <button
                                           type="button"
                                           onClick={() => {
@@ -4045,9 +3493,7 @@ export function FeedView({
                                   className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
                                     pinnedFeedPostId === post.id
                                       ? 'bg-[#881337] text-white'
-                                      : isAnonSpace
-                                        ? 'text-zinc-300 hover:bg-[#1E182D]'
-                                        : 'text-[#65676B] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.08]'
+                                      : 'text-[#65676B] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.08]'
                                   }`}
                                 >
                                   <Pin className="w-4 h-4" aria-hidden="true" />
@@ -4088,11 +3534,7 @@ export function FeedView({
                                       onClick={() => setConfirmDeleteId(post.id)}
                                       whileTap={{ scale: 0.94 }}
                                       aria-label="Delete post"
-                                      className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
-                                        isAnonSpace
-                                          ? 'text-zinc-300 hover:text-red-400 hover:bg-red-950/50'
-                                          : 'text-[#65676B] dark:text-zinc-200 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40'
-                                      }`}
+                                      className="w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer text-[#65676B] dark:text-zinc-200 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40"
                                     >
                                       <Trash2 className="w-4 h-4" aria-hidden="true" />
                                     </motion.button>
@@ -4109,7 +3551,6 @@ export function FeedView({
                                 text={displayQuote}
                                 maxChars={320}
                                 maxLines={6}
-                                darkSurface={isAnonSpace}
                                 membersMap={membersMap}
                                 onOpenProfile={onOpenProfile}
                                 onHashtagClick={(tag) => {
@@ -4118,16 +3559,8 @@ export function FeedView({
                                 }}
                                 className={
                                   isShortStatusOnly
-                                    ? `text-[18px] sm:text-[21px] leading-[1.42] font-normal ${
-                                        isAnonSpace
-                                          ? 'text-white'
-                                          : 'text-[#1C1014] dark:text-zinc-100'
-                                      }`
-                                    : `text-[15px] leading-[1.58] ${
-                                        isAnonSpace
-                                          ? 'text-zinc-100'
-                                          : 'text-[#1C1014] dark:text-zinc-100'
-                                      }`
+                                    ? 'text-[18px] sm:text-[21px] leading-[1.42] font-normal text-[#1C1014] dark:text-zinc-100'
+                                    : 'text-[15px] leading-[1.58] text-[#1C1014] dark:text-zinc-100'
                                 }
                               />
                             </div>
@@ -4145,7 +3578,6 @@ export function FeedView({
                                   <LinkPreviewCard
                                     key={url}
                                     url={url}
-                                    darkSurface={isAnonSpace}
                                     membersMap={membersMap}
                                     onOpenProfile={onOpenProfile}
                                   />
@@ -4157,13 +3589,7 @@ export function FeedView({
                           {/* Facebook-Style Embedded Original Post Card (shows Original Poster, Timestamp, Caption & Media) */}
                           {repost && (
                             <div className="px-4 pb-3">
-                              <div
-                                className={`rounded-xl border overflow-hidden ${
-                                  isAnonSpace
-                                    ? 'border-[#2C233F] bg-[#0E0B16]'
-                                    : 'border-[#CED0D4] dark:border-zinc-700 bg-white dark:bg-zinc-950/75'
-                                }`}
-                              >
+                              <div className="rounded-xl border overflow-hidden border-[#CED0D4] dark:border-zinc-700 bg-white dark:bg-zinc-950/75">
                                 <div className="px-3.5 pt-3 pb-2 flex items-center justify-between gap-2">
                                   <div className="flex items-center gap-2.5 min-w-0">
                                     {repost.isAnonymous ? (
@@ -4254,11 +3680,7 @@ export function FeedView({
 
                                 {repostImages.length > 0 && (
                                   <div
-                                    className={`grid gap-0.5 border-t ${
-                                      isAnonSpace
-                                        ? 'border-[#2C233F]'
-                                        : 'border-[#E4E6EB] dark:border-zinc-800'
-                                    } ${
+                                    className={`grid gap-0.5 border-t border-[#E4E6EB] dark:border-zinc-800 ${
                                       repostImages.length === 1
                                         ? 'grid-cols-1'
                                         : 'grid-cols-2'
@@ -4367,11 +3789,7 @@ export function FeedView({
                                           href={doc.url}
                                           target="_blank"
                                           rel="noopener noreferrer"
-                                          className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg border ${
-                                            isAnonSpace
-                                              ? 'border-[#2C233F] bg-[#161221]'
-                                              : 'border-[#E4E6EB] dark:border-zinc-800 bg-[#F7F8FA] dark:bg-zinc-900'
-                                          }`}
+                                          className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-[#E4E6EB] dark:border-zinc-800 bg-[#F7F8FA] dark:bg-zinc-900"
                                         >
                                           <div className="flex items-center gap-2 min-w-0">
                                             <span
@@ -4402,9 +3820,7 @@ export function FeedView({
                             const maxVisible = images.length >= 5 ? 5 : images.length;
                             const visibleImages = images.slice(0, maxVisible);
                             const extraCount = Math.max(0, images.length - 5);
-                            const borderToken = isAnonSpace
-                              ? 'border-[#2C233F] bg-[#0E0B16]'
-                              : 'border-[#E4E6EB] dark:border-zinc-800 bg-white dark:bg-zinc-900';
+                            const borderToken = 'border-[#E4E6EB] dark:border-zinc-800 bg-white dark:bg-zinc-900';
 
                             if (visibleImages.length === 1) {
                               const img = visibleImages[0];
@@ -4437,16 +3853,10 @@ export function FeedView({
                                       });
                                     }
                                   }}
-                                  className={`relative w-full overflow-hidden border-y cursor-zoom-in block group/img ${
-                                    isAnonSpace ? 'border-[#2C233F] bg-[#0E0B16]' : 'border-[#E4E6EB] dark:border-zinc-800'
-                                  } ${
+                                  className={`relative w-full overflow-hidden border-y cursor-zoom-in block group/img border-[#E4E6EB] dark:border-zinc-800 ${
                                     orientation === 'portrait'
-                                      ? isAnonSpace
-                                        ? 'flex justify-center'
-                                        : 'bg-black/[0.04] dark:bg-zinc-950/75 flex justify-center'
-                                      : isAnonSpace
-                                        ? ''
-                                        : 'bg-zinc-950/5 dark:bg-zinc-950'
+                                      ? 'bg-black/[0.04] dark:bg-zinc-950/75 flex justify-center'
+                                      : 'bg-zinc-950/5 dark:bg-zinc-950'
                                   }`}
                                 >
                                   {isBroken ? (
@@ -4675,11 +4085,7 @@ export function FeedView({
                                 return (
                                   <div
                                     key={`${post.id}-doc-${idx}`}
-                                    className={`flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border ${
-                                      isAnonSpace
-                                        ? 'border-[#2C233F] bg-[#0E0B16]'
-                                        : 'border-[#E4E6EB] dark:border-zinc-800 bg-[#F7F8FA] dark:bg-zinc-950'
-                                    }`}
+                                    className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-[#E4E6EB] dark:border-zinc-800 bg-[#F7F8FA] dark:bg-zinc-950"
                                   >
                                     <div className="flex items-center gap-3 min-w-0 flex-1">
                                       <span
@@ -4742,10 +4148,6 @@ export function FeedView({
                               ? REACTION_OPTIONS.find((o) => o.id === myReaction.reaction)
                               : null;
                             const topIcons = groupedCounts.slice(0, 3);
-                            const commentAnonChecked =
-                              commentAnonByPost[post.id] !== undefined
-                                ? commentAnonByPost[post.id]
-                                : isAnonSpace;
 
                             const resolveReactorDisplay = (r: FeedReactionRecord) =>
                               r.user_id === user.id
@@ -4775,11 +4177,7 @@ export function FeedView({
                             return (
                               <div className="px-4 pb-3 pt-1.5">
                                 {/* Instagram × Facebook Hybrid Action Bar (React · Comment · Share Left · Bookmark Right) */}
-                                <div
-                                  className={`relative flex items-center justify-between gap-2 py-1 border-t ${
-                                    isAnonSpace ? 'border-[#2C233F]' : 'border-black/[0.06] dark:border-white/[0.08]'
-                                  }`}
-                                >
+                                <div className="relative flex items-center justify-between gap-2 py-1 border-t border-black/[0.06] dark:border-white/[0.08]">
                                   <div className="flex items-center gap-1 sm:gap-2">
                                     <div
                                       data-reaction-picker-root
@@ -4816,13 +4214,9 @@ export function FeedView({
                                         aria-expanded={openPickerPostId === post.id}
                                         aria-label="React to post"
                                         className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 min-h-[40px] text-[14px] font-semibold rounded-xl transition-colors cursor-pointer ${
-                                          isAnonSpace
-                                            ? activeOption
-                                              ? 'text-[#F6DF8D] hover:bg-[#1E182D]'
-                                              : 'text-zinc-100 hover:bg-[#1E182D]'
-                                            : activeOption
-                                              ? 'text-[#881337] dark:text-rose-400 hover:bg-rose-500/10'
-                                              : 'text-[#1C1014] dark:text-zinc-100 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                                          activeOption
+                                            ? 'text-[#881337] dark:text-rose-400 hover:bg-rose-500/10'
+                                            : 'text-[#1C1014] dark:text-zinc-100 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
                                         }`}
                                       >
                                         {activeOption ? (
@@ -4882,11 +4276,7 @@ export function FeedView({
                                           [post.id]: !isCommentsOpen,
                                         }))
                                       }
-                                      className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 min-h-[40px] text-[14px] font-semibold whitespace-nowrap rounded-xl transition-colors cursor-pointer ${
-                                        isAnonSpace
-                                          ? 'text-zinc-100 hover:bg-[#1E182D]'
-                                          : 'text-[#1C1014] dark:text-zinc-100 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
-                                      }`}
+                                      className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 min-h-[40px] text-[14px] font-semibold whitespace-nowrap rounded-xl transition-colors cursor-pointer text-[#1C1014] dark:text-zinc-100 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
                                     >
                                       <MessageCircle className="w-[20px] h-[20px] shrink-0" strokeWidth={1.9} aria-hidden="true" />
                                       <span className="hidden min-[380px]:inline">Comment</span>
@@ -4895,11 +4285,7 @@ export function FeedView({
                                     <button
                                       type="button"
                                       onClick={() => openShareDialog(post)}
-                                      className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 min-h-[40px] text-[14px] font-semibold whitespace-nowrap rounded-xl transition-colors cursor-pointer ${
-                                        isAnonSpace
-                                          ? 'text-zinc-100 hover:bg-[#1E182D]'
-                                          : 'text-[#1C1014] dark:text-zinc-100 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
-                                      }`}
+                                      className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 min-h-[40px] text-[14px] font-semibold whitespace-nowrap rounded-xl transition-colors cursor-pointer text-[#1C1014] dark:text-zinc-100 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
                                     >
                                       {copiedPostId === post.id ? (
                                         <>
@@ -4951,21 +4337,15 @@ export function FeedView({
                                         aria-label={isSaved ? 'Remove from Saved' : 'Save post'}
                                         title={isSaved ? 'Saved' : 'Save post'}
                                         className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
-                                          isAnonSpace
-                                            ? isSaved
-                                              ? 'text-[#F6DF8D] bg-[#2D141B]'
-                                              : 'text-zinc-200 hover:bg-[#1E182D]'
-                                            : isSaved
-                                              ? 'text-[#881337] dark:text-rose-300 bg-[#881337]/10 dark:bg-rose-500/15'
-                                              : 'text-[#1C1014] dark:text-zinc-100 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                                          isSaved
+                                            ? 'text-[#881337] dark:text-rose-300 bg-[#881337]/10 dark:bg-rose-500/15'
+                                            : 'text-[#1C1014] dark:text-zinc-100 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
                                         }`}
                                       >
                                         <Bookmark
                                           className={`w-[20px] h-[20px] ${
                                             isSaved
-                                              ? isAnonSpace
-                                                ? 'fill-[#F6DF8D]'
-                                                : 'fill-[#881337] dark:fill-rose-300'
+                                              ? 'fill-[#881337] dark:fill-rose-300'
                                               : ''
                                           }`}
                                           strokeWidth={1.9}
@@ -4977,11 +4357,7 @@ export function FeedView({
                                 </div>
 
                                 {(postReactions.length > 0 || postComments.length > 0) && (
-                                  <div
-                                    className={`flex items-center justify-between gap-2 pt-1.5 pb-1 text-[13px] ${
-                                      isAnonSpace ? 'text-zinc-200' : 'text-[#5C434B] dark:text-zinc-300'
-                                    }`}
-                                  >
+                                  <div className="flex items-center justify-between gap-2 pt-1.5 pb-1 text-[13px] text-[#5C434B] dark:text-zinc-300">
                                     {postReactions.length > 0 ? (
                                       <button
                                         type="button"
@@ -5038,9 +4414,7 @@ export function FeedView({
                                       initial={{ opacity: 0, height: 0 }}
                                       animate={{ opacity: 1, height: 'auto' }}
                                       exit={{ opacity: 0, height: 0 }}
-                                      className={`pt-2.5 border-t space-y-2.5 overflow-hidden ${
-                                        isAnonSpace ? 'border-purple-400/20' : 'border-black/[0.08] dark:border-white/[0.10]'
-                                      }`}
+                                      className="pt-2.5 border-t space-y-2.5 overflow-hidden border-black/[0.08] dark:border-white/[0.10]"
                                     >
                                       {(() => {
                                         const visibleComments = postComments.filter(
@@ -5087,10 +4461,7 @@ export function FeedView({
                                             targetComment.author_avatar,
                                           );
                                           const targetLabel = isTargetAnon
-                                            ? resolveAnonDisplayLabel(
-                                                targetComment.author_name,
-                                                targetComment.user_id === user.id,
-                                              )
+                                            ? resolveAnonDisplayLabel(targetComment.author_name)
                                             : targetPublic.name;
                                           const rawHandle = !isTargetAnon
                                             ? membersMap?.[targetComment.user_id]?.username ||
@@ -5158,7 +4529,7 @@ export function FeedView({
                                               Boolean(verificationMap[c.user_id]?.is_verified));
 
                                           const commentAuthorDisplay = isCommentAnon
-                                            ? resolveAnonDisplayLabel(c.author_name, isOwnComment)
+                                            ? resolveAnonDisplayLabel(c.author_name)
                                             : resolvedCommentAuthor.name;
 
                                           return (
@@ -5186,13 +4557,7 @@ export function FeedView({
                                               )}
 
                                               <div className="flex-1 min-w-0">
-                                                <div
-                                                  className={`inline-block max-w-full rounded-2xl px-3.5 py-2 ${
-                                                    isAnonSpace
-                                                      ? 'bg-[#0E0B16]/80 border border-[#2C233F]/70'
-                                                      : 'glass-subtle'
-                                                  }`}
-                                                >
+                                                <div className="inline-block max-w-full rounded-2xl px-3.5 py-2 glass-subtle">
                                                   <div className="flex items-center gap-1.5 flex-wrap">
                                                     {isCommentAnon ? (
                                                       <span className="text-[14px] font-semibold">
@@ -5231,7 +4596,6 @@ export function FeedView({
                                                     text={c.body}
                                                     maxChars={220}
                                                     maxLines={4}
-                                                    darkSurface={isAnonSpace}
                                                     membersMap={membersMap}
                                                     onOpenProfile={onOpenProfile}
                                                     onHashtagClick={(tag) => {
@@ -5245,13 +4609,7 @@ export function FeedView({
                                                   />
                                                 </div>
 
-                                                <div
-                                                  className={`flex items-center gap-3.5 px-2.5 mt-1 text-[13px] ${
-                                                    isAnonSpace
-                                                      ? 'text-zinc-200'
-                                                      : 'text-[#65676B] dark:text-zinc-300'
-                                                  }`}
-                                                >
+                                                <div className="flex items-center gap-3.5 px-2.5 mt-1 text-[13px] text-[#65676B] dark:text-zinc-300">
                                                   <span>
                                                     {formatRelativeOrClock(c.created_at)}
                                                   </span>
@@ -5304,23 +4662,13 @@ export function FeedView({
                                                 Boolean(expandedReplyThreadsByComment[rootComment.id]);
                                               const isReplyingHere =
                                                 replyingToCommentIdByPost[post.id] === rootComment.id;
-                                              const replyAnonChecked =
-                                                replyAnonByPost[rootComment.id] !== undefined
-                                                  ? replyAnonByPost[rootComment.id]
-                                                  : isAnonSpace;
 
                                               return (
                                                 <div key={rootComment.id} className="space-y-1.5">
                                                   {renderCommentItem(rootComment, false)}
 
                                                   {replies.length > 0 && (
-                                                    <div
-                                                      className={`ml-9 pl-3 border-l-2 space-y-2 mt-1.5 ${
-                                                        isAnonSpace
-                                                          ? 'border-[#2C233F]'
-                                                          : 'border-[#E4E6EB] dark:border-zinc-700/80'
-                                                      }`}
-                                                    >
+                                                    <div className="ml-9 pl-3 border-l-2 space-y-2 mt-1.5 border-[#E4E6EB] dark:border-zinc-700/80">
                                                       {!isThreadExpanded ? (
                                                         <>
                                                           <button
@@ -5331,11 +4679,7 @@ export function FeedView({
                                                                 [rootComment.id]: true,
                                                               }))
                                                             }
-                                                            className={`text-[13px] font-semibold hover:underline cursor-pointer ${
-                                                              isAnonSpace
-                                                                ? 'text-[#F6DF8D]'
-                                                                : 'text-[#65676B] dark:text-zinc-200'
-                                                            }`}
+                                                            className="text-[13px] font-semibold hover:underline cursor-pointer text-[#65676B] dark:text-zinc-200"
                                                           >
                                                             View {replies.length} replies
                                                           </button>
@@ -5357,11 +4701,7 @@ export function FeedView({
                                                                   [rootComment.id]: false,
                                                                 }))
                                                               }
-                                                              className={`text-[13px] font-semibold hover:underline cursor-pointer ${
-                                                                isAnonSpace
-                                                                  ? 'text-zinc-300'
-                                                                  : 'text-[#65676B] dark:text-zinc-300'
-                                                              }`}
+                                                              className="text-[13px] font-semibold hover:underline cursor-pointer text-[#65676B] dark:text-zinc-300"
                                                             >
                                                               Hide replies
                                                             </button>
@@ -5379,13 +4719,7 @@ export function FeedView({
                                                   {isReplyingHere && (
                                                     <div className="ml-9 pl-3 border-l-2 border-[#1877F2]/50 space-y-1.5 pt-1">
                                                       <div className="flex items-center justify-between gap-2 text-[13px] px-1">
-                                                        <span
-                                                          className={
-                                                            isAnonSpace
-                                                              ? 'text-zinc-300'
-                                                              : 'text-[#65676B] dark:text-zinc-300'
-                                                          }
-                                                        >
+                                                        <span className="text-[#65676B] dark:text-zinc-300">
                                                           Replying to{' '}
                                                           <strong className="font-semibold">
                                                             {replyingToLabelByPost[post.id] || 'comment'}
@@ -5407,26 +4741,12 @@ export function FeedView({
                                                       </div>
 
                                                       <div className="flex items-center gap-2">
-                                                        {replyAnonChecked ? (
-                                                          <AnonymousPixelAvatar
-                                                            seedId={user.id}
-                                                            alt={anonNickname || 'Anonymous'}
-                                                            className="w-7 h-7 rounded-full border border-[#F6DF8D]/30 bg-[#1A102B]"
-                                                          />
-                                                        ) : (
-                                                          <AvatarBadge
-                                                            avatarUrl={avatarUrl}
-                                                            name={displayName}
-                                                            size="xs"
-                                                          />
-                                                        )}
-                                                        <div
-                                                          className={`flex-1 flex items-center gap-1.5 rounded-full px-3 py-1 ${
-                                                            isAnonSpace
-                                                              ? 'bg-[#0E0B16]/80 border border-[#2C233F]'
-                                                              : 'glass-input'
-                                                          }`}
-                                                        >
+                                                        <AvatarBadge
+                                                          avatarUrl={avatarUrl}
+                                                          name={displayName}
+                                                          size="xs"
+                                                        />
+                                                        <div className="flex-1 flex items-center gap-1.5 rounded-full px-3 py-1 glass-input">
                                                           <input
                                                             ref={(el) => {
                                                               replyInputRefs.current[rootComment.id] = el;
@@ -5456,50 +4776,9 @@ export function FeedView({
                                                                 setActiveReplyMentionCommentId(null);
                                                               }
                                                             }}
-                                                            placeholder={
-                                                              replyAnonChecked
-                                                                ? 'Reply anonymously...'
-                                                                : 'Write a reply...'
-                                                            }
-                                                            className={`flex-1 min-h-[36px] text-[15px] bg-transparent focus:outline-none ${
-                                                              isAnonSpace
-                                                                ? 'text-white placeholder:text-zinc-300'
-                                                                : 'text-[#050505] dark:text-white placeholder:text-[#65676B] dark:placeholder:text-zinc-300'
-                                                            }`}
+                                                            placeholder="Write a reply..."
+                                                            className="flex-1 min-h-[36px] text-[15px] bg-transparent focus:outline-none text-[#050505] dark:text-white placeholder:text-[#65676B] dark:placeholder:text-zinc-300"
                                                           />
-                                                          <button
-                                                            type="button"
-                                                            disabled={!canPostAnonymously}
-                                                            onClick={() => {
-                                                              if (!canPostAnonymously) return;
-                                                              const nextAnon = !replyAnonChecked;
-                                                              if (nextAnon) {
-                                                                ensureAnonNicknameThen(() => {
-                                                                  setReplyAnonByPost((prev) => ({
-                                                                    ...prev,
-                                                                    [rootComment.id]: true,
-                                                                  }));
-                                                                });
-                                                              } else {
-                                                                setReplyAnonByPost((prev) => ({
-                                                                  ...prev,
-                                                                  [rootComment.id]: false,
-                                                                }));
-                                                              }
-                                                            }}
-                                                            title={
-                                                              canPostAnonymously
-                                                                ? 'Toggle anonymous reply'
-                                                                : 'Anonymous comments disabled by Admin'
-                                                            }
-                                                            className={`p-1.5 rounded-full transition-colors cursor-pointer disabled:opacity-40 ${
-                                                              replyAnonChecked && canPostAnonymously
-                                                                ? 'bg-[#2D141B] text-[#F6DF8D]'
-                                                                : 'text-[#65676B] dark:text-zinc-200 hover:bg-[#E4E6EB] dark:hover:bg-zinc-700'
-                                                            }`}
-                                                          >
-                                                            <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
-                                                          </button>
                                                           <button
                                                             type="button"
                                                             disabled={
@@ -5510,11 +4789,7 @@ export function FeedView({
                                                               void handleSubmitComment(post, rootComment.id)
                                                             }
                                                             aria-label="Send reply"
-                                                            className={`p-1.5 rounded-full disabled:opacity-40 cursor-pointer ${
-                                                              isAnonSpace
-                                                                ? 'text-[#F6DF8D] hover:bg-[#2D141B]'
-                                                                : 'text-[#1877F2] hover:bg-[#E7F3FF] dark:hover:bg-sky-950/60'
-                                                            }`}
+                                                            className="p-1.5 rounded-full disabled:opacity-40 cursor-pointer text-[#1877F2] hover:bg-[#E7F3FF] dark:hover:bg-sky-950/60"
                                                           >
                                                             {sendingCommentPostId === post.id ? (
                                                               <Loader2
@@ -5542,7 +4817,6 @@ export function FeedView({
                                                               query={rMention.query}
                                                               membersMap={membersMap}
                                                               excludeUserId={user.id}
-                                                              darkSurface={isAnonSpace}
                                                               onSelect={(_, handle) => {
                                                                 const res = insertMentionToken(
                                                                   rText,
@@ -5572,26 +4846,12 @@ export function FeedView({
 
                                       <div className="space-y-1 pt-1">
                                         <div className="flex items-center gap-2">
-                                          {commentAnonChecked ? (
-                                            <AnonymousPixelAvatar
-                                              seedId={user.id}
-                                              alt={anonNickname || 'Anonymous'}
-                                              className="w-7 h-7 rounded-full border border-[#F6DF8D]/30 bg-[#1A102B]"
-                                            />
-                                          ) : (
-                                            <AvatarBadge
-                                              avatarUrl={avatarUrl}
-                                              name={displayName}
-                                              size="xs"
-                                            />
-                                          )}
-                                          <div
-                                            className={`flex-1 flex items-center gap-1.5 rounded-full px-3 py-1 ${
-                                              isAnonSpace
-                                                ? 'bg-[#0E0B16]/80 border border-[#2C233F]'
-                                                : 'glass-input'
-                                            }`}
-                                          >
+                                          <AvatarBadge
+                                            avatarUrl={avatarUrl}
+                                            name={displayName}
+                                            size="xs"
+                                          />
+                                          <div className="flex-1 flex items-center gap-1.5 rounded-full px-3 py-1 glass-input">
                                             <input
                                               type="text"
                                               value={commentDraftByPost[post.id] ?? ''}
@@ -5609,50 +4869,9 @@ export function FeedView({
                                                   void handleSubmitComment(post);
                                                 }
                                               }}
-                                              placeholder={
-                                                commentAnonChecked
-                                                  ? 'Comment anonymously...'
-                                                  : 'Write a comment or @mention...'
-                                              }
-                                              className={`flex-1 min-h-[36px] text-[15px] bg-transparent focus:outline-none ${
-                                                isAnonSpace
-                                                  ? 'text-white placeholder:text-zinc-300'
-                                                  : 'text-[#050505] dark:text-white placeholder:text-[#65676B] dark:placeholder:text-zinc-300'
-                                              }`}
+                                              placeholder="Write a comment or @mention..."
+                                              className="flex-1 min-h-[36px] text-[15px] bg-transparent focus:outline-none text-[#050505] dark:text-white placeholder:text-[#65676B] dark:placeholder:text-zinc-300"
                                             />
-                                            <button
-                                              type="button"
-                                              disabled={!canPostAnonymously}
-                                              onClick={() => {
-                                                if (!canPostAnonymously) return;
-                                                const nextAnon = !commentAnonChecked;
-                                                if (nextAnon) {
-                                                  ensureAnonNicknameThen(() => {
-                                                    setCommentAnonByPost((prev) => ({
-                                                      ...prev,
-                                                      [post.id]: true,
-                                                    }));
-                                                  });
-                                                } else {
-                                                  setCommentAnonByPost((prev) => ({
-                                                    ...prev,
-                                                    [post.id]: false,
-                                                  }));
-                                                }
-                                              }}
-                                              title={
-                                                canPostAnonymously
-                                                  ? 'Toggle anonymous comment'
-                                                  : 'Anonymous comments disabled by Admin'
-                                              }
-                                              className={`p-1.5 rounded-full transition-colors cursor-pointer disabled:opacity-40 ${
-                                                commentAnonChecked && canPostAnonymously
-                                                  ? 'bg-[#2D141B] text-[#F6DF8D]'
-                                                  : 'text-[#65676B] dark:text-zinc-200 hover:bg-[#E4E6EB] dark:hover:bg-zinc-700'
-                                              }`}
-                                            >
-                                              <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
-                                            </button>
                                             <button
                                               type="button"
                                               disabled={
@@ -5661,11 +4880,7 @@ export function FeedView({
                                               }
                                               onClick={() => void handleSubmitComment(post)}
                                               aria-label="Send comment"
-                                              className={`p-1.5 rounded-full disabled:opacity-40 cursor-pointer ${
-                                                isAnonSpace
-                                                  ? 'text-[#F6DF8D] hover:bg-[#2D141B]'
-                                                  : 'text-[#1877F2] hover:bg-[#E7F3FF] dark:hover:bg-sky-950/60'
-                                              }`}
+                                              className="p-1.5 rounded-full disabled:opacity-40 cursor-pointer text-[#1877F2] hover:bg-[#E7F3FF] dark:hover:bg-sky-950/60"
                                             >
                                               {sendingCommentPostId === post.id ? (
                                                 <Loader2
@@ -5689,7 +4904,6 @@ export function FeedView({
                                                 query={cMention.query}
                                                 membersMap={membersMap}
                                                 excludeUserId={user.id}
-                                                darkSurface={isAnonSpace}
                                                 onSelect={(_, handle) => {
                                                   const res = insertMentionToken(
                                                     cText,
@@ -5721,7 +4935,6 @@ export function FeedView({
                               key="feed-inline-adsense-unit-2"
                               adClient="ca-pub-3254626386978617"
                               adSlot="9739135393"
-                              isDarkSurface={isAnonSpace}
                             />,
                           ]
                         : [postCardNode];
@@ -5736,11 +4949,7 @@ export function FeedView({
                         onClick={() =>
                           setVisibleCount((prev) => Math.min(filteredPosts.length, prev + 10))
                         }
-                        className={`px-5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                          isAnonSpace
-                            ? 'bg-[#161221]/85 backdrop-blur-xl border border-[#2C233F] text-[#F6DF8D] hover:bg-[#1E182D]'
-                            : 'glass-surface text-[#050505] dark:text-zinc-100 hover:bg-white/95 dark:hover:bg-zinc-800/80'
-                        }`}
+                        className="px-5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer glass-surface text-[#050505] dark:text-zinc-100 hover:bg-white/95 dark:hover:bg-zinc-800/80"
                       >
                         Load more posts ({filteredPosts.length - paginatedPosts.length} remaining)
                       </button>
@@ -5751,29 +4960,9 @@ export function FeedView({
             </div>
           </div>
 
-          {/* Right Rail (Public Contacts vs Anonymous Space Summary) */}
+          {/* Right Rail (Contacts, Latest Confessions & Marketplace) */}
           <aside className="hidden lg:flex lg:col-span-3 flex-col gap-3.5 lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto lg:overscroll-contain scrollbar-none">
-            {isAnonSpace ? (
-              <div className={`rounded-xl p-4 space-y-3 ${cardSurface}`}>
-                <div className="flex items-center gap-2 text-[#F6DF8D]">
-                  <EyeOff className="w-4 h-4" aria-hidden="true" />
-                  <h2 className="text-sm font-bold">Anonymous Guidelines</h2>
-                </div>
-                <ul className="text-xs text-zinc-300 space-y-2 leading-relaxed">
-                  <li>· All posts and replies here hide your display name and profile picture.</li>
-                  <li>· Non-anonymous posts stay separated on the Public Feed.</li>
-                  <li>· Share up to 100 photos, videos, or files anonymously anytime.</li>
-                </ul>
-                <button
-                  type="button"
-                  onClick={() => switchFeedSpace('public')}
-                  className="w-full py-2 px-3 rounded-lg bg-[#2D141B] hover:bg-[#3F1B25] text-[#F6DF8D] text-xs font-bold transition-colors cursor-pointer"
-                >
-                  Back to Public Feed
-                </button>
-              </div>
-            ) : (
-              <div className="glass-surface rounded-2xl p-3 space-y-2">
+            <div className="glass-surface rounded-2xl p-3 space-y-2">
                 <div className="flex items-center justify-between px-1.5">
                   <h2 className="text-[14px] font-bold text-[#65676B] dark:text-zinc-100">Contacts</h2>
                   <span className="text-xs font-mono font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
@@ -5883,7 +5072,6 @@ export function FeedView({
                   </ul>
                 )}
               </div>
-            )}
 
             {/* Latest 4 Confessions */}
             {(isOwner || featureFlags?.confessions !== false) && (
@@ -5891,16 +5079,10 @@ export function FeedView({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <EyeOff
-                      className={`w-3.5 h-3.5 shrink-0 ${
-                        isAnonSpace ? 'text-[#F6DF8D]' : 'text-[#881337] dark:text-rose-300'
-                      }`}
+                      className="w-3.5 h-3.5 shrink-0 text-[#881337] dark:text-rose-300"
                       aria-hidden="true"
                     />
-                    <h2
-                      className={`text-[13px] font-bold uppercase tracking-wider truncate ${
-                        isAnonSpace ? 'text-zinc-200' : 'text-[#5C434B] dark:text-zinc-300'
-                      }`}
-                    >
+                    <h2 className="text-[13px] font-bold uppercase tracking-wider truncate text-[#5C434B] dark:text-zinc-300">
                       Latest Confessions
                     </h2>
                   </div>
@@ -5908,9 +5090,7 @@ export function FeedView({
                     <button
                       type="button"
                       onClick={() => onOpenSection('confessions')}
-                      className={`text-xs font-semibold hover:underline cursor-pointer shrink-0 ${
-                        isAnonSpace ? 'text-[#F6DF8D]' : 'text-[#881337] dark:text-rose-300'
-                      }`}
+                      className="text-xs font-semibold hover:underline cursor-pointer shrink-0 text-[#881337] dark:text-rose-300"
                     >
                       See all
                     </button>
@@ -5919,22 +5099,14 @@ export function FeedView({
 
                 {latestFourConfessions.length === 0 ? (
                   <div className="space-y-2">
-                    <p
-                      className={`text-xs leading-[1.6] ${
-                        isAnonSpace ? 'text-zinc-300' : 'text-[#4A353C] dark:text-zinc-300'
-                      }`}
-                    >
+                    <p className="text-xs leading-[1.6] text-[#4A353C] dark:text-zinc-300">
                       No anonymous confessions yet. Be the first to share one.
                     </p>
                     {onOpenSection && (
                       <button
                         type="button"
                         onClick={() => onOpenSection('confessions')}
-                        className={`w-full py-2 px-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                          isAnonSpace
-                            ? 'bg-[#0E0B16]/80 hover:bg-[#1E182D] border border-purple-400/20 text-[#F6DF8D]'
-                            : 'glass-subtle hover:bg-white/80 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300'
-                        }`}
+                        className="w-full py-2 px-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer glass-subtle hover:bg-white/80 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300"
                       >
                         Post a Confession
                       </button>
@@ -5959,52 +5131,28 @@ export function FeedView({
                               onOpenSection?.('confessions');
                             }
                           }}
-                          className={`w-full text-left p-2.5 rounded-xl transition-colors cursor-pointer space-y-1 ${
-                            isAnonSpace
-                              ? 'bg-[#0E0B16]/80 hover:bg-[#1E182D] border border-purple-400/15'
-                              : 'glass-subtle hover:bg-white/80 dark:hover:bg-white/10'
-                          }`}
+                          className="w-full text-left p-2.5 rounded-xl transition-colors cursor-pointer space-y-1 glass-subtle hover:bg-white/80 dark:hover:bg-white/10"
                         >
                           <div className="flex items-center justify-between gap-2 text-[11px]">
                             <div className="flex items-center gap-1.5 min-w-0">
-                              <span
-                                className={`font-bold shrink-0 ${
-                                  isAnonSpace
-                                    ? 'text-[#F6DF8D]'
-                                    : 'text-[#881337] dark:text-rose-300'
-                                }`}
-                              >
+                              <span className="font-bold shrink-0 text-[#881337] dark:text-rose-300">
                                 #{confession.displayNumber}
                               </span>
-                              <span
-                                className={`truncate font-medium ${
-                                  isAnonSpace ? 'text-zinc-300' : 'text-[#6B5058] dark:text-zinc-400'
-                                }`}
-                              >
+                              <span className="truncate font-medium text-[#6B5058] dark:text-zinc-400">
                                 {confession.category}
                               </span>
                               {confession.media.length > 0 && (
                                 <ImageIcon
-                                  className={`w-3 h-3 shrink-0 ${
-                                    isAnonSpace ? 'text-zinc-400' : 'text-[#7A626A] dark:text-zinc-400'
-                                  }`}
+                                  className="w-3 h-3 shrink-0 text-[#7A626A] dark:text-zinc-400"
                                   aria-hidden="true"
                                 />
                               )}
                             </div>
-                            <span
-                              className={`shrink-0 tabular-nums ${
-                                isAnonSpace ? 'text-zinc-400' : 'text-[#7A626A] dark:text-zinc-400'
-                              }`}
-                            >
+                            <span className="shrink-0 tabular-nums text-[#7A626A] dark:text-zinc-400">
                               {formatRelativeOrClock(confession.created_at)}
                             </span>
                           </div>
-                          <p
-                            className={`text-xs leading-snug line-clamp-2 ${
-                              isAnonSpace ? 'text-zinc-100' : 'text-[#1C1014] dark:text-zinc-200'
-                            }`}
-                          >
+                          <p className="text-xs leading-snug line-clamp-2 text-[#1C1014] dark:text-zinc-200">
                             {preview}
                           </p>
                         </button>
@@ -6021,16 +5169,10 @@ export function FeedView({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <Store
-                      className={`w-3.5 h-3.5 shrink-0 ${
-                        isAnonSpace ? 'text-[#F6DF8D]' : 'text-[#881337] dark:text-rose-300'
-                      }`}
+                      className="w-3.5 h-3.5 shrink-0 text-[#881337] dark:text-rose-300"
                       aria-hidden="true"
                     />
-                    <h2
-                      className={`text-[13px] font-bold uppercase tracking-wider truncate ${
-                        isAnonSpace ? 'text-zinc-200' : 'text-[#5C434B] dark:text-zinc-300'
-                      }`}
-                    >
+                    <h2 className="text-[13px] font-bold uppercase tracking-wider truncate text-[#5C434B] dark:text-zinc-300">
                       Marketplace
                     </h2>
                   </div>
@@ -6038,9 +5180,7 @@ export function FeedView({
                     <button
                       type="button"
                       onClick={() => onOpenSection('marketplace')}
-                      className={`text-xs font-semibold hover:underline cursor-pointer shrink-0 ${
-                        isAnonSpace ? 'text-[#F6DF8D]' : 'text-[#881337] dark:text-rose-300'
-                      }`}
+                      className="text-xs font-semibold hover:underline cursor-pointer shrink-0 text-[#881337] dark:text-rose-300"
                     >
                       See all
                     </button>
@@ -6049,22 +5189,14 @@ export function FeedView({
 
                 {latestFourMarketplace.length === 0 ? (
                   <div className="space-y-2">
-                    <p
-                      className={`text-xs leading-[1.6] ${
-                        isAnonSpace ? 'text-zinc-300' : 'text-[#4A353C] dark:text-zinc-300'
-                      }`}
-                    >
+                    <p className="text-xs leading-[1.6] text-[#4A353C] dark:text-zinc-300">
                       No marketplace listings yet. Post items, books, or services for students.
                     </p>
                     {onOpenSection && (
                       <button
                         type="button"
                         onClick={() => onOpenSection('marketplace')}
-                        className={`w-full py-2 px-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                          isAnonSpace
-                            ? 'bg-[#0E0B16]/80 hover:bg-[#1E182D] border border-purple-400/20 text-[#F6DF8D]'
-                            : 'glass-subtle hover:bg-white/80 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300'
-                        }`}
+                        className="w-full py-2 px-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer glass-subtle hover:bg-white/80 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300"
                       >
                         Browse Marketplace
                       </button>
@@ -6085,11 +5217,7 @@ export function FeedView({
                               onOpenSection?.('marketplace');
                             }
                           }}
-                          className={`w-full text-left p-2 rounded-xl transition-colors cursor-pointer flex items-center gap-2.5 ${
-                            isAnonSpace
-                              ? 'bg-[#0E0B16]/80 hover:bg-[#1E182D] border border-purple-400/15'
-                              : 'glass-subtle hover:bg-white/80 dark:hover:bg-white/10'
-                          }`}
+                          className="w-full text-left p-2 rounded-xl transition-colors cursor-pointer flex items-center gap-2.5 glass-subtle hover:bg-white/80 dark:hover:bg-white/10"
                         >
                           {thumb ? (
                             thumb.type === 'video' ? (
@@ -6109,32 +5237,16 @@ export function FeedView({
                               />
                             )
                           ) : (
-                            <div
-                              className={`w-11 h-11 rounded-lg flex items-center justify-center shrink-0 ${
-                                isAnonSpace
-                                  ? 'bg-[#2D141B] text-[#F6DF8D]'
-                                  : 'bg-[#881337]/10 dark:bg-rose-500/15 text-[#881337] dark:text-rose-300'
-                              }`}
-                            >
+                            <div className="w-11 h-11 rounded-lg flex items-center justify-center shrink-0 bg-[#881337]/10 dark:bg-rose-500/15 text-[#881337] dark:text-rose-300">
                               <Store className="w-4 h-4" aria-hidden="true" />
                             </div>
                           )}
                           <div className="min-w-0 flex-1 space-y-0.5">
-                            <p
-                              className={`text-xs font-semibold truncate ${
-                                isAnonSpace ? 'text-zinc-100' : 'text-[#1C1014] dark:text-zinc-100'
-                              }`}
-                            >
+                            <p className="text-xs font-semibold truncate text-[#1C1014] dark:text-zinc-100">
                               {item.title}
                             </p>
                             <div className="flex items-center gap-1.5 text-[11px]">
-                              <span
-                                className={`font-bold tabular-nums shrink-0 ${
-                                  isAnonSpace
-                                    ? 'text-[#F6DF8D]'
-                                    : 'text-[#881337] dark:text-rose-300'
-                                }`}
-                              >
+                              <span className="font-bold tabular-nums shrink-0 text-[#881337] dark:text-rose-300">
                                 {formatMarketplacePrice(item.price, item.currency)}
                               </span>
                               {item.status !== 'available' && (
@@ -6148,20 +5260,12 @@ export function FeedView({
                                   {item.status}
                                 </span>
                               )}
-                              <span
-                                className={`truncate ${
-                                  isAnonSpace ? 'text-zinc-400' : 'text-[#6B5058] dark:text-zinc-400'
-                                }`}
-                              >
+                              <span className="truncate text-[#6B5058] dark:text-zinc-400">
                                 · {item.category}
                               </span>
                             </div>
                           </div>
-                          <span
-                            className={`text-[10px] shrink-0 tabular-nums self-start pt-0.5 ${
-                              isAnonSpace ? 'text-zinc-400' : 'text-[#7A626A] dark:text-zinc-400'
-                            }`}
-                          >
+                          <span className="text-[10px] shrink-0 tabular-nums self-start pt-0.5 text-[#7A626A] dark:text-zinc-400">
                             {formatRelativeOrClock(item.created_at)}
                           </span>
                         </button>
@@ -6799,21 +5903,13 @@ export function FeedView({
                 {/* 1. Share Now to Feed */}
                 <div className="space-y-2.5">
                   <div className="flex items-center gap-2.5">
-                    {isAnonSpace ? (
-                      <AnonymousPixelAvatar
-                        seedId={user.id}
-                        alt={anonNickname || 'Anonymous'}
-                        className="w-9 h-9 rounded-full border border-[#F6DF8D]/35 bg-[#1A102B]"
-                      />
-                    ) : (
-                      <AvatarBadge avatarUrl={avatarUrl} name={displayName} size="sm" />
-                    )}
+                    <AvatarBadge avatarUrl={avatarUrl} name={displayName} size="sm" />
                     <div>
                       <p className="text-sm font-bold text-[#050505] dark:text-white">
-                        {isAnonSpace ? anonNickname || 'Anonymous' : displayName}
+                        {displayName}
                       </p>
                       <p className="text-[11px] text-[#65676B] dark:text-zinc-200">
-                        {isAnonSpace ? 'Share to Anonymous Feed' : 'Share Now to News Feed'}
+                        Share Now to News Feed
                       </p>
                     </div>
                   </div>
@@ -6833,7 +5929,6 @@ export function FeedView({
                       ? nested.repost.isAnonymous
                         ? resolveAnonDisplayLabel(
                             liveNestedOrig?.author_name || nested.repost.author,
-                            Boolean(liveNestedOrig && liveNestedOrig.user_id === user.id),
                           )
                         : resolvePublicAuthor(
                             nested.repost.userId,
@@ -6841,10 +5936,7 @@ export function FeedView({
                             nested.repost.avatar,
                           ).name
                       : sharePost.is_anonymous || sharePost.author_name === 'Anonymous'
-                        ? resolveAnonDisplayLabel(
-                            sharePost.author_name,
-                            sharePost.user_id === user.id,
-                          )
+                        ? resolveAnonDisplayLabel(sharePost.author_name)
                         : resolvePublicAuthor(
                             sharePost.user_id,
                             sharePost.author_name,
@@ -7362,24 +6454,6 @@ export function FeedView({
             );
           })()}
       </AnimatePresence>
-
-      <AnonymousNicknameModal
-        isOpen={Boolean(anonModalState?.open)}
-        userId={user.id}
-        initialNickname={anonNickname}
-        isFirstTime={anonModalState?.isFirstTime ?? true}
-        blockedWords={isOwner ? [] : blockedWords}
-        onClose={() => setAnonModalState(null)}
-        onSaved={(savedNick) => {
-          const cb = anonModalState?.onSavedCallback;
-          setAnonModalState(null);
-          showToast({
-            type: 'success',
-            title: `Anonymous persona set to ${savedNick}`,
-          });
-          cb?.(savedNick);
-        }}
-      />
 
       <ReportModal
         target={reportTarget}

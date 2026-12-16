@@ -104,7 +104,7 @@ export function AnonymousNicknameModal({
                     {isFirstTime ? 'Choose Your Anonymous Nickname' : 'Edit Anonymous Nickname'}
                   </h2>
                   <p className="text-xs text-zinc-300 truncate">
-                    Your unique pixel persona for Anonymous Mode
+                    Your unique pixel persona for Confessions
                   </p>
                 </div>
               </div>
@@ -221,7 +221,7 @@ export function AnonymousNicknameModal({
                   ) : (
                     <>
                       <Check className="w-4 h-4" aria-hidden="true" />
-                      <span>{isFirstTime ? 'Enter Anonymous Mode' : 'Save Nickname'}</span>
+                      <span>{isFirstTime ? 'Save & Continue' : 'Save Nickname'}</span>
                     </>
                   )}
                 </button>
