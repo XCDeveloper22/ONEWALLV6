@@ -3124,7 +3124,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               aria-label="Open notifications"
               title="Notifications"
               aria-expanded={isNotificationsOpen}
-              className={`relative w-10 h-10 min-w-[44px] min-h-[44px] -my-1 rounded-xl inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
+              className={`relative w-10 h-10 min-w-[44px] min-h-[44px] -my-1 rounded-full inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
                 isNotificationsOpen
                   ? 'bg-[#881337]/15 dark:bg-rose-500/20 text-[#881337] dark:text-rose-300 border border-[#881337]/25'
                   : 'glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-zinc-700 dark:text-zinc-100'
@@ -3177,7 +3177,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               aria-label="Open Menu"
               title="Menu"
               aria-expanded={isMobileMoreActive}
-              className={`w-10 h-10 min-w-[44px] min-h-[44px] -my-1 rounded-xl inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
+              className={`w-10 h-10 min-w-[44px] min-h-[44px] -my-1 rounded-full inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
                 isMobileMoreActive
                   ? 'bg-[#881337]/15 dark:bg-rose-500/20 text-[#881337] dark:text-rose-300 border border-[#881337]/25'
                   : 'glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-zinc-700 dark:text-zinc-100'
@@ -3422,7 +3422,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                 onClick={() => setIsAdminModalOpen(true)}
                 title="Admin Control"
                 aria-label="Open admin control"
-                className="h-9 px-2.5 rounded-xl bg-[#4C0519]/92 hover:bg-[#6B0B24] dark:bg-amber-500/16 dark:hover:bg-amber-500/24 text-amber-200 dark:text-amber-300 border border-[#881337]/40 dark:border-amber-400/35 backdrop-blur-md inline-flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
+                className="h-9 px-3 rounded-full bg-[#4C0519]/92 hover:bg-[#6B0B24] dark:bg-amber-500/16 dark:hover:bg-amber-500/24 text-amber-200 dark:text-amber-300 border border-[#881337]/40 dark:border-amber-400/35 backdrop-blur-md inline-flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
               >
                 <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
                 {showDesktopNavLabels && <span>Admin</span>}
@@ -3435,7 +3435,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                 onClick={() => setIsVerifyModalOpen(true)}
                 title="Verify Account"
                 aria-label="Verify account"
-                className="h-9 px-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60 inline-flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="h-9 px-3 rounded-full bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60 inline-flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <BadgeCheck className="w-4 h-4 fill-sky-500 text-white shrink-0" aria-hidden="true" />
                 {showDesktopNavLabels && <span>Verify</span>}
@@ -3448,7 +3448,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               title="Messages"
               aria-label="Open messages"
               aria-pressed={(spaceMode as string) === 'messages'}
-              className={`relative w-9 h-9 rounded-xl inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#881337] ${
+              className={`relative w-9 h-9 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#881337] ${
                 (spaceMode as string) === 'messages'
                   ? 'bg-[#881337]/15 dark:bg-rose-500/20 text-[#881337] dark:text-rose-300 border border-[#881337]/30'
                   : 'glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-zinc-700 dark:text-zinc-100'
@@ -3475,7 +3475,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               title="Notifications"
               aria-label="Open notifications"
               aria-expanded={isNotificationsOpen}
-              className={`relative w-9 h-9 rounded-xl inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#881337] ${
+              className={`relative w-9 h-9 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#881337] ${
                 isNotificationsOpen
                   ? 'bg-[#881337]/15 dark:bg-rose-500/20 text-[#881337] dark:text-rose-300 border border-[#881337]/30'
                   : 'glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-zinc-700 dark:text-zinc-100'
@@ -3524,7 +3524,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               title="Main Menu"
               aria-label="Open main menu"
               aria-expanded={isRightDrawerOpen}
-              className={`w-9 h-9 rounded-xl inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#881337] ${
+              className={`w-9 h-9 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#881337] ${
                 isRightDrawerOpen
                   ? 'bg-[#881337] text-white border border-[#881337]'
                   : 'glass-subtle hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-zinc-700 dark:text-zinc-100'
@@ -4960,7 +4960,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               </span>
             </button>
 
-            {/* 3. + (Create Post) */}
+            {/* 3. + (Create Post — Instagram × Facebook Center Action) */}
             <button
               type="button"
               onClick={() => {
@@ -4970,11 +4970,11 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               aria-label="Create new post"
               className="min-h-[48px] flex flex-col items-center justify-center gap-1 px-1 rounded-xl cursor-pointer whitespace-nowrap min-w-0 group"
             >
-              <span className="w-10 h-7 rounded-xl bg-gradient-to-r from-[#6B0F2B] to-[#9F1239] text-white flex items-center justify-center shadow-xs transition-transform group-active:scale-95">
-                <Plus className="w-5 h-5" strokeWidth={2.5} aria-hidden="true" />
+              <span className="w-8 h-7 rounded-lg bg-gradient-to-tr from-[#881337] via-[#BE123C] to-[#F59E0B] text-white flex items-center justify-center shadow-xs transition-transform group-active:scale-95">
+                <Plus className="w-[18px] h-[18px]" strokeWidth={2.5} aria-hidden="true" />
               </span>
               <span className="text-[11px] font-semibold leading-none text-zinc-700 dark:text-zinc-300 whitespace-nowrap">
-                Post
+                Create
               </span>
             </button>
 

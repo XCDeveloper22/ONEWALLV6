@@ -22,6 +22,7 @@ import {
   Flag,
   Flame,
   Globe,
+  Heart,
   History,
   Image as ImageIcon,
   ImagePlus,
@@ -40,9 +41,7 @@ import {
   Repeat2,
   Search,
   Send,
-  Share2,
   Store,
-  ThumbsUp,
   Trash2,
   UploadCloud,
   UserCheck,
@@ -957,6 +956,14 @@ export function FeedView({
     });
     return groups;
   }, [stories, user.id, displayName, avatarUrl, membersMap]);
+
+  const storyGroupIndexByUserId = useMemo(() => {
+    const map = new Map<string, number>();
+    storyGroups.forEach((group, idx) => {
+      map.set(group.user_id, idx);
+    });
+    return map;
+  }, [storyGroups]);
 
   const reactionsByPostId = useMemo(() => {
     const map: Record<string, FeedReactionRecord[]> = {};
@@ -2434,7 +2441,15 @@ export function FeedView({
                   onClick={() => onOpenProfile(user.id)}
                   className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors text-left cursor-pointer"
                 >
-                  <AvatarBadge avatarUrl={avatarUrl} name={displayName} size="md" />
+                  {storyGroupIndexByUserId.has(user.id) ? (
+                    <span className="p-[2px] rounded-full ig-story-ring shrink-0">
+                      <span className="block p-[1.5px] rounded-full ig-story-ring-inner">
+                        <AvatarBadge avatarUrl={avatarUrl} name={displayName} size="md" />
+                      </span>
+                    </span>
+                  ) : (
+                    <AvatarBadge avatarUrl={avatarUrl} name={displayName} size="md" />
+                  )}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1 min-w-0">
                       <span className="text-[15px] font-semibold text-[#1C1014] dark:text-white truncate">
@@ -2844,49 +2859,47 @@ export function FeedView({
                 </div>
               </div>
             ) : !isOwner && featureFlags?.stories === false ? null : (
-              /* Facebook Stories ("My Story" Phone Gallery + Active 24h Stories Strip + Story Archive) */
-              <div className="space-y-2">
+              /* Instagram × Facebook Stories Strip ("Your Story" + Circular Gradient Rings + Story Archive) */
+              <div className="glass-surface rounded-2xl px-3.5 py-3 space-y-2.5">
                 <div className="flex items-center justify-between px-0.5">
-                  <span className="text-xs font-semibold text-[#5C434B] dark:text-zinc-400">
+                  <span className="text-xs font-bold tracking-wide text-[#5C434B] dark:text-zinc-300">
                     Stories
                   </span>
                   <button
                     type="button"
                     onClick={() => setIsStoryArchiveOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg glass-subtle text-xs font-semibold text-[#881337] dark:text-rose-300 hover:bg-white/80 dark:hover:bg-zinc-800/80 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-[#881337] dark:text-rose-300 hover:bg-[#881337]/8 dark:hover:bg-rose-500/15 transition-colors cursor-pointer"
                   >
                     <History className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Story Archive</span>
+                    <span>Archive</span>
                   </button>
                 </div>
 
-                <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1 scrollbar-none">
-                  {/* Create Story Card -> Opens Phone Photo Gallery */}
+                <div className="flex items-start gap-3.5 overflow-x-auto pb-0.5 scrollbar-none">
+                  {/* Add Story Circle -> Opens Phone Photo Gallery */}
                   <button
                     type="button"
                     onClick={() => storyFileInputRef.current?.click()}
-                    className="w-[104px] sm:w-[116px] h-[174px] sm:h-[190px] shrink-0 rounded-2xl glass-surface overflow-hidden flex flex-col group cursor-pointer"
+                    className="flex flex-col items-center gap-1.5 shrink-0 w-[72px] group cursor-pointer focus:outline-none"
                   >
-                    <div className="flex-1 w-full bg-[#E4E6EB] dark:bg-zinc-800 overflow-hidden relative">
-                      <UserAvatar
-                        src={avatarUrl}
-                        name={displayName}
-                        user={user}
-                        roundedClassName="rounded-none"
-                        className="w-full h-full group-hover:scale-105 transition-transform duration-300"
-                        fallbackClassName="bg-gradient-to-br from-[#4C0519] to-[#881337] text-white font-bold"
-                        initialsClassName="text-xl"
-                      />
-                    </div>
-                    <div className="relative bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md border-t border-black/[0.06] dark:border-white/[0.08] pt-5 pb-2 px-1.5 text-center shrink-0">
-                      <span className="absolute -top-4 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-[#881337] text-white border-[3px] border-white dark:border-zinc-900 flex items-center justify-center shadow-md">
-                        <Plus className="w-4 h-4" aria-hidden="true" />
+                    <div className="relative w-[66px] h-[66px] rounded-full p-[2px] border border-dashed border-[#881337]/35 dark:border-rose-400/40 group-hover:border-[#881337] dark:group-hover:border-rose-300 transition-colors">
+                      <div className="w-full h-full rounded-full overflow-hidden">
+                        <UserAvatar
+                          src={avatarUrl}
+                          name={displayName}
+                          user={user}
+                          className="w-full h-full group-hover:scale-105 transition-transform duration-300"
+                          fallbackClassName="bg-gradient-to-br from-[#4C0519] to-[#881337] text-white font-bold"
+                          initialsClassName="text-lg"
+                        />
+                      </div>
+                      <span className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-gradient-to-br from-[#881337] to-[#E11D48] text-white border-[2.5px] border-white dark:border-[#0f121c] flex items-center justify-center shadow-sm">
+                        <Plus className="w-3.5 h-3.5" strokeWidth={2.7} aria-hidden="true" />
                       </span>
-                      <span className="block text-[11px] font-semibold text-[#1C1014] dark:text-white leading-tight">
-                        Create Story
-                      </span>
-                      <span className="block text-[10px] text-[#5C434B] dark:text-zinc-400">My Story</span>
                     </div>
+                    <span className="block w-full text-center text-[11px] font-semibold text-[#1C1014] dark:text-zinc-200 truncate">
+                      Add Story
+                    </span>
                   </button>
 
                   {storyGroups.map((group, gIndex) => {
@@ -2910,58 +2923,47 @@ export function FeedView({
                           setStoryReplyText('');
                           setViewerState({ groupIndex: gIndex, storyIndex: 0 });
                         }}
-                        className="w-[104px] sm:w-[116px] h-[174px] sm:h-[190px] shrink-0 rounded-2xl bg-zinc-900 border border-black/[0.08] dark:border-white/[0.12] shadow-sm overflow-hidden relative group cursor-pointer text-left"
+                        className="flex flex-col items-center gap-1.5 shrink-0 w-[72px] group cursor-pointer focus:outline-none"
                       >
-                        {latestIsVideo ? (
-                          <video
-                            src={latest.media_url}
-                            muted
-                            playsInline
-                            preload="metadata"
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                          />
-                        ) : (
-                          <img
-                            src={latest.media_url}
-                            alt={group.author_name}
-                            referrerPolicy="no-referrer"
-                            loading="lazy"
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                          />
-                        )}
-                        <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/10 to-black/80" />
-                        <div className="absolute top-2.5 left-2.5 ring-[3px] ring-[#881337] dark:ring-rose-400 rounded-full shadow-sm">
-                          <AvatarBadge
-                            avatarUrl={group.author_avatar || null}
-                            name={group.author_name}
-                            size="xs"
-                          />
-                        </div>
-                        <div className="absolute top-2.5 right-2 flex items-center gap-1">
+                        <div className="relative w-[68px] h-[68px] rounded-full p-[2.5px] ig-story-ring group-hover:scale-[1.03] transition-transform duration-200 shadow-xs">
+                          <div className="w-full h-full rounded-full p-[2.5px] ig-story-ring-inner">
+                            <div className="w-full h-full rounded-full overflow-hidden">
+                              <UserAvatar
+                                src={group.author_avatar || null}
+                                name={group.author_name}
+                                className="w-full h-full"
+                                fallbackClassName="bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white font-bold"
+                                initialsClassName="text-base"
+                              />
+                            </div>
+                          </div>
+
                           {latestIsVideo && (
                             <span
-                              className="rounded-md glass-icon-overlay w-5 h-5 flex items-center justify-center"
+                              className="absolute bottom-0 right-0 w-5 h-5 rounded-full glass-icon-overlay flex items-center justify-center shadow-sm"
                               aria-label="Video story"
                             >
                               <Play className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
                             </span>
                           )}
+
                           {group.stories.length > 1 && (
-                            <span className="rounded-md glass-icon-overlay text-[10px] font-bold px-1.5 py-0.5 tabular-nums">
+                            <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#881337] text-white border-2 border-white dark:border-[#0f121c] text-[10px] font-bold flex items-center justify-center tabular-nums shadow-xs">
                               {group.stories.length}
                             </span>
                           )}
                         </div>
-                        <div className="absolute bottom-2 left-2.5 right-2 space-y-0.5">
+
+                        <div className="w-full text-center space-y-0.5">
+                          <span className="block text-[11px] font-medium text-[#1C1014] dark:text-zinc-200 truncate leading-tight">
+                            {isOwnGroup ? 'Your Story' : group.author_name}
+                          </span>
                           {isOwnGroup && ownTotalViews > 0 && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-white/90 tabular-nums drop-shadow-sm">
-                              <Eye className="w-3 h-3" aria-hidden="true" />
+                            <span className="inline-flex items-center justify-center gap-0.5 text-[10px] text-[#6B5058] dark:text-zinc-400 tabular-nums leading-none">
+                              <Eye className="w-2.5 h-2.5" aria-hidden="true" />
                               <span>{ownTotalViews}</span>
                             </span>
                           )}
-                          <span className="block text-[11px] font-semibold text-white leading-tight line-clamp-2 drop-shadow-sm">
-                            {isOwnGroup ? 'Your Story' : group.author_name}
-                          </span>
                         </div>
                       </button>
                     );
@@ -3551,7 +3553,7 @@ export function FeedView({
                 <button
                   type="submit"
                   disabled={!canSubmit}
-                  className={`w-full min-[380px]:w-auto min-[380px]:ml-auto inline-flex items-center justify-center gap-2 px-5 py-2 min-h-[44px] sm:min-h-[40px] text-sm font-semibold rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 ${
+                  className={`w-full min-[380px]:w-auto min-[380px]:ml-auto inline-flex items-center justify-center gap-2 px-5 py-2 min-h-[44px] sm:min-h-[40px] text-sm font-semibold rounded-full transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 ${
                     isAnonSpace
                       ? 'bg-[#F6DF8D] text-[#140F1C] hover:bg-[#F8E7A6]'
                       : 'text-white bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 shadow-sm disabled:bg-none disabled:bg-black/[0.08] dark:disabled:bg-white/[0.1] disabled:text-[#6B5058] dark:disabled:text-zinc-500'
@@ -3777,8 +3779,8 @@ export function FeedView({
                             </div>
                           )}
 
-                          {/* Post Header */}
-                          <div className="px-4 pt-3.5 pb-2 flex items-start justify-between gap-2.5">
+                          {/* Instagram × Facebook Post Header */}
+                          <div className="px-4 pt-3.5 pb-2.5 flex items-center justify-between gap-2.5">
                             <div className="flex items-center gap-2.5 min-w-0 flex-1">
                               {isAnon ? (
                                 <AnonymousPixelAvatar
@@ -3786,20 +3788,45 @@ export function FeedView({
                                   alt={authorLabel}
                                   className="w-10 h-10 rounded-full border border-[#F6DF8D]/35 bg-[#1A102B]"
                                 />
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => onOpenProfile(post.user_id)}
-                                  title={`View ${authorLabel}'s timeline`}
-                                  className="rounded-full cursor-pointer hover:opacity-90 transition-opacity shrink-0"
-                                >
-                                  <AvatarBadge
-                                    avatarUrl={resolvedPostAuthor.avatar}
-                                    name={authorLabel}
-                                    size="md"
-                                  />
-                                </button>
-                              )}
+                              ) : (() => {
+                                const authorStoryIdx = storyGroupIndexByUserId.get(post.user_id);
+                                const hasActiveStory = authorStoryIdx !== undefined;
+                                return hasActiveStory ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setIsStoryPaused(false);
+                                      setShowStoryViewersSheet(false);
+                                      setStoryProgress(0);
+                                      setStoryReplyText('');
+                                      setViewerState({ groupIndex: authorStoryIdx, storyIndex: 0 });
+                                    }}
+                                    title={`View ${authorLabel}'s story`}
+                                    className="p-[2px] rounded-full ig-story-ring cursor-pointer hover:scale-[1.03] transition-transform shrink-0"
+                                  >
+                                    <span className="block p-[1.5px] rounded-full ig-story-ring-inner">
+                                      <AvatarBadge
+                                        avatarUrl={resolvedPostAuthor.avatar}
+                                        name={authorLabel}
+                                        size="md"
+                                      />
+                                    </span>
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => onOpenProfile(post.user_id)}
+                                    title={`View ${authorLabel}'s timeline`}
+                                    className="rounded-full cursor-pointer hover:opacity-90 transition-opacity shrink-0"
+                                  >
+                                    <AvatarBadge
+                                      avatarUrl={resolvedPostAuthor.avatar}
+                                      name={authorLabel}
+                                      size="md"
+                                    />
+                                  </button>
+                                );
+                              })()}
 
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-1.5 flex-wrap">
@@ -3876,34 +3903,27 @@ export function FeedView({
                                     <button
                                       type="button"
                                       onClick={() => onToggleFollow(post.user_id)}
-                                      className={`ml-0.5 inline-flex items-center gap-1 px-2 py-0.5 text-[13px] font-semibold rounded-md transition-colors cursor-pointer ${
+                                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[13px] font-semibold rounded-md transition-colors cursor-pointer ${
                                         myFollowingIds.has(post.user_id)
-                                          ? 'text-[#65676B] dark:text-zinc-200 hover:bg-[#F2F3F5] dark:hover:bg-zinc-800'
-                                          : 'text-[#1877F2] dark:text-sky-400 hover:bg-[#E7F3FF] dark:hover:bg-sky-950/60'
+                                          ? 'text-[#65676B] dark:text-zinc-400 hover:text-[#1C1014] dark:hover:text-zinc-200'
+                                          : 'text-[#881337] dark:text-rose-400 hover:underline'
                                       }`}
                                     >
+                                      <span aria-hidden="true" className="text-[#6B5058] dark:text-zinc-500">·</span>
                                       {myFollowingIds.has(post.user_id) ? (
-                                        <>
-                                          <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                                          <span>
-                                            {myFollowerIds.has(post.user_id)
-                                              ? 'Friends'
-                                              : 'Following'}
-                                          </span>
-                                        </>
+                                        <span>
+                                          {myFollowerIds.has(post.user_id) ? 'Friends' : 'Following'}
+                                        </span>
                                       ) : (
-                                        <>
-                                          <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
-                                          <span>Follow</span>
-                                        </>
+                                        <span>Follow</span>
                                       )}
                                     </button>
                                   )}
                                 </div>
 
                                 <div
-                                  className={`flex flex-wrap items-center gap-1 text-[13px] mt-0.5 ${
-                                    isAnonSpace ? 'text-zinc-300' : 'text-[#65676B] dark:text-zinc-200'
+                                  className={`flex flex-wrap items-center gap-1 text-[12px] mt-0.5 ${
+                                    isAnonSpace ? 'text-zinc-300' : 'text-[#65676B] dark:text-zinc-400'
                                   }`}
                                   title={formatFullDateTime(post.created_at)}
                                 >
@@ -3914,88 +3934,11 @@ export function FeedView({
                                   ) : (
                                     <Globe className="w-3 h-3" aria-hidden="true" />
                                   )}
-                                  {images.length > 0 && (
-                                    <>
-                                      <span aria-hidden="true">·</span>
-                                      <span>
-                                        {images.length}{' '}
-                                        {images.length === 1 ? 'photo' : 'photos'}
-                                      </span>
-                                    </>
-                                  )}
-                                  {videos.length > 0 && (
-                                    <>
-                                      <span aria-hidden="true">·</span>
-                                      <span>
-                                        {videos.length}{' '}
-                                        {videos.length === 1 ? 'video' : 'videos'}
-                                      </span>
-                                    </>
-                                  )}
                                 </div>
                               </div>
                             </div>
 
                             <div className="flex items-center gap-1 shrink-0">
-                              {canSavePosts && onToggleSave && (() => {
-                                const isAnnouncement =
-                                  /announcement|notice|advisory|memo|schedule|reminder/i.test(
-                                    summaryPreview,
-                                  );
-                                const saveType = isAnnouncement ? 'announcement' : 'feed';
-                                const isSaved =
-                                  Boolean(savedSourceIds?.has(`feed:${post.id}`)) ||
-                                  Boolean(savedSourceIds?.has(`announcement:${post.id}`));
-                                const firstImg =
-                                  post.media.find((m) => m.type === 'image')?.url ??
-                                  repostImages[0]?.url ??
-                                  '';
-                                return (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        onToggleSave({
-                                          item_type: saveType,
-                                          source_id: post.id,
-                                          title:
-                                            summaryPreview.trim().slice(0, 72) ||
-                                            `${authorLabel}'s post`,
-                                          excerpt:
-                                            summaryPreview || `${post.media.length} attachment(s)`,
-                                          author_label: authorLabel,
-                                          thumbnail_url: firstImg,
-                                        });
-                                        showToast({
-                                          type: 'success',
-                                          title: isSaved ? 'Removed from Saved' : 'Saved post',
-                                        });
-                                      }}
-                                      aria-label={isSaved ? 'Remove from Saved' : 'Save post'}
-                                      title={isSaved ? 'Saved' : 'Save post'}
-                                      className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
-                                        isAnonSpace
-                                          ? isSaved
-                                            ? 'text-[#F6DF8D] bg-[#2D141B]'
-                                            : 'text-zinc-300 hover:bg-[#1E182D]'
-                                          : isSaved
-                                            ? 'text-[#881337] dark:text-rose-300 bg-[#881337]/10 dark:bg-rose-500/15'
-                                            : 'text-[#65676B] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.08]'
-                                      }`}
-                                    >
-                                      <Bookmark
-                                        className={`w-4 h-4 ${
-                                          isSaved
-                                            ? isAnonSpace
-                                              ? 'fill-[#F6DF8D]'
-                                              : 'fill-[#881337] dark:fill-rose-300'
-                                            : ''
-                                        }`}
-                                        aria-hidden="true"
-                                      />
-                                    </button>
-                                  );
-                                })()}
-
                                 {/* Safety & Moderation Menu (Report / Mute / Block) */}
                                 {!isOwn && (
                                   <div data-post-menu-root className="relative">
@@ -4830,11 +4773,213 @@ export function FeedView({
                             })();
 
                             return (
-                              <div className="px-4 pb-3 pt-2.5">
+                              <div className="px-4 pb-3 pt-1.5">
+                                {/* Instagram × Facebook Hybrid Action Bar (React · Comment · Share Left · Bookmark Right) */}
+                                <div
+                                  className={`relative flex items-center justify-between gap-2 py-1 border-t ${
+                                    isAnonSpace ? 'border-[#2C233F]' : 'border-black/[0.06] dark:border-white/[0.08]'
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-1 sm:gap-2">
+                                    <div
+                                      data-reaction-picker-root
+                                      className="relative"
+                                      onMouseEnter={() => {
+                                        if (reactionHoverTimerRef.current) {
+                                          window.clearTimeout(reactionHoverTimerRef.current);
+                                          reactionHoverTimerRef.current = null;
+                                        }
+                                        setOpenPickerPostId(post.id);
+                                      }}
+                                      onMouseLeave={() => {
+                                        if (reactionHoverTimerRef.current) {
+                                          window.clearTimeout(reactionHoverTimerRef.current);
+                                        }
+                                        reactionHoverTimerRef.current = window.setTimeout(() => {
+                                          setOpenPickerPostId((prev) =>
+                                            prev === post.id ? null : prev,
+                                          );
+                                          reactionHoverTimerRef.current = null;
+                                        }, 180);
+                                      }}
+                                    >
+                                      <button
+                                        type="button"
+                                        disabled={busyReactionPostId === post.id}
+                                        onClick={() => {
+                                          if (myReaction) {
+                                            void handleReact(post, myReaction.reaction, myReaction);
+                                          } else {
+                                            void handleReact(post, 'love', null);
+                                          }
+                                        }}
+                                        aria-expanded={openPickerPostId === post.id}
+                                        aria-label="React to post"
+                                        className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 min-h-[40px] text-[14px] font-semibold rounded-xl transition-colors cursor-pointer ${
+                                          isAnonSpace
+                                            ? activeOption
+                                              ? 'text-[#F6DF8D] hover:bg-[#1E182D]'
+                                              : 'text-zinc-100 hover:bg-[#1E182D]'
+                                            : activeOption
+                                              ? 'text-[#881337] dark:text-rose-400 hover:bg-rose-500/10'
+                                              : 'text-[#1C1014] dark:text-zinc-100 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                                        }`}
+                                      >
+                                        {activeOption ? (
+                                          <>
+                                            <span className="text-lg leading-none animate-ig-heart-pop">
+                                              {activeOption.symbol}
+                                            </span>
+                                            <span>{activeOption.label}</span>
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Heart className="w-[21px] h-[21px]" strokeWidth={1.9} aria-hidden="true" />
+                                            <span className="hidden min-[380px]:inline">Like</span>
+                                          </>
+                                        )}
+                                      </button>
+
+                                      <AnimatePresence>
+                                        {openPickerPostId === post.id && (
+                                          <motion.div
+                                            initial={{ opacity: 0, y: 6, scale: 0.94 }}
+                                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                                            exit={{ opacity: 0, y: 6, scale: 0.94 }}
+                                            transition={{ duration: 0.14 }}
+                                            className="absolute left-0 bottom-full pb-2 z-30"
+                                          >
+                                            <div className="max-w-[calc(100vw-3rem)] overflow-x-auto flex items-center gap-1 px-2 py-1.5 glass-modal rounded-full">
+                                              {REACTION_OPTIONS.map((opt) => (
+                                                <button
+                                                  key={opt.id}
+                                                  type="button"
+                                                  title={opt.label}
+                                                  aria-label={`React ${opt.label}`}
+                                                  onClick={() =>
+                                                    void handleReact(post, opt.id, myReaction)
+                                                  }
+                                                  className={`w-9 h-9 rounded-full flex items-center justify-center text-xl hover:bg-black/5 dark:hover:bg-white/10 transition-transform hover:scale-125 cursor-pointer ${
+                                                    myReaction?.reaction === opt.id
+                                                      ? 'bg-[#881337]/12 dark:bg-rose-500/20'
+                                                      : ''
+                                                  }`}
+                                                >
+                                                  {opt.symbol}
+                                                </button>
+                                              ))}
+                                            </div>
+                                          </motion.div>
+                                        )}
+                                      </AnimatePresence>
+                                    </div>
+
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setOpenCommentsByPost((prev) => ({
+                                          ...prev,
+                                          [post.id]: !isCommentsOpen,
+                                        }))
+                                      }
+                                      className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 min-h-[40px] text-[14px] font-semibold whitespace-nowrap rounded-xl transition-colors cursor-pointer ${
+                                        isAnonSpace
+                                          ? 'text-zinc-100 hover:bg-[#1E182D]'
+                                          : 'text-[#1C1014] dark:text-zinc-100 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                                      }`}
+                                    >
+                                      <MessageCircle className="w-[20px] h-[20px] shrink-0" strokeWidth={1.9} aria-hidden="true" />
+                                      <span className="hidden min-[380px]:inline">Comment</span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => openShareDialog(post)}
+                                      className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 min-h-[40px] text-[14px] font-semibold whitespace-nowrap rounded-xl transition-colors cursor-pointer ${
+                                        isAnonSpace
+                                          ? 'text-zinc-100 hover:bg-[#1E182D]'
+                                          : 'text-[#1C1014] dark:text-zinc-100 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                                      }`}
+                                    >
+                                      {copiedPostId === post.id ? (
+                                        <>
+                                          <Check className="w-[19px] h-[19px] shrink-0 text-emerald-500" aria-hidden="true" />
+                                          <span className="text-emerald-500 hidden min-[380px]:inline">Copied</span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Send className="w-[19px] h-[19px] shrink-0" strokeWidth={1.9} aria-hidden="true" />
+                                          <span className="hidden min-[380px]:inline">Share</span>
+                                        </>
+                                      )}
+                                    </button>
+                                  </div>
+
+                                  {canSavePosts && onToggleSave && (() => {
+                                    const isAnnouncement =
+                                      /announcement|notice|advisory|memo|schedule|reminder/i.test(
+                                        summaryPreview,
+                                      );
+                                    const saveType = isAnnouncement ? 'announcement' : 'feed';
+                                    const isSaved =
+                                      Boolean(savedSourceIds?.has(`feed:${post.id}`)) ||
+                                      Boolean(savedSourceIds?.has(`announcement:${post.id}`));
+                                    const firstImg =
+                                      post.media.find((m) => m.type === 'image')?.url ??
+                                      repostImages[0]?.url ??
+                                      '';
+                                    return (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          onToggleSave({
+                                            item_type: saveType,
+                                            source_id: post.id,
+                                            title:
+                                              summaryPreview.trim().slice(0, 72) ||
+                                              `${authorLabel}'s post`,
+                                            excerpt:
+                                              summaryPreview || `${post.media.length} attachment(s)`,
+                                            author_label: authorLabel,
+                                            thumbnail_url: firstImg,
+                                          });
+                                          showToast({
+                                            type: 'success',
+                                            title: isSaved ? 'Removed from Saved' : 'Saved post',
+                                          });
+                                        }}
+                                        aria-label={isSaved ? 'Remove from Saved' : 'Save post'}
+                                        title={isSaved ? 'Saved' : 'Save post'}
+                                        className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                                          isAnonSpace
+                                            ? isSaved
+                                              ? 'text-[#F6DF8D] bg-[#2D141B]'
+                                              : 'text-zinc-200 hover:bg-[#1E182D]'
+                                            : isSaved
+                                              ? 'text-[#881337] dark:text-rose-300 bg-[#881337]/10 dark:bg-rose-500/15'
+                                              : 'text-[#1C1014] dark:text-zinc-100 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                                        }`}
+                                      >
+                                        <Bookmark
+                                          className={`w-[20px] h-[20px] ${
+                                            isSaved
+                                              ? isAnonSpace
+                                                ? 'fill-[#F6DF8D]'
+                                                : 'fill-[#881337] dark:fill-rose-300'
+                                              : ''
+                                          }`}
+                                          strokeWidth={1.9}
+                                          aria-hidden="true"
+                                        />
+                                      </button>
+                                    );
+                                  })()}
+                                </div>
+
                                 {(postReactions.length > 0 || postComments.length > 0) && (
                                   <div
-                                    className={`flex items-center justify-between gap-2 pb-2.5 text-[14px] ${
-                                      isAnonSpace ? 'text-zinc-200' : 'text-[#65676B] dark:text-zinc-200'
+                                    className={`flex items-center justify-between gap-2 pt-1.5 pb-1 text-[13px] ${
+                                      isAnonSpace ? 'text-zinc-200' : 'text-[#5C434B] dark:text-zinc-300'
                                     }`}
                                   >
                                     {postReactions.length > 0 ? (
@@ -4860,7 +5005,7 @@ export function FeedView({
                                             ))}
                                           </div>
                                         )}
-                                        <span className="truncate font-normal tabular-nums">
+                                        <span className="truncate font-medium tabular-nums">
                                           {reactionSummaryText}
                                         </span>
                                       </button>
@@ -4877,7 +5022,7 @@ export function FeedView({
                                             [post.id]: !isCommentsOpen,
                                           }))
                                         }
-                                        className="text-[14px] hover:underline tabular-nums cursor-pointer"
+                                        className="text-[13px] font-medium hover:underline tabular-nums cursor-pointer shrink-0"
                                       >
                                         {postComments.length}{' '}
                                         {postComments.length === 1 ? 'comment' : 'comments'}
@@ -4885,147 +5030,6 @@ export function FeedView({
                                     )}
                                   </div>
                                 )}
-
-                                {/* Hairline 3-Button Action Bar */}
-                                <div
-                                  className={`relative grid grid-cols-3 gap-1 py-1 border-t ${
-                                    isAnonSpace ? 'border-[#2C233F]' : 'border-black/[0.08] dark:border-white/[0.10]'
-                                  }`}
-                                >
-                                  <div
-                                    data-reaction-picker-root
-                                    className="relative"
-                                    onMouseEnter={() => {
-                                      if (reactionHoverTimerRef.current) {
-                                        window.clearTimeout(reactionHoverTimerRef.current);
-                                        reactionHoverTimerRef.current = null;
-                                      }
-                                      setOpenPickerPostId(post.id);
-                                    }}
-                                    onMouseLeave={() => {
-                                      if (reactionHoverTimerRef.current) {
-                                        window.clearTimeout(reactionHoverTimerRef.current);
-                                      }
-                                      reactionHoverTimerRef.current = window.setTimeout(() => {
-                                        setOpenPickerPostId((prev) =>
-                                          prev === post.id ? null : prev,
-                                        );
-                                        reactionHoverTimerRef.current = null;
-                                      }, 180);
-                                    }}
-                                  >
-                                    <button
-                                      type="button"
-                                      disabled={busyReactionPostId === post.id}
-                                      onClick={() => {
-                                        if (myReaction) {
-                                          void handleReact(post, myReaction.reaction, myReaction);
-                                        } else {
-                                          void handleReact(post, 'like', null);
-                                        }
-                                      }}
-                                      aria-expanded={openPickerPostId === post.id}
-                                      aria-label="React to post"
-                                      className={`w-full inline-flex items-center justify-center gap-2 py-2 min-h-[38px] text-[14px] sm:text-[15px] font-semibold rounded-lg transition-colors cursor-pointer ${
-                                        isAnonSpace
-                                          ? activeOption
-                                            ? 'text-[#F6DF8D] hover:bg-[#1E182D]'
-                                            : 'text-zinc-100 hover:bg-[#1E182D]'
-                                          : activeOption
-                                            ? 'text-[#1877F2] dark:text-sky-400 hover:bg-[#F2F3F5] dark:hover:bg-zinc-800'
-                                            : 'text-[#65676B] dark:text-zinc-100 hover:bg-[#F2F3F5] dark:hover:bg-zinc-800'
-                                      }`}
-                                    >
-                                      {activeOption ? (
-                                        <>
-                                          <span className="text-base leading-none">
-                                            {activeOption.symbol}
-                                          </span>
-                                          <span>{activeOption.label}</span>
-                                        </>
-                                      ) : (
-                                        <>
-                                          <ThumbsUp className="w-[18px] h-[18px]" aria-hidden="true" />
-                                          <span>Like</span>
-                                        </>
-                                      )}
-                                    </button>
-
-                                    <AnimatePresence>
-                                      {openPickerPostId === post.id && (
-                                        <motion.div
-                                          initial={{ opacity: 0, y: 6, scale: 0.94 }}
-                                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                                          exit={{ opacity: 0, y: 6, scale: 0.94 }}
-                                          transition={{ duration: 0.14 }}
-                                          className="absolute left-0 bottom-full pb-2 z-30"
-                                        >
-                                          <div className="max-w-[calc(100vw-3rem)] overflow-x-auto flex items-center gap-1 px-2 py-1.5 glass-modal rounded-full">
-                                            {REACTION_OPTIONS.map((opt) => (
-                                              <button
-                                                key={opt.id}
-                                                type="button"
-                                                title={opt.label}
-                                                aria-label={`React ${opt.label}`}
-                                                onClick={() =>
-                                                  void handleReact(post, opt.id, myReaction)
-                                                }
-                                                className={`w-9 h-9 rounded-full flex items-center justify-center text-xl hover:bg-black/5 dark:hover:bg-white/10 transition-transform hover:scale-125 cursor-pointer ${
-                                                  myReaction?.reaction === opt.id
-                                                    ? 'bg-[#E7F3FF] dark:bg-sky-950/60'
-                                                    : ''
-                                                }`}
-                                              >
-                                                {opt.symbol}
-                                              </button>
-                                            ))}
-                                          </div>
-                                        </motion.div>
-                                      )}
-                                    </AnimatePresence>
-                                  </div>
-
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setOpenCommentsByPost((prev) => ({
-                                        ...prev,
-                                        [post.id]: !isCommentsOpen,
-                                      }))
-                                    }
-                                    className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 px-1 py-2 min-h-[38px] text-[13px] sm:text-[15px] font-semibold whitespace-nowrap rounded-lg transition-colors cursor-pointer ${
-                                      isAnonSpace
-                                        ? 'text-zinc-100 hover:bg-[#1E182D]'
-                                        : 'text-[#65676B] dark:text-zinc-100 hover:bg-[#F2F3F5] dark:hover:bg-zinc-800'
-                                    }`}
-                                  >
-                                    <MessageCircle className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
-                                    <span>Comment</span>
-                                  </button>
-
-                                  {/* Working Facebook Share Button -> Opens Share Sheet */}
-                                  <button
-                                    type="button"
-                                    onClick={() => openShareDialog(post)}
-                                    className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 px-1 py-2 min-h-[38px] text-[13px] sm:text-[15px] font-semibold whitespace-nowrap rounded-lg transition-colors cursor-pointer ${
-                                      isAnonSpace
-                                        ? 'text-zinc-100 hover:bg-[#1E182D]'
-                                        : 'text-[#65676B] dark:text-zinc-100 hover:bg-[#F2F3F5] dark:hover:bg-zinc-800'
-                                    }`}
-                                  >
-                                    {copiedPostId === post.id ? (
-                                      <>
-                                        <Check className="w-[18px] h-[18px] shrink-0 text-emerald-500" aria-hidden="true" />
-                                        <span className="text-emerald-500">Copied</span>
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Share2 className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
-                                        <span>Share</span>
-                                      </>
-                                    )}
-                                  </button>
-                                </div>
 
                                 {/* Pill Comments Section */}
                                 <AnimatePresence>

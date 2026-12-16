@@ -44,7 +44,7 @@
       ]
     },
     {
-      "source": "/(robots\\.txt|sitemap\\.xml)",
+      "source": "/(robots\\.txt|sitemap\\.xml|ads\\.txt)",
       "headers": [
         {
           "key": "Cache-Control",

@@ -18,6 +18,8 @@ import {
   History,
   Image as ImageIcon,
   ImagePlus,
+  LayoutGrid,
+  List,
   Loader2,
   Lock,
   MapPin,
@@ -353,6 +355,7 @@ export function ProfileView({
   // Facebook-style 5 Profile Navigation Tabs
   const [profileTab, setProfileTab] = useState<ProfilePrimaryTab>('posts');
   const [postsSubTab, setPostsSubTab] = useState<'timeline' | 'wall'>('timeline');
+  const [timelineLayout, setTimelineLayout] = useState<'list' | 'grid'>('list');
   const [aboutSubTab, setAboutSubTab] = useState<'overview' | 'badges' | 'ama'>('overview');
 
   const [memberSearch, setMemberSearch] = useState('');
@@ -522,6 +525,16 @@ export function ProfileView({
       ),
     [feedPosts, activeProfile.user_id],
   );
+
+  const hasActiveProfileStory = useMemo(() => {
+    const nowMs = Date.now();
+    return stories.some(
+      (s) =>
+        s.user_id === activeProfile.user_id &&
+        Boolean(s.media_url) &&
+        new Date(s.expires_at).getTime() > nowMs,
+    );
+  }, [stories, activeProfile.user_id]);
 
   // Merge user_photos + public feed post photos (without duplicates)
   const combinedPhotos = useMemo(() => {
@@ -1502,7 +1515,11 @@ export function ProfileView({
           <div className="relative z-10 px-4 sm:px-7 pb-4">
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
               <div className="flex flex-col sm:flex-row sm:items-end gap-4 min-w-0">
-                <div className="relative z-10 -mt-14 sm:-mt-16 w-28 h-28 sm:w-36 sm:h-36 shrink-0">
+                <div
+                  className={`relative z-10 -mt-14 sm:-mt-16 w-28 h-28 sm:w-36 sm:h-36 shrink-0 rounded-full ${
+                    hasActiveProfileStory ? 'p-[3px] ig-story-ring shadow-md' : ''
+                  }`}
+                >
                   {isOwnProfile ? (
                     <button
                       type="button"
@@ -2089,7 +2106,7 @@ export function ProfileView({
               </div>
             </div>
 
-            {/* Right Column: Timeline & Profile Wall */}
+            {/* Right Column: Timeline (List / Instagram 3-Column Grid) & Profile Wall */}
             <div className="lg:col-span-7 space-y-4">
               <div className="glass-surface rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
@@ -2119,10 +2136,48 @@ export function ProfileView({
                   )}
                 </div>
 
-                <span className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-amber-700 dark:text-amber-300 tabular-nums shrink-0">
-                  <Flame className="w-4 h-4 text-amber-500" aria-hidden="true" />
-                  {streakDays}d streak
-                </span>
+                <div className="flex items-center gap-2.5 shrink-0">
+                  {postsSubTab === 'timeline' && userPublicPosts.length > 0 && (
+                    <div
+                      className="inline-flex items-center gap-0.5 p-0.5 rounded-xl glass-subtle"
+                      role="group"
+                      aria-label="Timeline layout"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setTimelineLayout('list')}
+                        title="Timeline Feed View"
+                        aria-label="Timeline feed view"
+                        aria-pressed={timelineLayout === 'list'}
+                        className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                          timelineLayout === 'list'
+                            ? 'bg-white dark:bg-zinc-800 text-[#881337] dark:text-rose-300 shadow-xs'
+                            : 'text-[#5C434B] dark:text-zinc-400 hover:text-[#1C1014] dark:hover:text-white'
+                        }`}
+                      >
+                        <List className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTimelineLayout('grid')}
+                        title="Instagram Grid View"
+                        aria-label="Instagram grid view"
+                        aria-pressed={timelineLayout === 'grid'}
+                        className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                          timelineLayout === 'grid'
+                            ? 'bg-white dark:bg-zinc-800 text-[#881337] dark:text-rose-300 shadow-xs'
+                            : 'text-[#5C434B] dark:text-zinc-400 hover:text-[#1C1014] dark:hover:text-white'
+                        }`}
+                      >
+                        <LayoutGrid className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+                  <span className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-amber-700 dark:text-amber-300 tabular-nums shrink-0">
+                    <Flame className="w-4 h-4 text-amber-500" aria-hidden="true" />
+                    {streakDays}d streak
+                  </span>
+                </div>
               </div>
 
               {(postsSubTab === 'timeline' || !canUseWallAndQa) && onThisDayMemories.length > 0 && (
@@ -2272,6 +2327,66 @@ export function ProfileView({
               ) : userPublicPosts.length === 0 ? (
                 <div className="glass-surface rounded-2xl p-10 text-center text-sm sm:text-base text-[#6B5058] dark:text-zinc-400">
                   No public feed posts yet.
+                </div>
+              ) : timelineLayout === 'grid' ? (
+                <div className="grid grid-cols-3 gap-1 sm:gap-1.5 rounded-2xl overflow-hidden">
+                  {userPublicPosts.map((post) => {
+                    const firstImage = post.media.find((m) => m.type === 'image');
+                    const firstVideo = post.media.find((m) => m.type === 'video');
+                    const hasMultiple = post.media.length > 1;
+                    return (
+                      <button
+                        key={`ig-grid-${post.id}`}
+                        type="button"
+                        onClick={() => onOpenFeedPost(post.id)}
+                        className="group relative aspect-square overflow-hidden bg-black/[0.04] dark:bg-white/[0.05] cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#881337]"
+                      >
+                        {firstImage ? (
+                          <img
+                            src={firstImage.url}
+                            alt={post.caption || 'Post media'}
+                            referrerPolicy="no-referrer"
+                            loading="lazy"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        ) : firstVideo ? (
+                          <video
+                            src={firstVideo.url}
+                            muted
+                            playsInline
+                            preload="metadata"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full p-2.5 sm:p-3.5 bg-gradient-to-br from-[#580B1F]/90 via-[#881337]/85 to-[#4C0519]/90 text-white flex flex-col justify-between">
+                            <span className="text-[10px] font-mono opacity-80">
+                              {formatDate(post.created_at)}
+                            </span>
+                            <p className="text-[11px] sm:text-xs font-medium leading-snug line-clamp-4">
+                              {post.caption || 'ONEWALL post'}
+                            </p>
+                          </div>
+                        )}
+
+                        {firstVideo && (
+                          <span className="absolute top-2 right-2 w-6 h-6 rounded-full glass-icon-overlay flex items-center justify-center">
+                            <Video className="w-3 h-3" aria-hidden="true" />
+                          </span>
+                        )}
+                        {!firstVideo && hasMultiple && (
+                          <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded-md glass-icon-overlay text-[10px] font-bold tabular-nums">
+                            {post.media.length}
+                          </span>
+                        )}
+
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-semibold px-2 text-center">
+                          <span className="line-clamp-2">
+                            {post.caption ? post.caption : 'View post'}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="space-y-4">

@@ -370,6 +370,44 @@
     background-color: rgba(10, 12, 19, 0.92);
     border-color: rgba(255, 255, 255, 0.44);
   }
+
+  /* Instagram-inspired Story Gradient Ring tailored to OneWall palette */
+  .ig-story-ring {
+    background: conic-gradient(
+      from 215deg,
+      #f59e0b 0deg,
+      #f43f5e 95deg,
+      #be123c 195deg,
+      #881337 275deg,
+      #f59e0b 360deg
+    );
+  }
+
+  .ig-story-ring-viewed {
+    background: rgba(28, 16, 20, 0.16);
+  }
+
+  html.dark .ig-story-ring-viewed {
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .ig-story-ring-inner {
+    background-color: #ffffff;
+  }
+
+  html.dark .ig-story-ring-inner {
+    background-color: #0f121c;
+  }
+}
+
+@keyframes ig-heart-pop {
+  0% { transform: scale(0.75); }
+  45% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+.animate-ig-heart-pop {
+  animation: ig-heart-pop 280ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes login-float-1 {

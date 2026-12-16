@@ -2353,6 +2353,20 @@ async function startServer() {
       }
     });
 
+    app.get('/ads.txt', (_req, res) => {
+      const distAdsPath = path.join(distDir, 'ads.txt');
+      const publicAdsPath = path.resolve(process.cwd(), 'public', 'ads.txt');
+      if (fs.existsSync(distAdsPath)) {
+        res.type('text/plain; charset=utf-8').sendFile(distAdsPath);
+      } else if (fs.existsSync(publicAdsPath)) {
+        res.type('text/plain; charset=utf-8').sendFile(publicAdsPath);
+      } else {
+        res
+          .type('text/plain; charset=utf-8')
+          .send('google.com, pub-3254626386978617, DIRECT, f08c47fec0942fa0\n');
+      }
+    });
+
     app.use(express.static(distDir, { index: false }));
 
     app.get('*', (req, res) => {
@@ -2485,6 +2499,17 @@ export class ErrorOverlay extends BaseEl {}
         res.type('application/xml; charset=utf-8').sendFile(sitemapPath);
       } else {
         res.status(404).end();
+      }
+    });
+
+    app.get('/ads.txt', (_req, res) => {
+      const adsPath = path.resolve(process.cwd(), 'public', 'ads.txt');
+      if (fs.existsSync(adsPath)) {
+        res.type('text/plain; charset=utf-8').sendFile(adsPath);
+      } else {
+        res
+          .type('text/plain; charset=utf-8')
+          .send('google.com, pub-3254626386978617, DIRECT, f08c47fec0942fa0\n');
       }
     });
 
