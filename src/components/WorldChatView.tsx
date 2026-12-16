@@ -934,6 +934,34 @@ export function WorldChatView({
   };
 
   if (setupReason !== null) {
+    if (!isOwner) {
+      return (
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-8 flex items-center justify-center bg-transparent">
+          <div className="max-w-md w-full glass-modal rounded-2xl p-6 sm:p-8 space-y-4 text-center">
+            <div className="w-11 h-11 mx-auto rounded-xl bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white flex items-center justify-center">
+              <Globe2 className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <div className="space-y-1.5">
+              <h2 className="font-serif text-xl font-bold text-[#1C1014] dark:text-zinc-100">
+                World Chat Unavailable
+              </h2>
+              <p className="text-sm text-[#5C434B] dark:text-zinc-300 leading-relaxed">
+                World Chat is currently being prepared by the administrator. Please check back soon.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onRetrySetup}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] text-sm font-semibold text-white bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 rounded-xl transition-all cursor-pointer"
+            >
+              <RefreshCw className="w-4 h-4" aria-hidden="true" />
+              <span>Refresh</span>
+            </button>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-8 flex items-center justify-center bg-transparent">
         <div className="max-w-xl w-full glass-modal rounded-2xl p-5 sm:p-8 space-y-5">

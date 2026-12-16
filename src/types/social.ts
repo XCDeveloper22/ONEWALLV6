@@ -6,7 +6,7 @@ export const PROFILE_BIO_MAX = 280;
 export const PROFILE_LOCATION_MAX = 80;
 export const DM_BODY_MAX = 2000;
 export const FEED_COMMENT_MAX = 800;
-export const NAME_CHANGE_COOLDOWN_DAYS = 60;
+export const NAME_CHANGE_COOLDOWN_DAYS = 30;
 
 export type BannerTone = 'maroon' | 'rosewood' | 'obsidian' | 'crimson';
 

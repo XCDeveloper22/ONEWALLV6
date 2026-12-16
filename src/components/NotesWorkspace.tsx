@@ -17,7 +17,6 @@ import {
   Eraser,
   ExternalLink,
   EyeOff,
-  Gamepad2,
   Globe,
   Home,
   Info,
@@ -243,7 +242,6 @@ import { PrivateCallOverlay, type PrivateCallSession } from './PrivateCallOverla
 import { PrivateMessagesView } from './PrivateMessagesView';
 import { ProfileView, type ResolvedMemberProfile } from './ProfileView';
 import { UserBadges } from './RoleBadge';
-import { GamesHubView } from './GamesHubView';
 import { SavedPostsView } from './SavedPostsView';
 import { SettingsModal } from './SettingsModal';
 import { SuggestionsView } from './SuggestionsView';
@@ -280,7 +278,6 @@ type SpaceMode =
   | 'suggestions'
   | 'lost-found'
   | 'live'
-  | 'games'
   | 'profile'
   | 'menu';
 type DmChannel = 'world' | 'private';
@@ -1910,7 +1907,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                 ? selectedConfessionId
                 : resolvedSection === 'polls'
                   ? selectedPollId
-                  : resolvedSection === 'saved' || resolvedSection === 'games'
+                  : resolvedSection === 'saved'
                     ? null
                     : resolvedSection === 'live'
                       ? selectedLiveStreamCode
@@ -2905,7 +2902,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       if (mode === 'groups') return flags.groups;
       if (mode === 'events') return flags.events;
       if (mode === 'tutoring') return flags.tutoring;
-      if (mode === 'games') return flags.games;
       if (mode === 'saved') return flags.savedPosts;
       if (mode === 'online') return flags.onlineDirectory;
       return true;
@@ -2962,7 +2958,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     spaceMode === 'events' ||
     spaceMode === 'tutoring' ||
     spaceMode === 'saved' ||
-    spaceMode === 'games' ||
     spaceMode === 'confessions' ||
     spaceMode === 'polls' ||
     spaceMode === 'marketplace' ||
@@ -3011,8 +3006,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       | 'online'
       | 'marketplace'
       | 'suggestions'
-      | 'lost-found'
-      | 'games',
+      | 'lost-found',
     active: boolean,
     sizeClass = 'w-5 h-5',
   ) {
@@ -3042,8 +3036,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
         return <MessageSquarePlus className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
       case 'lost-found':
         return <PackageSearch className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
-      case 'games':
-        return <Gamepad2 className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
     }
   }
 
@@ -3140,7 +3132,12 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                   spaceMode !== 'marketplace' &&
                   spaceMode !== 'suggestions' &&
                   spaceMode !== 'lost-found' &&
-                  spaceMode !== 'online'
+                  spaceMode !== 'online' &&
+                  spaceMode !== 'confessions' &&
+                  spaceMode !== 'polls' &&
+                  spaceMode !== 'saved' &&
+                  spaceMode !== 'groups' &&
+                  spaceMode !== 'tutoring'
                 ) {
                   void handleSwitchSpace('feed');
                 }
@@ -3274,7 +3271,12 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                   spaceMode !== 'marketplace' &&
                   spaceMode !== 'suggestions' &&
                   spaceMode !== 'lost-found' &&
-                  spaceMode !== 'online'
+                  spaceMode !== 'online' &&
+                  spaceMode !== 'confessions' &&
+                  spaceMode !== 'polls' &&
+                  spaceMode !== 'saved' &&
+                  spaceMode !== 'groups' &&
+                  spaceMode !== 'tutoring'
                 ) {
                   void handleSwitchSpace('feed');
                 }
@@ -3298,7 +3300,17 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                         ? 'Search ideas...'
                         : spaceMode === 'lost-found'
                           ? 'Search lost & found...'
-                          : 'Search OneWall...'
+                          : spaceMode === 'confessions'
+                            ? 'Search confessions...'
+                            : spaceMode === 'polls'
+                              ? 'Search polls...'
+                              : spaceMode === 'saved'
+                                ? 'Search saved...'
+                                : spaceMode === 'groups'
+                                  ? 'Search study circles...'
+                                  : spaceMode === 'tutoring'
+                                    ? 'Search tutoring & notes...'
+                                    : 'Search OneWall...'
                 }
                 aria-label="Search OneWall"
                 className="w-full h-9 pl-9 pr-8 rounded-full glass-input text-[13px] text-[#1C1014] dark:text-zinc-100 placeholder:text-[#6B5058] dark:placeholder:text-zinc-400 focus:outline-none focus:border-[#881337]/50 dark:focus:border-rose-400/50 transition-colors"
@@ -4556,6 +4568,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             cloudReady={confessionsCloudReady}
             savedSourceIds={savedSourceIds}
             selectedConfessionId={selectedConfessionId}
+            searchQuery={searchQuery}
             onRefresh={() => void loadConfessionsData(true)}
             onCreated={(created, ready) => {
               setConfessionsCloudReady(ready);
@@ -4599,6 +4612,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             accountSlot={accountSlot}
             savedSourceIds={savedSourceIds}
             selectedPollId={selectedPollId}
+            searchQuery={searchQuery}
             onRefresh={() => void loadPollsData(true)}
             onCreated={(created, ready) => {
               setPollsCloudReady(ready);
@@ -4630,6 +4644,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             isLoading={isLoadingSaved}
             isRefreshing={isRefreshingSaved}
             cloudReady={savedCloudReady}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
             onRefresh={() => void loadSavedData(true)}
             onCollectionCreated={(col) => {
               setSavedCollections((prev) => [...prev.filter((c) => c.id !== col.id), col]);
@@ -4684,7 +4700,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             searchQuery={searchQuery}
             selectedItemId={selectedMarketplaceItemId}
             onFilterChange={setMarketplaceFilterMode}
-            onSearchChange={setSearchQuery}
             onSelectItem={setSelectedMarketplaceItemId}
             onRefresh={handleRefreshMarketplace}
             onRetrySetup={handleRetryMarketplaceSetup}
@@ -4729,7 +4744,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             filterMode={suggestionFilterMode}
             searchQuery={searchQuery}
             onFilterChange={setSuggestionFilterMode}
-            onSearchChange={setSearchQuery}
             onRefresh={handleRefreshSuggestions}
             onRetrySetup={handleRetryCommunitySetup}
             onItemCreated={(created) => {
@@ -4786,7 +4800,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             filterMode={lostFoundFilterMode}
             searchQuery={searchQuery}
             onFilterChange={setLostFoundFilterMode}
-            onSearchChange={setSearchQuery}
             onRefresh={handleRefreshLostFound}
             onRetrySetup={handleRetryCommunitySetup}
             onItemCreated={(created) => {
@@ -4852,6 +4865,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               avatarUrl={avatarUrl}
               isOwner={isOwner}
               membersMap={membersMap}
+              searchQuery={searchQuery}
               onOpenProfile={handleOpenProfile}
               onStartPrivateMessage={handleStartPrivateMessage}
             />
@@ -4890,17 +4904,11 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               avatarUrl={avatarUrl}
               isOwner={isOwner}
               membersMap={membersMap}
+              searchQuery={searchQuery}
               onOpenProfile={handleOpenProfile}
               onStartPrivateMessage={handleStartPrivateMessage}
             />
           </Suspense>
-        ) : spaceMode === 'games' ? (
-          <GamesHubView
-            user={user}
-            displayName={displayName}
-            avatarUrl={avatarUrl}
-            gameFlags={governance.gameFlags}
-          />
         ) : spaceMode === 'menu' ? (
           <MobileMenuView
             user={user}
@@ -4939,7 +4947,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             searchQuery={searchQuery}
             selectedUserId={selectedOnlineUserId}
             onFilterChange={setOnlineFilterMode}
-            onSearchChange={setSearchQuery}
             onSelectUser={(uid) => setSelectedOnlineUserId(uid)}
             onRefresh={handleRefreshOnlineUsers}
             onOpenVerifyModal={() => setIsVerifyModalOpen(true)}
@@ -5521,6 +5528,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
 
       <NotificationsPopover
         isOpen={isNotificationsOpen}
+        isOwner={isOwner}
         notifications={activityNotifications}
         setupReason={socialSetupReason}
         soundMuted={notificationSoundMuted}
@@ -5671,7 +5679,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                         { id: 'marketplace', label: 'Marketplace', dest: 'marketplace' as MobileMenuDestination, icon: Store, badge: null },
                         { id: 'suggestions', label: 'Ideas & Suggestions', dest: 'suggestions' as MobileMenuDestination, icon: MessageSquarePlus, badge: null },
                         { id: 'lost-found', label: 'Lost & Found', dest: 'lost-found' as MobileMenuDestination, icon: PackageSearch, badge: null },
-                        { id: 'games', label: 'Mini Games', dest: 'games' as MobileMenuDestination, icon: Gamepad2, badge: null },
                       ] as const
                     )
                       .filter((entry) => {

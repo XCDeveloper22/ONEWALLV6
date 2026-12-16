@@ -19,7 +19,6 @@ import {
   FileText,
   Filter,
   Flag,
-  Gamepad2,
   Globe,
   History,
   Home,
@@ -54,11 +53,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DEVELOPER_EMAIL, isOwnerEmail, OWNER_EMAIL } from '../lib/identity';
 import { deleteWorldChatMessage, sendWorldChatMessage } from '../services/chatService';
 import {
-  type AdminArcadeGameKey,
-  type AdminArcadeLeaderboardEntry,
   type AdminLiveStreamSummary,
-  adminDeleteLeaderboardEntry,
-  adminFetchArcadeLeaderboards,
   adminFetchLiveStreams,
   adminForceEndLiveStream,
   adminToggleTutoringVerifiedNotes,
@@ -207,8 +202,7 @@ interface AdminControlModalProps {
       | 'polls'
       | 'marketplace'
       | 'suggestions'
-      | 'lost-found'
-      | 'games',
+      | 'lost-found',
   ) => void;
   initialTab?: AdminTab;
 }
@@ -360,15 +354,6 @@ begin
   end if;
 end $$;`;
 
-const GAME_LABELS: ReadonlyArray<{ key: AdminArcadeGameKey; label: string }> = [
-  { key: 'tetris_solo', label: 'Tetris Solo' },
-  { key: 'tetris_multi', label: 'Tetris Arena' },
-  { key: 'stickman_run', label: 'Stickman Run' },
-  { key: 'puzzle_2048', label: '2048 Puzzle' },
-  { key: 'retro_snake', label: 'Retro Snake' },
-  { key: 'memory_flip', label: 'Memory Flip' },
-];
-
 const FEATURE_CONTROL_DEFS: ReadonlyArray<{
   key: keyof FeatureFlags;
   label: string;
@@ -388,7 +373,6 @@ const FEATURE_CONTROL_DEFS: ReadonlyArray<{
   { key: 'live', label: 'Live Streams', description: 'Browser camera, screen-share, and OBS WHIP live broadcasts' },
   { key: 'suggestions', label: 'Ideas & Suggestions', description: 'Feature requests, roadmap voting, and campus proposals' },
   { key: 'lostFound', label: 'Lost & Found', description: 'Lost or found item reports and resolution tracking' },
-  { key: 'games', label: 'Arcade & Tetris', description: 'Multiplayer Tetris Arena and solo arcade mini-games' },
 ];
 
 function formatDateShort(iso?: string | null): string {
@@ -494,20 +478,8 @@ export function AdminControlModal({
   const [tutoringReviews, setTutoringReviews] = useState<TutoringReviewRecord[]>([]);
   const [isLoadingPlusData, setIsLoadingPlusData] = useState(false);
 
-  // Live Streams & Arcade state
+  // Live Streams state
   const [liveStreams, setLiveStreams] = useState<AdminLiveStreamSummary[]>([]);
-  const [arcadeBoards, setArcadeBoards] = useState<
-    Record<AdminArcadeGameKey, AdminArcadeLeaderboardEntry[]>
-  >({
-    tetris_solo: [],
-    tetris_multi: [],
-    stickman_run: [],
-    puzzle_2048: [],
-    retro_snake: [],
-    memory_flip: [],
-  });
-  const [activeTetrisRoomsCount, setActiveTetrisRoomsCount] = useState(0);
-  const [selectedGameBoard, setSelectedGameBoard] = useState<AdminArcadeGameKey>('tetris_multi');
   const [isLoadingLiveArcade, setIsLoadingLiveArcade] = useState(false);
 
   // Official Announcement Publisher State
@@ -553,23 +525,8 @@ export function AdminControlModal({
   const loadLiveAndArcade = useCallback(async () => {
     setIsLoadingLiveArcade(true);
     try {
-      const [streams, arcade] = await Promise.all([
-        adminFetchLiveStreams().catch(() => []),
-        adminFetchArcadeLeaderboards().catch(() => ({
-          leaderboards: {
-            tetris_solo: [],
-            tetris_multi: [],
-            stickman_run: [],
-            puzzle_2048: [],
-            retro_snake: [],
-            memory_flip: [],
-          },
-          activeRoomsCount: 0,
-        })),
-      ]);
+      const streams = await adminFetchLiveStreams().catch(() => []);
       setLiveStreams(streams);
-      setArcadeBoards(arcade.leaderboards);
-      setActiveTetrisRoomsCount(arcade.activeRoomsCount);
     } finally {
       setIsLoadingLiveArcade(false);
     }
@@ -1243,7 +1200,7 @@ export function AdminControlModal({
     { id: 'members', label: 'Users & Roles', icon: Users, badge: analyticsMetrics.totalMembers },
     {
       id: 'live-arcade',
-      label: 'Live & Arcade',
+      label: 'Live Streams',
       icon: Radio,
       badge: liveStreams.length > 0 ? `${liveStreams.length} live` : undefined,
     },
@@ -1279,8 +1236,6 @@ export function AdminControlModal({
     { id: 'suggestions', label: 'Ideas', count: suggestions.length, icon: MessageSquarePlus },
     { id: 'lost-found', label: 'Lost & Found', count: lostFoundItems.length, icon: PackageSearch },
   ];
-
-  const activeLeaderboardEntries = arcadeBoards[selectedGameBoard] || [];
 
   return (
     <AnimatePresence>
@@ -1323,7 +1278,7 @@ export function AdminControlModal({
                     )}
                   </div>
                   <p className="text-xs text-rose-100/80 truncate">
-                    Official: {OWNER_EMAIL} · Full platform moderation, modules, live &amp; arcade control
+                    Official: {OWNER_EMAIL} · Full platform moderation, modules &amp; live stream control
                   </p>
                 </div>
               </div>
@@ -3430,144 +3385,6 @@ export function AdminControlModal({
                         </div>
                       )}
                     </div>
-
-                    {/* Arcade Leaderboards Moderation */}
-                    <div className="p-4 rounded-2xl glass-surface space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <h3 className="text-sm font-bold flex items-center gap-2">
-                            <Gamepad2 className="w-4 h-4 text-[#881337] dark:text-rose-400" aria-hidden="true" />
-                            <span>Arcade Leaderboards &amp; Arena</span>
-                          </h3>
-                          <p className="text-xs text-[#6B5058] dark:text-zinc-400 tabular-nums">
-                            {activeTetrisRoomsCount} active Tetris Arena room
-                            {activeTetrisRoomsCount === 1 ? '' : 's'}
-                          </p>
-                        </div>
-
-                        {activeLeaderboardEntries.length > 0 && (
-                          confirmKey === `clear-board:${selectedGameBoard}` ? (
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  void runModerationAction(
-                                    `clear-board:${selectedGameBoard}`,
-                                    async () => {
-                                      const updated = await adminDeleteLeaderboardEntry(selectedGameBoard);
-                                      setArcadeBoards((prev) => ({
-                                        ...prev,
-                                        [selectedGameBoard]: updated,
-                                      }));
-                                    },
-                                    `Cleared leaderboard for ${selectedGameBoard}.`,
-                                    'Cleared arcade leaderboard',
-                                    selectedGameBoard,
-                                  )
-                                }
-                                className="px-2.5 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold cursor-pointer"
-                              >
-                                Confirm Reset Board
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmKey(null)}
-                                className="px-2.5 py-1.5 rounded-lg glass-subtle text-xs font-semibold cursor-pointer"
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setConfirmKey(`clear-board:${selectedGameBoard}`)}
-                              className="px-3 py-1.5 rounded-lg bg-red-500/12 hover:bg-red-500/20 text-red-700 dark:text-red-300 text-xs font-semibold cursor-pointer"
-                            >
-                              Reset Selected Board
-                            </button>
-                          )
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap gap-1.5">
-                        {GAME_LABELS.map((g) => (
-                          <button
-                            key={g.key}
-                            type="button"
-                            onClick={() => setSelectedGameBoard(g.key)}
-                            className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                              selectedGameBoard === g.key
-                                ? 'bg-[#881337] text-white'
-                                : 'glass-subtle text-[#5C434B] dark:text-zinc-300'
-                            }`}
-                          >
-                            {g.label} ({arcadeBoards[g.key]?.length ?? 0})
-                          </button>
-                        ))}
-                      </div>
-
-                      {activeLeaderboardEntries.length === 0 ? (
-                        <div className="py-8 text-center text-xs text-[#6B5058] dark:text-zinc-400">
-                          No recorded scores on this leaderboard yet.
-                        </div>
-                      ) : (
-                        <div className="overflow-x-auto">
-                          <table className="w-full text-left text-xs">
-                            <thead>
-                              <tr className="border-b border-black/[0.06] dark:border-white/[0.08] text-[11px] uppercase tracking-wider text-[#6B5058] dark:text-zinc-400">
-                                <th className="py-2 pr-3">#</th>
-                                <th className="py-2 pr-3">Player</th>
-                                <th className="py-2 pr-3">Score</th>
-                                <th className="py-2 pr-3">Wins</th>
-                                <th className="py-2 pr-3">Details</th>
-                                <th className="py-2 text-right">Action</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
-                              {activeLeaderboardEntries.map((entry, idx) => (
-                                <tr key={entry.userId}>
-                                  <td className="py-2.5 pr-3 font-bold tabular-nums">{idx + 1}</td>
-                                  <td className="py-2.5 pr-3 font-semibold">{entry.name}</td>
-                                  <td className="py-2.5 pr-3 font-bold tabular-nums text-[#881337] dark:text-rose-300">
-                                    {entry.score.toLocaleString()}
-                                  </td>
-                                  <td className="py-2.5 pr-3 tabular-nums">{entry.wins}</td>
-                                  <td className="py-2.5 pr-3 text-[#6B5058] dark:text-zinc-400">
-                                    {entry.meta || '—'}
-                                  </td>
-                                  <td className="py-2.5 text-right">
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        void runModerationAction(
-                                          `del-score:${selectedGameBoard}:${entry.userId}`,
-                                          async () => {
-                                            const updated = await adminDeleteLeaderboardEntry(
-                                              selectedGameBoard,
-                                              entry.userId,
-                                            );
-                                            setArcadeBoards((prev) => ({
-                                              ...prev,
-                                              [selectedGameBoard]: updated,
-                                            }));
-                                          },
-                                          `Removed ${entry.name}'s score.`,
-                                          'Removed arcade score',
-                                          `${entry.name} (${selectedGameBoard})`,
-                                        )
-                                      }
-                                      className="px-2 py-1 rounded-md bg-red-500/12 text-red-700 dark:text-red-300 text-[11px] font-semibold cursor-pointer"
-                                    >
-                                      Remove
-                                    </button>
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      )}
-                    </div>
                   </div>
                 )}
 
@@ -3966,7 +3783,6 @@ export function AdminControlModal({
                                   polls: false,
                                   marketplace: false,
                                   live: false,
-                                  games: false,
                                   stories: false,
                                 },
                                 user.id,

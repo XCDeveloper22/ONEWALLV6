@@ -168,13 +168,6 @@ const ONEWALL_DIRECTORY_SPACES: ReadonlyArray<DirectorySpaceItem> = [
     meta: 'Alerts',
     targetSection: 'feed',
   },
-  {
-    id: 'games',
-    name: 'Campus Games Hub',
-    code: '2048 · TETRIS · SNAKE',
-    meta: 'Break time',
-    targetSection: 'features',
-  },
 ];
 
 interface CommunitySnippetCard {

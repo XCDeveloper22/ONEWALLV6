@@ -27,6 +27,7 @@ interface NotificationsPopoverProps {
   isOpen: boolean;
   notifications: NotificationRecord[];
   setupReason: SocialSetupReason | null;
+  isOwner?: boolean;
   soundMuted?: boolean;
   onToggleSound?: () => void;
   onClose: () => void;
@@ -64,6 +65,7 @@ export function NotificationsPopover({
   isOpen,
   notifications,
   setupReason,
+  isOwner = false,
   soundMuted = false,
   onToggleSound,
   onClose,
@@ -185,6 +187,7 @@ export function NotificationsPopover({
               <SocialSetupCard
                 reason={setupReason}
                 featureName="Notifications"
+                isOwner={isOwner}
                 onRetry={onRetrySetup}
               />
             ) : (

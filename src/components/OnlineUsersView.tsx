@@ -3,7 +3,6 @@ import {
   MessageSquare,
   PhoneCall,
   RefreshCw,
-  Search,
   UserCheck,
   UserIcon,
   UserPlus,
@@ -53,7 +52,6 @@ interface OnlineUsersViewProps {
   filterMode: OnlineUsersFilterMode;
   searchQuery: string;
   selectedUserId: string | null;
-  onSearchChange: (value: string) => void;
   onFilterChange: (mode: OnlineUsersFilterMode) => void;
   onSelectUser: (userId: string) => void;
   onRefresh: () => void;
@@ -81,7 +79,6 @@ const SECTION_LABELS: Record<WorkspaceSection, string> = {
   suggestions: 'In Suggestion Box',
   'lost-found': 'In Lost & Found',
   live: 'In Live Streams',
-  games: 'Playing Mini Games',
   profile: 'Viewing Profiles',
 };
 
@@ -258,7 +255,6 @@ export function OnlineUsersView({
   filterMode,
   searchQuery,
   selectedUserId,
-  onSearchChange,
   onFilterChange,
   onSelectUser,
   onRefresh,
@@ -495,22 +491,6 @@ export function OnlineUsersView({
             );
           })}
         </div>
-
-        {/* Search Bar */}
-        <div className="relative">
-          <Search
-            className="w-4 h-4 text-zinc-500 dark:text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder={`Search ${filterMode === 'online' ? 'online' : 'offline'} members...`}
-            aria-label="Search members"
-            className="w-full pl-9 pr-4 py-2 min-h-[44px] text-sm glass-input focus:border-[#881337] dark:focus:border-emerald-500 focus:outline-none rounded-full text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-500 dark:placeholder:text-zinc-400 transition-colors"
-          />
-        </div>
       </div>
 
       {/* Desktop / Tablet Left Sidebar */}
@@ -543,22 +523,6 @@ export function OnlineUsersView({
               aria-hidden="true"
             />
           </button>
-        </div>
-
-        {/* Search Input */}
-        <div className="relative">
-          <Search
-            className="w-4 h-4 text-zinc-500 dark:text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search people..."
-            aria-label="Search active users"
-            className="w-full pl-9 pr-4 py-2.5 min-h-[42px] text-[15px] glass-input focus:border-[#881337] dark:focus:border-emerald-500 focus:outline-none rounded-full text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-500 dark:placeholder:text-zinc-400 transition-colors"
-          />
         </div>
 
         {/* Filter Menu Rows: Online & Offline only */}

@@ -11,7 +11,6 @@ import {
   Pencil,
   Plus,
   RefreshCw,
-  Search,
   Trash2,
   X,
 } from 'lucide-react';
@@ -35,6 +34,7 @@ import {
   type SavedItemRecord,
   type SavedItemType,
 } from '../types/features';
+import { isOwnerEmail } from '../lib/identity';
 import { RichTextWithMentions } from './RichTextWithMentions';
 import { useToast } from './ToastProvider';
 
@@ -53,6 +53,8 @@ interface SavedPostsViewProps {
   onItemMoved: (itemId: string, collectionId: string | null) => void;
   onItemUnsaved: (itemId: string) => void;
   onOpenOriginal: (item: SavedItemRecord) => void;
+  searchQuery?: string;
+  onSearchChange?: (value: string) => void;
 }
 
 const ITEM_TYPE_LABELS: Record<SavedItemType | 'all', string> = {
@@ -97,11 +99,12 @@ export function SavedPostsView({
   onItemMoved,
   onItemUnsaved,
   onOpenOriginal,
+  searchQuery = '',
+  onSearchChange,
 }: SavedPostsViewProps) {
   const { showToast } = useToast();
   const [activeCollectionId, setActiveCollectionId] = useState<'all' | 'unfiled' | string>('all');
   const [typeFilter, setTypeFilter] = useState<SavedItemType | 'all'>('all');
-  const [searchQuery, setSearchQuery] = useState('');
 
   const [isCreatingFolder, setIsCreatingFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
@@ -305,21 +308,6 @@ export function SavedPostsView({
               aria-hidden="true"
             />
           </button>
-        </div>
-
-        <div className="relative">
-          <Search
-            className="w-4 h-4 text-[#7A6169] dark:text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search saved posts, ideas, listings..."
-            aria-label="Search saved items"
-            className="w-full pl-9 pr-4 py-2.5 min-h-[44px] sm:min-h-[42px] text-sm glass-input focus:border-[#881337] focus:outline-none rounded-full text-[#1C1014] dark:text-zinc-100 placeholder:text-[#7A6169] dark:placeholder:text-zinc-500"
-          />
         </div>
 
         {/* All Saved & Unfiled */}
@@ -548,7 +536,7 @@ export function SavedPostsView({
           </div>
         </div>
 
-        {!cloudReady && (
+        {isOwnerEmail(user.email) && !cloudReady && (
           <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
             <button
               type="button"
@@ -712,7 +700,7 @@ export function SavedPostsView({
               <button
                 type="button"
                 onClick={() => {
-                  setSearchQuery('');
+                  onSearchChange?.('');
                   setTypeFilter('all');
                   setActiveCollectionId('all');
                 }}
@@ -832,7 +820,7 @@ export function SavedPostsView({
 
       {/* Cloud Sync SQL Modal */}
       <AnimatePresence>
-        {showSqlModal && (
+        {isOwnerEmail(user.email) && showSqlModal && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

@@ -55,7 +55,6 @@ export interface FeatureFlags {
   groups: boolean;
   events: boolean;
   tutoring: boolean;
-  games: boolean;
   stories: boolean;
   directMessages: boolean;
   voiceVideoCalls: boolean;
@@ -69,15 +68,6 @@ export interface FeatureFlags {
   pwaInstallPrompt: boolean;
   adsEnabled: boolean;
   verificationRequests: boolean;
-}
-
-export interface GameFlags {
-  tetris: boolean;
-  stickman: boolean;
-  game2048: boolean;
-  snake: boolean;
-  memory: boolean;
-  multiplayerRooms: boolean;
 }
 
 export interface AccessControlConfig {
@@ -138,7 +128,6 @@ export interface GovernanceSnapshot {
   auditLogs: AuditLogEntry[];
   restrictions: Record<string, AccountRestriction>;
   featureFlags: FeatureFlags;
-  gameFlags: GameFlags;
   accessControl: AccessControlConfig;
   siteBranding: SiteBrandingConfig;
   contentPolicies: ContentPolicyConfig;
@@ -169,7 +158,6 @@ export const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
   groups: true,
   events: true,
   tutoring: true,
-  games: true,
   stories: true,
   directMessages: true,
   voiceVideoCalls: true,
@@ -183,15 +171,6 @@ export const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
   pwaInstallPrompt: true,
   adsEnabled: true,
   verificationRequests: true,
-};
-
-export const DEFAULT_GAME_FLAGS: GameFlags = {
-  tetris: true,
-  stickman: true,
-  game2048: true,
-  snake: true,
-  memory: true,
-  multiplayerRooms: true,
 };
 
 export const DEFAULT_ACCESS_CONTROL: AccessControlConfig = {
@@ -226,7 +205,6 @@ export const DEFAULT_GOVERNANCE: GovernanceSnapshot = {
   auditLogs: [],
   restrictions: {},
   featureFlags: DEFAULT_FEATURE_FLAGS,
-  gameFlags: DEFAULT_GAME_FLAGS,
   accessControl: DEFAULT_ACCESS_CONTROL,
   siteBranding: DEFAULT_SITE_BRANDING,
   contentPolicies: DEFAULT_CONTENT_POLICIES,
@@ -375,10 +353,6 @@ export function normalizeGovernanceSnapshot(
     featureFlags: {
       ...DEFAULT_FEATURE_FLAGS,
       ...(parsed.featureFlags || {}),
-    },
-    gameFlags: {
-      ...DEFAULT_GAME_FLAGS,
-      ...(parsed.gameFlags || {}),
     },
     accessControl: {
       allowNewSignups:
@@ -581,7 +555,6 @@ function writeGovernanceSnapshot(
 function hasServerGovernanceData(raw: Partial<GovernanceSnapshot> | null | undefined): boolean {
   if (!raw) return false;
   const flags = raw.featureFlags ? Object.values(raw.featureFlags) : [];
-  const gameFlags = raw.gameFlags ? Object.values(raw.gameFlags) : [];
   return Boolean(
     (raw.reports && raw.reports.length > 0) ||
       (raw.auditLogs && raw.auditLogs.length > 0) ||
@@ -612,8 +585,7 @@ function hasServerGovernanceData(raw: Partial<GovernanceSnapshot> | null | undef
       raw.contentPolicies?.disableDuplicateSpamGuard ||
       (typeof raw.contentPolicies?.feedPostCooldownSeconds === 'number' &&
         raw.contentPolicies.feedPostCooldownSeconds > 0) ||
-      flags.some((v) => v === false) ||
-      gameFlags.some((v) => v === false),
+      flags.some((v) => v === false),
   );
 }
 
@@ -1097,32 +1069,6 @@ export function clearAuditLogs(actorId: string, actorName: string): void {
     {
       ...snap,
       auditLogs: [auditEntry],
-    },
-    true,
-  );
-}
-
-export function updateGameFlags(
-  patch: Partial<GameFlags>,
-  actorId: string,
-  actorName: string,
-): void {
-  const snap = readGovernanceSnapshot();
-  const nextGameFlags = { ...snap.gameFlags, ...patch };
-  const auditEntry: AuditLogEntry = {
-    id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    actorId,
-    actorName,
-    action: 'Updated arcade game toggles',
-    targetLabel: Object.keys(patch).join(', ') || 'Arcade',
-    details: JSON.stringify(patch),
-    createdAt: new Date().toISOString(),
-  };
-  writeGovernanceSnapshot(
-    {
-      ...snap,
-      gameFlags: nextGameFlags,
-      auditLogs: [auditEntry, ...snap.auditLogs].slice(0, 300),
     },
     true,
   );

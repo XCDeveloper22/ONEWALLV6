@@ -77,11 +77,6 @@ const SECTION_SEO_LABELS: Record<WorkspaceSection, { title: string; description:
     description:
       'Watch or broadcast live on OneWall from your phone camera, desktop screen, or OBS Studio.',
   },
-  games: {
-    title: 'OneWall – Mini Games Arcade',
-    description:
-      'Play solo or multiplayer mini games inside the OneWall community arcade.',
-  },
   profile: {
     title: 'OneWall – Member Profiles, Covers & Friends',
     description:

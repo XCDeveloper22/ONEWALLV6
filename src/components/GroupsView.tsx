@@ -15,14 +15,14 @@ import {
   MessageSquare,
   Plus,
   RefreshCw,
-  Search,
   Send,
   Trash2,
+  Upload,
   UserPlus,
   Users,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   COMMUNITY_PLUS_SETUP_SQL,
   createGroupPost,
@@ -37,6 +37,11 @@ import {
   sendGroupChatMessage,
   shareGroupMaterial,
 } from '../services/communityPlusService';
+import {
+  DOCUMENT_ACCEPT_ATTR,
+  uploadFeedMediaFiles,
+  validateFeedFile,
+} from '../services/feedService';
 import {
   GROUP_TOPICS,
   type GroupChatMessageRecord,
@@ -56,6 +61,7 @@ interface GroupsViewProps {
   avatarUrl: string | null;
   isOwner: boolean;
   membersMap: Record<string, ResolvedMemberProfile>;
+  searchQuery?: string;
   onOpenProfile: (userId: string) => void;
   onStartPrivateMessage?: (userId: string) => void;
 }
@@ -116,6 +122,7 @@ export function GroupsView({
   avatarUrl,
   isOwner,
   membersMap,
+  searchQuery = '',
   onOpenProfile,
   onStartPrivateMessage,
 }: GroupsViewProps) {
@@ -126,7 +133,6 @@ export function GroupsView({
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const [filter, setFilter] = useState<GroupFilter>('all');
-  const [searchQuery, setSearchQuery] = useState('');
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [innerTab, setInnerTab] = useState<GroupInnerTab>('feed');
 
@@ -140,7 +146,11 @@ export function GroupsView({
   const [postBody, setPostBody] = useState('');
   const [postAttachTitle, setPostAttachTitle] = useState('');
   const [postAttachUrl, setPostAttachUrl] = useState('');
+  const [postUploadedFileName, setPostUploadedFileName] = useState('');
+  const [isDraggingPostFile, setIsDraggingPostFile] = useState(false);
+  const [isUploadingPostFile, setIsUploadingPostFile] = useState(false);
   const [isPostingGroup, setIsPostingGroup] = useState(false);
+  const postFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [chatInput, setChatInput] = useState('');
   const [isSendingChat, setIsSendingChat] = useState(false);
@@ -152,7 +162,11 @@ export function GroupsView({
   const [materialTitle, setMaterialTitle] = useState('');
   const [materialSummary, setMaterialSummary] = useState('');
   const [materialUrl, setMaterialUrl] = useState('');
+  const [materialUploadedFileName, setMaterialUploadedFileName] = useState('');
+  const [isDraggingMaterialFile, setIsDraggingMaterialFile] = useState(false);
+  const [isUploadingMaterialFile, setIsUploadingMaterialFile] = useState(false);
   const [isSharingMaterial, setIsSharingMaterial] = useState(false);
+  const materialFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Create Group modal
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -353,9 +367,95 @@ export function GroupsView({
     }
   }
 
+  async function handleGroupPostFileUpload(fileList: FileList | null) {
+    const file = fileList?.[0];
+    if (!file || isUploadingPostFile) return;
+
+    const validation = validateFeedFile(file);
+    if ('error' in validation) {
+      showToast({
+        type: 'warning',
+        title: 'Unsupported file',
+        message: validation.error,
+      });
+      return;
+    }
+
+    setIsUploadingPostFile(true);
+    try {
+      const uploaded = await uploadFeedMediaFiles(user.id, [file]);
+      const first = uploaded[0];
+      if (!first) throw new Error('No file URL returned after upload.');
+      setPostAttachUrl(first.url);
+      setPostUploadedFileName(first.name);
+      if (!postAttachTitle.trim()) {
+        setPostAttachTitle(first.name);
+      }
+      showToast({
+        type: 'success',
+        title: 'File attached to post',
+        message: first.name,
+      });
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'File upload failed',
+        message: err instanceof Error ? err.message : 'Please try again.',
+      });
+    } finally {
+      setIsUploadingPostFile(false);
+      if (postFileInputRef.current) postFileInputRef.current.value = '';
+    }
+  }
+
+  async function handleGroupMaterialFileUpload(fileList: FileList | null) {
+    const file = fileList?.[0];
+    if (!file || isUploadingMaterialFile) return;
+
+    const validation = validateFeedFile(file);
+    if ('error' in validation) {
+      showToast({
+        type: 'warning',
+        title: 'Unsupported file',
+        message: validation.error,
+      });
+      return;
+    }
+
+    setIsShareMaterialOpen(true);
+    setIsUploadingMaterialFile(true);
+    try {
+      const uploaded = await uploadFeedMediaFiles(user.id, [file]);
+      const first = uploaded[0];
+      if (!first) throw new Error('No file URL returned after upload.');
+      setMaterialUrl(first.url);
+      setMaterialUploadedFileName(first.name);
+      if (!materialTitle.trim()) {
+        const cleanTitle = first.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        if (cleanTitle) setMaterialTitle(cleanTitle);
+      }
+      showToast({
+        type: 'success',
+        title: 'Study file ready to share',
+        message: first.name,
+      });
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'File upload failed',
+        message: err instanceof Error ? err.message : 'Please try again.',
+      });
+    } finally {
+      setIsUploadingMaterialFile(false);
+      if (materialFileInputRef.current) materialFileInputRef.current.value = '';
+    }
+  }
+
   async function handleCreatePost(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedGroup || !postBody.trim() || isPostingGroup) return;
+    if (!selectedGroup || (!postBody.trim() && !postAttachUrl.trim()) || isPostingGroup || isUploadingPostFile) {
+      return;
+    }
     const cleanUrl = sanitizeExternalUrl(postAttachUrl);
     if (postAttachUrl.trim() && !cleanUrl) {
       showToast({
@@ -372,7 +472,7 @@ export function GroupsView({
         userId: user.id,
         authorName: displayName,
         authorAvatar: avatarUrl ?? '',
-        body: postBody,
+        body: postBody.trim() || `Shared ${postAttachTitle.trim() || 'study attachment'}`,
         attachmentTitle: postAttachTitle,
         attachmentUrl: cleanUrl,
       });
@@ -380,6 +480,8 @@ export function GroupsView({
       setPostBody('');
       setPostAttachTitle('');
       setPostAttachUrl('');
+      setPostUploadedFileName('');
+      setIsDraggingPostFile(false);
       showToast({ type: 'success', title: 'Posted to group feed' });
     } catch (err) {
       showToast({
@@ -394,7 +496,7 @@ export function GroupsView({
 
   async function handleShareMaterial(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedGroup || !materialTitle.trim() || isSharingMaterial) return;
+    if (!selectedGroup || !materialTitle.trim() || isSharingMaterial || isUploadingMaterialFile) return;
     const cleanUrl = sanitizeExternalUrl(materialUrl);
     if (materialUrl.trim() && !cleanUrl) {
       showToast({
@@ -419,6 +521,8 @@ export function GroupsView({
       setMaterialTitle('');
       setMaterialSummary('');
       setMaterialUrl('');
+      setMaterialUploadedFileName('');
+      setIsDraggingMaterialFile(false);
       setIsShareMaterialOpen(false);
       showToast({ type: 'success', title: 'Shared material with study circle' });
     } catch (err) {
@@ -610,7 +714,30 @@ export function GroupsView({
               <div className="space-y-4">
                 <form
                   onSubmit={handleCreatePost}
-                  className="glass-surface rounded-2xl p-4 space-y-3"
+                  onDragEnter={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsDraggingPostFile(true);
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsDraggingPostFile(true);
+                  }}
+                  onDragLeave={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (e.currentTarget === e.target) setIsDraggingPostFile(false);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsDraggingPostFile(false);
+                    void handleGroupPostFileUpload(e.dataTransfer.files);
+                  }}
+                  className={`glass-surface rounded-2xl p-4 space-y-3 transition-colors ${
+                    isDraggingPostFile ? 'ring-2 ring-[#881337]' : ''
+                  }`}
                 >
                   <textarea
                     value={postBody}
@@ -634,15 +761,96 @@ export function GroupsView({
                     <input
                       type="url"
                       value={postAttachUrl}
-                      onChange={(e) => setPostAttachUrl(e.target.value)}
-                      placeholder="Optional https:// link"
+                      onChange={(e) => {
+                        setPostAttachUrl(e.target.value);
+                        if (!e.target.value.trim()) setPostUploadedFileName('');
+                      }}
+                      placeholder="Optional https:// link or drop file below"
                       className="min-h-[40px] px-3 rounded-xl glass-input text-xs focus:outline-none focus:border-[#881337]"
                     />
                   </div>
+
+                  {/* Drag and Drop Attachment Area */}
+                  <div>
+                    <input
+                      ref={postFileInputRef}
+                      type="file"
+                      accept={`image/*,video/*,${DOCUMENT_ACCEPT_ATTR}`}
+                      onChange={(e) => void handleGroupPostFileUpload(e.target.files)}
+                      className="hidden"
+                    />
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => !isUploadingPostFile && postFileInputRef.current?.click()}
+                      onKeyDown={(e) => {
+                        if ((e.key === 'Enter' || e.key === ' ') && !isUploadingPostFile) {
+                          e.preventDefault();
+                          postFileInputRef.current?.click();
+                        }
+                      }}
+                      className={`rounded-xl border-2 border-dashed px-3.5 py-2.5 transition-colors cursor-pointer ${
+                        isDraggingPostFile
+                          ? 'border-[#881337] bg-[#881337]/10 dark:bg-rose-950/35'
+                          : 'border-black/15 dark:border-white/15 hover:border-[#881337]/60 glass-subtle'
+                      }`}
+                    >
+                      {isUploadingPostFile ? (
+                        <div className="flex items-center justify-center gap-2 text-xs font-semibold text-[#881337] dark:text-rose-300">
+                          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                          <span>Uploading attachment...</span>
+                        </div>
+                      ) : postUploadedFileName && postAttachUrl ? (
+                        <div
+                          className="flex items-center justify-between gap-2"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <FileText
+                              className="w-4 h-4 text-[#881337] dark:text-rose-400 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span className="text-xs font-semibold truncate">
+                              {postUploadedFileName}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPostUploadedFileName('');
+                              setPostAttachUrl('');
+                            }}
+                            aria-label="Remove attached file"
+                            className="min-h-[34px] min-w-[34px] rounded-lg hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center text-[#6B5058] dark:text-zinc-400 cursor-pointer shrink-0"
+                          >
+                            <X className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-center gap-2 text-xs text-[#5C434B] dark:text-zinc-300">
+                          <Upload
+                            className="w-4 h-4 text-[#881337] dark:text-rose-400 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            <span className="font-semibold text-[#1C1014] dark:text-zinc-100">
+                              Drag &amp; drop a study file
+                            </span>{' '}
+                            (PDF, DOCS, slides, or media) or tap to browse
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
                   <div className="flex justify-end">
                     <button
                       type="submit"
-                      disabled={!postBody.trim() || isPostingGroup}
+                      disabled={
+                        (!postBody.trim() && !postAttachUrl.trim()) ||
+                        isPostingGroup ||
+                        isUploadingPostFile
+                      }
                       className="min-h-[40px] px-4 py-2 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
                       {isPostingGroup ? (
@@ -742,12 +950,39 @@ export function GroupsView({
                 )}
               </div>
             ) : innerTab === 'materials' ? (
-              <div className="space-y-4">
-                <div className="glass-surface rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <div
+                className="space-y-4"
+                onDragEnter={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsDraggingMaterialFile(true);
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsDraggingMaterialFile(true);
+                }}
+                onDragLeave={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (e.currentTarget === e.target) setIsDraggingMaterialFile(false);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsDraggingMaterialFile(false);
+                  void handleGroupMaterialFileUpload(e.dataTransfer.files);
+                }}
+              >
+                <div
+                  className={`glass-surface rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 transition-colors ${
+                    isDraggingMaterialFile ? 'ring-2 ring-[#881337]' : ''
+                  }`}
+                >
                   <div>
                     <h2 className="font-serif text-lg font-semibold">Shared Study Notes &amp; Guides</h2>
                     <p className="text-xs text-[#6B5058] dark:text-zinc-400">
-                      Share lecture notes, study guides, slide decks, or helpful links with your circle.
+                      Drag &amp; drop lecture notes, study guides, slide decks, or share links with your circle.
                     </p>
                   </div>
                   <button
@@ -801,22 +1036,108 @@ export function GroupsView({
                     <input
                       type="url"
                       value={materialUrl}
-                      onChange={(e) => setMaterialUrl(e.target.value)}
-                      placeholder="Optional https:// Google Drive / Docs / Quizlet URL"
+                      onChange={(e) => {
+                        setMaterialUrl(e.target.value);
+                        if (!e.target.value.trim()) setMaterialUploadedFileName('');
+                      }}
+                      placeholder="Optional https:// link or drop a file below"
                       className="w-full min-h-[40px] px-3 rounded-xl glass-input text-xs focus:outline-none focus:border-[#881337]"
                     />
+
+                    {/* Drag and Drop Study File Upload */}
+                    <div>
+                      <input
+                        ref={materialFileInputRef}
+                        type="file"
+                        accept={`image/*,video/*,${DOCUMENT_ACCEPT_ATTR}`}
+                        onChange={(e) => void handleGroupMaterialFileUpload(e.target.files)}
+                        className="hidden"
+                      />
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        onClick={() =>
+                          !isUploadingMaterialFile && materialFileInputRef.current?.click()
+                        }
+                        onKeyDown={(e) => {
+                          if (
+                            (e.key === 'Enter' || e.key === ' ') &&
+                            !isUploadingMaterialFile
+                          ) {
+                            e.preventDefault();
+                            materialFileInputRef.current?.click();
+                          }
+                        }}
+                        className={`rounded-2xl border-2 border-dashed p-3.5 text-center transition-colors cursor-pointer ${
+                          isDraggingMaterialFile
+                            ? 'border-[#881337] bg-[#881337]/10 dark:bg-rose-950/35'
+                            : 'border-black/15 dark:border-white/15 hover:border-[#881337]/60 glass-subtle'
+                        }`}
+                      >
+                        {isUploadingMaterialFile ? (
+                          <div className="flex items-center justify-center gap-2 py-1 text-xs font-semibold text-[#881337] dark:text-rose-300">
+                            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                            <span>Uploading study file...</span>
+                          </div>
+                        ) : materialUploadedFileName && materialUrl ? (
+                          <div
+                            className="flex items-center justify-between gap-2 text-left"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <FileText
+                                className="w-4 h-4 text-[#881337] dark:text-rose-400 shrink-0"
+                                aria-hidden="true"
+                              />
+                              <span className="text-xs font-semibold truncate">
+                                {materialUploadedFileName}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setMaterialUploadedFileName('');
+                                setMaterialUrl('');
+                              }}
+                              aria-label="Remove attached study file"
+                              className="min-h-[34px] min-w-[34px] rounded-lg hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center text-[#6B5058] dark:text-zinc-400 cursor-pointer shrink-0"
+                            >
+                              <X className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="space-y-1">
+                            <Upload
+                              className="w-4 h-4 mx-auto text-[#881337] dark:text-rose-400"
+                              aria-hidden="true"
+                            />
+                            <p className="text-xs font-semibold">
+                              Drag &amp; drop notes, PDF, DOCS, slides, or media here
+                            </p>
+                            <p className="text-[11px] text-[#6B5058] dark:text-zinc-400">
+                              or tap to browse files from your device
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
 
                     <div className="flex justify-end gap-2">
                       <button
                         type="button"
-                        onClick={() => setIsShareMaterialOpen(false)}
+                        onClick={() => {
+                          setIsShareMaterialOpen(false);
+                          setIsDraggingMaterialFile(false);
+                        }}
                         className="min-h-[40px] px-3.5 rounded-xl glass-subtle text-xs font-semibold cursor-pointer"
                       >
                         Cancel
                       </button>
                       <button
                         type="submit"
-                        disabled={!materialTitle.trim() || isSharingMaterial}
+                        disabled={
+                          !materialTitle.trim() || isSharingMaterial || isUploadingMaterialFile
+                        }
                         className="min-h-[40px] px-4 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                       >
                         {isSharingMaterial ? 'Sharing...' : 'Publish Material'}
@@ -1032,6 +1353,18 @@ export function GroupsView({
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => void loadGroups(true)}
+                  disabled={isRefreshing}
+                  aria-label="Refresh study circles"
+                  className="min-h-[42px] min-w-[42px] rounded-xl glass-subtle flex items-center justify-center cursor-pointer"
+                >
+                  <RefreshCw
+                    className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
                 {isOwner && (
                   <button
                     type="button"
@@ -1053,37 +1386,9 @@ export function GroupsView({
               </div>
             </div>
 
-            {/* Filter & Search Bar */}
-            <div className="glass-surface rounded-2xl p-4 space-y-3">
-              <div className="flex flex-col sm:flex-row gap-2.5">
-                <div className="relative flex-1">
-                  <Search
-                    className="w-4 h-4 text-[#8E737B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                    aria-hidden="true"
-                  />
-                  <input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search groups, classes, or topics..."
-                    className="w-full min-h-[42px] pl-10 pr-3 rounded-xl glass-input focus:border-[#881337] text-sm focus:outline-none"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void loadGroups(true)}
-                  disabled={isRefreshing}
-                  className="min-h-[42px] px-4 rounded-xl glass-subtle text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <RefreshCw
-                    className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`}
-                    aria-hidden="true"
-                  />
-                  <span>Refresh</span>
-                </button>
-              </div>
-
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            {/* Filter Bar */}
+            <div className="glass-surface rounded-2xl p-4">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
                 {[
                   { id: 'all', label: `All Circles (${groups.length})` },
                   { id: 'joined', label: `My Circles (${myJoinedGroupIds.size})` },
@@ -1093,7 +1398,7 @@ export function GroupsView({
                     key={tab.id}
                     type="button"
                     onClick={() => setFilter(tab.id)}
-                    className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
+                    className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
                       filter === tab.id
                         ? 'bg-[#881337] text-white shadow-sm'
                         : 'glass-subtle text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014]'
@@ -1323,7 +1628,7 @@ export function GroupsView({
       )}
 
       {/* SQL Modal */}
-      {showSqlModal && (
+      {isOwner && showSqlModal && (
         <div
           className="fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setShowSqlModal(false)}

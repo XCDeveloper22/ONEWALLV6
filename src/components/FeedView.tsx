@@ -8,7 +8,6 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Copy,
   Crown,
   Download,
@@ -20,7 +19,6 @@ import {
   FileText,
   Film,
   Flag,
-  Flame,
   Globe,
   Heart,
   History,
@@ -540,7 +538,6 @@ export function FeedView({
   const [inspectingReactionsPostId, setInspectingReactionsPostId] = useState<string | null>(null);
   const [reactionFilterTab, setReactionFilterTab] = useState<'all' | FeedReactionType>('all');
 
-  const [sortMode, setSortMode] = useState<'latest' | 'trending'>('latest');
   const [visibleCount, setVisibleCount] = useState(10);
   const [caption, setCaption] = useState('');
   const [composerCursor, setComposerCursor] = useState<number | null>(null);
@@ -1165,21 +1162,6 @@ export function FeedView({
       .slice(0, 4);
   }, [confessions]);
 
-  const filesPostsCount = useMemo(
-    () =>
-      activeSpacePosts.filter((p) => {
-        const { repost } = parseFeedRepostCaption(p.caption);
-        const media = p.media.length > 0 ? p.media : (repost?.media ?? []);
-        return media.some((m) => m.type === 'document');
-      }).length,
-    [activeSpacePosts],
-  );
-
-  const myPostsCount = useMemo(
-    () => activeSpacePosts.filter((p) => p.user_id === user.id).length,
-    [activeSpacePosts, user.id],
-  );
-
   const latestFourMarketplace = useMemo(() => {
     return [...marketplaceItems]
       .filter((item) => !blockedSet.has(item.user_id))
@@ -1229,21 +1211,6 @@ export function FeedView({
     });
 
     let ordered = list;
-    if (sortMode === 'trending') {
-      const nowMs = Date.now();
-      ordered = [...list].sort((a, b) => {
-        const aReact = (reactionsByPostId[a.id] ?? []).length;
-        const bReact = (reactionsByPostId[b.id] ?? []).length;
-        const aComm = (commentsByPostId[a.id] ?? []).length;
-        const bComm = (commentsByPostId[b.id] ?? []).length;
-        const aHours = Math.max(0.2, (nowMs - new Date(a.created_at).getTime()) / 3_600_000);
-        const bHours = Math.max(0.2, (nowMs - new Date(b.created_at).getTime()) / 3_600_000);
-        const aScore = (aReact * 2 + aComm * 3 + 1) / Math.pow(aHours + 2, 1.35);
-        const bScore = (bReact * 2 + bComm * 3 + 1) / Math.pow(bHours + 2, 1.35);
-        return bScore - aScore;
-      });
-    }
-
     if (pinnedFeedPostId) {
       const pinnedIdx = ordered.findIndex((p) => p.id === pinnedFeedPostId);
       if (pinnedIdx > 0) {
@@ -1261,9 +1228,6 @@ export function FeedView({
     searchQuery,
     user.id,
     membersMap,
-    sortMode,
-    reactionsByPostId,
-    commentsByPostId,
     pinnedFeedPostId,
   ]);
 
@@ -1275,7 +1239,7 @@ export function FeedView({
 
   useEffect(() => {
     setVisibleCount(10);
-  }, [filterMode, searchQuery, sortMode]);
+  }, [filterMode, searchQuery]);
 
   useEffect(() => {
     const sentinel = loadMoreSentinelRef.current;
@@ -1901,7 +1865,9 @@ export function FeedView({
       if (err instanceof Error && err.name === 'SocialSetupError') {
         onSocialError(err);
         setSocialNotice(
-          'Run the ONEWALL Social SQL in Profile or Private Messages once to enable Reactions & Comments.',
+          isOwner
+            ? 'Run the ONEWALL Social SQL in Profile or Private Messages once to enable Reactions & Comments.'
+            : 'Reactions & Comments are currently unavailable. Please try again soon.',
         );
       } else {
         setSocialNotice(err instanceof Error ? err.message : 'Could not update reaction.');
@@ -2024,7 +1990,9 @@ export function FeedView({
       if (err instanceof Error && err.name === 'SocialSetupError') {
         onSocialError(err);
         setSocialNotice(
-          'Run the ONEWALL Social SQL in Profile or Private Messages once to enable Reactions & Comments.',
+          isOwner
+            ? 'Run the ONEWALL Social SQL in Profile or Private Messages once to enable Reactions & Comments.'
+            : 'Reactions & Comments are currently unavailable. Please try again soon.',
         );
       } else {
         setSocialNotice(err instanceof Error ? err.message : 'Could not post comment.');
@@ -2049,6 +2017,34 @@ export function FeedView({
   }
 
   if (setupReason !== null) {
+    if (!isOwner) {
+      return (
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: EASE_OUT_EXPO }}
+          className="flex-1 overflow-y-auto px-4 sm:px-6 py-8 flex items-center justify-center bg-transparent"
+        >
+          <div className="max-w-md w-full glass-surface rounded-2xl p-6 sm:p-8 space-y-4 text-center">
+            <h2 className="font-serif text-xl font-semibold text-zinc-900 dark:text-white">
+              Community Feed Unavailable
+            </h2>
+            <p className="text-sm text-zinc-600 dark:text-zinc-200 leading-relaxed">
+              The ONEWALL Feed is currently being prepared by the administrator. Please check back soon.
+            </p>
+            <button
+              type="button"
+              onClick={onRetrySetup}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] text-sm font-semibold text-white bg-[#881337] hover:bg-[#6D102A] rounded-xl transition-all cursor-pointer"
+            >
+              <RefreshCw className="w-4 h-4" aria-hidden="true" />
+              <span>Refresh</span>
+            </button>
+          </div>
+        </motion.div>
+      );
+    }
+
     return (
       <motion.div
         initial={{ opacity: 0, y: 8 }}
@@ -2121,24 +2117,6 @@ export function FeedView({
   const docAttachments = attachments.filter((a) => a.type === 'document');
   const firstName = displayName.trim().split(/\s+/)[0] || displayName;
 
-  const feedFilterTabs = [
-    {
-      id: 'all',
-      label: 'News Feed',
-      shortLabel: 'All',
-      count: activeSpacePosts.length,
-    },
-    { id: 'photos', label: 'Photos', shortLabel: 'Photos', count: null },
-    { id: 'videos', label: 'Watch Videos', shortLabel: 'Videos', count: null },
-    { id: 'files', label: 'Shared Files', shortLabel: 'Files', count: filesPostsCount },
-    {
-      id: 'mine',
-      label: 'My Timeline',
-      shortLabel: 'Mine',
-      count: myPostsCount,
-    },
-  ] as const;
-
   const cardSurface = 'glass-surface text-[#1C1014] dark:text-zinc-100';
 
   return (
@@ -2161,7 +2139,7 @@ export function FeedView({
       <div className="w-full max-w-[1380px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start pb-10">
           {/* Left Navigation Rail */}
           <aside className="hidden lg:flex lg:col-span-3 flex-col gap-3 lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto lg:overscroll-contain scrollbar-none">
-            <div className={`rounded-2xl p-2.5 space-y-1 ${cardSurface}`}>
+            <div className={`rounded-2xl p-2 ${cardSurface}`}>
               <button
                 type="button"
                 onClick={() => onOpenProfile(user.id)}
@@ -2191,88 +2169,6 @@ export function FeedView({
                   <p className="text-xs text-[#5C434B] dark:text-zinc-400">View your timeline</p>
                 </div>
               </button>
-
-              <div className="px-1 py-1.5 space-y-2">
-                <div className="relative">
-                  <Search
-                    className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-[#5C434B] dark:text-zinc-400"
-                    aria-hidden="true"
-                  />
-                  <input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => onSearchChange(e.target.value)}
-                    placeholder="Search posts, #hashtags, @users..."
-                    aria-label="Search feed posts, hashtags, and files"
-                    className="w-full pl-9 pr-3 py-2 min-h-[38px] text-sm rounded-xl focus:outline-none transition-colors glass-input focus:border-[#881337]/50 dark:focus:border-rose-400/50 text-[#1C1014] dark:text-white placeholder:text-[#6B5058] dark:placeholder:text-zinc-400"
-                  />
-                </div>
-
-                {/* Latest vs Trending Sort Switch */}
-                <div className="grid grid-cols-2 gap-1 p-1 rounded-xl glass-subtle">
-                  <button
-                    type="button"
-                    onClick={() => setSortMode('latest')}
-                    className={`py-1.5 px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
-                      sortMode === 'latest'
-                        ? 'bg-white/90 dark:bg-zinc-800/90 text-[#881337] dark:text-rose-300 shadow-xs'
-                        : 'text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
-                    }`}
-                  >
-                    <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Latest</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSortMode('trending')}
-                    className={`py-1.5 px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
-                      sortMode === 'trending'
-                        ? 'bg-white/90 dark:bg-zinc-800/90 text-[#881337] dark:text-rose-300 shadow-xs'
-                        : 'text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
-                    }`}
-                  >
-                    <Flame className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Trending</span>
-                  </button>
-                </div>
-              </div>
-
-              <div
-                className="pt-2 border-t space-y-0.5 border-black/[0.08] dark:border-white/[0.10]"
-                role="tablist"
-                aria-label="Filter feed posts"
-              >
-                {feedFilterTabs.map((tab) => {
-                  const active = filterMode === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => onFilterChange(tab.id)}
-                      className={`w-full px-2.5 py-2 min-h-[40px] rounded-xl flex items-center justify-between gap-2 text-[14px] font-semibold transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-[#881337]/10 dark:bg-rose-500/15 text-[#881337] dark:text-rose-300 border border-[#881337]/15 dark:border-rose-400/20'
-                          : 'text-[#1C1014] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
-                      }`}
-                    >
-                      <span>{tab.label}</span>
-                      {tab.count !== null && (
-                        <span
-                          className={`text-xs font-mono tabular-nums ${
-                            active
-                              ? 'text-[#881337] dark:text-rose-300'
-                              : 'text-[#5C434B] dark:text-zinc-400'
-                          }`}
-                        >
-                          {tab.count}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
             </div>
 
             {onOpenSection && (
@@ -2381,68 +2277,6 @@ export function FeedView({
 
           {/* Center Feed Column */}
           <div className="lg:col-span-6 space-y-3 sm:space-y-4 min-w-0">
-            {/* Mobile Compact Filter + Sort + Refresh Strip (Search is in Top Header) */}
-            <div className={`lg:hidden rounded-2xl p-2 flex items-center gap-1.5 ${cardSurface}`}>
-              <div
-                className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto scrollbar-none p-0.5 rounded-xl glass-subtle"
-                role="tablist"
-                aria-label="Filter feed posts"
-              >
-                {feedFilterTabs.map((tab) => {
-                  const active = filterMode === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => onFilterChange(tab.id)}
-                      className={`flex-1 min-w-[52px] px-2.5 py-1.5 min-h-[36px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        active
-                          ? 'bg-white/90 dark:bg-zinc-800/90 text-[#881337] dark:text-rose-300 shadow-xs'
-                          : 'text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white'
-                      }`}
-                    >
-                      {tab.shortLabel}
-                    </button>
-                  );
-                })}
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  setSortMode((prev) => (prev === 'latest' ? 'trending' : 'latest'))
-                }
-                aria-label={`Sorted by ${sortMode}`}
-                title={sortMode === 'trending' ? 'Showing Trending' : 'Showing Latest'}
-                className={`min-h-[38px] px-2.5 inline-flex items-center gap-1 rounded-xl text-xs font-semibold cursor-pointer shrink-0 ${
-                  sortMode === 'trending'
-                    ? 'bg-[#881337]/12 text-[#881337] dark:bg-rose-500/20 dark:text-rose-200 backdrop-blur-md border border-[#881337]/20 dark:border-rose-400/25'
-                    : 'glass-subtle text-[#1C1014] dark:text-white'
-                }`}
-              >
-                {sortMode === 'trending' ? (
-                  <Flame className="w-3.5 h-3.5" aria-hidden="true" />
-                ) : (
-                  <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                )}
-                <span className="hidden min-[380px]:inline">
-                  {sortMode === 'trending' ? 'Top' : 'New'}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={onRefresh}
-                disabled={isRefreshing}
-                aria-label="Refresh feed"
-                className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-xl cursor-pointer disabled:opacity-60 shrink-0 glass-subtle hover:bg-white/80 dark:hover:bg-white/[0.1] text-[#881337] dark:text-rose-300"
-              >
-                <RefreshCw
-                  className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`}
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
 
             <AnimatePresence>
               {isRefreshing && (

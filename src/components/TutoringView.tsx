@@ -4,24 +4,30 @@ import {
   BookMarked,
   Clock,
   ExternalLink,
+  FileText,
   GraduationCap,
   HelpCircle,
   Loader2,
   MessageSquare,
   Plus,
   RefreshCw,
-  Search,
   Star,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   createTutoringListing,
   createTutoringReview,
   deleteTutoringListing,
   fetchTutoringBundle,
 } from '../services/communityPlusService';
+import {
+  DOCUMENT_ACCEPT_ATTR,
+  uploadFeedMediaFiles,
+  validateFeedFile,
+} from '../services/feedService';
 import {
   TUTORING_SUBJECTS,
   type TutoringListingRecord,
@@ -37,6 +43,7 @@ interface TutoringViewProps {
   avatarUrl: string | null;
   isOwner: boolean;
   membersMap?: Record<string, ResolvedMemberProfile>;
+  searchQuery?: string;
   onOpenProfile: (userId: string) => void;
   onStartPrivateMessage: (userId: string) => void;
 }
@@ -62,6 +69,7 @@ export function TutoringView({
   avatarUrl,
   isOwner,
   membersMap,
+  searchQuery = '',
   onOpenProfile,
   onStartPrivateMessage,
 }: TutoringViewProps) {
@@ -73,7 +81,6 @@ export function TutoringView({
 
   const [typeFilter, setTypeFilter] = useState<'all' | TutoringListingType>('all');
   const [subjectFilter, setSubjectFilter] = useState<string>('all');
-  const [searchQuery, setSearchQuery] = useState('');
 
   // Create listing modal
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -83,8 +90,12 @@ export function TutoringView({
   const [description, setDescription] = useState('');
   const [availability, setAvailability] = useState('');
   const [noteUrl, setNoteUrl] = useState('');
+  const [uploadedFileName, setUploadedFileName] = useState('');
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
+  const [isUploadingFile, setIsUploadingFile] = useState(false);
   const [isVerifiedNotes, setIsVerifiedNotes] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Review drawer state per listing
   const [reviewListingId, setReviewListingId] = useState<string | null>(null);
@@ -145,9 +156,53 @@ export function TutoringView({
     });
   }, [listings, typeFilter, subjectFilter, searchQuery, user.id, displayName, membersMap]);
 
+  async function handleTutoringFileUpload(fileList: FileList | null) {
+    const file = fileList?.[0];
+    if (!file || isUploadingFile) return;
+
+    const validation = validateFeedFile(file);
+    if ('error' in validation) {
+      showToast({
+        type: 'warning',
+        title: 'Unsupported file',
+        message: validation.error,
+      });
+      return;
+    }
+
+    setIsUploadingFile(true);
+    try {
+      const uploaded = await uploadFeedMediaFiles(user.id, [file]);
+      const first = uploaded[0];
+      if (!first) {
+        throw new Error('No file URL returned after upload.');
+      }
+      setNoteUrl(first.url);
+      setUploadedFileName(first.name);
+      if (!title.trim()) {
+        const cleanTitle = first.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        if (cleanTitle) setTitle(cleanTitle);
+      }
+      showToast({
+        type: 'success',
+        title: 'Notes file attached',
+        message: first.name,
+      });
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'File upload failed',
+        message: err instanceof Error ? err.message : 'Please try again.',
+      });
+    } finally {
+      setIsUploadingFile(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  }
+
   async function handleCreateListing(e: React.FormEvent) {
     e.preventDefault();
-    if (!title.trim() || isCreating) return;
+    if (!title.trim() || isCreating || isUploadingFile) return;
     const cleanNoteUrl = sanitizeExternalUrl(noteUrl);
     if (noteUrl.trim() && !cleanNoteUrl) {
       showToast({
@@ -177,6 +232,8 @@ export function TutoringView({
       setDescription('');
       setAvailability('');
       setNoteUrl('');
+      setUploadedFileName('');
+      setIsDraggingFile(false);
       setIsVerifiedNotes(false);
       showToast({ type: 'success', title: 'Listing published to Tutoring Board' });
     } catch (err) {
@@ -254,38 +311,9 @@ export function TutoringView({
           </div>
         </div>
 
-        {/* Filters & Search */}
-        <div className="glass-surface rounded-2xl p-4 space-y-3">
-          <div className="flex flex-col sm:flex-row gap-2.5">
-            <div className="relative flex-1">
-              <Search
-                className="w-4 h-4 text-[#8E737B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search subjects, courses, notes, or tutors..."
-                className="w-full min-h-[42px] pl-10 pr-3 rounded-xl glass-input focus:border-[#881337] text-sm focus:outline-none"
-              />
-            </div>
-
-            <select
-              value={subjectFilter}
-              onChange={(e) => setSubjectFilter(e.target.value)}
-              className="min-h-[42px] px-3 rounded-xl glass-input focus:border-[#881337] text-xs font-semibold"
-            >
-              <option value="all">All Subjects</option>
-              {TUTORING_SUBJECTS.map((subj) => (
-                <option key={subj} value={subj}>
-                  {subj}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        {/* Filters */}
+        <div className="glass-surface rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
             {(
               [
                 { id: 'all', label: `All (${listings.length})` },
@@ -298,7 +326,7 @@ export function TutoringView({
                 key={tab.id}
                 type="button"
                 onClick={() => setTypeFilter(tab.id)}
-                className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
+                className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
                   typeFilter === tab.id
                     ? 'bg-[#881337] text-white shadow-sm'
                     : 'glass-subtle text-[#5C434B] dark:text-zinc-300'
@@ -308,6 +336,20 @@ export function TutoringView({
               </button>
             ))}
           </div>
+
+          <select
+            value={subjectFilter}
+            onChange={(e) => setSubjectFilter(e.target.value)}
+            aria-label="Filter by subject"
+            className="min-h-[40px] px-3 rounded-xl glass-input focus:border-[#881337] text-xs font-semibold shrink-0"
+          >
+            <option value="all">All Subjects</option>
+            {TUTORING_SUBJECTS.map((subj) => (
+              <option key={subj} value={subj}>
+                {subj}
+              </option>
+            ))}
+          </select>
         </div>
 
         {/* Listings */}
@@ -560,18 +602,45 @@ export function TutoringView({
           role="dialog"
           aria-modal="true"
           aria-label="Create Tutoring Listing"
-          onClick={() => setIsCreateOpen(false)}
+          onClick={() => {
+            setIsCreateOpen(false);
+            setIsDraggingFile(false);
+          }}
         >
           <form
             onClick={(e) => e.stopPropagation()}
             onSubmit={handleCreateListing}
-            className="w-full max-w-lg glass-modal rounded-3xl p-5 sm:p-6 space-y-4"
+            onDragEnter={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setIsDraggingFile(true);
+            }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setIsDraggingFile(true);
+            }}
+            onDragLeave={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (e.currentTarget === e.target) setIsDraggingFile(false);
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setIsDraggingFile(false);
+              void handleTutoringFileUpload(e.dataTransfer.files);
+            }}
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto glass-modal rounded-3xl p-5 sm:p-6 space-y-4"
           >
             <div className="flex items-center justify-between">
               <h2 className="font-serif text-xl font-bold">Post on Tutoring Board</h2>
               <button
                 type="button"
-                onClick={() => setIsCreateOpen(false)}
+                onClick={() => {
+                  setIsCreateOpen(false);
+                  setIsDraggingFile(false);
+                }}
                 aria-label="Close"
                 className="p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
               >
@@ -649,10 +718,84 @@ export function TutoringView({
                   <input
                     type="url"
                     value={noteUrl}
-                    onChange={(e) => setNoteUrl(e.target.value)}
-                    placeholder="https://..."
+                    onChange={(e) => {
+                      setNoteUrl(e.target.value);
+                      if (!e.target.value.trim()) setUploadedFileName('');
+                    }}
+                    placeholder="https://... or drop a file below"
                     className="w-full min-h-[42px] px-3.5 rounded-xl glass-input text-sm"
                   />
+                </div>
+              </div>
+
+              {/* Drag and Drop File Upload */}
+              <div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept={`image/*,video/*,${DOCUMENT_ACCEPT_ATTR}`}
+                  onChange={(e) => void handleTutoringFileUpload(e.target.files)}
+                  className="hidden"
+                />
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => !isUploadingFile && fileInputRef.current?.click()}
+                  onKeyDown={(e) => {
+                    if ((e.key === 'Enter' || e.key === ' ') && !isUploadingFile) {
+                      e.preventDefault();
+                      fileInputRef.current?.click();
+                    }
+                  }}
+                  className={`rounded-2xl border-2 border-dashed p-4 text-center transition-colors cursor-pointer ${
+                    isDraggingFile
+                      ? 'border-[#881337] bg-[#881337]/10 dark:bg-rose-950/35'
+                      : 'border-black/15 dark:border-white/15 hover:border-[#881337]/60 glass-subtle'
+                  }`}
+                >
+                  {isUploadingFile ? (
+                    <div className="flex items-center justify-center gap-2 py-1 text-xs font-semibold text-[#881337] dark:text-rose-300">
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                      <span>Uploading file...</span>
+                    </div>
+                  ) : uploadedFileName && noteUrl ? (
+                    <div
+                      className="flex items-center justify-between gap-2 text-left"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <FileText
+                          className="w-4 h-4 text-[#881337] dark:text-rose-400 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span className="text-xs font-semibold truncate">{uploadedFileName}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUploadedFileName('');
+                          setNoteUrl('');
+                        }}
+                        aria-label="Remove attached file"
+                        className="min-h-[36px] min-w-[36px] rounded-lg hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center text-[#6B5058] dark:text-zinc-400 cursor-pointer shrink-0"
+                      >
+                        <X className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-1">
+                      <Upload
+                        className="w-5 h-5 mx-auto text-[#881337] dark:text-rose-400"
+                        aria-hidden="true"
+                      />
+                      <p className="text-xs font-semibold">
+                        Drag &amp; drop notes, PDF, DOCS, slides, or media here
+                      </p>
+                      <p className="text-[11px] text-[#6B5058] dark:text-zinc-400">
+                        or tap to browse files from your device
+                      </p>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -672,14 +815,17 @@ export function TutoringView({
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => setIsCreateOpen(false)}
+                onClick={() => {
+                  setIsCreateOpen(false);
+                  setIsDraggingFile(false);
+                }}
                 className="min-h-[42px] px-4 rounded-xl glass-subtle text-xs font-semibold cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                disabled={!title.trim() || isCreating}
+                disabled={!title.trim() || isCreating || isUploadingFile}
                 className="min-h-[42px] px-5 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 {isCreating && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}

@@ -711,6 +711,7 @@ export function PrivateMessagesView({
       <SocialSetupCard
         reason={setupReason}
         featureName="Messenger"
+        isOwner={isOwner}
         onRetry={onRetrySetup}
       />
     );

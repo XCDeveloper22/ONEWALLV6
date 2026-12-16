@@ -1179,6 +1179,7 @@ export function ProfileView({
       <SocialSetupCard
         reason={setupReason}
         featureName="User Profiles & Connections"
+        isOwner={isOwner}
         onRetry={onRetrySetup}
       />
     );
@@ -2737,28 +2738,6 @@ export function ProfileView({
                       />
                     </div>
                   </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
-                    {[
-                      { label: 'Tetris', value: badgeMetrics.tetrisBest },
-                      { label: 'Stickman', value: badgeMetrics.stickmanBest },
-                      { label: '2048', value: badgeMetrics.puzzle2048Best },
-                      { label: 'Snake', value: badgeMetrics.snakeBest },
-                      { label: 'Memory', value: badgeMetrics.memoryBest },
-                    ].map((g) => (
-                      <div
-                        key={g.label}
-                        className="px-2.5 py-2 rounded-xl glass-subtle flex flex-col gap-0.5"
-                      >
-                        <span className="text-[10px] font-mono uppercase tracking-wide text-[#6B5058] dark:text-zinc-400">
-                          {g.label}
-                        </span>
-                        <span className="text-xs font-mono font-bold text-[#1C1014] dark:text-zinc-100 tabular-nums">
-                          {g.value.toLocaleString()} pts
-                        </span>
-                      </div>
-                    ))}
-                  </div>
                 </div>
 
                 {closestMilestones.length > 0 && (
@@ -2833,7 +2812,7 @@ export function ProfileView({
 
                   <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
                     {(
-                      ['all', 'Community', 'Social', 'Study', 'Arcade', 'Market', 'Streak'] as const
+                      ['all', 'Community', 'Social', 'Study', 'Market', 'Streak'] as const
                     ).map((cat) => (
                       <button
                         key={cat}

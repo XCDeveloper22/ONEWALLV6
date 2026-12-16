@@ -175,7 +175,6 @@ export type AchievementBadgeCategory =
   | 'Community'
   | 'Social'
   | 'Study'
-  | 'Arcade'
   | 'Market'
   | 'Streak';
 
@@ -228,12 +227,6 @@ export interface UserBadgeMetrics {
   groupsCount: number;
   eventsCount: number;
   tutoringCount: number;
-  tetrisBest: number;
-  stickmanBest: number;
-  puzzle2048Best: number;
-  snakeBest: number;
-  memoryBest: number;
-  gamesPlayedCount: number;
   feedPostsCount?: number;
   followersCount?: number;
   followingCount?: number;

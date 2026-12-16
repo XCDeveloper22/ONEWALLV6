@@ -635,7 +635,7 @@ export function ProfileMediaEditorModal({
             </p>
           )}
 
-          {(isOwner || Boolean(errorText)) && (
+          {isOwner && (
             <div className="rounded-xl glass-subtle px-3 py-2.5 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5C434B] dark:text-zinc-300">

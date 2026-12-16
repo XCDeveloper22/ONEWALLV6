@@ -8,7 +8,6 @@ import {
   ChevronRight,
   ExternalLink,
   EyeOff,
-  Gamepad2,
   Globe,
   Info,
   Loader2,
@@ -45,7 +44,6 @@ export type MobileMenuDestination =
   | 'lost-found'
   | 'saved'
   | 'live'
-  | 'games'
   | 'world-chat'
   | 'messages';
 
@@ -114,8 +112,6 @@ export function MobileMenuView({
         return featureFlags.events;
       case 'tutoring':
         return featureFlags.tutoring;
-      case 'games':
-        return featureFlags.games;
       case 'confessions':
         return featureFlags.confessions;
       case 'polls':
@@ -166,14 +162,6 @@ export function MobileMenuView({
       icon: BookOpen,
       iconBg: 'bg-sky-500/12 dark:bg-sky-400/15 border-sky-500/25 dark:border-sky-400/25',
       iconColor: 'text-sky-700 dark:text-sky-300',
-    },
-    {
-      id: 'games',
-      title: 'Mini Games',
-      subtitle: 'Multiplayer Tetris & Stickman Run',
-      icon: Gamepad2,
-      iconBg: 'bg-rose-500/12 dark:bg-rose-400/15 border-rose-500/25 dark:border-rose-400/25',
-      iconColor: 'text-[#881337] dark:text-rose-300',
     },
     {
       id: 'live',

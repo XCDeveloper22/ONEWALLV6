@@ -11,7 +11,6 @@ import {
   Loader2,
   MessageCircle,
   RefreshCw,
-  Search,
   Send,
   ShieldCheck,
   Trash2,
@@ -69,6 +68,7 @@ interface ConfessionsViewProps {
   cloudReady: boolean;
   savedSourceIds: Set<string>;
   selectedConfessionId: string | null;
+  searchQuery?: string;
   onRefresh: () => void;
   onCreated: (created: ConfessionRecord, cloudReady: boolean) => void;
   onDeleted: (id: string) => void;
@@ -117,6 +117,7 @@ export function ConfessionsView({
   cloudReady,
   savedSourceIds,
   selectedConfessionId,
+  searchQuery = '',
   onRefresh,
   onCreated,
   onDeleted,
@@ -128,7 +129,6 @@ export function ConfessionsView({
 }: ConfessionsViewProps) {
   const [filterMode, setFilterMode] = useState<ConfessionFilterMode>('all');
   const [sortMode, setSortMode] = useState<ConfessionSortMode>('newest');
-  const [searchQuery, setSearchQuery] = useState('');
 
   const [category, setCategory] = useState<ConfessionCategory>('Thoughts');
   const [content, setContent] = useState('');
@@ -491,21 +491,6 @@ export function ConfessionsView({
           </button>
         </div>
 
-        <div className="relative">
-          <Search
-            className="w-4 h-4 text-[#7A6169] dark:text-zinc-300 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search Confession # or keywords..."
-            aria-label="Search confessions"
-            className="w-full pl-9 pr-4 py-2.5 min-h-[42px] text-sm glass-input focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none rounded-full text-[#1C1014] dark:text-white placeholder:text-[#7A6169] dark:placeholder:text-zinc-300"
-          />
-        </div>
-
         {/* Sort Switch */}
         <div className="grid grid-cols-3 gap-1 p-1 glass-subtle rounded-xl" role="group" aria-label="Sort confessions">
           {(
@@ -600,7 +585,7 @@ export function ConfessionsView({
             </p>
           </div>
 
-          {!cloudReady && (
+          {isOwner && !cloudReady && (
             <button
               type="button"
               onClick={() => setShowSqlModal(true)}
@@ -1247,7 +1232,7 @@ export function ConfessionsView({
 
       {/* Non-Blocking Cloud Sync SQL Modal */}
       <AnimatePresence>
-        {showSqlModal && (
+        {isOwner && showSqlModal && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

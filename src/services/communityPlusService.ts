@@ -1458,12 +1458,6 @@ export const EMPTY_USER_BADGE_METRICS: UserBadgeMetrics = {
   groupsCount: 0,
   eventsCount: 0,
   tutoringCount: 0,
-  tetrisBest: 0,
-  stickmanBest: 0,
-  puzzle2048Best: 0,
-  snakeBest: 0,
-  memoryBest: 0,
-  gamesPlayedCount: 0,
   updatedAt: '',
 };
 
@@ -1535,62 +1529,6 @@ export async function fetchUserBadgeMetrics(userId: string): Promise<UserBadgeMe
     safeHeadCount('user_stories', 'user_id', userId),
   ]);
 
-  let tetrisBest = 0;
-  let stickmanBest = 0;
-  let puzzle2048Best = 0;
-  let snakeBest = 0;
-  let memoryBest = 0;
-
-  if (typeof window !== 'undefined') {
-    try {
-      tetrisBest = Math.max(
-        0,
-        Number(window.localStorage.getItem(`onewall_tetris_best_${userId}`) || 0),
-      );
-      stickmanBest = Math.max(
-        0,
-        Number(window.localStorage.getItem(`onewall_stickman_best_${userId}`) || 0),
-      );
-      puzzle2048Best = Math.max(
-        0,
-        Number(window.localStorage.getItem(`onewall_2048_best_${userId}`) || 0),
-      );
-      snakeBest = Math.max(
-        0,
-        Number(window.localStorage.getItem(`onewall_snake_best_${userId}`) || 0),
-      );
-      memoryBest = Math.max(
-        0,
-        Number(window.localStorage.getItem(`onewall_memory_best_${userId}`) || 0),
-      );
-    } catch {
-      // Ignore storage errors
-    }
-  }
-
-  try {
-    const lbRes = await fetch('/api/games/leaderboard');
-    if (lbRes.ok) {
-      const payload = (await lbRes.json()) as {
-        leaderboards?: Record<string, Array<{ userId: string; score: number }>>;
-      };
-      const lbs = payload.leaderboards ?? {};
-      const readUserScore = (key: string) =>
-        lbs[key]?.find((entry) => entry.userId === userId)?.score ?? 0;
-      tetrisBest = Math.max(
-        tetrisBest,
-        readUserScore('tetris_solo'),
-        readUserScore('tetris_multi'),
-      );
-      stickmanBest = Math.max(stickmanBest, readUserScore('stickman_run'));
-      puzzle2048Best = Math.max(puzzle2048Best, readUserScore('puzzle_2048'));
-      snakeBest = Math.max(snakeBest, readUserScore('retro_snake'));
-      memoryBest = Math.max(memoryBest, readUserScore('memory_flip'));
-    }
-  } catch {
-    // Ignore optional arcade leaderboard fetch errors
-  }
-
   const localMembers = readLocal<StudyGroupMemberRecord[]>(LOCAL_KEYS.groupMembers, []).filter(
     (m) => m.user_id === userId,
   );
@@ -1607,14 +1545,6 @@ export async function fetchUserBadgeMetrics(userId: string): Promise<UserBadgeMe
     (q) => q.target_user_id === userId && Boolean(q.answered_at),
   );
 
-  const gamesPlayedCount = [
-    tetrisBest,
-    stickmanBest,
-    puzzle2048Best,
-    snakeBest,
-    memoryBest,
-  ].filter((score) => score > 0).length;
-
   return {
     lostFoundCount,
     worldChatCount,
@@ -1628,12 +1558,6 @@ export async function fetchUserBadgeMetrics(userId: string): Promise<UserBadgeMe
     groupsCount: Math.max(remoteGroupsCount, localMembers.length),
     eventsCount: Math.max(remoteEventsCount, localRsvps.length),
     tutoringCount: Math.max(remoteTutoringCount, localTutoring.length),
-    tetrisBest,
-    stickmanBest,
-    puzzle2048Best,
-    snakeBest,
-    memoryBest,
-    gamesPlayedCount,
     feedPostsCount: remotePostsCount,
     followersCount: remoteFollowersCount,
     followingCount: remoteFollowingCount,
@@ -1752,18 +1676,11 @@ export function buildAchievementBadges(params: {
   const reactions = Math.max(params.reactionsCount ?? 0, m.reactionsCount ?? 0);
   const stories = Math.max(params.storiesCount ?? 0, m.storiesCount ?? 0);
   const studyTotal = m.groupsCount + m.tutoringCount + m.notesCount;
-  const maxArcadeScore = Math.max(
-    m.tetrisBest,
-    m.stickmanBest,
-    m.puzzle2048Best,
-    m.snakeBest,
-    m.memoryBest,
-  );
   const allAroundActivity =
     (posts > 0 ? 1 : 0) +
     (m.worldChatCount > 0 ? 1 : 0) +
     (studyTotal > 0 ? 1 : 0) +
-    (m.gamesPlayedCount > 0 ? 1 : 0) +
+    (m.pollsCount + m.confessionsCount > 0 ? 1 : 0) +
     (m.lostFoundCount + m.marketplaceCount + m.eventsCount > 0 ? 1 : 0);
 
   return [
@@ -1914,7 +1831,7 @@ export function buildAchievementBadges(params: {
     {
       id: 'all_rounder',
       title: 'ONEWALL Explorer',
-      description: 'Stay active across 4+ areas: Feed, World Chat, Study, Arcade, or Campus.',
+      description: 'Stay active across 4+ areas: Feed, World Chat, Study, Polls/Confessions, or Campus.',
       category: 'Community',
       tier: 'platinum',
       xp: 200,
@@ -2085,125 +2002,6 @@ export function buildAchievementBadges(params: {
       unitLabel: 'listings',
     },
 
-    // ---- ARCADE ----
-    {
-      id: 'arcade_rookie',
-      title: 'Arcade Explorer',
-      description: 'Set a personal high score in 2 different ONEWALL mini-games.',
-      category: 'Arcade',
-      tier: 'bronze',
-      xp: 30,
-      iconKey: 'gamepad',
-      unlocked: m.gamesPlayedCount >= 2,
-      progressCurrent: Math.min(2, m.gamesPlayedCount),
-      progressTarget: 2,
-      unitLabel: 'games',
-    },
-    {
-      id: 'arcade_pentathlete',
-      title: 'Arcade Completionist',
-      description: 'Record a score in all 5 ONEWALL mini-games.',
-      category: 'Arcade',
-      tier: 'gold',
-      xp: 150,
-      iconKey: 'trophy',
-      unlocked: m.gamesPlayedCount >= 5,
-      progressCurrent: Math.min(5, m.gamesPlayedCount),
-      progressTarget: 5,
-      unitLabel: 'games',
-    },
-    {
-      id: 'tetris_ace',
-      title: 'Tetris Challenger',
-      description: 'Score 500+ points in ONEWALL Tetris Arena.',
-      category: 'Arcade',
-      tier: 'silver',
-      xp: 70,
-      iconKey: 'gamepad',
-      unlocked: m.tetrisBest >= 500,
-      progressCurrent: Math.min(500, m.tetrisBest),
-      progressTarget: 500,
-      unitLabel: 'pts',
-    },
-    {
-      id: 'tetris_grandmaster',
-      title: 'Tetris Grandmaster',
-      description: 'Achieve 2,500+ points in ONEWALL Tetris Arena.',
-      category: 'Arcade',
-      tier: 'platinum',
-      xp: 220,
-      iconKey: 'trophy',
-      unlocked: m.tetrisBest >= 2500,
-      progressCurrent: Math.min(2500, m.tetrisBest),
-      progressTarget: 2500,
-      unitLabel: 'pts',
-    },
-    {
-      id: 'runner_sprinter',
-      title: 'Rooftop Sprinter',
-      description: 'Score 500+ points in Stickman Running.',
-      category: 'Arcade',
-      tier: 'silver',
-      xp: 70,
-      iconKey: 'gamepad',
-      unlocked: m.stickmanBest >= 500,
-      progressCurrent: Math.min(500, m.stickmanBest),
-      progressTarget: 500,
-      unitLabel: 'pts',
-    },
-    {
-      id: 'puzzle_2048_pro',
-      title: '2048 Tactician',
-      description: 'Reach 2,048+ points in 2048 Classic.',
-      category: 'Arcade',
-      tier: 'gold',
-      xp: 120,
-      iconKey: 'trophy',
-      unlocked: m.puzzle2048Best >= 2048,
-      progressCurrent: Math.min(2048, m.puzzle2048Best),
-      progressTarget: 2048,
-      unitLabel: 'pts',
-    },
-    {
-      id: 'snake_legend',
-      title: 'Neon Viper',
-      description: 'Score 150+ points in Retro Snake.',
-      category: 'Arcade',
-      tier: 'silver',
-      xp: 70,
-      iconKey: 'gamepad',
-      unlocked: m.snakeBest >= 150,
-      progressCurrent: Math.min(150, m.snakeBest),
-      progressTarget: 150,
-      unitLabel: 'pts',
-    },
-    {
-      id: 'memory_savant',
-      title: 'Memory Savant',
-      description: 'Score 300+ points in Memory Flip.',
-      category: 'Arcade',
-      tier: 'silver',
-      xp: 70,
-      iconKey: 'cards',
-      unlocked: m.memoryBest >= 300,
-      progressCurrent: Math.min(300, m.memoryBest),
-      progressTarget: 300,
-      unitLabel: 'pts',
-    },
-    {
-      id: 'high_score_titan',
-      title: 'Arcade Titan',
-      description: 'Break 3,000 points in any ONEWALL Arcade title.',
-      category: 'Arcade',
-      tier: 'platinum',
-      xp: 200,
-      iconKey: 'crown',
-      unlocked: maxArcadeScore >= 3000,
-      progressCurrent: Math.min(3000, maxArcadeScore),
-      progressTarget: 3000,
-      unitLabel: 'pts',
-    },
-
     // ---- MARKET & EVENTS ----
     {
       id: 'campus_merchant',
@@ -2345,29 +2143,6 @@ export interface AdminLiveStreamSummary {
   updated_at: string;
 }
 
-export type AdminArcadeGameKey =
-  | 'tetris_solo'
-  | 'tetris_multi'
-  | 'stickman_run'
-  | 'puzzle_2048'
-  | 'retro_snake'
-  | 'memory_flip';
-
-export interface AdminArcadeLeaderboardEntry {
-  userId: string;
-  name: string;
-  avatarUrl: string;
-  score: number;
-  wins: number;
-  meta: string;
-  updatedAt: string;
-}
-
-export interface AdminArcadeLeaderboardsBundle {
-  leaderboards: Record<AdminArcadeGameKey, AdminArcadeLeaderboardEntry[]>;
-  activeRoomsCount: number;
-}
-
 async function getSupabaseBearerToken(): Promise<string> {
   const {
     data: { session },
@@ -2397,76 +2172,6 @@ export async function adminForceEndLiveStream(code: string): Promise<void> {
   }
 }
 
-export async function adminFetchArcadeLeaderboards(): Promise<AdminArcadeLeaderboardsBundle> {
-  const res = await fetch('/api/games/leaderboard');
-  if (!res.ok) throw new Error('Failed to load arcade leaderboards.');
-  const payload = (await res.json()) as Partial<AdminArcadeLeaderboardsBundle>;
-  return {
-    leaderboards: {
-      tetris_solo: payload.leaderboards?.tetris_solo ?? [],
-      tetris_multi: payload.leaderboards?.tetris_multi ?? [],
-      stickman_run: payload.leaderboards?.stickman_run ?? [],
-      puzzle_2048: payload.leaderboards?.puzzle_2048 ?? [],
-      retro_snake: payload.leaderboards?.retro_snake ?? [],
-      memory_flip: payload.leaderboards?.memory_flip ?? [],
-    },
-    activeRoomsCount: Number(payload.activeRoomsCount) || 0,
-  };
-}
-
-export async function adminDeleteLeaderboardEntry(
-  game: AdminArcadeGameKey,
-  userId?: string,
-): Promise<AdminArcadeLeaderboardEntry[]> {
-  const token = await getSupabaseBearerToken();
-  const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
-  const res = await fetch(`/api/admin/games/leaderboard/${encodeURIComponent(game)}${query}`, {
-    method: 'DELETE',
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) {
-    const err = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(err.error || 'Failed to update arcade leaderboard.');
-  }
-  const payload = (await res.json()) as { entries?: AdminArcadeLeaderboardEntry[] };
-  return Array.isArray(payload.entries) ? payload.entries : [];
-}
-
-export interface AdminRuntimeRoomSummary {
-  code: string;
-  name: string;
-  status: 'waiting' | 'countdown' | 'playing' | 'finished';
-  isPrivate: boolean;
-  playerCount: number;
-  maxPlayers: number;
-  hostName: string;
-  playerNames: string[];
-}
-
-export interface AdminRuntimeSnapshot {
-  uptimeSeconds: number;
-  memoryMb: number;
-  nodeVersion: string;
-  envMode: string;
-  activeLiveStreamsCount: number;
-  activeTetrisRooms: AdminRuntimeRoomSummary[];
-  connectedGameClientsCount: number;
-  totalLeaderboardEntries: number;
-  liveStreams: AdminLiveStreamSummary[];
-}
-
-export async function adminFetchRuntimeSnapshot(): Promise<AdminRuntimeSnapshot> {
-  const token = await getSupabaseBearerToken();
-  const res = await fetch('/api/admin/runtime', {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) {
-    const err = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(err.error || 'Failed to load server runtime telemetry.');
-  }
-  return (await res.json()) as AdminRuntimeSnapshot;
-}
-
 export async function adminEndAllLiveStreams(): Promise<number> {
   const token = await getSupabaseBearerToken();
   const res = await fetch('/api/admin/livestreams/end-all', {
@@ -2479,42 +2184,4 @@ export async function adminEndAllLiveStreams(): Promise<number> {
   }
   const payload = (await res.json()) as { endedCount?: number };
   return Number(payload.endedCount) || 0;
-}
-
-export async function adminCloseTetrisRoom(code: string): Promise<void> {
-  const token = await getSupabaseBearerToken();
-  const res = await fetch(`/api/admin/games/rooms/${encodeURIComponent(code)}/close`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) {
-    const err = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(err.error || 'Failed to close multiplayer room.');
-  }
-}
-
-export async function adminCloseAllTetrisRooms(): Promise<number> {
-  const token = await getSupabaseBearerToken();
-  const res = await fetch('/api/admin/games/rooms/close-all', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) {
-    const err = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(err.error || 'Failed to close multiplayer rooms.');
-  }
-  const payload = (await res.json()) as { closedCount?: number };
-  return Number(payload.closedCount) || 0;
-}
-
-export async function adminClearAllLeaderboards(): Promise<void> {
-  const token = await getSupabaseBearerToken();
-  const res = await fetch('/api/admin/games/leaderboards/all', {
-    method: 'DELETE',
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) {
-    const err = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(err.error || 'Failed to clear all leaderboards.');
-  }
 }

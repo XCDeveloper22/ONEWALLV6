@@ -11,7 +11,6 @@ import {
   Lock,
   Plus,
   RefreshCw,
-  Search,
   Send,
   Share2,
   Trash2,
@@ -66,6 +65,7 @@ interface PollsViewProps {
   accountSlot: string;
   savedSourceIds: Set<string>;
   selectedPollId: string | null;
+  searchQuery?: string;
   onRefresh: () => void;
   onCreated: (created: PollRecord, cloudReady: boolean) => void;
   onUpdatedClosed: (pollId: string, nextClosed: boolean) => void;
@@ -134,6 +134,7 @@ export function PollsView({
   accountSlot,
   savedSourceIds,
   selectedPollId,
+  searchQuery = '',
   onRefresh,
   onCreated,
   onUpdatedClosed,
@@ -144,7 +145,6 @@ export function PollsView({
   onOpenProfile,
 }: PollsViewProps) {
   const [filterMode, setFilterMode] = useState<PollFilterMode>('all');
-  const [searchQuery, setSearchQuery] = useState('');
   const [isComposerOpen, setIsComposerOpen] = useState(false);
 
   const [question, setQuestion] = useState('');
@@ -411,21 +411,6 @@ export function PollsView({
           </button>
         </div>
 
-        <div className="relative">
-          <Search
-            className="w-4 h-4 text-[#7A6169] dark:text-zinc-300 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search polls or choices..."
-            aria-label="Search polls"
-            className="w-full pl-9 pr-4 py-2.5 min-h-[42px] text-sm glass-input focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none rounded-full text-[#1C1014] dark:text-white placeholder:text-[#7A6169] dark:placeholder:text-zinc-300"
-          />
-        </div>
-
         <button
           type="button"
           onClick={() => setIsComposerOpen((prev) => !prev)}
@@ -483,7 +468,7 @@ export function PollsView({
           })}
         </div>
 
-        {!cloudReady && (
+        {isOwner && !cloudReady && (
           <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
             <button
               type="button"
@@ -1070,7 +1055,7 @@ export function PollsView({
 
       {/* Cloud Sync SQL Modal */}
       <AnimatePresence>
-        {showSqlModal && (
+        {isOwner && showSqlModal && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

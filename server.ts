@@ -5,7 +5,6 @@ import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import { Readable } from 'stream';
-import { WebSocket, WebSocketServer } from 'ws';
 import { isNotFoundRoute, isPrivateWorkspaceRoute } from './src/lib/router';
 import {
   applySeoToHtmlTemplate,
@@ -141,7 +140,6 @@ async function startServer() {
     groups: boolean;
     events: boolean;
     tutoring: boolean;
-    games: boolean;
     stories: boolean;
     directMessages: boolean;
     voiceVideoCalls: boolean;
@@ -155,15 +153,6 @@ async function startServer() {
     pwaInstallPrompt: boolean;
     adsEnabled: boolean;
     verificationRequests: boolean;
-  }
-
-  interface ServerGameFlags {
-    tetris: boolean;
-    stickman: boolean;
-    game2048: boolean;
-    snake: boolean;
-    memory: boolean;
-    multiplayerRooms: boolean;
   }
 
   interface ServerAccessControl {
@@ -208,7 +197,6 @@ async function startServer() {
       }
     >;
     featureFlags: ServerFeatureFlags;
-    gameFlags: ServerGameFlags;
     accessControl: ServerAccessControl;
     siteBranding: ServerSiteBranding;
     contentPolicies: ServerContentPolicies;
@@ -245,7 +233,6 @@ async function startServer() {
       groups: true,
       events: true,
       tutoring: true,
-      games: true,
       stories: true,
       directMessages: true,
       voiceVideoCalls: true,
@@ -259,14 +246,6 @@ async function startServer() {
       pwaInstallPrompt: true,
       adsEnabled: true,
       verificationRequests: true,
-    },
-    gameFlags: {
-      tetris: true,
-      stickman: true,
-      game2048: true,
-      snake: true,
-      memory: true,
-      multiplayerRooms: true,
     },
     accessControl: {
       allowNewSignups: true,
@@ -327,17 +306,6 @@ async function startServer() {
     (Object.keys(flags) as Array<keyof ServerFeatureFlags>).forEach((k) => {
       if (typeof rawFlags[k] === 'boolean') {
         flags[k] = rawFlags[k] as boolean;
-      }
-    });
-
-    const rawGameFlags =
-      obj.gameFlags && typeof obj.gameFlags === 'object'
-        ? (obj.gameFlags as Record<string, unknown>)
-        : {};
-    const gameFlags: ServerGameFlags = { ...DEFAULT_SERVER_GOVERNANCE.gameFlags };
-    (Object.keys(gameFlags) as Array<keyof ServerGameFlags>).forEach((k) => {
-      if (typeof rawGameFlags[k] === 'boolean') {
-        gameFlags[k] = rawGameFlags[k] as boolean;
       }
     });
 
@@ -465,7 +433,6 @@ async function startServer() {
       auditLogs: Array.isArray(obj.auditLogs) ? obj.auditLogs.slice(0, 300) : [],
       restrictions,
       featureFlags: flags,
-      gameFlags,
       accessControl,
       siteBranding,
       contentPolicies,
@@ -574,7 +541,6 @@ async function startServer() {
     return {
       restrictions: publicRestrictions,
       featureFlags: serverGovernanceState.featureFlags,
-      gameFlags: serverGovernanceState.gameFlags,
       accessControl: serverGovernanceState.accessControl,
       siteBranding: serverGovernanceState.siteBranding,
       contentPolicies: serverGovernanceState.contentPolicies,
@@ -1495,417 +1461,6 @@ async function startServer() {
     }
   });
 
-  // ---------------------------------------------------------------------------
-  // ONEWALL Mini Games: Server-Authoritative Multiplayer Tetris + Leaderboards
-  // ---------------------------------------------------------------------------
-  type GameLeaderboardKey =
-    | 'tetris_solo'
-    | 'tetris_multi'
-    | 'stickman_run'
-    | 'puzzle_2048'
-    | 'retro_snake'
-    | 'memory_flip';
-
-  interface GameLeaderboardEntry {
-    userId: string;
-    name: string;
-    avatarUrl: string;
-    score: number;
-    wins: number;
-    meta: string;
-    updatedAt: string;
-  }
-
-  interface TetrisRoomPlayer {
-    clientId: string;
-    userId: string;
-    name: string;
-    avatarUrl: string;
-    ready: boolean;
-    alive: boolean;
-    spectating: boolean;
-    score: number;
-    lines: number;
-    level: number;
-    boardCompact: string;
-    wins: number;
-  }
-
-  interface TetrisRoom {
-    code: string;
-    name: string;
-    hostClientId: string;
-    maxPlayers: number;
-    isPrivate: boolean;
-    status: 'waiting' | 'countdown' | 'playing' | 'finished';
-    players: Map<string, TetrisRoomPlayer>;
-    createdAt: number;
-    matchStartedAt: number | null;
-    winnerUserId: string | null;
-    winnerName: string | null;
-    countdownValue: number;
-    countdownTimer: ReturnType<typeof setInterval> | null;
-  }
-
-  interface ConnectedGameClient {
-    clientId: string;
-    ws: WebSocket & { isAlive?: boolean };
-    userId: string;
-    name: string;
-    avatarUrl: string;
-    roomCode: string | null;
-  }
-
-  const EMPTY_TETRIS_BOARD = '0'.repeat(200);
-  const gameLeaderboards: Record<GameLeaderboardKey, Map<string, GameLeaderboardEntry>> = {
-    tetris_solo: new Map(),
-    tetris_multi: new Map(),
-    stickman_run: new Map(),
-    puzzle_2048: new Map(),
-    retro_snake: new Map(),
-    memory_flip: new Map(),
-  };
-  const tetrisRooms = new Map<string, TetrisRoom>();
-  const gameClients = new Map<string, ConnectedGameClient>();
-
-  const sanitizeGameBoard = (raw: unknown): string => {
-    if (typeof raw !== 'string') return EMPTY_TETRIS_BOARD;
-    const cleaned = raw.replace(/[^0-7G]/g, '0').slice(0, 200);
-    return cleaned.length === 200 ? cleaned : cleaned.padEnd(200, '0');
-  };
-
-  const serializeLeaderboard = (key: GameLeaderboardKey): GameLeaderboardEntry[] =>
-    Array.from(gameLeaderboards[key].values())
-      .sort((a, b) => (key === 'tetris_multi' ? b.wins - a.wins || b.score - a.score : b.score - a.score))
-      .slice(0, 15);
-
-  const upsertLeaderboardScore = (
-    key: GameLeaderboardKey,
-    entry: {
-      userId: string;
-      name: string;
-      avatarUrl?: string;
-      score: number;
-      winIncrement?: number;
-      meta?: string;
-    },
-  ) => {
-    const uid = entry.userId.trim().slice(0, 80);
-    if (!uid) return;
-    const prev = gameLeaderboards[key].get(uid);
-    const nextScore = Math.max(prev?.score || 0, Math.max(0, Math.floor(entry.score || 0)));
-    const nextWins = (prev?.wins || 0) + (entry.winIncrement || 0);
-    gameLeaderboards[key].set(uid, {
-      userId: uid,
-      name: (entry.name || prev?.name || 'Member').trim().slice(0, 48),
-      avatarUrl: (entry.avatarUrl ?? prev?.avatarUrl ?? '').slice(0, 500),
-      score: nextScore,
-      wins: nextWins,
-      meta: (entry.meta || prev?.meta || '').slice(0, 64),
-      updatedAt: new Date().toISOString(),
-    });
-  };
-
-  const serializeRoom = (room: TetrisRoom) => ({
-    code: room.code,
-    name: room.name,
-    hostClientId: room.hostClientId,
-    maxPlayers: room.maxPlayers,
-    isPrivate: room.isPrivate,
-    status: room.status,
-    countdownValue: room.countdownValue,
-    winnerUserId: room.winnerUserId,
-    winnerName: room.winnerName,
-    players: Array.from(room.players.values()),
-  });
-
-  const serializePublicRooms = () =>
-    Array.from(tetrisRooms.values())
-      .filter((room) => !room.isPrivate && room.players.size > 0)
-      .sort((a, b) => b.createdAt - a.createdAt)
-      .map((room) => ({
-        code: room.code,
-        name: room.name,
-        status: room.status,
-        playerCount: room.players.size,
-        maxPlayers: room.maxPlayers,
-        hostName: room.players.get(room.hostClientId)?.name || 'Host',
-      }));
-
-  const sendWsJson = (ws: WebSocket, payload: unknown) => {
-    if (ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify(payload));
-    }
-  };
-
-  const broadcastLobbyRooms = () => {
-    const payload = { type: 'lobby:rooms', rooms: serializePublicRooms() };
-    for (const client of gameClients.values()) {
-      sendWsJson(client.ws, payload);
-    }
-  };
-
-  const broadcastRoomPayload = (room: TetrisRoom, payload: unknown, excludeClientId?: string) => {
-    for (const playerId of room.players.keys()) {
-      if (excludeClientId && playerId === excludeClientId) continue;
-      const client = gameClients.get(playerId);
-      if (client) {
-        sendWsJson(client.ws, payload);
-      }
-    }
-  };
-
-  const clearRoomCountdown = (room: TetrisRoom) => {
-    if (room.countdownTimer) {
-      clearInterval(room.countdownTimer);
-      room.countdownTimer = null;
-    }
-  };
-
-  const finishRoomMatchIfNeeded = (room: TetrisRoom) => {
-    if (room.status !== 'playing') return;
-    const activePlayers = Array.from(room.players.values()).filter((p) => !p.spectating);
-    const alivePlayers = activePlayers.filter((p) => p.alive);
-    if (activePlayers.length >= 2 && alivePlayers.length <= 1) {
-      const winner =
-        alivePlayers[0] ||
-        activePlayers.slice().sort((a, b) => b.score - a.score || b.lines - a.lines)[0] ||
-        null;
-      room.status = 'finished';
-      room.winnerUserId = winner ? winner.userId : null;
-      room.winnerName = winner ? winner.name : null;
-      if (winner) {
-        winner.wins += 1;
-        upsertLeaderboardScore('tetris_multi', {
-          userId: winner.userId,
-          name: winner.name,
-          avatarUrl: winner.avatarUrl,
-          score: winner.score,
-          winIncrement: 1,
-          meta: `${winner.lines} lines`,
-        });
-      }
-      for (const p of room.players.values()) {
-        p.ready = false;
-      }
-      broadcastRoomPayload(room, {
-        type: 'match:over',
-        winnerUserId: room.winnerUserId,
-        winnerName: room.winnerName,
-        winnerClientId: winner?.clientId ?? null,
-      });
-      broadcastRoomPayload(room, { type: 'room:state', room: serializeRoom(room) });
-      broadcastLobbyRooms();
-    } else if (activePlayers.length === 1 && alivePlayers.length === 0) {
-      room.status = 'finished';
-      room.winnerUserId = activePlayers[0].userId;
-      room.winnerName = activePlayers[0].name;
-      for (const p of room.players.values()) {
-        p.ready = false;
-      }
-      broadcastRoomPayload(room, {
-        type: 'match:over',
-        winnerUserId: room.winnerUserId,
-        winnerName: room.winnerName,
-        winnerClientId: activePlayers[0].clientId,
-      });
-      broadcastRoomPayload(room, { type: 'room:state', room: serializeRoom(room) });
-      broadcastLobbyRooms();
-    }
-  };
-
-  const removeClientFromRoom = (client: ConnectedGameClient) => {
-    if (!client.roomCode) return;
-    const room = tetrisRooms.get(client.roomCode);
-    client.roomCode = null;
-    if (!room) return;
-    room.players.delete(client.clientId);
-
-    if (room.players.size === 0) {
-      clearRoomCountdown(room);
-      tetrisRooms.delete(room.code);
-      broadcastLobbyRooms();
-      return;
-    }
-
-    if (room.hostClientId === client.clientId) {
-      const nextHost = room.players.keys().next().value;
-      if (nextHost) {
-        room.hostClientId = nextHost;
-      }
-    }
-
-    if (room.status === 'countdown' && room.players.size < 2) {
-      clearRoomCountdown(room);
-      room.status = 'waiting';
-      room.countdownValue = 0;
-    }
-
-    finishRoomMatchIfNeeded(room);
-    broadcastRoomPayload(room, { type: 'room:state', room: serializeRoom(room) });
-    broadcastLobbyRooms();
-  };
-
-  const generateRoomCode = (): string => {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    for (let attempt = 0; attempt < 15; attempt += 1) {
-      let code = '';
-      for (let i = 0; i < 6; i += 1) {
-        code += chars[Math.floor(Math.random() * chars.length)];
-      }
-      if (!tetrisRooms.has(code)) return code;
-    }
-    return `T${crypto.randomBytes(3).toString('hex').toUpperCase()}`.slice(0, 6);
-  };
-
-  app.get('/api/games/leaderboard', (_req, res) => {
-    return res.json({
-      leaderboards: {
-        tetris_solo: serializeLeaderboard('tetris_solo'),
-        tetris_multi: serializeLeaderboard('tetris_multi'),
-        stickman_run: serializeLeaderboard('stickman_run'),
-        puzzle_2048: serializeLeaderboard('puzzle_2048'),
-        retro_snake: serializeLeaderboard('retro_snake'),
-        memory_flip: serializeLeaderboard('memory_flip'),
-      },
-      activeRoomsCount: serializePublicRooms().length,
-    });
-  });
-
-  app.post('/api/games/leaderboard', (req, res) => {
-    const { game, userId, name, avatarUrl, score, meta } = (req.body || {}) as {
-      game?: GameLeaderboardKey;
-      userId?: string;
-      name?: string;
-      avatarUrl?: string;
-      score?: number;
-      meta?: string;
-    };
-    const validGames: GameLeaderboardKey[] = [
-      'tetris_solo',
-      'tetris_multi',
-      'stickman_run',
-      'puzzle_2048',
-      'retro_snake',
-      'memory_flip',
-    ];
-    if (!game || !validGames.includes(game)) {
-      return res.status(400).json({ error: 'Invalid game key.' });
-    }
-    if (!userId || typeof userId !== 'string') {
-      return res.status(400).json({ error: 'Missing userId.' });
-    }
-    upsertLeaderboardScore(game, {
-      userId,
-      name: typeof name === 'string' && name.trim() ? name.trim() : 'Member',
-      avatarUrl: typeof avatarUrl === 'string' ? avatarUrl : '',
-      score: Number(score) || 0,
-      meta: typeof meta === 'string' ? meta : '',
-    });
-    return res.json({
-      entries: serializeLeaderboard(game),
-    });
-  });
-
-  app.get('/api/games/tetris/rooms', (_req, res) => {
-    return res.json({
-      rooms: serializePublicRooms(),
-    });
-  });
-
-  app.delete('/api/admin/games/leaderboard/:game', async (req, res) => {
-    const admin = await verifySupabaseAdminRequest(req);
-    if (!admin) {
-      return res.status(403).json({ error: 'Administrator privileges required.' });
-    }
-    const game = req.params.game as GameLeaderboardKey;
-    const validGames: GameLeaderboardKey[] = [
-      'tetris_solo',
-      'tetris_multi',
-      'stickman_run',
-      'puzzle_2048',
-      'retro_snake',
-      'memory_flip',
-    ];
-    if (!validGames.includes(game)) {
-      return res.status(400).json({ error: 'Invalid game leaderboard key.' });
-    }
-    const userId = typeof req.query.userId === 'string' ? req.query.userId.trim() : '';
-    if (userId) {
-      gameLeaderboards[game].delete(userId);
-    } else {
-      gameLeaderboards[game].clear();
-    }
-    return res.json({
-      game,
-      entries: serializeLeaderboard(game),
-    });
-  });
-
-  app.delete('/api/admin/games/leaderboards/all', async (req, res) => {
-    const admin = await verifySupabaseAdminRequest(req);
-    if (!admin) {
-      return res.status(403).json({ error: 'Administrator privileges required.' });
-    }
-    (Object.keys(gameLeaderboards) as GameLeaderboardKey[]).forEach((key) => {
-      gameLeaderboards[key].clear();
-    });
-    return res.json({ cleared: true });
-  });
-
-  app.post('/api/admin/games/rooms/close-all', async (req, res) => {
-    const admin = await verifySupabaseAdminRequest(req);
-    if (!admin) {
-      return res.status(403).json({ error: 'Administrator privileges required.' });
-    }
-    let closedCount = 0;
-    for (const room of tetrisRooms.values()) {
-      closedCount += 1;
-      clearRoomCountdown(room);
-      broadcastRoomPayload(room, {
-        type: 'room:closed',
-        reason: 'All multiplayer rooms were closed by ONEWALL administrator.',
-      });
-      for (const playerId of room.players.keys()) {
-        const client = gameClients.get(playerId);
-        if (client) client.roomCode = null;
-      }
-      room.players.clear();
-    }
-    tetrisRooms.clear();
-    broadcastLobbyRooms();
-    return res.json({ closedCount });
-  });
-
-  app.post('/api/admin/games/rooms/:code/close', async (req, res) => {
-    const admin = await verifySupabaseAdminRequest(req);
-    if (!admin) {
-      return res.status(403).json({ error: 'Administrator privileges required.' });
-    }
-    const code = String(req.params.code || '')
-      .trim()
-      .toUpperCase()
-      .replace(/[^A-Z0-9]/g, '')
-      .slice(0, 12);
-    const room = tetrisRooms.get(code);
-    if (!room) {
-      return res.json({ closed: false, activeRoomsCount: tetrisRooms.size });
-    }
-    clearRoomCountdown(room);
-    broadcastRoomPayload(room, {
-      type: 'room:closed',
-      reason: 'Room closed by ONEWALL administrator.',
-    });
-    for (const playerId of room.players.keys()) {
-      const client = gameClients.get(playerId);
-      if (client) client.roomCode = null;
-    }
-    room.players.clear();
-    tetrisRooms.delete(code);
-    broadcastLobbyRooms();
-    return res.json({ closed: true, activeRoomsCount: tetrisRooms.size });
-  });
-
   app.get('/api/admin/runtime', async (req, res) => {
     const admin = await verifySupabaseAdminRequest(req);
     if (!admin) {
@@ -1915,383 +1470,17 @@ async function startServer() {
     const liveStreams = Array.from(liveStreamsMap.values())
       .map((entry) => entry.stream)
       .filter((s) => s.is_live);
-    const activeTetrisRooms = Array.from(tetrisRooms.values()).map((room) => ({
-      code: room.code,
-      name: room.name,
-      status: room.status,
-      isPrivate: room.isPrivate,
-      playerCount: room.players.size,
-      maxPlayers: room.maxPlayers,
-      hostName: room.players.get(room.hostClientId)?.name || 'Host',
-      playerNames: Array.from(room.players.values()).map((p) => p.name),
-    }));
-    const totalLeaderboardEntries = (Object.keys(gameLeaderboards) as GameLeaderboardKey[]).reduce(
-      (sum, key) => sum + gameLeaderboards[key].size,
-      0,
-    );
     return res.json({
       uptimeSeconds: Math.round(process.uptime()),
       memoryMb: Math.round(process.memoryUsage().rss / (1024 * 1024)),
       nodeVersion: process.version,
       envMode: process.env.NODE_ENV || 'development',
       activeLiveStreamsCount: liveStreams.length,
-      activeTetrisRooms,
-      connectedGameClientsCount: gameClients.size,
-      totalLeaderboardEntries,
       liveStreams,
     });
   });
 
   const httpServer = http.createServer(app);
-  const gamesWss = new WebSocketServer({ noServer: true });
-
-  gamesWss.on('connection', (rawWs: WebSocket) => {
-    const ws = rawWs as WebSocket & { isAlive?: boolean };
-    ws.isAlive = true;
-    const clientId = crypto.randomUUID();
-    const client: ConnectedGameClient = {
-      clientId,
-      ws,
-      userId: `guest-${clientId.slice(0, 8)}`,
-      name: 'Player',
-      avatarUrl: '',
-      roomCode: null,
-    };
-    gameClients.set(clientId, client);
-
-    sendWsJson(ws, {
-      type: 'connected',
-      clientId,
-      rooms: serializePublicRooms(),
-    });
-
-    ws.on('pong', () => {
-      ws.isAlive = true;
-    });
-
-    ws.on('message', (rawData) => {
-      let msg: Record<string, unknown>;
-      try {
-        msg = JSON.parse(rawData.toString()) as Record<string, unknown>;
-      } catch {
-        return;
-      }
-
-      const type = String(msg.type || '');
-
-      if (type === 'hello') {
-        if (typeof msg.userId === 'string' && msg.userId.trim()) {
-          client.userId = msg.userId.trim().slice(0, 80);
-        }
-        if (typeof msg.name === 'string' && msg.name.trim()) {
-          client.name = msg.name.trim().slice(0, 48);
-        }
-        if (typeof msg.avatarUrl === 'string') {
-          client.avatarUrl = msg.avatarUrl.trim().slice(0, 500);
-        }
-        sendWsJson(ws, {
-          type: 'hello:ack',
-          clientId,
-          rooms: serializePublicRooms(),
-        });
-        return;
-      }
-
-      if (type === 'room:list') {
-        sendWsJson(ws, {
-          type: 'lobby:rooms',
-          rooms: serializePublicRooms(),
-        });
-        return;
-      }
-
-      if (type === 'room:create') {
-        if (
-          !serverGovernanceState.featureFlags.games ||
-          !serverGovernanceState.gameFlags.tetris ||
-          !serverGovernanceState.gameFlags.multiplayerRooms
-        ) {
-          sendWsJson(ws, {
-            type: 'error',
-            message: 'Multiplayer Tetris rooms are currently disabled by an administrator.',
-          });
-          return;
-        }
-        removeClientFromRoom(client);
-        const code = generateRoomCode();
-        const rawName = typeof msg.name === 'string' ? msg.name.trim() : '';
-        const roomName = (rawName || `${client.name}'s Arena`).slice(0, 40);
-        const maxPlayers = Math.min(6, Math.max(2, Number(msg.maxPlayers) || 4));
-        const isPrivate = Boolean(msg.isPrivate);
-
-        const room: TetrisRoom = {
-          code,
-          name: roomName,
-          hostClientId: clientId,
-          maxPlayers,
-          isPrivate,
-          status: 'waiting',
-          players: new Map(),
-          createdAt: Date.now(),
-          matchStartedAt: null,
-          winnerUserId: null,
-          winnerName: null,
-          countdownValue: 0,
-          countdownTimer: null,
-        };
-
-        room.players.set(clientId, {
-          clientId,
-          userId: client.userId,
-          name: client.name,
-          avatarUrl: client.avatarUrl,
-          ready: true,
-          alive: true,
-          spectating: false,
-          score: 0,
-          lines: 0,
-          level: 1,
-          boardCompact: EMPTY_TETRIS_BOARD,
-          wins: 0,
-        });
-        tetrisRooms.set(code, room);
-        client.roomCode = code;
-
-        sendWsJson(ws, { type: 'room:state', room: serializeRoom(room) });
-        broadcastLobbyRooms();
-        return;
-      }
-
-      if (type === 'room:join') {
-        const code = String(msg.code || '')
-          .trim()
-          .toUpperCase()
-          .replace(/[^A-Z0-9]/g, '')
-          .slice(0, 12);
-        const room = tetrisRooms.get(code);
-        if (!room) {
-          sendWsJson(ws, { type: 'error', message: `Room ${code || '?'} was not found.` });
-          return;
-        }
-        if (client.roomCode === code && room.players.has(clientId)) {
-          sendWsJson(ws, { type: 'room:state', room: serializeRoom(room) });
-          return;
-        }
-        if (room.players.size >= room.maxPlayers) {
-          sendWsJson(ws, { type: 'error', message: `Room ${code} is currently full.` });
-          return;
-        }
-        removeClientFromRoom(client);
-        const isMidMatch = room.status === 'playing' || room.status === 'countdown';
-        room.players.set(clientId, {
-          clientId,
-          userId: client.userId,
-          name: client.name,
-          avatarUrl: client.avatarUrl,
-          ready: false,
-          alive: !isMidMatch,
-          spectating: isMidMatch,
-          score: 0,
-          lines: 0,
-          level: 1,
-          boardCompact: EMPTY_TETRIS_BOARD,
-          wins: 0,
-        });
-        client.roomCode = code;
-        broadcastRoomPayload(room, { type: 'room:state', room: serializeRoom(room) });
-        broadcastLobbyRooms();
-        return;
-      }
-
-      if (type === 'room:leave') {
-        removeClientFromRoom(client);
-        sendWsJson(ws, { type: 'room:left' });
-        return;
-      }
-
-      if (!client.roomCode) return;
-      const room = tetrisRooms.get(client.roomCode);
-      if (!room) return;
-      const player = room.players.get(clientId);
-      if (!player) return;
-
-      if (type === 'room:ready') {
-        if (room.status !== 'waiting' && room.status !== 'finished') return;
-        player.ready = typeof msg.ready === 'boolean' ? msg.ready : !player.ready;
-        broadcastRoomPayload(room, { type: 'room:state', room: serializeRoom(room) });
-        return;
-      }
-
-      if (type === 'room:rematch') {
-        if (room.status === 'playing' || room.status === 'countdown') return;
-        room.status = 'waiting';
-        room.winnerUserId = null;
-        room.winnerName = null;
-        for (const p of room.players.values()) {
-          p.alive = true;
-          p.spectating = false;
-          p.score = 0;
-          p.lines = 0;
-          p.level = 1;
-          p.boardCompact = EMPTY_TETRIS_BOARD;
-          p.ready = p.clientId === room.hostClientId;
-        }
-        broadcastRoomPayload(room, { type: 'room:state', room: serializeRoom(room) });
-        broadcastLobbyRooms();
-        return;
-      }
-
-      if (type === 'room:start') {
-        if (room.hostClientId !== clientId) {
-          sendWsJson(ws, { type: 'error', message: 'Only the room host can start the match.' });
-          return;
-        }
-        if (room.players.size < 2) {
-          sendWsJson(ws, {
-            type: 'error',
-            message: 'Wait for at least 2 players to start a multiplayer battle.',
-          });
-          return;
-        }
-        if (room.status === 'countdown' || room.status === 'playing') return;
-
-        clearRoomCountdown(room);
-        room.status = 'countdown';
-        room.winnerUserId = null;
-        room.winnerName = null;
-        room.countdownValue = 3;
-        for (const p of room.players.values()) {
-          p.alive = true;
-          p.spectating = false;
-          p.score = 0;
-          p.lines = 0;
-          p.level = 1;
-          p.boardCompact = EMPTY_TETRIS_BOARD;
-        }
-        broadcastRoomPayload(room, { type: 'room:state', room: serializeRoom(room) });
-        broadcastLobbyRooms();
-
-        room.countdownTimer = setInterval(() => {
-          if (!tetrisRooms.has(room.code) || room.players.size < 2) {
-            clearRoomCountdown(room);
-            if (tetrisRooms.has(room.code)) {
-              room.status = 'waiting';
-              room.countdownValue = 0;
-              broadcastRoomPayload(room, { type: 'room:state', room: serializeRoom(room) });
-              broadcastLobbyRooms();
-            }
-            return;
-          }
-          room.countdownValue -= 1;
-          if (room.countdownValue > 0) {
-            broadcastRoomPayload(room, { type: 'room:state', room: serializeRoom(room) });
-          } else {
-            clearRoomCountdown(room);
-            room.status = 'playing';
-            room.countdownValue = 0;
-            room.matchStartedAt = Date.now();
-            const matchSeed = Math.floor(Math.random() * 1_000_000_000);
-            broadcastRoomPayload(room, { type: 'match:start', seed: matchSeed });
-            broadcastRoomPayload(room, { type: 'room:state', room: serializeRoom(room) });
-            broadcastLobbyRooms();
-          }
-        }, 850);
-        return;
-      }
-
-      if (type === 'game:update') {
-        if (room.status !== 'playing' || !player.alive || player.spectating) return;
-        player.boardCompact = sanitizeGameBoard(msg.boardCompact);
-        player.score = Math.max(0, Math.floor(Number(msg.score) || 0));
-        player.lines = Math.max(0, Math.floor(Number(msg.lines) || 0));
-        player.level = Math.max(1, Math.floor(Number(msg.level) || 1));
-
-        const clearedLines = Math.min(4, Math.max(0, Math.floor(Number(msg.clearedLines) || 0)));
-        if (clearedLines >= 2) {
-          const garbageCount = clearedLines === 2 ? 1 : clearedLines === 3 ? 2 : 4;
-          const targets = Array.from(room.players.values()).filter(
-            (p) => p.clientId !== clientId && p.alive && !p.spectating,
-          );
-          if (targets.length > 0) {
-            const target = targets[Math.floor(Math.random() * targets.length)];
-            const targetClient = gameClients.get(target.clientId);
-            if (targetClient) {
-              sendWsJson(targetClient.ws, {
-                type: 'game:garbage',
-                lines: garbageCount,
-                fromName: player.name,
-                fromClientId: player.clientId,
-              });
-            }
-          }
-        }
-
-        broadcastRoomPayload(
-          room,
-          {
-            type: 'room:board',
-            clientId,
-            score: player.score,
-            lines: player.lines,
-            level: player.level,
-            boardCompact: player.boardCompact,
-          },
-          clientId,
-        );
-        return;
-      }
-
-      if (type === 'game:topout') {
-        if (room.status !== 'playing' || !player.alive) return;
-        player.alive = false;
-        player.score = Math.max(player.score, Math.floor(Number(msg.score) || 0));
-        player.lines = Math.max(player.lines, Math.floor(Number(msg.lines) || 0));
-        if (typeof msg.boardCompact === 'string') {
-          player.boardCompact = sanitizeGameBoard(msg.boardCompact);
-        }
-        broadcastRoomPayload(room, { type: 'room:state', room: serializeRoom(room) });
-        finishRoomMatchIfNeeded(room);
-      }
-    });
-
-    ws.on('close', () => {
-      removeClientFromRoom(client);
-      gameClients.delete(clientId);
-    });
-
-    ws.on('error', () => {
-      removeClientFromRoom(client);
-      gameClients.delete(clientId);
-    });
-  });
-
-  const gamesHeartbeatInterval = setInterval(() => {
-    for (const client of gameClients.values()) {
-      if (client.ws.isAlive === false) {
-        client.ws.terminate();
-        continue;
-      }
-      client.ws.isAlive = false;
-      try {
-        client.ws.ping();
-      } catch {
-        // Ignore ping errors
-      }
-    }
-  }, 25000);
-
-  httpServer.on('upgrade', (req, socket, head) => {
-    try {
-      const reqUrl = new URL(req.url || '/', 'http://localhost');
-      if (reqUrl.pathname === '/ws/games') {
-        gamesWss.handleUpgrade(req, socket, head, (ws) => {
-          gamesWss.emit('connection', ws, req);
-        });
-      }
-    } catch {
-      // Ignore malformed upgrade URL
-    }
-  });
 
   let viteServer: { close: () => Promise<void> } | null = null;
 
@@ -2584,15 +1773,6 @@ export class ErrorOverlay extends BaseEl {}
   });
 
   const shutdown = () => {
-    clearInterval(gamesHeartbeatInterval);
-    for (const room of tetrisRooms.values()) {
-      clearRoomCountdown(room);
-    }
-    try {
-      gamesWss.close();
-    } catch {
-      // Ignore WS close error
-    }
     for (const subs of studioSseSubscribers.values()) {
       for (const res of subs) {
         try {
