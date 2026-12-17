@@ -8,6 +8,8 @@ interface ExpandableTextProps {
   maxLines?: number;
   className?: string;
   buttonClassName?: string;
+  scrollOnExpand?: boolean;
+  scrollMaxHeightClass?: string;
   membersMap?: Record<string, ResolvedMemberProfile>;
   onOpenProfile?: (userId: string) => void;
   onHashtagClick?: (hashtag: string) => void;
@@ -53,6 +55,8 @@ export function ExpandableText({
   maxLines = 6,
   className = '',
   buttonClassName = '',
+  scrollOnExpand = true,
+  scrollMaxHeightClass = 'max-h-40',
   membersMap,
   onOpenProfile,
   onHashtagClick,
@@ -87,6 +91,34 @@ export function ExpandableText({
 
   if (!isTruncated) {
     return <p className={`whitespace-pre-wrap break-words ${className}`}>{renderContent(text)}</p>;
+  }
+
+  if (expanded && scrollOnExpand) {
+    return (
+      <div className="space-y-1.5 min-w-0">
+        <div
+          className={`${scrollMaxHeightClass} overflow-y-auto overscroll-contain pr-2 message-scrollbar ${
+            isOwnBubble
+              ? 'message-scrollbar-own'
+              : darkSurface
+                ? 'rounded-xl bg-white/[0.04] border border-white/[0.08] px-2.5 py-2'
+                : 'rounded-xl bg-black/[0.025] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08] px-2.5 py-2'
+          }`}
+        >
+          <p className={`whitespace-pre-wrap break-words ${className}`}>{renderContent(text)}</p>
+        </div>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setExpanded(false);
+          }}
+          className={`text-xs ${toggleBtnStyle}`}
+        >
+          See less
+        </button>
+      </div>
+    );
   }
 
   return (

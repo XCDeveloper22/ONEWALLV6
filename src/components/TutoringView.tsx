@@ -443,6 +443,7 @@ export function TutoringView({
                         text={item.description}
                         maxChars={135}
                         maxLines={3}
+                        scrollMaxHeightClass="max-h-36"
                         className="text-sm text-[#4C3940] dark:text-zinc-300 leading-relaxed"
                       />
                     )}

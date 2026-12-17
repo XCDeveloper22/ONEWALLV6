@@ -1724,6 +1724,7 @@ export function PrivateMessagesView({
                           text={remainingText}
                           maxChars={260}
                           maxLines={5}
+                          scrollMaxHeightClass="max-h-56"
                           membersMap={membersMap}
                           onOpenProfile={onOpenProfile}
                           isOwnBubble={isOwn}

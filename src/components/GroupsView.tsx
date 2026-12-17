@@ -1770,6 +1770,7 @@ export function GroupsView({
                             text={group.description || 'Study circle and shared resource community.'}
                             maxChars={100}
                             maxLines={2}
+                            scrollMaxHeightClass="max-h-28"
                             className="text-xs text-[#4C3940] dark:text-zinc-300 leading-relaxed"
                           />
                           <p className="text-xs font-mono text-[#6B5058] dark:text-zinc-400 tabular-nums">

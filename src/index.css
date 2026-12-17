@@ -199,6 +199,61 @@
     display: none;
   }
 
+  .message-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(136, 19, 55, 0.35) rgba(28, 16, 20, 0.05);
+  }
+
+  .message-scrollbar::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .message-scrollbar::-webkit-scrollbar-track {
+    background: rgba(28, 16, 20, 0.05);
+    border-radius: 9999px;
+  }
+
+  .message-scrollbar::-webkit-scrollbar-thumb {
+    background-color: rgba(136, 19, 55, 0.35);
+    border-radius: 9999px;
+  }
+
+  .message-scrollbar::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(136, 19, 55, 0.55);
+  }
+
+  html.dark .message-scrollbar {
+    scrollbar-color: rgba(244, 114, 182, 0.38) rgba(255, 255, 255, 0.06);
+  }
+
+  html.dark .message-scrollbar::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  html.dark .message-scrollbar::-webkit-scrollbar-thumb {
+    background-color: rgba(251, 113, 133, 0.4);
+  }
+
+  html.dark .message-scrollbar::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(251, 113, 133, 0.65);
+  }
+
+  .message-scrollbar-own {
+    scrollbar-color: rgba(255, 255, 255, 0.45) rgba(255, 255, 255, 0.12);
+  }
+
+  .message-scrollbar-own::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  .message-scrollbar-own::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.45);
+  }
+
+  .message-scrollbar-own::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(255, 255, 255, 0.7);
+  }
+
   /* Architectural Masked Coordinate Grid for Futuristic Surfaces */
   .glass-futuristic-grid {
     background-image:

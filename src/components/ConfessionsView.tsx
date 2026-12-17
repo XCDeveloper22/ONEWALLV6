@@ -919,6 +919,7 @@ export function ConfessionsView({
                           text={item.content}
                           maxChars={125}
                           maxLines={3}
+                          scrollMaxHeightClass="max-h-36"
                           className="text-sm sm:text-[15px] leading-[1.6] text-[#1C1014] dark:text-white"
                         />
                       )}

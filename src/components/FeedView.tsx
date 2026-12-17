@@ -3500,6 +3500,7 @@ export function FeedView({
                                 text={displayQuote}
                                 maxChars={320}
                                 maxLines={6}
+                                scrollMaxHeightClass="max-h-64"
                                 membersMap={membersMap}
                                 onOpenProfile={onOpenProfile}
                                 onHashtagClick={(tag) => {
@@ -3613,6 +3614,7 @@ export function FeedView({
                                       text={repost.caption}
                                       maxChars={260}
                                       maxLines={5}
+                                      scrollMaxHeightClass="max-h-56"
                                       membersMap={membersMap}
                                       onOpenProfile={onOpenProfile}
                                       onHashtagClick={(tag) => {
