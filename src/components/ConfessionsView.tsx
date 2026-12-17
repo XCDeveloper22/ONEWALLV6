@@ -468,7 +468,7 @@ export function ConfessionsView({
   return (
     <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden bg-transparent">
       {/* Left Sidebar */}
-      <aside className="w-full lg:w-80 xl:w-[340px] lg:shrink-0 glass-bar lg:bg-white/55 dark:lg:bg-zinc-950/45 border-b lg:border-b-0 lg:border-r border-black/[0.06] dark:border-white/[0.08] p-3.5 sm:p-5 space-y-3 sm:space-y-4 lg:overflow-y-auto">
+      <aside className="w-full lg:w-64 xl:w-72 lg:shrink-0 glass-bar lg:bg-white/55 dark:lg:bg-zinc-950/45 border-b lg:border-b-0 lg:border-r border-black/[0.06] dark:border-white/[0.08] p-3.5 sm:p-5 space-y-3 sm:space-y-4 lg:overflow-y-auto">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1C1014] dark:text-white">Confessions</h1>
@@ -600,7 +600,7 @@ export function ConfessionsView({
 
       {/* Right Main Confessions Stream */}
       <div className="lg:flex-1 min-w-0 lg:min-h-0 lg:overflow-y-auto p-3 sm:p-6">
-        <div className="max-w-2xl mx-auto space-y-4 pb-8">
+        <div className="w-full max-w-[1440px] mx-auto space-y-5 pb-8">
           {/* Composer Card */}
           <form
             onSubmit={handleSubmit}
@@ -608,7 +608,7 @@ export function ConfessionsView({
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
-            className={`glass-surface rounded-2xl p-4 sm:p-5 space-y-3.5 transition-colors ${
+            className={`max-w-3xl mx-auto glass-surface rounded-2xl p-4 sm:p-5 space-y-3.5 transition-colors ${
               isDragging
                 ? 'border-[#881337] dark:border-rose-400 bg-[#881337]/[0.06] dark:bg-rose-950/35 ring-2 ring-[#881337]/15 dark:ring-rose-500/25'
                 : ''
@@ -750,8 +750,8 @@ export function ConfessionsView({
 
           {/* Confessions Feed List */}
           {isLoading ? (
-            <div className="space-y-4">
-              {[0, 1, 2].map((i) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              {[0, 1, 2, 3].map((i) => (
                 <div
                   key={i}
                   className="h-44 glass-surface rounded-2xl"
@@ -773,8 +773,9 @@ export function ConfessionsView({
               </p>
             </div>
           ) : (
-            <AnimatePresence initial={false}>
-              {filteredItems.map((item) => {
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-start">
+              <AnimatePresence initial={false}>
+                {filteredItems.map((item) => {
                 const isOwn = item.user_id === user.id;
                 const itemReactions = reactionsByConfession[item.id] ?? [];
                 const myReaction = itemReactions.find((r) => r.user_id === user.id) ?? null;
@@ -1086,7 +1087,7 @@ export function ConfessionsView({
                           );
                           })}
 
-                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <input
                               type="text"
                               value={commentDraftById[item.id] ?? ''}
@@ -1104,7 +1105,7 @@ export function ConfessionsView({
                               }}
                               placeholder="Write an encouraging reply..."
                               aria-label="Write a reply"
-                              className="flex-1 px-3.5 py-2 min-h-[40px] text-[15px] glass-input focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none rounded-full text-[#1C1014] dark:text-white placeholder:text-[#7A6169] dark:placeholder:text-zinc-300"
+                              className="flex-1 min-w-0 px-3.5 py-2 min-h-[40px] text-[15px] glass-input focus:border-[#881337] dark:focus:border-rose-400 focus:outline-none rounded-full text-[#1C1014] dark:text-white placeholder:text-[#7A6169] dark:placeholder:text-zinc-300"
                             />
                             <div className="flex items-center gap-1.5 shrink-0">
                               <button
@@ -1142,7 +1143,8 @@ export function ConfessionsView({
                   </motion.article>
                 );
               })}
-            </AnimatePresence>
+              </AnimatePresence>
+            </div>
           )}
 
           <AdSenseUnit

@@ -355,7 +355,7 @@ export function EventsView({
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto bg-transparent text-[#1C1014] dark:text-zinc-100">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-5 pb-12">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-5 pb-12">
         {/* Header */}
         <div className="glass-surface rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
           <div className="space-y-1">
@@ -543,8 +543,8 @@ export function EventsView({
 
         {/* Events Cards List */}
         {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {[0, 1].map((i) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {[0, 1, 2, 3].map((i) => (
               <div
                 key={i}
                 className="h-60 rounded-2xl glass-surface opacity-70"
@@ -567,7 +567,7 @@ export function EventsView({
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {filteredEvents.map((ev) => {
               const info = rsvpMap.get(ev.id) ?? {
                 goingCount: 0,

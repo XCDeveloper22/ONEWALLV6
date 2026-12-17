@@ -702,7 +702,7 @@ export function GroupsView({
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto bg-transparent text-[#1C1014] dark:text-zinc-100">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6 pb-12">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-6 pb-12">
         {selectedGroup ? (
           /* ======================== SELECTED GROUP WORKSPACE ======================== */
           <div className="space-y-5">
@@ -1698,8 +1698,8 @@ export function GroupsView({
             </div>
 
             {isLoading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {[0, 1, 2].map((i) => (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {[0, 1, 2, 3].map((i) => (
                   <div
                     key={i}
                     className="h-56 rounded-2xl glass-surface opacity-70"
@@ -1722,7 +1722,7 @@ export function GroupsView({
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                 {visibleGroups.map((group) => {
                   const groupMembers = membersByGroup.get(group.id) ?? [];
                   const isJoined = myJoinedGroupIds.has(group.id);

@@ -395,7 +395,7 @@ export function ResearchView({
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto bg-transparent text-[#1C1014] dark:text-zinc-100">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-5 pb-12">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-5 pb-12">
         {/* Header */}
         <div className="glass-surface rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
           <div className="space-y-1">
@@ -487,8 +487,8 @@ export function ResearchView({
 
         {/* Content List */}
         {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {[0, 1].map((idx) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {[0, 1, 2, 3].map((idx) => (
               <div key={idx} className="h-64 rounded-2xl glass-surface opacity-70" />
             ))}
           </div>
@@ -508,7 +508,7 @@ export function ResearchView({
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {visiblePosts.map((post) => {
               const postResponses = responsesByPost.get(post.id) ?? [];
               const volunteerCount = postResponses.filter(
@@ -762,7 +762,7 @@ export function ResearchView({
                             onSubmit={(e) => void handleSubmitResponse(e, post)}
                             className="space-y-2"
                           >
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               <button
                                 type="button"
                                 onClick={() => setResponseType('volunteer')}
@@ -798,7 +798,7 @@ export function ResearchView({
                                     ? 'Optional note (e.g. Answered survey! / Available Fri)...'
                                     : 'Share feedback, sources, or a question...'
                                 }
-                                className="flex-1 min-h-[40px] px-3 rounded-xl glass-input text-xs focus:outline-none focus:border-[#881337]"
+                                className="flex-1 min-w-0 min-h-[40px] px-3 rounded-xl glass-input text-xs focus:outline-none focus:border-[#881337]"
                               />
                               <button
                                 type="submit"
