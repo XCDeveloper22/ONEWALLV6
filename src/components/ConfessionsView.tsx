@@ -773,7 +773,7 @@ export function ConfessionsView({
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-start">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               <AnimatePresence initial={false}>
                 {filteredItems.map((item) => {
                 const isOwn = item.user_id === user.id;
@@ -795,205 +795,212 @@ export function ConfessionsView({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.98 }}
                     transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-                    className={`glass-surface rounded-2xl p-4 sm:p-5 space-y-3.5 ${
+                    className={`glass-surface rounded-2xl p-4 sm:p-5 h-full flex flex-col justify-between gap-3.5 ${
                       selectedConfessionId === item.id
                         ? 'ring-2 ring-[#881337]/30 dark:ring-rose-500/35'
                         : ''
                     }`}
                   >
-                    {/* Header */}
-                    <div className="flex flex-wrap items-start justify-between gap-2.5">
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <div className="relative shrink-0">
-                          <AnonymousPixelAvatar
-                            seedId={item.user_id || item.id}
-                            alt={posterName}
-                            className="w-11 h-11 rounded-full border border-[#F6DF8D]/40 bg-[#1A102B]"
-                          />
-                          <span className="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-full bg-[#2D141B] border border-[#F6DF8D]/40 text-[#F6DF8D] text-[10px] font-mono font-bold leading-none">
-                            #{item.displayNumber}
-                          </span>
+                    <div className="space-y-3 flex-1 min-w-0">
+                      {/* Header */}
+                      <div className="space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                            <div className="relative shrink-0">
+                              <AnonymousPixelAvatar
+                                seedId={item.user_id || item.id}
+                                alt={posterName}
+                                className="w-10 h-10 rounded-full border border-[#F6DF8D]/40 bg-[#1A102B]"
+                              />
+                              <span className="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-full bg-[#2D141B] border border-[#F6DF8D]/40 text-[#F6DF8D] text-[10px] font-mono font-bold leading-none">
+                                #{item.displayNumber}
+                              </span>
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <h3 className="text-[15px] font-bold text-[#1C1014] dark:text-white whitespace-nowrap truncate leading-snug">
+                                {posterName}
+                              </h3>
+                              <div className="flex items-center gap-1.5 text-xs text-[#6B5058] dark:text-zinc-300 min-w-0 mt-0.5">
+                                <span className="font-semibold text-[#881337] dark:text-rose-300 shrink-0">
+                                  {item.category}
+                                </span>
+                                <span aria-hidden="true" className="shrink-0">·</span>
+                                <span className="truncate" title={formatDateTime(item.created_at)}>
+                                  {formatDateTime(item.created_at)}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onToggleSave({
+                                  item_type: 'confession',
+                                  source_id: item.id,
+                                  title: posterName,
+                                  excerpt: item.content,
+                                  author_label: `${posterName} · ${item.category}`,
+                                  thumbnail_url: item.media[0]?.url ?? '',
+                                })
+                              }
+                              aria-label={isSaved ? 'Remove from Saved Posts' : 'Save confession'}
+                              className={`inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[32px] text-xs font-semibold rounded-xl transition-colors cursor-pointer whitespace-nowrap ${
+                                isSaved
+                                  ? 'bg-[#4C0519] border border-[#4C0519] text-white'
+                                  : 'glass-subtle text-[#5C434B] dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white'
+                              }`}
+                            >
+                              <Bookmark
+                                className={`w-3.5 h-3.5 shrink-0 ${isSaved ? 'fill-white' : ''}`}
+                                aria-hidden="true"
+                              />
+                              <span>{isSaved ? 'Saved' : 'Save'}</span>
+                            </button>
+
+                            {(isOwn || isOwner) && (
+                              confirmDeleteId === item.id ? (
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleConfirmDelete(item.id)}
+                                    disabled={deletingId === item.id}
+                                    className="px-2 py-1 min-h-[32px] text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg cursor-pointer"
+                                  >
+                                    Confirm
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteId(null)}
+                                    className="px-2 py-1 min-h-[32px] text-xs text-[#5C434B] dark:text-zinc-200 glass-subtle rounded-lg cursor-pointer"
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteId(item.id)}
+                                  aria-label="Delete confession"
+                                  className="min-h-[32px] min-w-[32px] flex items-center justify-center text-[#7A6169] dark:text-zinc-300 hover:text-red-700 dark:hover:text-red-400 rounded-lg cursor-pointer"
+                                >
+                                  <Trash2 className="w-4 h-4" aria-hidden="true" />
+                                </button>
+                              )
+                            )}
+                          </div>
                         </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <h3 className="text-base font-bold text-[#1C1014] dark:text-white">
-                              {posterName}
-                            </h3>
+
+                        {(isOwner || isOwn) && (
+                          <div className="flex flex-wrap items-center gap-1.5">
                             {isOwner && (
                               <button
                                 type="button"
                                 onClick={() => onOpenProfile?.(item.user_id)}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-[11px] font-mono font-semibold text-amber-950 hover:bg-amber-200 cursor-pointer"
+                                className="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-[11px] font-mono font-semibold text-amber-950 hover:bg-amber-200 cursor-pointer whitespace-nowrap truncate max-w-full"
                                 title="Admin view: real confession poster"
                               >
-                                <span>
-                                  Admin: {membersMap?.[item.user_id]?.display_name || `User ${item.user_id.slice(0, 8)}`}
-                                </span>
+                                Admin: {membersMap?.[item.user_id]?.display_name || `User ${item.user_id.slice(0, 8)}`}
                               </button>
                             )}
                             {isOwn && (
-                              <span className="text-xs font-semibold text-[#881337] dark:text-rose-300">
-                                · Your confession
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#881337]/10 dark:bg-rose-500/15 text-[11px] font-semibold text-[#881337] dark:text-rose-300 whitespace-nowrap">
+                                Your confession
                               </span>
                             )}
                           </div>
-                          <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-[#6B5058] dark:text-zinc-200">
-                            <span className="font-semibold text-[#881337] dark:text-rose-300">{item.category}</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{formatDateTime(item.created_at)}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onToggleSave({
-                              item_type: 'confession',
-                              source_id: item.id,
-                              title: posterName,
-                              excerpt: item.content,
-                              author_label: `${posterName} · ${item.category}`,
-                              thumbnail_url: item.media[0]?.url ?? '',
-                            })
-                          }
-                          aria-label={isSaved ? 'Remove from Saved Posts' : 'Save confession'}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] text-[13px] font-semibold rounded-xl transition-colors cursor-pointer ${
-                            isSaved
-                              ? 'bg-[#4C0519] border border-[#4C0519] text-white'
-                              : 'glass-subtle text-[#5C434B] dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white'
-                          }`}
-                        >
-                          <Bookmark
-                            className={`w-3.5 h-3.5 ${isSaved ? 'fill-white' : ''}`}
-                            aria-hidden="true"
-                          />
-                          <span>{isSaved ? 'Saved' : 'Save'}</span>
-                        </button>
-
-                        {(isOwn || isOwner) && (
-                          confirmDeleteId === item.id ? (
-                            <div className="flex items-center gap-1">
-                              <button
-                                type="button"
-                                onClick={() => void handleConfirmDelete(item.id)}
-                                disabled={deletingId === item.id}
-                                className="px-2.5 py-1.5 min-h-[36px] text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg cursor-pointer"
-                              >
-                                Confirm
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteId(null)}
-                                className="px-2 py-1.5 min-h-[36px] text-xs text-[#5C434B] dark:text-zinc-200 glass-subtle rounded-lg cursor-pointer"
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(item.id)}
-                              aria-label="Delete confession"
-                              className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#7A6169] dark:text-zinc-300 hover:text-red-700 dark:hover:text-red-400 rounded-lg cursor-pointer"
-                            >
-                              <Trash2 className="w-4 h-4" aria-hidden="true" />
-                            </button>
-                          )
                         )}
                       </div>
+
+                      {/* Confession Body */}
+                      {item.content && (
+                        <ExpandableText
+                          text={item.content}
+                          maxChars={125}
+                          maxLines={3}
+                          className="text-sm sm:text-[15px] leading-[1.6] text-[#1C1014] dark:text-white"
+                        />
+                      )}
+
+                      {/* Images (max 4 shown with +N overlay, tap to view all) */}
+                      {item.media.length > 0 && (() => {
+                        const visibleMedia = item.media.slice(0, 4);
+                        const extraCount = Math.max(0, item.media.length - 4);
+                        return (
+                          <div
+                            className={`grid gap-2 ${
+                              visibleMedia.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
+                            }`}
+                          >
+                            {visibleMedia.map((m, idx) => {
+                              const showMore = idx === 3 && extraCount > 0;
+                              return (
+                                <button
+                                  key={`${item.id}-media-${idx}`}
+                                  type="button"
+                                  onClick={() =>
+                                    setLightbox({
+                                      urls: item.media.map((mediaItem) => mediaItem.url),
+                                      index: idx,
+                                    })
+                                  }
+                                  className={`relative overflow-hidden rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.04] dark:bg-white/[0.04] cursor-zoom-in ${
+                                    visibleMedia.length === 1
+                                      ? 'max-h-[260px] w-full'
+                                      : visibleMedia.length === 3 && idx === 0
+                                        ? 'col-span-2 aspect-[16/9]'
+                                        : 'aspect-[4/3]'
+                                  }`}
+                                >
+                                  <img
+                                    src={m.url}
+                                    alt={`${posterName} attachment`}
+                                    referrerPolicy="no-referrer"
+                                    className="w-full h-full object-cover"
+                                  />
+                                  {showMore && (
+                                    <div className="absolute inset-0 bg-black/55 backdrop-blur-[1px] flex flex-col items-center justify-center text-white">
+                                      <span className="text-2xl font-bold">+{extraCount}</span>
+                                      <span className="text-[13px] font-medium text-white/90">
+                                        Tap to view all
+                                      </span>
+                                    </div>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
                     </div>
 
-                    {/* Confession Body */}
-                    {item.content && (
-                      <ExpandableText
-                        text={item.content}
-                        maxChars={320}
-                        maxLines={6}
-                        className="text-[15px] sm:text-base leading-[1.7] text-[#1C1014] dark:text-white"
-                      />
-                    )}
-
-                    {/* Images (max 4 shown with +N overlay, tap to view all) */}
-                    {item.media.length > 0 && (() => {
-                      const visibleMedia = item.media.slice(0, 4);
-                      const extraCount = Math.max(0, item.media.length - 4);
-                      return (
-                        <div
-                          className={`grid gap-2 ${
-                            visibleMedia.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
-                          }`}
-                        >
-                          {visibleMedia.map((m, idx) => {
-                            const showMore = idx === 3 && extraCount > 0;
-                            return (
-                              <button
-                                key={`${item.id}-media-${idx}`}
-                                type="button"
-                                onClick={() =>
-                                  setLightbox({
-                                    urls: item.media.map((mediaItem) => mediaItem.url),
-                                    index: idx,
-                                  })
-                                }
-                                className={`relative overflow-hidden rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.04] dark:bg-white/[0.04] cursor-zoom-in ${
-                                  visibleMedia.length === 1
-                                    ? 'max-h-[400px] w-full'
-                                    : visibleMedia.length === 3 && idx === 0
-                                      ? 'col-span-2 aspect-[16/9]'
-                                      : 'aspect-[4/3]'
-                                }`}
-                              >
-                                <img
-                                  src={m.url}
-                                  alt={`${posterName} attachment`}
-                                  referrerPolicy="no-referrer"
-                                  className="w-full h-full object-cover"
-                                />
-                                {showMore && (
-                                  <div className="absolute inset-0 bg-black/55 backdrop-blur-[1px] flex flex-col items-center justify-center text-white">
-                                    <span className="text-2xl font-bold">+{extraCount}</span>
-                                    <span className="text-[13px] font-medium text-white/90">
-                                      Tap to view all
-                                    </span>
-                                  </div>
-                                )}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      );
-                    })()}
-
                     {/* Reactions & Comments Footer */}
-                    <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {CONFESSION_REACTION_OPTIONS.map((opt) => {
-                            const count = itemReactions.filter((r) => r.reaction === opt.id).length;
-                            const isMine = myReaction?.reaction === opt.id;
-                            return (
-                              <button
-                                key={opt.id}
-                                type="button"
-                                disabled={busyReactionId === item.id}
-                                onClick={() => void handleReact(item.id, opt.id, myReaction)}
-                                className={`inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-xl text-[13px] font-semibold transition-colors cursor-pointer ${
-                                  isMine
-                                    ? 'bg-[#881337] border border-[#881337] text-white'
-                                    : 'glass-subtle text-[#5C434B] dark:text-zinc-100 hover:border-[#881337]/40 dark:hover:border-rose-400'
-                                }`}
-                              >
-                                <span>{opt.symbol}</span>
-                                <span>{opt.label}</span>
-                                {count > 0 && (
-                                  <span className="font-mono tabular-nums opacity-90">{count}</span>
-                                )}
-                              </button>
-                            );
-                          })}
-                        </div>
+                    <div className="mt-auto pt-3 border-t border-black/[0.06] dark:border-white/[0.08] space-y-2.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {CONFESSION_REACTION_OPTIONS.map((opt) => {
+                          const count = itemReactions.filter((r) => r.reaction === opt.id).length;
+                          const isMine = myReaction?.reaction === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              disabled={busyReactionId === item.id}
+                              onClick={() => void handleReact(item.id, opt.id, myReaction)}
+                              className={`inline-flex items-center gap-1 px-2 py-1 min-h-[32px] rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                                isMine
+                                  ? 'bg-[#881337] border border-[#881337] text-white'
+                                  : 'glass-subtle text-[#5C434B] dark:text-zinc-100 hover:border-[#881337]/40 dark:hover:border-rose-400'
+                              }`}
+                            >
+                              <span>{opt.symbol}</span>
+                              <span>{opt.label}</span>
+                              {count > 0 && (
+                                <span className="font-mono tabular-nums opacity-90">{count}</span>
+                              )}
+                            </button>
+                          );
+                        })}
 
                         <button
                           type="button"
@@ -1003,7 +1010,7 @@ export function ConfessionsView({
                               [item.id]: !isCommentsOpen,
                             }))
                           }
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-[13px] font-semibold text-[#5C434B] dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white glass-subtle rounded-xl transition-colors cursor-pointer"
+                          className="ml-auto inline-flex items-center gap-1.5 px-2.5 py-1 min-h-[32px] text-xs font-semibold text-[#5C434B] dark:text-zinc-100 hover:text-[#4C0519] dark:hover:text-white glass-subtle rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                         >
                           <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>

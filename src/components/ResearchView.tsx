@@ -45,6 +45,7 @@ import {
   type ResearchPostType,
   type ResearchResponseRecord,
 } from '../types/communityPlus';
+import { ExpandableText } from './ExpandableText';
 import type { ResolvedMemberProfile } from './ProfileView';
 import { useToast } from './ToastProvider';
 import { UserAvatar } from './UserAvatar';
@@ -538,7 +539,7 @@ export function ResearchView({
               return (
                 <article
                   key={post.id}
-                  className="glass-surface rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-[0_1px_2px_rgba(28,16,20,0.05)]"
+                  className="glass-surface rounded-2xl p-5 h-full flex flex-col justify-between gap-4 shadow-[0_1px_2px_rgba(28,16,20,0.05)]"
                 >
                   <div className="space-y-3">
                     {/* Author & Management Header */}
@@ -591,7 +592,7 @@ export function ResearchView({
                     {/* Title & Description */}
                     <div className="space-y-1.5">
                       <div className="flex items-baseline justify-between gap-2">
-                        <h2 className="font-serif text-lg font-bold leading-snug text-balance">
+                        <h2 className="font-serif text-lg font-bold leading-snug text-balance line-clamp-2">
                           {post.title}
                         </h2>
                         <span
@@ -605,9 +606,12 @@ export function ResearchView({
                         </span>
                       </div>
 
-                      <p className="text-sm text-[#4C3940] dark:text-zinc-300 leading-relaxed whitespace-pre-wrap">
-                        {post.description}
-                      </p>
+                      <ExpandableText
+                        text={post.description}
+                        maxChars={135}
+                        maxLines={3}
+                        className="text-sm text-[#4C3940] dark:text-zinc-300 leading-relaxed"
+                      />
                     </div>
 
                     {/* Recruitment / Study Details */}

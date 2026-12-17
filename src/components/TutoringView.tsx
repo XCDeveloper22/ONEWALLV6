@@ -34,6 +34,7 @@ import {
   type TutoringListingType,
   type TutoringReviewRecord,
 } from '../types/communityPlus';
+import { ExpandableText } from './ExpandableText';
 import type { ResolvedMemberProfile } from './ProfileView';
 import { useToast } from './ToastProvider';
 
@@ -393,30 +394,30 @@ export function TutoringView({
               return (
                 <article
                   key={item.id}
-                  className="glass-surface rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-[0_1px_2px_rgba(28,16,20,0.05)]"
+                  className="glass-surface rounded-2xl p-5 h-full flex flex-col justify-between gap-4 shadow-[0_1px_2px_rgba(28,16,20,0.05)]"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="space-y-1 min-w-0">
-                        <p className="text-[11px] font-mono uppercase tracking-wider text-[#881337] dark:text-rose-300 font-semibold flex items-center gap-1.5">
+                        <p className="text-[11px] font-mono uppercase tracking-wider text-[#881337] dark:text-rose-300 font-semibold flex items-center gap-1.5 min-w-0">
                           {item.listing_type === 'offer' ? (
-                            <GraduationCap className="w-3.5 h-3.5" aria-hidden="true" />
+                            <GraduationCap className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                           ) : item.listing_type === 'request' ? (
-                            <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                            <HelpCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                           ) : (
-                            <BookMarked className="w-3.5 h-3.5" aria-hidden="true" />
+                            <BookMarked className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                           )}
-                          <span>
+                          <span className="truncate">
                             {item.listing_type === 'offer'
                               ? 'Offering Tutoring'
                               : item.listing_type === 'request'
                                 ? 'Help Request'
                                 : 'Lecture Notes'}
+                            {' · '}
+                            {item.subject}
                           </span>
-                          <span>·</span>
-                          <span>{item.subject}</span>
                         </p>
-                        <h2 className="font-serif text-lg font-bold leading-snug">
+                        <h2 className="font-serif text-lg font-bold leading-snug line-clamp-2">
                           {item.title}
                         </h2>
                       </div>
@@ -438,9 +439,12 @@ export function TutoringView({
                     </div>
 
                     {item.description && (
-                      <p className="text-sm text-[#4C3940] dark:text-zinc-300 leading-relaxed whitespace-pre-wrap">
-                        {item.description}
-                      </p>
+                      <ExpandableText
+                        text={item.description}
+                        maxChars={135}
+                        maxLines={3}
+                        className="text-sm text-[#4C3940] dark:text-zinc-300 leading-relaxed"
+                      />
                     )}
 
                     <div className="flex flex-wrap items-center gap-3 text-xs text-[#6B5058] dark:text-zinc-400">

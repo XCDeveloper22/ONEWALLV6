@@ -58,6 +58,7 @@ import {
   type StudyGroupMemberRecord,
   type StudyGroupRecord,
 } from '../types/communityPlus';
+import { ExpandableText } from './ExpandableText';
 import type { ResolvedMemberProfile } from './ProfileView';
 import { useToast } from './ToastProvider';
 import { UserAvatar } from './UserAvatar';
@@ -1729,7 +1730,7 @@ export function GroupsView({
                   return (
                     <div
                       key={group.id}
-                      className="glass-surface rounded-2xl overflow-hidden flex flex-col justify-between shadow-[0_1px_2px_rgba(28,16,20,0.05)] hover:border-[#C59BA6] transition-colors"
+                      className="glass-surface rounded-2xl overflow-hidden h-full flex flex-col justify-between shadow-[0_1px_2px_rgba(28,16,20,0.05)] hover:border-[#C59BA6] transition-colors"
                     >
                       <div>
                         <button
@@ -1765,9 +1766,12 @@ export function GroupsView({
                         </button>
 
                         <div className="p-4 space-y-2">
-                          <p className="text-xs text-[#4C3940] dark:text-zinc-300 line-clamp-2 leading-relaxed">
-                            {group.description || 'Study circle and shared resource community.'}
-                          </p>
+                          <ExpandableText
+                            text={group.description || 'Study circle and shared resource community.'}
+                            maxChars={100}
+                            maxLines={2}
+                            className="text-xs text-[#4C3940] dark:text-zinc-300 leading-relaxed"
+                          />
                           <p className="text-xs font-mono text-[#6B5058] dark:text-zinc-400 tabular-nums">
                             {groupMembers.length}{' '}
                             {groupMembers.length === 1 ? 'member' : 'members'} ·{' '}

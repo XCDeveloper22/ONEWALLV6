@@ -36,6 +36,7 @@ import {
   type EventRsvpRecord,
   type EventRsvpStatus,
 } from '../types/communityPlus';
+import { ExpandableText } from './ExpandableText';
 import type { ResolvedMemberProfile } from './ProfileView';
 import { useToast } from './ToastProvider';
 
@@ -578,17 +579,17 @@ export function EventsView({
               return (
                 <article
                   key={ev.id}
-                  className="glass-surface rounded-2xl overflow-hidden flex flex-col justify-between shadow-[0_1px_2px_rgba(28,16,20,0.05)]"
+                  className="glass-surface rounded-2xl overflow-hidden h-full flex flex-col justify-between shadow-[0_1px_2px_rgba(28,16,20,0.05)]"
                 >
                   <div>
                     <div
                       className={`px-5 py-4 bg-gradient-to-r ${BANNER_TONES[ev.banner_tone]} text-white flex items-start justify-between gap-3`}
                     >
                       <div className="min-w-0">
-                        <p className="text-[11px] font-mono uppercase tracking-wider text-white/85">
+                        <p className="text-[11px] font-mono uppercase tracking-wider text-white/85 truncate">
                           {ev.category}
                         </p>
-                        <h2 className="font-serif text-xl font-bold mt-0.5 leading-snug">
+                        <h2 className="font-serif text-lg sm:text-xl font-bold mt-0.5 leading-snug line-clamp-2">
                           {ev.title}
                         </h2>
                       </div>
@@ -636,9 +637,12 @@ export function EventsView({
                       </div>
 
                       {ev.description && (
-                        <p className="text-sm text-[#1C1014] dark:text-zinc-200 leading-relaxed whitespace-pre-wrap">
-                          {ev.description}
-                        </p>
+                        <ExpandableText
+                          text={ev.description}
+                          maxChars={135}
+                          maxLines={3}
+                          className="text-sm text-[#1C1014] dark:text-zinc-200 leading-relaxed"
+                        />
                       )}
 
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[#6B5058] dark:text-zinc-400">
