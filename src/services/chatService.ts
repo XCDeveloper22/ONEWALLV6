@@ -232,11 +232,16 @@ export function subscribeToWorldChatMessages(
   onError: (err: Error) => void,
 ): () => void {
   let active = true;
+  let currentList: WorldChatMessage[] = [];
+  let hasInitialLoad = false;
 
   const load = async () => {
     try {
       const items = await fetchWorldChatMessages();
-      if (active) onMessages(items);
+      if (!active) return;
+      currentList = items;
+      hasInitialLoad = true;
+      onMessages(currentList);
     } catch (err) {
       if (active) onError(err instanceof Error ? err : new Error(String(err)));
     }
@@ -249,7 +254,55 @@ export function subscribeToWorldChatMessages(
     .on(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'world_chat_messages' },
-      () => void load(),
+      (payload) => {
+        if (!active) return;
+        if (!hasInitialLoad) {
+          void load();
+          return;
+        }
+
+        if (payload.eventType === 'INSERT' && payload.new) {
+          const item = normalizeChatMessage(payload.new as Record<string, unknown>);
+          if (!item.id) return;
+          if (currentList.some((m) => m.id === item.id)) return;
+          const next = [...currentList, item];
+          if (next.length > 200) {
+            next.splice(0, next.length - 200);
+          }
+          currentList = next;
+          onMessages(currentList);
+          return;
+        }
+
+        if (payload.eventType === 'UPDATE' && payload.new) {
+          const item = normalizeChatMessage(payload.new as Record<string, unknown>);
+          if (!item.id) return;
+          let replaced = false;
+          const next = currentList.map((m) => {
+            if (m.id === item.id) {
+              replaced = true;
+              return item;
+            }
+            return m;
+          });
+          currentList = replaced ? next : [...next, item].slice(-200);
+          onMessages(currentList);
+          return;
+        }
+
+        if (payload.eventType === 'DELETE' && payload.old) {
+          const deletedId = String((payload.old as Record<string, unknown>).id ?? '');
+          if (!deletedId) return;
+          const next = currentList.filter((m) => m.id !== deletedId);
+          if (next.length !== currentList.length) {
+            currentList = next;
+            onMessages(currentList);
+          }
+          return;
+        }
+
+        void load();
+      },
     )
     .subscribe();
 

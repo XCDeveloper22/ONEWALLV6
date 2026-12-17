@@ -35,7 +35,10 @@ import {
   type ClipboardEvent,
   type DragEvent,
   type KeyboardEvent,
+  memo,
+  useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -74,7 +77,11 @@ import {
   findBlockedWordMatch,
   useUserSafety,
 } from '../services/moderationService';
-import { useMessageReactions } from '../services/messageReactionsService';
+import {
+  type MessageReactionBuckets,
+  summarizeReactionBuckets,
+  useMessageReactions,
+} from '../services/messageReactionsService';
 import type { VerificationMap } from '../services/verificationService';
 import { type ChatFilterMode, type WorldChatMessage } from '../types/chat';
 import type { OnlineUserPresence } from '../types/presence';
@@ -250,6 +257,8 @@ function ChatImageAttachment({
       <img
         src={url}
         alt={name || 'Chat photo'}
+        loading="lazy"
+        decoding="async"
         onLoad={() => setLoaded(true)}
         onError={() => {
           setLoaded(true);
@@ -266,6 +275,653 @@ function ChatImageAttachment({
     </button>
   );
 }
+
+const INITIAL_VISIBLE_MESSAGES = 50;
+const LOAD_MORE_MESSAGES_STEP = 40;
+
+interface WorldChatMessageRowProps {
+  msg: WorldChatMessage;
+  index: number;
+  showDateDivider: boolean;
+  sameAsPrev: boolean;
+  sameAsNext: boolean;
+  groupPosition: 'single' | 'first' | 'middle' | 'last';
+  isOwn: boolean;
+  shownName: string;
+  shownAvatar: string;
+  msgIsOwner: boolean;
+  msgIsDeveloper: boolean;
+  msgIsVerified: boolean;
+  isSenderOnline: boolean;
+  isOwnerViewer: boolean;
+  currentUserId: string;
+  isHighlighted: boolean;
+  isActionsExpanded: boolean;
+  isConfirmingDelete: boolean;
+  isDeleting: boolean;
+  isReacting: boolean;
+  isInspectingReactions: boolean;
+  showLinkPreviews: boolean;
+  suppressedPreviews: string[] | undefined;
+  reactionBuckets: MessageReactionBuckets | undefined;
+  replyHeaderLabel: string;
+  replyPreviewText: string;
+  replyThumbnailUrl: string | null;
+  membersMap?: Record<string, ResolvedMemberProfile>;
+  onRegisterRef: (id: string, el: HTMLDivElement | null) => void;
+  onToggleActions: (id: string) => void;
+  onToggleReacting: (id: string | null) => void;
+  onToggleInspectReactions: (id: string | null) => void;
+  onSetConfirmDelete: (id: string | null) => void;
+  onDelete: (msg: WorldChatMessage) => void;
+  onToggleReaction: (msgId: string, emoji: string) => void;
+  onReply: (info: {
+    id: string;
+    author: string;
+    preview: string;
+    thumbnailUrl?: string | null;
+  }) => void;
+  onJumpToMessage: (id: string) => void;
+  onOpenLightboxPhoto: (msg: WorldChatMessage, mediaUrl: string, mediaName: string, author: string) => void;
+  onToggleMute: (userId: string, shownName: string) => void;
+  onReport: (req: ReportTargetRequest) => void;
+  onOpenProfile?: (userId: string) => void;
+  onOpenFeedPost?: (postId: string) => void;
+}
+
+const WorldChatMessageRow = memo(function WorldChatMessageRow({
+  msg,
+  index,
+  showDateDivider,
+  sameAsPrev,
+  sameAsNext,
+  groupPosition,
+  isOwn,
+  shownName,
+  shownAvatar,
+  msgIsOwner,
+  msgIsDeveloper,
+  msgIsVerified,
+  isSenderOnline,
+  isOwnerViewer,
+  currentUserId,
+  isHighlighted,
+  isActionsExpanded,
+  isConfirmingDelete,
+  isDeleting,
+  isReacting,
+  isInspectingReactions,
+  showLinkPreviews,
+  suppressedPreviews,
+  reactionBuckets,
+  replyHeaderLabel,
+  replyPreviewText,
+  replyThumbnailUrl,
+  membersMap,
+  onRegisterRef,
+  onToggleActions,
+  onToggleReacting,
+  onToggleInspectReactions,
+  onSetConfirmDelete,
+  onDelete,
+  onToggleReaction,
+  onReply,
+  onJumpToMessage,
+  onOpenLightboxPhoto,
+  onToggleMute,
+  onReport,
+  onOpenProfile,
+  onOpenFeedPost,
+}: WorldChatMessageRowProps) {
+  const [swipeOffset, setSwipeOffset] = useState(0);
+  const swipeTrackingRef = useRef<{
+    startX: number;
+    startY: number;
+    isOwn: boolean;
+    lockedAxis: 'horizontal' | 'vertical' | null;
+    offset: number;
+  } | null>(null);
+  const longPressTimerRef = useRef<number | null>(null);
+  const touchStartPosRef = useRef<{ x: number; y: number } | null>(null);
+  const suppressNextBubbleClickRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      if (longPressTimerRef.current) {
+        window.clearTimeout(longPressTimerRef.current);
+      }
+    };
+  }, []);
+
+  const reactionSummary = useMemo(
+    () => summarizeReactionBuckets(reactionBuckets, currentUserId),
+    [reactionBuckets, currentUserId],
+  );
+
+  const bubbleRadiusClass = getMessengerBubbleRadiusClass(groupPosition, isOwn);
+
+  const { sharedPost, remainingText } = useMemo(
+    () => parseSharedPostMessage(msg.body || ''),
+    [msg.body],
+  );
+
+  const messageUrls = useMemo(() => {
+    if (!showLinkPreviews || !remainingText) return [];
+    const urls = extractUniqueUrls(remainingText, 3);
+    if (!suppressedPreviews || suppressedPreviews.length === 0) return urls;
+    return urls.filter((u) => !suppressedPreviews.includes(u));
+  }, [showLinkPreviews, remainingText, suppressedPreviews]);
+
+  const formattedTime = useMemo(() => formatMessageTime(msg.created_at), [msg.created_at]);
+  const formattedDivider = useMemo(
+    () => (showDateDivider ? formatDateDivider(msg.created_at) : ''),
+    [showDateDivider, msg.created_at],
+  );
+
+  const triggerReplyToMsg = () => {
+    onReply({
+      id: msg.id,
+      author: isOwn ? 'yourself' : shownName,
+      preview: sharedPost
+        ? `Shared post from ${sharedPost.author}`
+        : msg.body.trim() || 'Photo attachment',
+      thumbnailUrl: msg.media.find((m) => m.type === 'image')?.url ?? null,
+    });
+  };
+
+  return (
+    <div
+      data-group-position={groupPosition}
+      style={{
+        contentVisibility: 'auto',
+        containIntrinsicSize: 'auto 76px',
+      }}
+      className={`w-full ${sameAsPrev ? 'mt-[2px]' : 'mt-3.5 first:mt-0'} ${
+        reactionSummary.totalCount > 0 ? 'mb-1.5' : ''
+      }`}
+      ref={(el) => onRegisterRef(msg.id, el)}
+    >
+      {showDateDivider && (
+        <div className="flex items-center justify-center my-2.5">
+          <span className="text-[11px] font-medium text-[#5C434B] dark:text-zinc-300 px-2.5 py-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08]">
+            {formattedDivider}
+          </span>
+        </div>
+      )}
+
+      {/* Incoming cluster author header only once per cluster */}
+      {!isOwn && !sameAsPrev && (
+        <div className="flex items-center gap-1.5 pl-9 mb-0.5">
+          <button
+            type="button"
+            onClick={() => onOpenProfile?.(msg.user_id)}
+            className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white hover:underline cursor-pointer"
+          >
+            <span>{shownName}</span>
+          </button>
+          <UserBadges
+            isOwner={msgIsOwner}
+            isDeveloper={msgIsDeveloper}
+            isVerified={msgIsVerified}
+            compact
+          />
+          <span className="text-[12px] text-[#7A626A] dark:text-zinc-500 tabular-nums">
+            · {formattedTime}
+          </span>
+        </div>
+      )}
+
+      <div
+        onTouchStart={(e) => {
+          const touch = e.touches[0];
+          if (!touch) return;
+          swipeTrackingRef.current = {
+            startX: touch.clientX,
+            startY: touch.clientY,
+            isOwn,
+            lockedAxis: null,
+            offset: 0,
+          };
+        }}
+        onTouchMove={(e) => {
+          const tracker = swipeTrackingRef.current;
+          const touch = e.touches[0];
+          if (!tracker || !touch) return;
+          const dx = touch.clientX - tracker.startX;
+          const dy = touch.clientY - tracker.startY;
+          if (!tracker.lockedAxis) {
+            if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) {
+              tracker.lockedAxis = 'vertical';
+              return;
+            }
+            if (Math.abs(dx) > 10) {
+              tracker.lockedAxis = 'horizontal';
+            } else {
+              return;
+            }
+          }
+          if (tracker.lockedAxis === 'horizontal') {
+            const rawOffset = tracker.isOwn
+              ? Math.min(0, Math.max(-56, dx))
+              : Math.max(0, Math.min(56, dx));
+            tracker.offset = rawOffset;
+            if (Math.abs(rawOffset) > 6 && longPressTimerRef.current) {
+              window.clearTimeout(longPressTimerRef.current);
+              longPressTimerRef.current = null;
+            }
+            setSwipeOffset(Math.abs(rawOffset) > 4 ? rawOffset : 0);
+          }
+        }}
+        onTouchEnd={() => {
+          const tracker = swipeTrackingRef.current;
+          if (tracker) {
+            if (Math.abs(tracker.offset) >= 38) {
+              suppressNextBubbleClickRef.current = true;
+              if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+                navigator.vibrate(10);
+              }
+              triggerReplyToMsg();
+            }
+            swipeTrackingRef.current = null;
+            setSwipeOffset(0);
+          }
+        }}
+        onTouchCancel={() => {
+          swipeTrackingRef.current = null;
+          setSwipeOffset(0);
+        }}
+        style={
+          swipeOffset !== 0
+            ? { transform: `translateX(${swipeOffset}px)`, transition: 'none' }
+            : { transition: 'transform 180ms ease-out' }
+        }
+        className={`group relative w-full flex items-end gap-2 ${
+          isOwn ? 'justify-end' : 'justify-start'
+        }`}
+      >
+        {swipeOffset !== 0 && (
+          <div
+            aria-hidden="true"
+            className={`absolute top-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center transition-colors ${
+              Math.abs(swipeOffset) >= 38
+                ? 'bg-[#881337] text-white'
+                : 'bg-white dark:bg-zinc-800 border border-black/10 dark:border-white/10 text-[#5C434B] dark:text-zinc-300'
+            } ${isOwn ? '-right-9' : '-left-9'}`}
+          >
+            <CornerUpLeft className="w-3.5 h-3.5" />
+          </div>
+        )}
+
+        {/* Incoming Avatar on LAST message of cluster */}
+        {!isOwn && (
+          <div className="w-7 shrink-0 flex items-end">
+            {!sameAsNext ? (
+              <button
+                type="button"
+                onClick={() => onOpenProfile?.(msg.user_id)}
+                title={shownName}
+                className="relative rounded-full cursor-pointer"
+              >
+                <UserAvatar
+                  src={shownAvatar}
+                  name={shownName}
+                  className="w-7 h-7 border border-[#DEC7CE] dark:border-zinc-700"
+                  initialsClassName="text-[10px] font-bold"
+                />
+                {isSenderOnline && (
+                  <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-[#FCF9FA] dark:ring-zinc-950" />
+                )}
+              </button>
+            ) : null}
+          </div>
+        )}
+
+        {/* Inline Hover/Tap Actions LEFT of own bubble */}
+        {isOwn && (
+          <div
+            className={`${
+              isActionsExpanded
+                ? 'flex opacity-100'
+                : 'hidden sm:flex opacity-0 group-hover:opacity-100 focus-within:opacity-100'
+            } items-center gap-1 transition-opacity shrink-0`}
+          >
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleInspectReactions(null);
+                onToggleReacting(isReacting ? null : msg.id);
+              }}
+              title="React"
+              aria-label="React to message"
+              className={`w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
+                isReacting
+                  ? 'bg-[#881337] text-white'
+                  : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#5C434B] dark:text-zinc-400'
+              }`}
+            >
+              <Smile className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={triggerReplyToMsg}
+              title="Reply"
+              aria-label="Reply"
+              className="w-7 h-7 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#5C434B] dark:text-zinc-400 flex items-center justify-center cursor-pointer"
+            >
+              <CornerUpLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+            {isConfirmingDelete ? (
+              <span className="inline-flex items-center gap-1 bg-white dark:bg-zinc-900 border border-black/10 dark:border-white/15 shadow-sm rounded-full px-2 py-0.5">
+                <button
+                  type="button"
+                  onClick={() => onDelete(msg)}
+                  disabled={isDeleting}
+                  className="text-[11px] font-semibold text-red-600 dark:text-red-400 cursor-pointer"
+                >
+                  {isDeleting ? '...' : 'Delete'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSetConfirmDelete(null)}
+                  className="text-[11px] text-[#5C434B] dark:text-zinc-400 cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onSetConfirmDelete(msg.id)}
+                title="Delete"
+                aria-label="Delete"
+                className="w-7 h-7 rounded-full hover:bg-red-50 dark:hover:bg-red-950/40 text-[#5C434B] dark:text-zinc-400 hover:text-red-600 flex items-center justify-center cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Compact Clustered Bubble + Messenger Stacked Reply & Reaction Picker */}
+        <div
+          className={`relative flex flex-col min-w-0 max-w-[82%] sm:max-w-[68%] ${
+            isOwn ? 'items-end' : 'items-start'
+          }`}
+        >
+          {msg.reply_to_id && (
+            <MessengerReplyThread
+              isOwn={isOwn}
+              label={replyHeaderLabel}
+              previewText={replyPreviewText}
+              mediaThumbnailUrl={replyThumbnailUrl}
+              onJumpToOriginal={() => {
+                if (msg.reply_to_id) {
+                  onJumpToMessage(msg.reply_to_id);
+                }
+              }}
+            />
+          )}
+
+          {isReacting && (
+            <MessageReactionPicker
+              isOwn={isOwn}
+              viewerEmoji={reactionSummary.viewerEmoji}
+              openDownward={index === 0}
+              onSelectEmoji={(emoji) => onToggleReaction(msg.id, emoji)}
+              onClose={() => onToggleReacting(null)}
+            />
+          )}
+
+          <div
+            onTouchStart={(e) => {
+              const touch = e.touches[0];
+              if (!touch) return;
+              touchStartPosRef.current = { x: touch.clientX, y: touch.clientY };
+              if (longPressTimerRef.current) {
+                window.clearTimeout(longPressTimerRef.current);
+              }
+              longPressTimerRef.current = window.setTimeout(() => {
+                suppressNextBubbleClickRef.current = true;
+                onToggleInspectReactions(null);
+                onToggleActions(msg.id);
+                onToggleReacting(msg.id);
+                if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+                  navigator.vibrate(10);
+                }
+              }, 420);
+            }}
+            onTouchMove={(e) => {
+              const touch = e.touches[0];
+              const start = touchStartPosRef.current;
+              if (!touch || !start || !longPressTimerRef.current) return;
+              if (
+                Math.abs(touch.clientX - start.x) > 10 ||
+                Math.abs(touch.clientY - start.y) > 10
+              ) {
+                window.clearTimeout(longPressTimerRef.current);
+                longPressTimerRef.current = null;
+              }
+            }}
+            onTouchEnd={() => {
+              if (longPressTimerRef.current) {
+                window.clearTimeout(longPressTimerRef.current);
+                longPressTimerRef.current = null;
+              }
+            }}
+            onTouchCancel={() => {
+              if (longPressTimerRef.current) {
+                window.clearTimeout(longPressTimerRef.current);
+                longPressTimerRef.current = null;
+              }
+            }}
+            onClick={() => {
+              if (suppressNextBubbleClickRef.current) {
+                suppressNextBubbleClickRef.current = false;
+                return;
+              }
+              onToggleReacting(null);
+              onToggleInspectReactions(null);
+              onToggleActions(msg.id);
+            }}
+            style={{
+              WebkitTouchCallout: 'none',
+              WebkitUserSelect: 'none',
+              userSelect: 'none',
+            }}
+            title={formattedTime}
+            className={`relative z-10 w-fit max-w-full min-w-0 select-none ${bubbleRadiusClass} ${
+              sharedPost && !remainingText && msg.media.length === 0
+                ? 'p-1.5 bg-transparent'
+                : isOwn
+                  ? 'px-3.5 py-2 bg-gradient-to-br from-[#6B0F2B] via-[#881337] to-[#9F1239] text-white shadow-xs'
+                  : 'px-3.5 py-2 bg-white/95 dark:bg-zinc-900/95 border border-black/[0.07] dark:border-white/[0.1] shadow-[0_1px_2px_rgba(28,16,20,0.04)] text-[#1C1014] dark:text-zinc-100'
+            } text-[15px] leading-[1.42] space-y-2 transition-shadow duration-150 ${
+              isHighlighted ? 'ring-2 ring-[#881337] ring-offset-2' : ''
+            }`}
+          >
+            {sharedPost && (
+              <SharedPostCard
+                post={sharedPost}
+                onOpenPost={onOpenFeedPost}
+                isOwnBubble={isOwn}
+              />
+            )}
+
+            {msg.media.length > 0 && (
+              <div className="space-y-1.5">
+                {msg.media.map((m, idx) => (
+                  <ChatImageAttachment
+                    key={`${m.url}-${idx}`}
+                    url={m.url}
+                    name={m.name || 'Chat photo'}
+                    isOwn={isOwn}
+                    onOpenFullScreen={() =>
+                      onOpenLightboxPhoto(msg, m.url, m.name || 'Chat photo', shownName)
+                    }
+                  />
+                ))}
+              </div>
+            )}
+
+            {remainingText && (
+              <ExpandableText
+                text={remainingText}
+                maxChars={260}
+                maxLines={5}
+                membersMap={membersMap}
+                onOpenProfile={onOpenProfile}
+                isOwnBubble={isOwn}
+                buttonClassName={
+                  isOwn
+                    ? 'font-semibold text-white/95 underline decoration-white/60 hover:text-white cursor-pointer'
+                    : undefined
+                }
+              />
+            )}
+
+            {messageUrls.length > 0 && (
+              <div className="space-y-1.5 pt-0.5" onClick={(e) => e.stopPropagation()}>
+                {messageUrls.map((url) => (
+                  <LinkPreviewCard
+                    key={url}
+                    url={url}
+                    compact
+                    darkSurface={isOwn}
+                    membersMap={membersMap}
+                    onOpenProfile={onOpenProfile}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+
+          <MessageReactionPills
+            summary={reactionSummary}
+            currentUserId={currentUserId}
+            isOwn={isOwn}
+            isInspecting={isInspectingReactions}
+            onToggleInspect={() => {
+              onToggleReacting(null);
+              onToggleInspectReactions(isInspectingReactions ? null : msg.id);
+            }}
+            onToggleEmoji={(emoji) => onToggleReaction(msg.id, emoji)}
+            onOpenPicker={() => {
+              onToggleInspectReactions(null);
+              onToggleReacting(msg.id);
+            }}
+            onCloseInspect={() => onToggleInspectReactions(null)}
+          />
+        </div>
+
+        {/* Inline Hover/Tap Actions RIGHT of incoming bubble */}
+        {!isOwn && (
+          <div
+            className={`${
+              isActionsExpanded
+                ? 'flex opacity-100'
+                : 'hidden sm:flex opacity-0 group-hover:opacity-100 focus-within:opacity-100'
+            } items-center gap-1 transition-opacity shrink-0`}
+          >
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleInspectReactions(null);
+                onToggleReacting(isReacting ? null : msg.id);
+              }}
+              title="React"
+              aria-label="React to message"
+              className={`w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
+                isReacting
+                  ? 'bg-[#881337] text-white'
+                  : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#5C434B] dark:text-zinc-400'
+              }`}
+            >
+              <Smile className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={triggerReplyToMsg}
+              title="Reply"
+              aria-label="Reply"
+              className="w-7 h-7 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#5C434B] dark:text-zinc-400 flex items-center justify-center cursor-pointer"
+            >
+              <CornerUpLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onToggleMute(msg.user_id, shownName)}
+              title={`Mute ${shownName}`}
+              aria-label={`Mute ${shownName}`}
+              className="w-7 h-7 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#5C434B] dark:text-zinc-400 flex items-center justify-center cursor-pointer"
+            >
+              <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onReport({
+                  targetType: 'message',
+                  targetId: msg.id,
+                  targetAuthorId: msg.user_id,
+                  targetAuthorName: shownName,
+                  targetExcerpt: remainingText || msg.body || 'Attachment',
+                })
+              }
+              title="Report message"
+              aria-label="Report message"
+              className="w-7 h-7 rounded-full hover:bg-red-50 dark:hover:bg-red-950/40 text-[#5C434B] dark:text-zinc-400 hover:text-red-600 flex items-center justify-center cursor-pointer"
+            >
+              <Flag className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+            {isOwnerViewer &&
+              (isConfirmingDelete ? (
+                <span className="inline-flex items-center gap-1 bg-white dark:bg-zinc-900 border border-black/10 dark:border-white/15 shadow-sm rounded-full px-2 py-0.5">
+                  <button
+                    type="button"
+                    onClick={() => onDelete(msg)}
+                    disabled={isDeleting}
+                    className="text-[11px] font-semibold text-red-600 cursor-pointer"
+                  >
+                    {isDeleting ? '...' : 'Delete'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onSetConfirmDelete(null)}
+                    className="text-[11px] text-[#5C434B] dark:text-zinc-400 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onSetConfirmDelete(msg.id)}
+                  title="Delete"
+                  aria-label="Delete"
+                  className="w-7 h-7 rounded-full hover:bg-red-50 dark:hover:bg-red-950/40 text-[#5C434B] dark:text-zinc-400 hover:text-red-600 flex items-center justify-center cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              ))}
+          </div>
+        )}
+      </div>
+
+      {/* Subtle timestamp at end of own message cluster or when tapped */}
+      {((isOwn && !sameAsNext) || isActionsExpanded) && (
+        <div
+          className={`text-[12px] text-[#7A626A] dark:text-zinc-500 tabular-nums mt-0.5 ${
+            isOwn ? 'text-right pr-1' : 'pl-9'
+          }`}
+        >
+          {formattedTime}
+        </div>
+      )}
+    </div>
+  );
+});
 
 export function WorldChatView({
   user,
@@ -341,15 +997,13 @@ export function WorldChatView({
   const [copiedLightbox, setCopiedLightbox] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
-  const [swipeReplyOffset, setSwipeReplyOffset] = useState<{ id: string; offset: number } | null>(
-    null,
-  );
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [activeActionMsgId, setActiveActionMsgId] = useState<string | null>(null);
   const [reactingMsgId, setReactingMsgId] = useState<string | null>(null);
   const [inspectingReactionsMsgId, setInspectingReactionsMsgId] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_MESSAGES);
 
-  const { getSummary: getReactionSummary, toggleReaction } = useMessageReactions(
+  const { getBuckets: getReactionBuckets, toggleReaction } = useMessageReactions(
     'world',
     user.id,
     displayName,
@@ -363,19 +1017,9 @@ export function WorldChatView({
   const typingControllerRef = useRef<WorldChatTypingController | null>(null);
   const lastTypingEmitRef = useRef<number>(0);
   const prevCountRef = useRef<number>(messages.length);
-  const longPressTimerRef = useRef<number | null>(null);
-  const touchStartPosRef = useRef<{ x: number; y: number } | null>(null);
-  const swipeTrackingRef = useRef<{
-    id: string;
-    startX: number;
-    startY: number;
-    isOwn: boolean;
-    lockedAxis: 'horizontal' | 'vertical' | null;
-    offset: number;
-  } | null>(null);
-  const suppressNextBubbleClickRef = useRef(false);
   const isAtBottomRef = useRef(true);
   const lastSentAtRef = useRef<number>(0);
+  const pendingScrollAnchorRef = useRef<{ scrollHeight: number; scrollTop: number } | null>(null);
 
   const isChatLockedForUser =
     !isOwner &&
@@ -424,9 +1068,6 @@ export function WorldChatView({
     return () => {
       if (stagedImage?.previewUrl) {
         URL.revokeObjectURL(stagedImage.previewUrl);
-      }
-      if (longPressTimerRef.current) {
-        window.clearTimeout(longPressTimerRef.current);
       }
     };
   }, [stagedImage]);
@@ -493,6 +1134,16 @@ export function WorldChatView({
     [draftBody, composerCursor],
   );
 
+  const hiddenOlderCount = Math.max(0, filteredMessages.length - visibleCount);
+  const visibleMessages = useMemo(
+    () => (hiddenOlderCount > 0 ? filteredMessages.slice(hiddenOlderCount) : filteredMessages),
+    [filteredMessages, hiddenOlderCount],
+  );
+
+  useEffect(() => {
+    setVisibleCount(INITIAL_VISIBLE_MESSAGES);
+  }, [filterMode, searchQuery]);
+
   const galleryPhotos = useMemo<GalleryPhoto[]>(() => {
     const list: GalleryPhoto[] = [];
     for (const msg of filteredMessages) {
@@ -517,6 +1168,8 @@ export function WorldChatView({
     }
     return list;
   }, [filteredMessages, user.id, displayName, membersMap]);
+  const galleryPhotosRef = useRef(galleryPhotos);
+  galleryPhotosRef.current = galleryPhotos;
 
   useEffect(() => {
     if (!lightboxState) return;
@@ -625,8 +1278,39 @@ export function WorldChatView({
     }
   }, [viewport.isMobile, viewport.visualHeight]);
 
+  const handleLoadOlderMessages = useCallback(() => {
+    if (hiddenOlderCount <= 0) return;
+    const container = scrollContainerRef.current;
+    if (container) {
+      pendingScrollAnchorRef.current = {
+        scrollHeight: container.scrollHeight,
+        scrollTop: container.scrollTop,
+      };
+    }
+    setVisibleCount((prev) => prev + LOAD_MORE_MESSAGES_STEP);
+  }, [hiddenOlderCount]);
+
+  useLayoutEffect(() => {
+    const anchor = pendingScrollAnchorRef.current;
+    const container = scrollContainerRef.current;
+    if (!anchor || !container) return;
+    pendingScrollAnchorRef.current = null;
+    const delta = container.scrollHeight - anchor.scrollHeight;
+    if (delta !== 0) {
+      container.scrollTop = anchor.scrollTop + delta;
+    }
+  }, [visibleMessages.length]);
+
   useEffect(() => {
     if (!selectedMessageId) return;
+    const idx = filteredMessages.findIndex((m) => m.id === selectedMessageId);
+    if (idx >= 0) {
+      const needed = filteredMessages.length - idx + 5;
+      if (needed > visibleCount) {
+        setVisibleCount(needed);
+        return;
+      }
+    }
     const node = messageRefs.current.get(selectedMessageId);
     if (node) {
       scrollMessageIntoContainer(node);
@@ -634,7 +1318,7 @@ export function WorldChatView({
       const timer = window.setTimeout(() => setHighlightedId(null), 1600);
       return () => window.clearTimeout(timer);
     }
-  }, [selectedMessageId]);
+  }, [selectedMessageId, filteredMessages, visibleCount]);
 
   const handleScroll = () => {
     const container = scrollContainerRef.current;
@@ -642,8 +1326,13 @@ export function WorldChatView({
     const distanceFromBottom =
       container.scrollHeight - container.scrollTop - container.clientHeight;
     const atBottom = distanceFromBottom < 90;
-    isAtBottomRef.current = atBottom;
-    setIsAtBottom(atBottom);
+    if (atBottom !== isAtBottomRef.current) {
+      isAtBottomRef.current = atBottom;
+      setIsAtBottom(atBottom);
+    }
+    if (container.scrollTop < 90 && hiddenOlderCount > 0 && !pendingScrollAnchorRef.current) {
+      handleLoadOlderMessages();
+    }
   };
 
   const handleDraftChange = (value: string, cursorPos?: number | null) => {
@@ -895,33 +1584,119 @@ export function WorldChatView({
     }
   };
 
-  const handleDelete = async (msg: WorldChatMessage) => {
-    if (deletingId) return;
-    if (msg.user_id !== user.id && !isOwner) {
-      setConfirmDeleteId(null);
-      setComposerError('You can only delete your own chat messages.');
-      return;
-    }
-    setDeletingId(msg.id);
-    try {
-      await deleteWorldChatMessage(msg, user.id, isOwner);
-      onMessageDeleted(msg.id);
-      setConfirmDeleteId(null);
-      showToast({ type: 'info', title: 'Message deleted' });
-    } catch (error) {
-      if (error instanceof ChatSetupError) {
-        onServiceError(error);
-      } else {
-        const msgText =
-          error instanceof Error ? error.message : 'You can only delete your own chat messages.';
-        setComposerError(msgText);
-        showToast({ type: 'error', title: 'Delete failed', message: msgText });
+  const handleDelete = useCallback(
+    async (msg: WorldChatMessage) => {
+      if (deletingId) return;
+      if (msg.user_id !== user.id && !isOwner) {
+        setConfirmDeleteId(null);
+        setComposerError('You can only delete your own chat messages.');
+        return;
       }
-      setConfirmDeleteId(null);
-    } finally {
-      setDeletingId(null);
+      setDeletingId(msg.id);
+      try {
+        await deleteWorldChatMessage(msg, user.id, isOwner);
+        onMessageDeleted(msg.id);
+        setConfirmDeleteId(null);
+        showToast({ type: 'info', title: 'Message deleted' });
+      } catch (error) {
+        if (error instanceof ChatSetupError) {
+          onServiceError(error);
+        } else {
+          const msgText =
+            error instanceof Error ? error.message : 'You can only delete your own chat messages.';
+          setComposerError(msgText);
+          showToast({ type: 'error', title: 'Delete failed', message: msgText });
+        }
+        setConfirmDeleteId(null);
+      } finally {
+        setDeletingId(null);
+      }
+    },
+    [deletingId, user.id, isOwner, onMessageDeleted, onServiceError, showToast],
+  );
+
+  const handleRegisterRef = useCallback((id: string, el: HTMLDivElement | null) => {
+    if (el) {
+      messageRefs.current.set(id, el);
+    } else {
+      messageRefs.current.delete(id);
     }
-  };
+  }, []);
+
+  const handleToggleActions = useCallback((id: string) => {
+    setActiveActionMsgId((prev) => (prev === id ? null : id));
+  }, []);
+
+  const handleReplyFromRow = useCallback(
+    (info: { id: string; author: string; preview: string; thumbnailUrl?: string | null }) => {
+      setReplyTo(info);
+      window.requestAnimationFrame(() => textareaRef.current?.focus());
+    },
+    [textareaRef],
+  );
+
+  const handleJumpToMessage = useCallback(
+    (targetId: string) => {
+      const idx = filteredMessages.findIndex((m) => m.id === targetId);
+      if (idx >= 0) {
+        const needed = filteredMessages.length - idx + 5;
+        if (needed > visibleCount) {
+          setVisibleCount(needed);
+        }
+      }
+      window.requestAnimationFrame(() => {
+        const target = messageRefs.current.get(targetId);
+        if (target) {
+          scrollMessageIntoContainer(target);
+          setHighlightedId(targetId);
+          window.setTimeout(() => setHighlightedId(null), 1500);
+        }
+      });
+    },
+    [filteredMessages, visibleCount],
+  );
+
+  const handleOpenLightboxPhoto = useCallback(
+    (msg: WorldChatMessage, mediaUrl: string, mediaName: string, author: string) => {
+      const photos = galleryPhotosRef.current;
+      const foundIndex = photos.findIndex((p) => p.url === mediaUrl && p.messageId === msg.id);
+      setLightboxZoomed(false);
+      setLightboxState({
+        items:
+          photos.length > 0
+            ? photos
+            : [
+                {
+                  url: mediaUrl,
+                  name: mediaName,
+                  author,
+                  createdAt: msg.created_at,
+                  messageId: msg.id,
+                },
+              ],
+        index: foundIndex >= 0 ? foundIndex : 0,
+      });
+    },
+    [],
+  );
+
+  const handleToggleMute = useCallback(
+    (targetUserId: string, targetShownName: string) => {
+      const muted = toggleMuteUser(targetUserId);
+      showToast({
+        type: 'info',
+        title: muted ? `Muted ${targetShownName}` : `Unmuted ${targetShownName}`,
+      });
+    },
+    [toggleMuteUser, showToast],
+  );
+
+  const handleDeleteRow = useCallback(
+    (msg: WorldChatMessage) => {
+      void handleDelete(msg);
+    },
+    [handleDelete],
+  );
 
   const handleCopySql = async () => {
     try {
@@ -1224,9 +1999,21 @@ export function WorldChatView({
           </div>
         ) : (
           <div className="w-full flex flex-col">
-            {filteredMessages.map((msg, index) => {
-              const prev = index > 0 ? filteredMessages[index - 1] : null;
-              const next = index < filteredMessages.length - 1 ? filteredMessages[index + 1] : null;
+            {hiddenOlderCount > 0 && (
+              <div className="flex justify-center pb-3">
+                <button
+                  type="button"
+                  onClick={handleLoadOlderMessages}
+                  className="px-3.5 py-1.5 min-h-[34px] rounded-full bg-black/[0.06] dark:bg-white/[0.08] hover:bg-black/[0.1] dark:hover:bg-white/[0.14] text-xs font-semibold text-[#5C434B] dark:text-zinc-200 cursor-pointer transition-colors tabular-nums"
+                >
+                  Load {Math.min(LOAD_MORE_MESSAGES_STEP, hiddenOlderCount)} older messages ({hiddenOlderCount} earlier)
+                </button>
+              </div>
+            )}
+
+            {visibleMessages.map((msg, index) => {
+              const prev = index > 0 ? visibleMessages[index - 1] : null;
+              const next = index < visibleMessages.length - 1 ? visibleMessages[index + 1] : null;
               const showDateDivider = !prev || getDateKey(prev.created_at) !== getDateKey(msg.created_at);
               const isOwn = msg.user_id === user.id;
 
@@ -1265,22 +2052,6 @@ export function WorldChatView({
               const isSenderOnline =
                 onlineUserIds.has(msg.user_id) || (isOwn && isPresenceConnected);
 
-              const isHighlighted = highlightedId === msg.id;
-              const isActionsExpanded =
-                activeActionMsgId === msg.id ||
-                confirmDeleteId === msg.id ||
-                reactingMsgId === msg.id;
-
-              const reactionSummary = getReactionSummary(msg.id);
-
-              const bubbleRadiusClass = getMessengerBubbleRadiusClass(groupMeta.position, isOwn);
-
-              const { sharedPost, remainingText } = parseSharedPostMessage(msg.body || '');
-              const suppressedForMsg = suppressedMsgPreviews[msg.id] || [];
-              const messageUrls = extractUniqueUrls(remainingText, 3).filter(
-                (u) => !suppressedForMsg.includes(u),
-              );
-
               const repliedMsg = msg.reply_to_id ? messagesById.get(msg.reply_to_id) : undefined;
               const repliedAnon = repliedMsg
                 ? Boolean(repliedMsg.is_anonymous) || repliedMsg.author_name === 'Anonymous'
@@ -1311,550 +2082,58 @@ export function WorldChatView({
                 : '';
               const replyThumbnailUrl =
                 repliedMsg?.media.find((m) => m.type === 'image')?.url ?? null;
-              const swipeOffset = swipeReplyOffset?.id === msg.id ? swipeReplyOffset.offset : 0;
 
-              const triggerReplyToMsg = () => {
-                setReplyTo({
-                  id: msg.id,
-                  author: isOwn ? 'yourself' : shownName,
-                  preview: sharedPost
-                    ? `Shared post from ${sharedPost.author}`
-                    : msg.body.trim() || 'Photo attachment',
-                  thumbnailUrl: msg.media.find((m) => m.type === 'image')?.url ?? null,
-                });
-                window.requestAnimationFrame(() => textareaRef.current?.focus());
-              };
+              const isActionsExpanded =
+                activeActionMsgId === msg.id ||
+                confirmDeleteId === msg.id ||
+                reactingMsgId === msg.id;
 
               return (
-                <div
+                <WorldChatMessageRow
                   key={msg.id}
-                  data-group-position={groupMeta.position}
-                  className={`w-full ${sameAsPrev ? 'mt-[2px]' : 'mt-3.5 first:mt-0'} ${
-                    reactionSummary.totalCount > 0 ? 'mb-1.5' : ''
-                  }`}
-                  ref={(el) => {
-                    if (el) {
-                      messageRefs.current.set(msg.id, el);
-                    } else {
-                      messageRefs.current.delete(msg.id);
-                    }
-                  }}
-                >
-                  {showDateDivider && (
-                    <div className="flex items-center justify-center my-2.5">
-                      <span className="text-[11px] font-medium text-[#5C434B] dark:text-zinc-400 px-2.5 py-0.5 rounded-full glass-subtle">
-                        {formatDateDivider(msg.created_at)}
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Incoming cluster author header only once per cluster */}
-                  {!isOwn && !sameAsPrev && (
-                    <div className="flex items-center gap-1.5 pl-9 mb-0.5">
-                      <button
-                        type="button"
-                        onClick={() => onOpenProfile?.(msg.user_id)}
-                        className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#5C434B] dark:text-zinc-300 hover:text-[#1C1014] dark:hover:text-white hover:underline cursor-pointer"
-                      >
-                        <span>{shownName}</span>
-                      </button>
-                      <UserBadges
-                        isOwner={msgIsOwner}
-                        isDeveloper={msgIsDeveloper}
-                        isVerified={msgIsVerified}
-                        compact
-                      />
-                      <span className="text-[12px] text-[#7A626A] dark:text-zinc-500 tabular-nums">
-                        · {formatMessageTime(msg.created_at)}
-                      </span>
-                    </div>
-                  )}
-
-                  <div
-                    onTouchStart={(e) => {
-                      const touch = e.touches[0];
-                      if (!touch) return;
-                      swipeTrackingRef.current = {
-                        id: msg.id,
-                        startX: touch.clientX,
-                        startY: touch.clientY,
-                        isOwn,
-                        lockedAxis: null,
-                        offset: 0,
-                      };
-                    }}
-                    onTouchMove={(e) => {
-                      const tracker = swipeTrackingRef.current;
-                      const touch = e.touches[0];
-                      if (!tracker || tracker.id !== msg.id || !touch) return;
-                      const dx = touch.clientX - tracker.startX;
-                      const dy = touch.clientY - tracker.startY;
-                      if (!tracker.lockedAxis) {
-                        if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) {
-                          tracker.lockedAxis = 'vertical';
-                          return;
-                        }
-                        if (Math.abs(dx) > 10) {
-                          tracker.lockedAxis = 'horizontal';
-                        } else {
-                          return;
-                        }
-                      }
-                      if (tracker.lockedAxis === 'horizontal') {
-                        const rawOffset = tracker.isOwn
-                          ? Math.min(0, Math.max(-56, dx))
-                          : Math.max(0, Math.min(56, dx));
-                        tracker.offset = rawOffset;
-                        if (Math.abs(rawOffset) > 6 && longPressTimerRef.current) {
-                          window.clearTimeout(longPressTimerRef.current);
-                          longPressTimerRef.current = null;
-                        }
-                        setSwipeReplyOffset(
-                          Math.abs(rawOffset) > 4 ? { id: msg.id, offset: rawOffset } : null,
-                        );
-                      }
-                    }}
-                    onTouchEnd={() => {
-                      const tracker = swipeTrackingRef.current;
-                      if (tracker && tracker.id === msg.id) {
-                        if (Math.abs(tracker.offset) >= 38) {
-                          suppressNextBubbleClickRef.current = true;
-                          if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-                            navigator.vibrate(10);
-                          }
-                          triggerReplyToMsg();
-                        }
-                        swipeTrackingRef.current = null;
-                        setSwipeReplyOffset(null);
-                      }
-                    }}
-                    onTouchCancel={() => {
-                      swipeTrackingRef.current = null;
-                      setSwipeReplyOffset(null);
-                    }}
-                    style={
-                      swipeOffset !== 0
-                        ? { transform: `translateX(${swipeOffset}px)`, transition: 'none' }
-                        : { transition: 'transform 180ms ease-out' }
-                    }
-                    className={`group relative w-full flex items-end gap-2 ${
-                      isOwn ? 'justify-end' : 'justify-start'
-                    }`}
-                  >
-                    {swipeOffset !== 0 && (
-                      <div
-                        aria-hidden="true"
-                        className={`absolute top-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center transition-colors ${
-                          Math.abs(swipeOffset) >= 38
-                            ? 'bg-[#881337] text-white'
-                            : 'glass-subtle text-[#5C434B] dark:text-zinc-300'
-                        } ${isOwn ? '-right-9' : '-left-9'}`}
-                      >
-                        <CornerUpLeft className="w-3.5 h-3.5" />
-                      </div>
-                    )}
-                    {/* Incoming Avatar on LAST message of cluster */}
-                    {!isOwn && (
-                      <div className="w-7 shrink-0 flex items-end">
-                        {!sameAsNext ? (
-                          <button
-                            type="button"
-                            onClick={() => onOpenProfile?.(msg.user_id)}
-                            title={shownName}
-                            className="relative rounded-full cursor-pointer"
-                          >
-                            <UserAvatar
-                              src={shownAvatar}
-                              name={shownName}
-                              className="w-7 h-7 border border-[#DEC7CE] dark:border-zinc-700"
-                              initialsClassName="text-[10px] font-bold"
-                            />
-                            {isSenderOnline && (
-                              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-[#FCF9FA] dark:ring-zinc-950" />
-                            )}
-                          </button>
-                        ) : null}
-                      </div>
-                    )}
-
-                    {/* Inline Hover/Tap Actions LEFT of own bubble */}
-                    {isOwn && (
-                      <div
-                        className={`${
-                          isActionsExpanded
-                            ? 'flex opacity-100'
-                            : 'hidden sm:flex opacity-0 group-hover:opacity-100 focus-within:opacity-100'
-                        } items-center gap-1 transition-opacity shrink-0`}
-                      >
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setInspectingReactionsMsgId(null);
-                            setReactingMsgId((prev) => (prev === msg.id ? null : msg.id));
-                          }}
-                          title="React"
-                          aria-label="React to message"
-                          className={`w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
-                            reactingMsgId === msg.id
-                              ? 'bg-[#881337] text-white'
-                              : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#5C434B] dark:text-zinc-400'
-                          }`}
-                        >
-                          <Smile className="w-3.5 h-3.5" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={triggerReplyToMsg}
-                          title="Reply"
-                          aria-label="Reply"
-                          className="w-7 h-7 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#5C434B] dark:text-zinc-400 flex items-center justify-center cursor-pointer"
-                        >
-                          <CornerUpLeft className="w-3.5 h-3.5" aria-hidden="true" />
-                        </button>
-                        {confirmDeleteId === msg.id ? (
-                          <span className="inline-flex items-center gap-1 glass-modal rounded-full px-2 py-0.5">
-                            <button
-                              type="button"
-                              onClick={() => void handleDelete(msg)}
-                              disabled={deletingId === msg.id}
-                              className="text-[11px] font-semibold text-red-600 dark:text-red-400 cursor-pointer"
-                            >
-                              {deletingId === msg.id ? '...' : 'Delete'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(null)}
-                              className="text-[11px] text-[#5C434B] dark:text-zinc-400 cursor-pointer"
-                            >
-                              Cancel
-                            </button>
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(msg.id)}
-                            title="Delete"
-                            aria-label="Delete"
-                            className="w-7 h-7 rounded-full hover:bg-red-50 dark:hover:bg-red-950/40 text-[#5C434B] dark:text-zinc-400 hover:text-red-600 flex items-center justify-center cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                          </button>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Compact Clustered Bubble + Messenger Stacked Reply & Reaction Picker */}
-                    <div
-                      className={`relative flex flex-col min-w-0 max-w-[82%] sm:max-w-[68%] ${
-                        isOwn ? 'items-end' : 'items-start'
-                      }`}
-                    >
-                      {msg.reply_to_id && (
-                        <MessengerReplyThread
-                          isOwn={isOwn}
-                          label={replyHeaderLabel}
-                          previewText={msg.reply_to_preview || 'Photo attachment'}
-                          mediaThumbnailUrl={replyThumbnailUrl}
-                          onJumpToOriginal={() => {
-                            const target = msg.reply_to_id
-                              ? messageRefs.current.get(msg.reply_to_id)
-                              : null;
-                            if (target && msg.reply_to_id) {
-                              scrollMessageIntoContainer(target);
-                              setHighlightedId(msg.reply_to_id);
-                              window.setTimeout(() => setHighlightedId(null), 1500);
-                            }
-                          }}
-                        />
-                      )}
-
-                      <AnimatePresence>
-                        {reactingMsgId === msg.id && (
-                          <MessageReactionPicker
-                            isOwn={isOwn}
-                            viewerEmoji={reactionSummary.viewerEmoji}
-                            openDownward={index === 0}
-                            onSelectEmoji={(emoji) => toggleReaction(msg.id, emoji)}
-                            onClose={() => setReactingMsgId(null)}
-                          />
-                        )}
-                      </AnimatePresence>
-
-                      <div
-                        onTouchStart={(e) => {
-                          const touch = e.touches[0];
-                          if (!touch) return;
-                          touchStartPosRef.current = { x: touch.clientX, y: touch.clientY };
-                          if (longPressTimerRef.current) {
-                            window.clearTimeout(longPressTimerRef.current);
-                          }
-                          longPressTimerRef.current = window.setTimeout(() => {
-                            suppressNextBubbleClickRef.current = true;
-                            setInspectingReactionsMsgId(null);
-                            setActiveActionMsgId(msg.id);
-                            setReactingMsgId(msg.id);
-                            if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-                              navigator.vibrate(10);
-                            }
-                          }, 420);
-                        }}
-                        onTouchMove={(e) => {
-                          const touch = e.touches[0];
-                          const start = touchStartPosRef.current;
-                          if (!touch || !start || !longPressTimerRef.current) return;
-                          if (
-                            Math.abs(touch.clientX - start.x) > 10 ||
-                            Math.abs(touch.clientY - start.y) > 10
-                          ) {
-                            window.clearTimeout(longPressTimerRef.current);
-                            longPressTimerRef.current = null;
-                          }
-                        }}
-                        onTouchEnd={() => {
-                          if (longPressTimerRef.current) {
-                            window.clearTimeout(longPressTimerRef.current);
-                            longPressTimerRef.current = null;
-                          }
-                        }}
-                        onTouchCancel={() => {
-                          if (longPressTimerRef.current) {
-                            window.clearTimeout(longPressTimerRef.current);
-                            longPressTimerRef.current = null;
-                          }
-                        }}
-                        onClick={() => {
-                          if (suppressNextBubbleClickRef.current) {
-                            suppressNextBubbleClickRef.current = false;
-                            return;
-                          }
-                          setReactingMsgId(null);
-                          setInspectingReactionsMsgId(null);
-                          setActiveActionMsgId((prev) => (prev === msg.id ? null : msg.id));
-                        }}
-                        style={{
-                          WebkitTouchCallout: 'none',
-                          WebkitUserSelect: 'none',
-                          userSelect: 'none',
-                        }}
-                        title={formatMessageTime(msg.created_at)}
-                        className={`relative z-10 w-fit max-w-full min-w-0 select-none ${bubbleRadiusClass} ${
-                          sharedPost && !remainingText && msg.media.length === 0
-                            ? 'p-1.5 bg-transparent'
-                            : isOwn
-                              ? 'px-3.5 py-2 bg-gradient-to-br from-[#6B0F2B] via-[#881337] to-[#9F1239] text-white shadow-xs'
-                              : 'px-3.5 py-2 glass-surface text-[#1C1014] dark:text-zinc-100'
-                        } text-[15px] leading-[1.42] space-y-2 transition-all ${
-                          isHighlighted ? 'ring-2 ring-[#881337] ring-offset-2' : ''
-                        }`}
-                      >
-
-                      {sharedPost && (
-                        <SharedPostCard
-                          post={sharedPost}
-                          onOpenPost={onOpenFeedPost}
-                          isOwnBubble={isOwn}
-                        />
-                      )}
-
-                      {msg.media.length > 0 && (
-                        <div className="space-y-1.5">
-                          {msg.media.map((m, idx) => (
-                            <ChatImageAttachment
-                              key={`${m.url}-${idx}`}
-                              url={m.url}
-                              name={m.name || 'Chat photo'}
-                              isOwn={isOwn}
-                              onOpenFullScreen={() => {
-                                const foundIndex = galleryPhotos.findIndex(
-                                  (p) => p.url === m.url && p.messageId === msg.id,
-                                );
-                                setLightboxZoomed(false);
-                                setLightboxState({
-                                  items:
-                                    galleryPhotos.length > 0
-                                      ? galleryPhotos
-                                      : [
-                                          {
-                                            url: m.url,
-                                            name: m.name || 'Chat photo',
-                                            author: shownName,
-                                            createdAt: msg.created_at,
-                                            messageId: msg.id,
-                                          },
-                                        ],
-                                  index: foundIndex >= 0 ? foundIndex : 0,
-                                });
-                              }}
-                            />
-                          ))}
-                        </div>
-                      )}
-
-                      {remainingText && (
-                        <ExpandableText
-                          text={remainingText}
-                          maxChars={260}
-                          maxLines={5}
-                          membersMap={membersMap}
-                          onOpenProfile={onOpenProfile}
-                          isOwnBubble={isOwn}
-                          buttonClassName={
-                            isOwn
-                              ? 'font-semibold text-white/95 underline decoration-white/60 hover:text-white cursor-pointer'
-                              : undefined
-                          }
-                        />
-                      )}
-
-                      {showLinkPreviews && messageUrls.length > 0 && (
-                        <div className="space-y-1.5 pt-0.5" onClick={(e) => e.stopPropagation()}>
-                          {messageUrls.map((url) => (
-                            <LinkPreviewCard
-                              key={url}
-                              url={url}
-                              compact
-                              darkSurface={isOwn}
-                              membersMap={membersMap}
-                              onOpenProfile={onOpenProfile}
-                            />
-                          ))}
-                        </div>
-                      )}
-                      </div>
-
-                      <MessageReactionPills
-                        summary={reactionSummary}
-                        currentUserId={user.id}
-                        isOwn={isOwn}
-                        isInspecting={inspectingReactionsMsgId === msg.id}
-                        onToggleInspect={() => {
-                          setReactingMsgId(null);
-                          setInspectingReactionsMsgId((prev) =>
-                            prev === msg.id ? null : msg.id,
-                          );
-                        }}
-                        onToggleEmoji={(emoji) => toggleReaction(msg.id, emoji)}
-                        onOpenPicker={() => {
-                          setInspectingReactionsMsgId(null);
-                          setReactingMsgId(msg.id);
-                        }}
-                        onCloseInspect={() => setInspectingReactionsMsgId(null)}
-                      />
-                    </div>
-
-                    {/* Inline Hover/Tap Actions RIGHT of incoming bubble */}
-                    {!isOwn && (
-                      <div
-                        className={`${
-                          isActionsExpanded
-                            ? 'flex opacity-100'
-                            : 'hidden sm:flex opacity-0 group-hover:opacity-100 focus-within:opacity-100'
-                        } items-center gap-1 transition-opacity shrink-0`}
-                      >
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setInspectingReactionsMsgId(null);
-                            setReactingMsgId((prev) => (prev === msg.id ? null : msg.id));
-                          }}
-                          title="React"
-                          aria-label="React to message"
-                          className={`w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
-                            reactingMsgId === msg.id
-                              ? 'bg-[#881337] text-white'
-                              : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#5C434B] dark:text-zinc-400'
-                          }`}
-                        >
-                          <Smile className="w-3.5 h-3.5" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={triggerReplyToMsg}
-                          title="Reply"
-                          aria-label="Reply"
-                          className="w-7 h-7 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#5C434B] dark:text-zinc-400 flex items-center justify-center cursor-pointer"
-                        >
-                          <CornerUpLeft className="w-3.5 h-3.5" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const muted = toggleMuteUser(msg.user_id);
-                            showToast({
-                              type: 'info',
-                              title: muted ? `Muted ${shownName}` : `Unmuted ${shownName}`,
-                            });
-                          }}
-                          title={`Mute ${shownName}`}
-                          aria-label={`Mute ${shownName}`}
-                          className="w-7 h-7 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#5C434B] dark:text-zinc-400 flex items-center justify-center cursor-pointer"
-                        >
-                          <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setReportTarget({
-                              targetType: 'message',
-                              targetId: msg.id,
-                              targetAuthorId: msg.user_id,
-                              targetAuthorName: shownName,
-                              targetExcerpt: remainingText || msg.body || 'Attachment',
-                            })
-                          }
-                          title="Report message"
-                          aria-label="Report message"
-                          className="w-7 h-7 rounded-full hover:bg-red-50 dark:hover:bg-red-950/40 text-[#5C434B] dark:text-zinc-400 hover:text-red-600 flex items-center justify-center cursor-pointer"
-                        >
-                          <Flag className="w-3.5 h-3.5" aria-hidden="true" />
-                        </button>
-                        {isOwner &&
-                          (confirmDeleteId === msg.id ? (
-                            <span className="inline-flex items-center gap-1 glass-modal rounded-full px-2 py-0.5">
-                              <button
-                                type="button"
-                                onClick={() => void handleDelete(msg)}
-                                disabled={deletingId === msg.id}
-                                className="text-[11px] font-semibold text-red-600 cursor-pointer"
-                              >
-                                {deletingId === msg.id ? '...' : 'Delete'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteId(null)}
-                                className="text-[11px] text-[#5C434B] dark:text-zinc-400 cursor-pointer"
-                              >
-                                Cancel
-                              </button>
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(msg.id)}
-                              title="Delete"
-                              aria-label="Delete"
-                              className="w-7 h-7 rounded-full hover:bg-red-50 dark:hover:bg-red-950/40 text-[#5C434B] dark:text-zinc-400 hover:text-red-600 flex items-center justify-center cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                            </button>
-                          ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Subtle timestamp at end of own message cluster or when tapped */}
-                  {((isOwn && !sameAsNext) || isActionsExpanded) && (
-                    <div
-                      className={`text-[12px] text-[#7A626A] dark:text-zinc-500 tabular-nums mt-0.5 ${
-                        isOwn ? 'text-right pr-1' : 'pl-9'
-                      }`}
-                    >
-                      {formatMessageTime(msg.created_at)}
-                    </div>
-                  )}
-                </div>
+                  msg={msg}
+                  index={index}
+                  showDateDivider={showDateDivider}
+                  sameAsPrev={sameAsPrev}
+                  sameAsNext={sameAsNext}
+                  groupPosition={groupMeta.position}
+                  isOwn={isOwn}
+                  shownName={shownName}
+                  shownAvatar={shownAvatar}
+                  msgIsOwner={msgIsOwner}
+                  msgIsDeveloper={msgIsDeveloper}
+                  msgIsVerified={msgIsVerified}
+                  isSenderOnline={isSenderOnline}
+                  isOwnerViewer={isOwner}
+                  currentUserId={user.id}
+                  isHighlighted={highlightedId === msg.id}
+                  isActionsExpanded={isActionsExpanded}
+                  isConfirmingDelete={confirmDeleteId === msg.id}
+                  isDeleting={deletingId === msg.id}
+                  isReacting={reactingMsgId === msg.id}
+                  isInspectingReactions={inspectingReactionsMsgId === msg.id}
+                  showLinkPreviews={showLinkPreviews}
+                  suppressedPreviews={suppressedMsgPreviews[msg.id]}
+                  reactionBuckets={getReactionBuckets(msg.id)}
+                  replyHeaderLabel={replyHeaderLabel}
+                  replyPreviewText={msg.reply_to_preview || 'Photo attachment'}
+                  replyThumbnailUrl={replyThumbnailUrl}
+                  membersMap={membersMap}
+                  onRegisterRef={handleRegisterRef}
+                  onToggleActions={handleToggleActions}
+                  onToggleReacting={setReactingMsgId}
+                  onToggleInspectReactions={setInspectingReactionsMsgId}
+                  onSetConfirmDelete={setConfirmDeleteId}
+                  onDelete={handleDeleteRow}
+                  onToggleReaction={toggleReaction}
+                  onReply={handleReplyFromRow}
+                  onJumpToMessage={handleJumpToMessage}
+                  onOpenLightboxPhoto={handleOpenLightboxPhoto}
+                  onToggleMute={handleToggleMute}
+                  onReport={setReportTarget}
+                  onOpenProfile={onOpenProfile}
+                  onOpenFeedPost={onOpenFeedPost}
+                />
               );
             })}
           </div>

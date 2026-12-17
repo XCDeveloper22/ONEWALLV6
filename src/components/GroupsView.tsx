@@ -1605,7 +1605,7 @@ export function GroupsView({
                           <div className="min-w-0">
                             <p className="text-sm font-semibold truncate">{name}</p>
                             <p className="text-xs font-mono text-[#6B5058] dark:text-zinc-400">
-                              {m.role === 'admin' ? 'Circle Admin' : 'Member'}
+                              {m.role === 'admin' ? 'GP Creator' : 'Member'}
                             </p>
                           </div>
                         </button>

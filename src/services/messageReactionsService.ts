@@ -161,6 +161,35 @@ function mergeSnapshots(
   return merged;
 }
 
+export function summarizeReactionBuckets(
+  buckets: MessageReactionBuckets | undefined,
+  currentUserId: string,
+): MessageReactionsSummary {
+  if (!buckets) {
+    return { totalCount: 0, viewerEmoji: null, groups: [] };
+  }
+
+  let viewerEmoji: string | null = null;
+  let totalCount = 0;
+  const groups: GroupedReactionSummary[] = [];
+
+  for (const [emoji, reactors] of Object.entries(buckets)) {
+    if (!Array.isArray(reactors) || reactors.length === 0) continue;
+    const viewerReacted = reactors.some((r) => r.userId === currentUserId);
+    if (viewerReacted) viewerEmoji = emoji;
+    totalCount += reactors.length;
+    groups.push({
+      emoji,
+      count: reactors.length,
+      reactors,
+      viewerReacted,
+    });
+  }
+
+  groups.sort((a, b) => b.count - a.count);
+  return { totalCount, viewerEmoji, groups };
+}
+
 export function useMessageReactions(
   scope: MessageReactionScope,
   currentUserId: string,
@@ -249,32 +278,16 @@ export function useMessageReactions(
     };
   }, [currentUserId]);
 
+  const getBuckets = useCallback(
+    (messageId: string): MessageReactionBuckets | undefined => {
+      return store[makeKey(scope, messageId)];
+    },
+    [scope, store],
+  );
+
   const getSummary = useCallback(
     (messageId: string): MessageReactionsSummary => {
-      const buckets = store[makeKey(scope, messageId)];
-      if (!buckets) {
-        return { totalCount: 0, viewerEmoji: null, groups: [] };
-      }
-
-      let viewerEmoji: string | null = null;
-      let totalCount = 0;
-      const groups: GroupedReactionSummary[] = [];
-
-      for (const [emoji, reactors] of Object.entries(buckets)) {
-        if (!Array.isArray(reactors) || reactors.length === 0) continue;
-        const viewerReacted = reactors.some((r) => r.userId === currentUserId);
-        if (viewerReacted) viewerEmoji = emoji;
-        totalCount += reactors.length;
-        groups.push({
-          emoji,
-          count: reactors.length,
-          reactors,
-          viewerReacted,
-        });
-      }
-
-      groups.sort((a, b) => b.count - a.count);
-      return { totalCount, viewerEmoji, groups };
+      return summarizeReactionBuckets(store[makeKey(scope, messageId)], currentUserId);
     },
     [scope, store, currentUserId],
   );
@@ -314,6 +327,7 @@ export function useMessageReactions(
   );
 
   return {
+    getBuckets,
     getSummary,
     toggleReaction,
   };
