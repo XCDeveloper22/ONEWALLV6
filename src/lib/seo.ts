@@ -42,6 +42,11 @@ const SECTION_SEO_LABELS: Record<WorkspaceSection, { title: string; description:
     description:
       'Connect with peer tutors, share verified lecture notes, request study help, and leave ratings on OneWall.',
   },
+  research: {
+    title: 'OneWall – Research Hub & Volunteer Respondents',
+    description:
+      'Share academic research papers, ask for peer research help, attach files and links, and recruit study volunteers on OneWall.',
+  },
   confessions: {
     title: 'OneWall – Anonymous Confessions Wall',
     description:

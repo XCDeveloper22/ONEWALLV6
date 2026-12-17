@@ -129,7 +129,8 @@ export type NotificationType =
   | 'event_reminder'
   | 'wall_post'
   | 'ama_question'
-  | 'group_activity';
+  | 'group_activity'
+  | 'research_activity';
 
 export interface NotificationRecord {
   id: string;

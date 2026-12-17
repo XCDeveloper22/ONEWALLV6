@@ -198,6 +198,7 @@ interface AdminControlModalProps {
       | 'groups'
       | 'events'
       | 'tutoring'
+      | 'research'
       | 'confessions'
       | 'polls'
       | 'marketplace'
@@ -362,6 +363,27 @@ begin
     execute 'drop policy if exists "Creators delete groups" on public.study_groups';
     execute $p$create policy "Creators delete groups" on public.study_groups for delete to authenticated using (auth.uid() = creator_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com')$p$;
   end if;
+
+  if to_regclass('public.campus_events') is not null then
+    execute 'alter table public.campus_events add column if not exists photo_url text not null default ''''';
+    grant select, insert, update, delete on table public.campus_events to authenticated;
+    execute 'drop policy if exists "Creators update events" on public.campus_events';
+    execute $p$create policy "Creators update events" on public.campus_events for update to authenticated using (auth.uid() = creator_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com') with check (auth.uid() = creator_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com')$p$;
+  end if;
+
+  if to_regclass('public.research_posts') is not null then
+    grant select, insert, update, delete on table public.research_posts to authenticated;
+    execute 'drop policy if exists "Users update research posts" on public.research_posts';
+    execute $p$create policy "Users update research posts" on public.research_posts for update to authenticated using (auth.uid() = user_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com') with check (auth.uid() = user_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com')$p$;
+    execute 'drop policy if exists "Users delete research posts" on public.research_posts';
+    execute $p$create policy "Users delete research posts" on public.research_posts for delete to authenticated using (auth.uid() = user_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com')$p$;
+  end if;
+
+  if to_regclass('public.research_responses') is not null then
+    grant select, insert, update, delete on table public.research_responses to authenticated;
+    execute 'drop policy if exists "Users delete research responses" on public.research_responses';
+    execute $p$create policy "Users delete research responses" on public.research_responses for delete to authenticated using (auth.uid() = user_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com')$p$;
+  end if;
 end $$;
 
 notify pgrst, 'reload schema';`;
@@ -379,6 +401,7 @@ const FEATURE_CONTROL_DEFS: ReadonlyArray<{
   { key: 'groups', label: 'Groups & Study Circles', description: 'Topic communities, shared study notes, and group discussions' },
   { key: 'events', label: 'Campus Events', description: 'Community calendar listings, schedules, and Going/Interested RSVPs' },
   { key: 'tutoring', label: 'Peer Tutoring & Notes', description: 'Tutoring offers/requests and shared lecture notes board' },
+  { key: 'research', label: 'Research & Volunteers', description: 'Research papers, peer advice, file uploads, and study volunteer recruitment' },
   { key: 'confessions', label: 'Confessions', description: 'Numbered community confessions and anonymous comment threads' },
   { key: 'polls', label: 'Polls & Voting', description: 'Community poll creation and live member voting' },
   { key: 'marketplace', label: 'Marketplace', description: 'Campus buy/sell/trade listings and availability updates' },

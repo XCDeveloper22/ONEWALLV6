@@ -55,6 +55,7 @@ export interface FeatureFlags {
   groups: boolean;
   events: boolean;
   tutoring: boolean;
+  research: boolean;
   stories: boolean;
   directMessages: boolean;
   voiceVideoCalls: boolean;
@@ -158,6 +159,7 @@ export const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
   groups: true,
   events: true,
   tutoring: true,
+  research: true,
   stories: true,
   directMessages: true,
   voiceVideoCalls: true,

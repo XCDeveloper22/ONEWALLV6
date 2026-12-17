@@ -3,6 +3,7 @@ import {
   CalendarClock,
   CheckCheck,
   Crown,
+  FlaskConical,
   Heart,
   HelpCircle,
   Megaphone,
@@ -58,6 +59,7 @@ function NotificationTypeIcon({ type }: { type: NotificationRecord['type'] }) {
   if (type === 'wall_post') return <MessageSquare className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />;
   if (type === 'ama_question') return <HelpCircle className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" aria-hidden="true" />;
   if (type === 'group_activity') return <Users className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />;
+  if (type === 'research_activity') return <FlaskConical className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />;
   return <UserPlus className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />;
 }
 

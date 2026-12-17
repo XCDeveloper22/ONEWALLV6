@@ -17,6 +17,7 @@ import {
   Eraser,
   ExternalLink,
   EyeOff,
+  FlaskConical,
   Globe,
   Home,
   Info,
@@ -258,6 +259,9 @@ const EventsView = lazy(() =>
 const TutoringView = lazy(() =>
   import('./TutoringView').then((m) => ({ default: m.TutoringView })),
 );
+const ResearchView = lazy(() =>
+  import('./ResearchView').then((m) => ({ default: m.ResearchView })),
+);
 
 interface NotesWorkspaceProps {
   user: User;
@@ -271,6 +275,7 @@ type SpaceMode =
   | 'groups'
   | 'events'
   | 'tutoring'
+  | 'research'
   | 'confessions'
   | 'polls'
   | 'saved'
@@ -2694,6 +2699,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       handleOpenProfile(user.id);
     } else if (item.type === 'group_activity') {
       void handleSwitchSpace('groups');
+    } else if (item.type === 'research_activity') {
+      void handleSwitchSpace('research');
     }
   }
 
@@ -2902,6 +2909,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       if (mode === 'groups') return flags.groups;
       if (mode === 'events') return flags.events;
       if (mode === 'tutoring') return flags.tutoring;
+      if (mode === 'research') return flags.research;
       if (mode === 'saved') return flags.savedPosts;
       if (mode === 'online') return flags.onlineDirectory;
       return true;
@@ -2916,6 +2924,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     { id: 'polls', label: 'Polls', mobileLabel: 'Polls', tier: 'primary' },
     { id: 'events', label: 'Events', mobileLabel: 'Events', tier: 'secondary' },
     { id: 'tutoring', label: 'Tutoring', mobileLabel: 'Tutoring', tier: 'secondary' },
+    { id: 'research', label: 'Research', mobileLabel: 'Research', tier: 'secondary' },
     { id: 'marketplace', label: 'Market', mobileLabel: 'Market', tier: 'secondary' },
   ].filter((tab) => isFeatureEnabledForViewer(tab.id as SpaceMode));
 
@@ -2957,6 +2966,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     spaceMode === 'groups' ||
     spaceMode === 'events' ||
     spaceMode === 'tutoring' ||
+    spaceMode === 'research' ||
     spaceMode === 'saved' ||
     spaceMode === 'confessions' ||
     spaceMode === 'polls' ||
@@ -3001,6 +3011,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       | 'groups'
       | 'events'
       | 'tutoring'
+      | 'research'
       | 'confessions'
       | 'polls'
       | 'online'
@@ -3024,6 +3035,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
         return <CalendarDays className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
       case 'tutoring':
         return <BookOpen className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
+      case 'research':
+        return <FlaskConical className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
       case 'confessions':
         return <EyeOff className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
       case 'polls':
@@ -3137,7 +3150,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                   spaceMode !== 'polls' &&
                   spaceMode !== 'saved' &&
                   spaceMode !== 'groups' &&
-                  spaceMode !== 'tutoring'
+                  spaceMode !== 'tutoring' &&
+                  spaceMode !== 'research'
                 ) {
                   void handleSwitchSpace('feed');
                 }
@@ -3247,7 +3261,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                   spaceMode !== 'polls' &&
                   spaceMode !== 'saved' &&
                   spaceMode !== 'groups' &&
-                  spaceMode !== 'tutoring'
+                  spaceMode !== 'tutoring' &&
+                  spaceMode !== 'research'
                 ) {
                   void handleSwitchSpace('feed');
                 }
@@ -3281,7 +3296,9 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                                   ? 'Search study circles...'
                                   : spaceMode === 'tutoring'
                                     ? 'Search tutoring & notes...'
-                                    : 'Search OneWall...'
+                                    : spaceMode === 'research'
+                                      ? 'Search research & volunteers...'
+                                      : 'Search OneWall...'
                 }
                 aria-label="Search OneWall"
                 className="w-full h-9 pl-9 pr-8 rounded-full glass-input text-[13px] text-[#1C1014] dark:text-zinc-100 placeholder:text-[#6B5058] dark:placeholder:text-zinc-400 focus:outline-none focus:border-[#881337]/50 dark:focus:border-rose-400/50 transition-colors"
@@ -4855,6 +4872,26 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               onStartPrivateMessage={handleStartPrivateMessage}
             />
           </Suspense>
+        ) : spaceMode === 'research' ? (
+          <Suspense
+            fallback={
+              <div className="flex-1 flex items-center justify-center p-8 text-sm text-[#6B5058] dark:text-zinc-400">
+                <Loader2 className="w-5 h-5 animate-spin mr-2 text-[#881337]" aria-hidden="true" />
+                Loading Research Hub...
+              </div>
+            }
+          >
+            <ResearchView
+              user={user}
+              displayName={displayName}
+              avatarUrl={avatarUrl}
+              isOwner={isOwner}
+              membersMap={membersMap}
+              searchQuery={searchQuery}
+              onOpenProfile={handleOpenProfile}
+              onStartPrivateMessage={handleStartPrivateMessage}
+            />
+          </Suspense>
         ) : spaceMode === 'menu' ? (
           <MobileMenuView
             user={user}
@@ -5615,6 +5652,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                         { id: 'groups', label: 'Groups & Study Circles', dest: 'groups' as MobileMenuDestination, icon: Users, badge: null },
                         { id: 'events', label: 'Events & Calendar', dest: 'events' as MobileMenuDestination, icon: CalendarDays, badge: null },
                         { id: 'tutoring', label: 'Peer Tutoring & Notes', dest: 'tutoring' as MobileMenuDestination, icon: BookOpen, badge: null },
+                        { id: 'research', label: 'Research & Volunteers', dest: 'research' as MobileMenuDestination, icon: FlaskConical, badge: null },
                         { id: 'messages', label: 'Direct Messages', dest: 'messages' as MobileMenuDestination, icon: MessageCircle, badge: unreadDmCount > 0 ? unreadDmCount : null },
                         { id: 'world-chat', label: 'World', dest: 'world-chat' as MobileMenuDestination, icon: Globe, badge: unreadChatCount > 0 ? unreadChatCount : null },
                         { id: 'live', label: 'Livestreams', dest: 'live' as MobileMenuDestination, icon: Radio, badge: null },

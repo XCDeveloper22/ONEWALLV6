@@ -8,6 +8,7 @@ import {
   ChevronRight,
   ExternalLink,
   EyeOff,
+  FlaskConical,
   Globe,
   Info,
   Loader2,
@@ -36,6 +37,7 @@ export type MobileMenuDestination =
   | 'groups'
   | 'events'
   | 'tutoring'
+  | 'research'
   | 'confessions'
   | 'polls'
   | 'online'
@@ -112,6 +114,8 @@ export function MobileMenuView({
         return featureFlags.events;
       case 'tutoring':
         return featureFlags.tutoring;
+      case 'research':
+        return featureFlags.research;
       case 'confessions':
         return featureFlags.confessions;
       case 'polls':
@@ -162,6 +166,14 @@ export function MobileMenuView({
       icon: BookOpen,
       iconBg: 'bg-sky-500/12 dark:bg-sky-400/15 border-sky-500/25 dark:border-sky-400/25',
       iconColor: 'text-sky-700 dark:text-sky-300',
+    },
+    {
+      id: 'research',
+      title: 'Research & Volunteers',
+      subtitle: 'Papers, study help, files & links',
+      icon: FlaskConical,
+      iconBg: 'bg-rose-500/12 dark:bg-rose-400/15 border-rose-500/25 dark:border-rose-400/25',
+      iconColor: 'text-[#881337] dark:text-rose-300',
     },
     {
       id: 'live',

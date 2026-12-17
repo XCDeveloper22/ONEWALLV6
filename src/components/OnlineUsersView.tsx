@@ -72,6 +72,7 @@ const SECTION_LABELS: Record<WorkspaceSection, string> = {
   groups: 'In Study Circles',
   events: 'In Events & Calendar',
   tutoring: 'In Peer Tutoring',
+  research: 'In Research Hub',
   confessions: 'In Confessions',
   polls: 'In Polls & Votes',
   saved: 'In Saved Posts',

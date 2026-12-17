@@ -8,6 +8,7 @@ export type WorkspaceSection =
   | 'groups'
   | 'events'
   | 'tutoring'
+  | 'research'
   | 'confessions'
   | 'polls'
   | 'saved'

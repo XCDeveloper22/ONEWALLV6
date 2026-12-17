@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Clock,
   Globe,
+  ImagePlus,
   ListFilter,
   Loader2,
   MapPin,
@@ -16,10 +17,11 @@ import {
   Share2,
   Star,
   Trash2,
+  Upload,
   Users,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   createCampusEvent,
   deleteCampusEvent,
@@ -27,6 +29,7 @@ import {
   setEventRsvp,
   triggerSingleEventReminderNotification,
 } from '../services/communityPlusService';
+import { uploadFeedMediaFiles, validateFeedFile } from '../services/feedService';
 import {
   type CampusEventRecord,
   EVENT_CATEGORIES,
@@ -105,6 +108,11 @@ export function EventsView({
   const [isOnline, setIsOnline] = useState(false);
   const [bannerTone, setBannerTone] =
     useState<CampusEventRecord['banner_tone']>('maroon');
+  const [photoUrl, setPhotoUrl] = useState('');
+  const [photoName, setPhotoName] = useState('');
+  const [isDraggingPhoto, setIsDraggingPhoto] = useState(false);
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [busyRsvpEventId, setBusyRsvpEventId] = useState<string | null>(null);
 
@@ -188,9 +196,56 @@ export function EventsView({
     return cells;
   }, [calendarMonth, events]);
 
+  async function handleEventPhotoSelect(fileList: FileList | null) {
+    const file = fileList?.[0];
+    if (!file || isUploadingPhoto) return;
+
+    if (!file.type.startsWith('image/')) {
+      showToast({
+        type: 'warning',
+        title: 'Image required',
+        message: 'Please drag & drop a JPG, PNG, GIF, or WebP photo for the event.',
+      });
+      return;
+    }
+
+    const validation = validateFeedFile(file);
+    if ('error' in validation) {
+      showToast({
+        type: 'warning',
+        title: 'Unsupported photo',
+        message: validation.error,
+      });
+      return;
+    }
+
+    setIsUploadingPhoto(true);
+    try {
+      const uploaded = await uploadFeedMediaFiles(user.id, [file]);
+      const first = uploaded[0];
+      if (!first) throw new Error('No image URL returned after upload.');
+      setPhotoUrl(first.url);
+      setPhotoName(first.name);
+      showToast({
+        type: 'success',
+        title: 'Event photo uploaded',
+        message: first.name,
+      });
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'Photo upload failed',
+        message: err instanceof Error ? err.message : 'Please try again.',
+      });
+    } finally {
+      setIsUploadingPhoto(false);
+      if (photoInputRef.current) photoInputRef.current.value = '';
+    }
+  }
+
   async function handleCreateEvent(e: React.FormEvent) {
     e.preventDefault();
-    if (!title.trim() || !startsAtLocal || isCreating) return;
+    if (!title.trim() || !startsAtLocal || isCreating || isUploadingPhoto) return;
     setIsCreating(true);
     try {
       const isoStart = new Date(startsAtLocal).toISOString();
@@ -205,6 +260,7 @@ export function EventsView({
         location: isOnline ? location.trim() || 'Online / ONEWALL Live' : location,
         isOnline,
         bannerTone,
+        photoUrl: photoUrl.trim(),
       });
       setEvents((prev) =>
         [...prev, created].sort(
@@ -215,6 +271,9 @@ export function EventsView({
       setTitle('');
       setDescription('');
       setLocation('');
+      setPhotoUrl('');
+      setPhotoName('');
+      setIsDraggingPhoto(false);
       showToast({
         type: 'success',
         title: 'Event published',
@@ -549,6 +608,17 @@ export function EventsView({
                       )}
                     </div>
 
+                    {ev.photo_url && (
+                      <div className="relative h-44 sm:h-48 w-full overflow-hidden bg-black/10 dark:bg-white/5 border-b border-black/[0.06] dark:border-white/[0.08]">
+                        <img
+                          src={ev.photo_url}
+                          alt={ev.title}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
+
                     <div className="p-5 space-y-3">
                       <div className="space-y-1.5 text-xs text-[#4C3940] dark:text-zinc-300">
                         <p className="flex items-center gap-2 font-mono font-semibold text-[#881337] dark:text-rose-300">
@@ -755,6 +825,105 @@ export function EventsView({
               </div>
 
               <div>
+                <label className="block text-xs font-semibold mb-1.5">
+                  Event Poster / Photo (Optional)
+                </label>
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsDraggingPhoto(true);
+                  }}
+                  onDragLeave={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsDraggingPhoto(false);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsDraggingPhoto(false);
+                    void handleEventPhotoSelect(e.dataTransfer.files);
+                  }}
+                  onClick={() => photoInputRef.current?.click()}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      photoInputRef.current?.click();
+                    }
+                  }}
+                  className={`rounded-2xl border-2 border-dashed p-3.5 transition-colors cursor-pointer ${
+                    isDraggingPhoto
+                      ? 'border-[#881337] bg-[#881337]/10 dark:bg-rose-500/15'
+                      : 'border-black/15 dark:border-white/20 glass-subtle hover:border-[#881337]/60'
+                  }`}
+                >
+                  <input
+                    ref={photoInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => void handleEventPhotoSelect(e.target.files)}
+                  />
+
+                  {photoUrl ? (
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={photoUrl}
+                        alt={photoName || 'Event preview'}
+                        referrerPolicy="no-referrer"
+                        className="w-16 h-16 rounded-xl object-cover shrink-0 border border-black/10 dark:border-white/15"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-semibold truncate">
+                          {photoName || 'Event cover photo attached'}
+                        </p>
+                        <p className="text-[11px] text-[#5C434B] dark:text-zinc-400">
+                          Drop a new photo or click to replace
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPhotoUrl('');
+                          setPhotoName('');
+                        }}
+                        aria-label="Remove event photo"
+                        className="min-h-[34px] min-w-[34px] rounded-lg glass-subtle hover:bg-red-500/15 text-red-600 dark:text-rose-300 flex items-center justify-center cursor-pointer"
+                      >
+                        <X className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-3 text-left">
+                      <div className="w-10 h-10 rounded-xl bg-[#881337]/10 dark:bg-rose-500/15 text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0">
+                        {isUploadingPhoto ? (
+                          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                        ) : isDraggingPhoto ? (
+                          <Upload className="w-4 h-4" aria-hidden="true" />
+                        ) : (
+                          <ImagePlus className="w-4 h-4" aria-hidden="true" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold">
+                          {isUploadingPhoto
+                            ? 'Uploading event photo...'
+                            : 'Drag & drop an event photo here, or click to browse'}
+                        </p>
+                        <p className="text-[11px] text-[#5C434B] dark:text-zinc-400">
+                          JPG, PNG, GIF or WebP up to 15 MB
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div>
                 <label className="block text-xs font-semibold mb-1.5">Theme Banner</label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {(['maroon', 'emerald', 'indigo', 'amber'] as const).map((tone) => (
@@ -783,7 +952,7 @@ export function EventsView({
               </button>
               <button
                 type="submit"
-                disabled={!title.trim() || isCreating}
+                disabled={!title.trim() || isCreating || isUploadingPhoto}
                 className="min-h-[42px] px-5 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 {isCreating && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}

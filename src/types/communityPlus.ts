@@ -93,6 +93,7 @@ export interface CampusEventRecord {
   location: string;
   is_online: boolean;
   banner_tone: 'maroon' | 'emerald' | 'indigo' | 'amber';
+  photo_url?: string;
   created_at: string;
   updated_at: string;
 }
@@ -152,6 +153,59 @@ export interface TutoringReviewRecord {
   reviewer_name: string;
   rating: number;
   comment: string;
+  created_at: string;
+}
+
+export const RESEARCH_FIELDS = [
+  'STEM & Engineering',
+  'Computer Science & AI',
+  'Medicine & Health',
+  'Social Sciences',
+  'Business & Economics',
+  'Arts & Humanities',
+  'Education & Campus',
+] as const;
+
+export type ResearchField = (typeof RESEARCH_FIELDS)[number];
+export type ResearchPostType = 'volunteer' | 'help' | 'paper';
+export type ResearchStatus = 'open' | 'closed';
+
+export interface ResearchMediaItem {
+  url: string;
+  path?: string;
+  type: 'image' | 'video' | 'document';
+  name: string;
+  sizeBytes?: number;
+  ext?: string;
+  mimeType?: string;
+}
+
+export interface ResearchPostRecord {
+  id: string;
+  user_id: string;
+  author_name: string;
+  author_avatar: string;
+  post_type: ResearchPostType;
+  field: ResearchField | string;
+  title: string;
+  description: string;
+  target_participants: string;
+  compensation_note: string;
+  external_link: string;
+  media: ResearchMediaItem[];
+  status: ResearchStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ResearchResponseRecord {
+  id: string;
+  research_id: string;
+  user_id: string;
+  responder_name: string;
+  responder_avatar: string;
+  response_type: 'volunteer' | 'feedback';
+  message: string;
   created_at: string;
 }
 

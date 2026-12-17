@@ -12,6 +12,11 @@ import type {
   ProfileQaQuestionRecord,
   ProfileQaSettingsRecord,
   ProfileWallPostRecord,
+  ResearchMediaItem,
+  ResearchPostRecord,
+  ResearchPostType,
+  ResearchResponseRecord,
+  ResearchStatus,
   StudyGroupMemberRecord,
   StudyGroupRecord,
   TutoringListingRecord,
@@ -20,6 +25,83 @@ import type {
   UserBadgeMetrics,
 } from '../types/communityPlus';
 import { createNotification } from './socialService';
+
+export const RESEARCH_AND_EVENT_MEDIA_SQL = `-- ONEWALL Research Hub + Campus Events Photo Upgrade
+alter table if exists public.campus_events add column if not exists photo_url text not null default '';
+
+create table if not exists public.research_posts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  author_name text not null default '',
+  author_avatar text not null default '',
+  post_type text not null default 'volunteer',
+  field text not null default 'STEM & Engineering',
+  title text not null default '',
+  description text not null default '',
+  target_participants text not null default '',
+  compensation_note text not null default '',
+  external_link text not null default '',
+  media jsonb not null default '[]'::jsonb,
+  status text not null default 'open',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists research_posts_created_at_idx on public.research_posts (created_at desc);
+
+create table if not exists public.research_responses (
+  id uuid primary key default gen_random_uuid(),
+  research_id uuid not null references public.research_posts(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  responder_name text not null default '',
+  responder_avatar text not null default '',
+  response_type text not null default 'volunteer',
+  message text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists research_responses_research_id_idx on public.research_responses (research_id, created_at desc);
+
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on table public.research_posts to authenticated;
+grant select, insert, update, delete on table public.research_responses to authenticated;
+
+alter table public.research_posts enable row level security;
+alter table public.research_responses enable row level security;
+
+drop policy if exists "Authenticated view research posts" on public.research_posts;
+create policy "Authenticated view research posts" on public.research_posts
+  for select to authenticated using (true);
+
+drop policy if exists "Users create research posts" on public.research_posts;
+create policy "Users create research posts" on public.research_posts
+  for insert to authenticated with check (auth.uid() = user_id);
+
+drop policy if exists "Users update research posts" on public.research_posts;
+create policy "Users update research posts" on public.research_posts
+  for update to authenticated
+  using (auth.uid() = user_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com')
+  with check (auth.uid() = user_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com');
+
+drop policy if exists "Users delete research posts" on public.research_posts;
+create policy "Users delete research posts" on public.research_posts
+  for delete to authenticated
+  using (auth.uid() = user_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com');
+
+drop policy if exists "Authenticated view research responses" on public.research_responses;
+create policy "Authenticated view research responses" on public.research_responses
+  for select to authenticated using (true);
+
+drop policy if exists "Users create research responses" on public.research_responses;
+create policy "Users create research responses" on public.research_responses
+  for insert to authenticated with check (auth.uid() = user_id);
+
+drop policy if exists "Users delete research responses" on public.research_responses;
+create policy "Users delete research responses" on public.research_responses
+  for delete to authenticated
+  using (auth.uid() = user_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com');
+
+notify pgrst, 'reload schema';`;
 
 export const COMMUNITY_PLUS_SETUP_SQL = `-- ONEWALL Community Plus: Groups, Events, Profile Wall, Tutoring, & Anonymous Q&A
 create table if not exists public.study_groups (
@@ -98,9 +180,12 @@ create table if not exists public.campus_events (
   location text not null default '',
   is_online boolean not null default false,
   banner_tone text not null default 'maroon',
+  photo_url text not null default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.campus_events add column if not exists photo_url text not null default '';
 
 create table if not exists public.event_rsvps (
   id uuid primary key default gen_random_uuid(),
@@ -167,6 +252,35 @@ create table if not exists public.profile_qa_questions (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.research_posts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  author_name text not null default '',
+  author_avatar text not null default '',
+  post_type text not null default 'volunteer',
+  field text not null default 'STEM & Engineering',
+  title text not null default '',
+  description text not null default '',
+  target_participants text not null default '',
+  compensation_note text not null default '',
+  external_link text not null default '',
+  media jsonb not null default '[]'::jsonb,
+  status text not null default 'open',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.research_responses (
+  id uuid primary key default gen_random_uuid(),
+  research_id uuid not null references public.research_posts(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  responder_name text not null default '',
+  responder_avatar text not null default '',
+  response_type text not null default 'volunteer',
+  message text not null default '',
+  created_at timestamptz not null default now()
+);
+
 grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on table public.study_groups to authenticated;
 grant select, insert, update, delete on table public.study_group_members to authenticated;
@@ -180,6 +294,8 @@ grant select, insert, update, delete on table public.tutoring_listings to authen
 grant select, insert, update, delete on table public.tutoring_reviews to authenticated;
 grant select, insert, update, delete on table public.profile_qa_settings to authenticated;
 grant select, insert, update, delete on table public.profile_qa_questions to authenticated;
+grant select, insert, update, delete on table public.research_posts to authenticated;
+grant select, insert, update, delete on table public.research_responses to authenticated;
 
 alter table public.study_groups enable row level security;
 alter table public.study_group_members enable row level security;
@@ -193,6 +309,8 @@ alter table public.tutoring_listings enable row level security;
 alter table public.tutoring_reviews enable row level security;
 alter table public.profile_qa_settings enable row level security;
 alter table public.profile_qa_questions enable row level security;
+alter table public.research_posts enable row level security;
+alter table public.research_responses enable row level security;
 
 drop policy if exists "Authenticated view groups" on public.study_groups;
 create policy "Authenticated view groups" on public.study_groups for select to authenticated using (true);
@@ -238,6 +356,10 @@ drop policy if exists "Authenticated view events" on public.campus_events;
 create policy "Authenticated view events" on public.campus_events for select to authenticated using (true);
 drop policy if exists "Users create events" on public.campus_events;
 create policy "Users create events" on public.campus_events for insert to authenticated with check (auth.uid() = creator_id);
+drop policy if exists "Creators update events" on public.campus_events;
+create policy "Creators update events" on public.campus_events for update to authenticated
+  using (auth.uid() = creator_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com')
+  with check (auth.uid() = creator_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com');
 drop policy if exists "Users delete own events" on public.campus_events;
 create policy "Users delete own events" on public.campus_events for delete to authenticated
   using (auth.uid() = creator_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com');
@@ -289,6 +411,26 @@ drop policy if exists "Target deletes qa questions" on public.profile_qa_questio
 create policy "Target deletes qa questions" on public.profile_qa_questions for delete to authenticated
   using (auth.uid() = target_user_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com');
 
+drop policy if exists "Authenticated view research posts" on public.research_posts;
+create policy "Authenticated view research posts" on public.research_posts for select to authenticated using (true);
+drop policy if exists "Users create research posts" on public.research_posts;
+create policy "Users create research posts" on public.research_posts for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "Users update research posts" on public.research_posts;
+create policy "Users update research posts" on public.research_posts for update to authenticated
+  using (auth.uid() = user_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com')
+  with check (auth.uid() = user_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com');
+drop policy if exists "Users delete research posts" on public.research_posts;
+create policy "Users delete research posts" on public.research_posts for delete to authenticated
+  using (auth.uid() = user_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com');
+
+drop policy if exists "Authenticated view research responses" on public.research_responses;
+create policy "Authenticated view research responses" on public.research_responses for select to authenticated using (true);
+drop policy if exists "Users create research responses" on public.research_responses;
+create policy "Users create research responses" on public.research_responses for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "Users delete research responses" on public.research_responses;
+create policy "Users delete research responses" on public.research_responses for delete to authenticated
+  using (auth.uid() = user_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com');
+
 notify pgrst, 'reload schema';`;
 
 const LOCAL_KEYS = {
@@ -302,6 +444,8 @@ const LOCAL_KEYS = {
   wallPosts: 'onewall_local_profile_wall_posts_v1',
   tutoring: 'onewall_local_tutoring_listings_v1',
   tutoringReviews: 'onewall_local_tutoring_reviews_v1',
+  researchPosts: 'onewall_local_research_posts_v1',
+  researchResponses: 'onewall_local_research_responses_v1',
   qaSettings: 'onewall_local_qa_settings_v1',
   qaQuestions: 'onewall_local_qa_questions_v1',
   streakPrefix: 'onewall_activity_streak_v1_',
@@ -857,7 +1001,17 @@ export async function fetchCampusEventsBundle(): Promise<{
     throw new Error(rsvpErr.message);
   }
 
-  const events = (eventData ?? []) as CampusEventRecord[];
+  const localEvents = readLocal<CampusEventRecord[]>(LOCAL_KEYS.events, []);
+  const localByEventId = new Map(localEvents.map((e) => [e.id, e]));
+
+  const events = ((eventData ?? []) as CampusEventRecord[]).map((row) => {
+    const localMatch = localByEventId.get(row.id);
+    const hasPhotoCol = typeof row.photo_url === 'string';
+    return {
+      ...row,
+      photo_url: hasPhotoCol ? row.photo_url : localMatch?.photo_url ?? '',
+    };
+  });
   const rsvps = (rsvpData ?? []) as EventRsvpRecord[];
   writeLocal(LOCAL_KEYS.events, events);
   writeLocal(LOCAL_KEYS.rsvps, rsvps);
@@ -876,9 +1030,11 @@ export async function createCampusEvent(input: {
   location: string;
   isOnline: boolean;
   bannerTone: CampusEventRecord['banner_tone'];
+  photoUrl?: string;
 }): Promise<CampusEventRecord> {
   const now = new Date().toISOString();
-  const payload = {
+  const cleanPhotoUrl = (input.photoUrl || '').trim();
+  const basePayload = {
     creator_id: input.creatorId,
     creator_name: input.creatorName,
     creator_avatar: input.creatorAvatar,
@@ -891,18 +1047,30 @@ export async function createCampusEvent(input: {
     is_online: input.isOnline,
     banner_tone: input.bannerTone,
   };
+  const payload = cleanPhotoUrl ? { ...basePayload, photo_url: cleanPhotoUrl } : basePayload;
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('campus_events')
     .insert(payload)
     .select('*')
     .single();
 
+  if (error && cleanPhotoUrl && isMissingColumnError(error, 'photo_url')) {
+    const fallbackRes = await supabase
+      .from('campus_events')
+      .insert(basePayload)
+      .select('*')
+      .single();
+    data = fallbackRes.data;
+    error = fallbackRes.error;
+  }
+
   if (error) {
     if (isMissingOrDeniedTable(error)) {
       const localItem: CampusEventRecord = {
         id: makeId(),
-        ...payload,
+        ...basePayload,
+        photo_url: cleanPhotoUrl,
         created_at: now,
         updated_at: now,
       };
@@ -914,7 +1082,18 @@ export async function createCampusEvent(input: {
     }
     throw new Error(error.message);
   }
-  return data as CampusEventRecord;
+  const saved: CampusEventRecord = {
+    ...(data as CampusEventRecord),
+    photo_url:
+      typeof (data as CampusEventRecord).photo_url === 'string'
+        ? (data as CampusEventRecord).photo_url
+        : cleanPhotoUrl,
+  };
+  writeLocal(LOCAL_KEYS.events, [
+    ...readLocal<CampusEventRecord[]>(LOCAL_KEYS.events, []).filter((e) => e.id !== saved.id),
+    saved,
+  ]);
+  return saved;
 }
 
 export async function deleteCampusEvent(eventId: string): Promise<void> {
@@ -1503,6 +1682,230 @@ export async function createTutoringReview(input: {
     return localItem;
   }
   return data as TutoringReviewRecord;
+}
+
+// ============================================================================
+// 4B. Research Hub & Volunteer Recruitment
+// ============================================================================
+
+function normalizeResearchPost(row: ResearchPostRecord): ResearchPostRecord {
+  return {
+    ...row,
+    post_type: (row.post_type || 'volunteer') as ResearchPostType,
+    status: (row.status || 'open') as ResearchStatus,
+    target_participants: row.target_participants || '',
+    compensation_note: row.compensation_note || '',
+    external_link: row.external_link || '',
+    media: Array.isArray(row.media) ? row.media : [],
+  };
+}
+
+export async function fetchResearchBundle(): Promise<{
+  posts: ResearchPostRecord[];
+  responses: ResearchResponseRecord[];
+  setupMissing: boolean;
+}> {
+  const { data: postData, error: postErr } = await supabase
+    .from('research_posts')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(120);
+
+  if (postErr) {
+    if (isMissingOrDeniedTable(postErr)) {
+      return {
+        posts: readLocal<ResearchPostRecord[]>(LOCAL_KEYS.researchPosts, []).map(
+          normalizeResearchPost,
+        ),
+        responses: readLocal<ResearchResponseRecord[]>(LOCAL_KEYS.researchResponses, []),
+        setupMissing: true,
+      };
+    }
+    throw new Error(postErr.message);
+  }
+
+  const { data: respData, error: respErr } = await supabase
+    .from('research_responses')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(600);
+
+  if (respErr && !isMissingOrDeniedTable(respErr)) {
+    throw new Error(respErr.message);
+  }
+
+  const posts = ((postData ?? []) as ResearchPostRecord[]).map(normalizeResearchPost);
+  const responses = (respData ?? []) as ResearchResponseRecord[];
+  writeLocal(LOCAL_KEYS.researchPosts, posts);
+  writeLocal(LOCAL_KEYS.researchResponses, responses);
+  return { posts, responses, setupMissing: false };
+}
+
+export async function createResearchPost(input: {
+  userId: string;
+  authorName: string;
+  authorAvatar: string;
+  postType: ResearchPostType;
+  field: string;
+  title: string;
+  description: string;
+  targetParticipants?: string;
+  compensationNote?: string;
+  externalLink?: string;
+  media?: ResearchMediaItem[];
+}): Promise<ResearchPostRecord> {
+  const now = new Date().toISOString();
+  const payload = {
+    user_id: input.userId,
+    author_name: input.authorName,
+    author_avatar: input.authorAvatar,
+    post_type: input.postType,
+    field: input.field,
+    title: input.title.trim().slice(0, 140),
+    description: input.description.trim().slice(0, 2000),
+    target_participants: (input.targetParticipants || '').trim().slice(0, 120),
+    compensation_note: (input.compensationNote || '').trim().slice(0, 140),
+    external_link: (input.externalLink || '').trim().slice(0, 500),
+    media: Array.isArray(input.media) ? input.media : [],
+    status: 'open' as ResearchStatus,
+  };
+
+  const { data, error } = await supabase
+    .from('research_posts')
+    .insert(payload)
+    .select('*')
+    .single();
+
+  if (error) {
+    if (!isMissingOrDeniedTable(error)) throw new Error(error.message);
+    const localItem: ResearchPostRecord = {
+      id: makeId(),
+      ...payload,
+      created_at: now,
+      updated_at: now,
+    };
+    writeLocal(LOCAL_KEYS.researchPosts, [
+      localItem,
+      ...readLocal<ResearchPostRecord[]>(LOCAL_KEYS.researchPosts, []),
+    ]);
+    return localItem;
+  }
+
+  return normalizeResearchPost(data as ResearchPostRecord);
+}
+
+export async function updateResearchPostStatus(
+  researchId: string,
+  nextStatus: ResearchStatus,
+): Promise<ResearchPostRecord | null> {
+  const now = new Date().toISOString();
+  const { data, error } = await supabase
+    .from('research_posts')
+    .update({ status: nextStatus, updated_at: now })
+    .eq('id', researchId)
+    .select('*')
+    .maybeSingle();
+
+  if (error && !isMissingOrDeniedTable(error)) {
+    throw new Error(error.message);
+  }
+
+  let updatedLocal: ResearchPostRecord | null = null;
+  const prev = readLocal<ResearchPostRecord[]>(LOCAL_KEYS.researchPosts, []);
+  const nextList = prev.map((item) => {
+    if (item.id !== researchId) return item;
+    updatedLocal = { ...item, status: nextStatus, updated_at: now };
+    return updatedLocal;
+  });
+  writeLocal(LOCAL_KEYS.researchPosts, nextList);
+
+  return data ? normalizeResearchPost(data as ResearchPostRecord) : updatedLocal;
+}
+
+export async function deleteResearchPost(researchId: string): Promise<void> {
+  const { error } = await supabase.from('research_posts').delete().eq('id', researchId);
+  if (error && !isMissingOrDeniedTable(error)) throw new Error(error.message);
+  writeLocal(
+    LOCAL_KEYS.researchPosts,
+    readLocal<ResearchPostRecord[]>(LOCAL_KEYS.researchPosts, []).filter(
+      (p) => p.id !== researchId,
+    ),
+  );
+  writeLocal(
+    LOCAL_KEYS.researchResponses,
+    readLocal<ResearchResponseRecord[]>(LOCAL_KEYS.researchResponses, []).filter(
+      (r) => r.research_id !== researchId,
+    ),
+  );
+}
+
+export async function submitResearchResponse(input: {
+  researchId: string;
+  researchTitle: string;
+  researchAuthorId: string;
+  userId: string;
+  responderName: string;
+  responderAvatar: string;
+  responseType: 'volunteer' | 'feedback';
+  message: string;
+}): Promise<ResearchResponseRecord> {
+  const now = new Date().toISOString();
+  const payload = {
+    research_id: input.researchId,
+    user_id: input.userId,
+    responder_name: input.responderName,
+    responder_avatar: input.responderAvatar,
+    response_type: input.responseType,
+    message: input.message.trim().slice(0, 600),
+  };
+
+  const { data, error } = await supabase
+    .from('research_responses')
+    .insert(payload)
+    .select('*')
+    .single();
+
+  let saved: ResearchResponseRecord;
+  if (error) {
+    if (!isMissingOrDeniedTable(error)) throw new Error(error.message);
+    saved = { id: makeId(), ...payload, created_at: now };
+    writeLocal(LOCAL_KEYS.researchResponses, [
+      saved,
+      ...readLocal<ResearchResponseRecord[]>(LOCAL_KEYS.researchResponses, []),
+    ]);
+  } else {
+    saved = data as ResearchResponseRecord;
+  }
+
+  if (input.researchAuthorId !== input.userId) {
+    void createNotification({
+      recipientId: input.researchAuthorId,
+      actorId: input.userId,
+      actorName: input.responderName,
+      actorAvatar: input.responderAvatar,
+      isAnonymous: false,
+      type: 'research_activity',
+      entityId: input.researchId,
+      title:
+        input.responseType === 'volunteer'
+          ? `${input.responderName} volunteered for "${input.researchTitle}"`
+          : `${input.responderName} replied on "${input.researchTitle}"`,
+      body: payload.message || 'Check the Research Hub to connect or follow up.',
+    });
+  }
+
+  return saved;
+}
+
+export async function deleteResearchResponse(responseId: string): Promise<void> {
+  const { error } = await supabase.from('research_responses').delete().eq('id', responseId);
+  if (error && !isMissingOrDeniedTable(error)) throw new Error(error.message);
+  writeLocal(
+    LOCAL_KEYS.researchResponses,
+    readLocal<ResearchResponseRecord[]>(LOCAL_KEYS.researchResponses, []).filter(
+      (r) => r.id !== responseId,
+    ),
+  );
 }
 
 // ============================================================================
