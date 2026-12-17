@@ -369,13 +369,13 @@ export function PrivateMessagesView({
 
   useEffect(() => {
     if (!showOptionsMenu) return;
-    const onPointerDown = (e: MouseEvent) => {
+    const onPointerDown = (e: PointerEvent) => {
       if (optionsMenuRef.current && !optionsMenuRef.current.contains(e.target as Node)) {
         setShowOptionsMenu(false);
       }
     };
-    window.addEventListener('mousedown', onPointerDown);
-    return () => window.removeEventListener('mousedown', onPointerDown);
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => window.removeEventListener('pointerdown', onPointerDown);
   }, [showOptionsMenu]);
 
   useEffect(() => {
@@ -955,14 +955,14 @@ export function PrivateMessagesView({
         </div>
       )}
       {/* Messenger Conversation Header (Original Maroon/Rose Palette) */}
-      <div className="px-2 sm:px-4 pt-[max(0.35rem,env(safe-area-inset-top))] md:pt-1.5 pb-1.5 min-h-[56px] glass-bar backdrop-blur-md border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
+      <div className="relative z-30 px-2 sm:px-4 pt-[max(0.35rem,env(safe-area-inset-top))] md:pt-1.5 pb-1.5 min-h-[56px] glass-bar backdrop-blur-md border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 min-w-0 flex-1 overflow-hidden">
           {onBackToThreads && (
             <button
               type="button"
               onClick={onBackToThreads}
               aria-label="Back to chats"
-              className="md:hidden w-11 h-11 -ml-1 rounded-full text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center shrink-0 cursor-pointer"
+              className="md:hidden w-10 h-10 -ml-0.5 rounded-full text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center shrink-0 cursor-pointer"
             >
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -970,7 +970,7 @@ export function PrivateMessagesView({
           <button
             type="button"
             onClick={() => onOpenProfile(selectedPartnerId)}
-            className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer group"
+            className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 overflow-hidden text-left cursor-pointer group"
           >
             <div className="relative shrink-0">
               <UserAvatar
@@ -983,22 +983,24 @@ export function PrivateMessagesView({
                 <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-[#FCF9FA] dark:ring-zinc-950" />
               )}
             </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-1 min-w-0">
-                <h1 className="text-[15px] font-bold text-[#1C1014] dark:text-zinc-100 truncate group-hover:underline leading-tight">
+            <div className="min-w-0 flex-1 overflow-hidden">
+              <div className="flex items-center gap-1 min-w-0">
+                <h1 className="text-[14px] sm:text-[15px] font-bold text-[#1C1014] dark:text-zinc-100 truncate group-hover:underline leading-tight">
                   {partnerName}
                 </h1>
-                <UserBadges
-                  isOwner={partnerOwner}
-                  isDeveloper={partnerDeveloper}
-                  isVerified={partnerVerified}
-                  compact
-                />
-                {isPartnerMuted && (
-                  <VolumeX className="w-3.5 h-3.5 text-[#5C434B] dark:text-zinc-400 shrink-0" aria-label="Muted" />
-                )}
+                <span className="shrink-0 inline-flex items-center gap-1">
+                  <UserBadges
+                    isOwner={partnerOwner}
+                    isDeveloper={partnerDeveloper}
+                    isVerified={partnerVerified}
+                    compact
+                  />
+                  {isPartnerMuted && (
+                    <VolumeX className="w-3.5 h-3.5 text-[#5C434B] dark:text-zinc-400 shrink-0" aria-label="Muted" />
+                  )}
+                </span>
               </div>
-              <p className="text-[12px] font-medium text-[#5C434B] dark:text-zinc-400 truncate leading-tight">
+              <p className="text-[11px] sm:text-[12px] font-medium text-[#5C434B] dark:text-zinc-400 truncate leading-tight">
                 {isPartnerBlocked
                   ? 'Blocked conversation'
                   : isPartnerTyping
@@ -1042,9 +1044,9 @@ export function PrivateMessagesView({
                 }
                 title={`Audio call ${partnerName}`}
                 aria-label={`Audio call ${partnerName}`}
-                className="w-11 h-11 md:w-10 md:h-10 rounded-full text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-10 h-10 rounded-full text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
               >
-                <Phone className="w-[19px] h-[19px]" aria-hidden="true" />
+                <Phone className="w-[18px] h-[18px] sm:w-[19px] sm:h-[19px]" aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -1069,9 +1071,9 @@ export function PrivateMessagesView({
                 }
                 title={`Video call ${partnerName}`}
                 aria-label={`Video call ${partnerName}`}
-                className="w-11 h-11 md:w-10 md:h-10 rounded-full text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-10 h-10 rounded-full text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
               >
-                <Video className="w-[20px] h-[20px]" aria-hidden="true" />
+                <Video className="w-[19px] h-[19px] sm:w-[20px] sm:h-[20px]" aria-hidden="true" />
               </button>
             </>
           )}
@@ -1082,13 +1084,13 @@ export function PrivateMessagesView({
             title="Chat options"
             aria-label="Conversation options"
             aria-expanded={showOptionsMenu}
-            className="w-11 h-11 md:w-10 md:h-10 rounded-full text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-10 h-10 rounded-full bg-black/[0.04] dark:bg-white/[0.06] sm:bg-transparent text-[#881337] dark:text-rose-300 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
           >
             <MoreVertical className="w-[19px] h-[19px]" aria-hidden="true" />
           </button>
 
           {showOptionsMenu && (
-            <div className="absolute right-0 top-12 w-56 rounded-2xl glass-modal py-1.5 z-40">
+            <div className="absolute right-0 top-12 w-56 max-w-[calc(100vw-1rem)] rounded-2xl glass-modal py-1.5 z-50">
               <button
                 type="button"
                 onClick={() => {

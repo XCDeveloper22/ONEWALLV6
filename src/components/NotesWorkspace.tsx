@@ -4067,7 +4067,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                             className={`mr-1 w-10 h-10 md:w-8 md:h-8 rounded-full flex items-center justify-center shrink-0 transition-opacity cursor-pointer ${
                               isRowMenuOpen
                                 ? 'opacity-100 glass-subtle text-[#881337] dark:text-rose-300 shadow-xs'
-                                : 'opacity-85 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-[#5C434B] dark:text-zinc-400'
+                                : 'opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-[#5C434B] dark:text-zinc-400'
                             }`}
                           >
                             <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
