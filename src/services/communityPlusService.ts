@@ -31,9 +31,12 @@ create table if not exists public.study_groups (
   description text not null default '',
   visibility text not null default 'public',
   banner_tone text not null default 'maroon',
+  cover_url text not null default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.study_groups add column if not exists cover_url text not null default '';
 
 create table if not exists public.study_group_members (
   id uuid primary key default gen_random_uuid(),
@@ -547,7 +550,7 @@ export async function updateStudyGroupCover(groupId: string, coverUrl: string | 
     .update({ cover_url: coverUrl, updated_at: new Date().toISOString() })
     .eq('id', groupId);
 
-  if (error && !isMissingOrDeniedTable(error)) {
+  if (error && !isMissingOrDeniedTable(error) && !error.message.includes('cover_url')) {
     throw new Error(error.message);
   }
   const groups = readLocal<StudyGroupRecord[]>(LOCAL_KEYS.groups, []);
