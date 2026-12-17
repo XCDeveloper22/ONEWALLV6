@@ -541,6 +541,20 @@ export async function deleteStudyGroup(groupId: string): Promise<void> {
   );
 }
 
+export async function updateStudyGroupCover(groupId: string, coverUrl: string | null): Promise<void> {
+  const { error } = await supabase
+    .from('study_groups')
+    .update({ cover_url: coverUrl, updated_at: new Date().toISOString() })
+    .eq('id', groupId);
+
+  if (error && !isMissingOrDeniedTable(error)) {
+    throw new Error(error.message);
+  }
+  const groups = readLocal<StudyGroupRecord[]>(LOCAL_KEYS.groups, []);
+  const updated = groups.map((g) => (g.id === groupId ? { ...g, cover_url: coverUrl, updated_at: new Date().toISOString() } : g));
+  writeLocal(LOCAL_KEYS.groups, updated);
+}
+
 export async function fetchGroupWorkspaceDetails(groupId: string): Promise<{
   posts: GroupPostRecord[];
   materials: GroupSharedMaterialRecord[];

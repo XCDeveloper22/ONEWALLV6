@@ -27,6 +27,7 @@ import {
   Video,
   VolumeX,
   X,
+  Sparkles,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -237,6 +238,64 @@ export function PrivateMessagesView({
     null,
   );
   const [isAtBottom, setIsAtBottom] = useState(true);
+
+  const dmThemeKey = selectedPartnerId ? `onewall_dm_theme_${[user.id, selectedPartnerId].sort().join('_')}` : null;
+  const [dmTheme, setDmTheme] = useState<'blue' | 'maroon' | 'emerald' | 'violet' | 'sunset' | 'pink'>('maroon');
+  const [showThemePicker, setShowThemePicker] = useState(false);
+
+  useEffect(() => {
+    if (!dmThemeKey) return;
+    const saved = localStorage.getItem(dmThemeKey);
+    if (saved && ['blue', 'maroon', 'emerald', 'violet', 'sunset', 'pink'].includes(saved)) {
+      setDmTheme(saved as any);
+    } else {
+      setDmTheme('maroon');
+    }
+  }, [dmThemeKey]);
+
+  const handleSetDmTheme = (newTheme: 'blue' | 'maroon' | 'emerald' | 'violet' | 'sunset' | 'pink') => {
+    setDmTheme(newTheme);
+    if (dmThemeKey) {
+      localStorage.setItem(dmThemeKey, newTheme);
+      window.dispatchEvent(new Event('storage'));
+    }
+    setShowThemePicker(false);
+    showToast({ type: 'success', title: 'Messenger theme updated for this chat' });
+  };
+
+  const THEME_STYLES = {
+    blue: {
+      bg: 'bg-gradient-to-br from-[#0084FF] to-[#00C6FF]',
+      text: 'text-[#0084FF]',
+      ring: 'ring-[#0084FF]',
+    },
+    maroon: {
+      bg: 'bg-gradient-to-br from-[#6B0F2B] via-[#881337] to-[#9F1239]',
+      text: 'text-[#881337]',
+      ring: 'ring-[#881337]',
+    },
+    emerald: {
+      bg: 'bg-gradient-to-br from-[#047857] via-[#059669] to-[#10B981]',
+      text: 'text-[#059669]',
+      ring: 'ring-[#059669]',
+    },
+    violet: {
+      bg: 'bg-gradient-to-br from-[#6D28D9] via-[#7C3AED] to-[#8B5CF6]',
+      text: 'text-[#7C3AED]',
+      ring: 'ring-[#7C3AED]',
+    },
+    sunset: {
+      bg: 'bg-gradient-to-br from-[#C2410C] via-[#EA580C] to-[#F97316]',
+      text: 'text-[#EA580C]',
+      ring: 'ring-[#EA580C]',
+    },
+    pink: {
+      bg: 'bg-gradient-to-br from-[#BE185D] via-[#DB2777] to-[#EC4899]',
+      text: 'text-[#DB2777]',
+      ring: 'ring-[#DB2777]',
+    },
+  };
+  const currentTheme = THEME_STYLES[dmTheme] ?? THEME_STYLES.maroon;
 
   const { getSummary: getReactionSummary, toggleReaction } = useMessageReactions(
     'dm',
@@ -1055,6 +1114,17 @@ export function PrivateMessagesView({
               <button
                 type="button"
                 onClick={() => {
+                  setShowOptionsMenu(false);
+                  setShowThemePicker(true);
+                }}
+                className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-[#1C1014] dark:text-zinc-100 hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-2.5 cursor-pointer"
+              >
+                <Sparkles className="w-4 h-4 text-[#881337] dark:text-rose-300" aria-hidden="true" />
+                <span>Change Theme & Color</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
                   const muted = toggleMuteUser(selectedPartnerId);
                   setShowOptionsMenu(false);
                   showToast({
@@ -1564,10 +1634,10 @@ export function PrivateMessagesView({
                           sharedPost && !remainingText && msg.media.length === 0
                             ? 'p-1.5 bg-transparent'
                             : isOwn
-                              ? 'px-3.5 py-2 bg-gradient-to-br from-[#6B0F2B] via-[#881337] to-[#9F1239] text-white shadow-xs'
+                              ? `px-3.5 py-2 ${currentTheme.bg} text-white shadow-xs`
                               : 'px-3.5 py-2 glass-surface text-[#1C1014] dark:text-zinc-100'
                         } text-[15px] leading-[1.42] space-y-2 transition-all ${
-                          isHighlighted ? 'ring-2 ring-[#881337] ring-offset-2' : ''
+                          isHighlighted ? `ring-2 ${currentTheme.ring} ring-offset-2` : ''
                         }`}
                       >
 
@@ -2142,6 +2212,51 @@ export function PrivateMessagesView({
           </motion.div>
         )}
       </AnimatePresence>
+      {showThemePicker && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-sm glass-modal rounded-2xl p-5 space-y-4 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h2 className="font-serif text-base font-bold text-[#1C1014] dark:text-zinc-100">
+                Choose Chat Theme
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowThemePicker(false)}
+                className="p-1 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#5C434B] dark:text-zinc-400 cursor-pointer"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
+            <p className="text-xs text-[#5C434B] dark:text-zinc-400">
+              Pick a messenger color theme. This updates the chat bubbles and accents for both you and {partnerName}.
+            </p>
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              {[
+                { id: 'maroon', name: 'Classic Maroon', color: 'bg-[#881337]' },
+                { id: 'blue', name: 'Messenger Blue', color: 'bg-[#0084FF]' },
+                { id: 'emerald', name: 'Emerald Green', color: 'bg-[#059669]' },
+                { id: 'violet', name: 'Violet Purple', color: 'bg-[#7C3AED]' },
+                { id: 'sunset', name: 'Sunset Orange', color: 'bg-[#EA580C]' },
+                { id: 'pink', name: 'Hot Pink', color: 'bg-[#DB2777]' },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => handleSetDmTheme(t.id as any)}
+                  className={`p-3 rounded-xl border flex items-center gap-2.5 text-xs font-semibold cursor-pointer transition-all ${
+                    dmTheme === t.id
+                      ? 'border-[#881337] ring-2 ring-[#881337]/30 bg-black/[0.03] dark:bg-white/[0.06]'
+                      : 'border-black/[0.08] dark:border-white/[0.08] hover:bg-black/[0.02] dark:hover:bg-white/[0.04]'
+                  }`}
+                >
+                  <span className={`w-4 h-4 rounded-full ${t.color} shrink-0`} />
+                  <span className="truncate text-[#1C1014] dark:text-zinc-100">{t.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

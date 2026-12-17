@@ -21,6 +21,7 @@ import {
   UserPlus,
   Users,
   X,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -36,6 +37,7 @@ import {
   leaveStudyGroup,
   sendGroupChatMessage,
   shareGroupMaterial,
+  updateStudyGroupCover,
 } from '../services/communityPlusService';
 import {
   DOCUMENT_ACCEPT_ATTR,
@@ -154,6 +156,35 @@ export function GroupsView({
 
   const [chatInput, setChatInput] = useState('');
   const [isSendingChat, setIsSendingChat] = useState(false);
+  const [isUpdatingGroupCover, setIsUpdatingGroupCover] = useState(false);
+  const groupCoverInputRef = useRef<HTMLInputElement | null>(null);
+
+  async function handleUploadGroupCover(file: File) {
+    const validation = validateFeedFile(file);
+    if ('error' in validation) {
+      showToast({ type: 'error', title: validation.error });
+      return;
+    }
+    if (!selectedGroup) return;
+    setIsUpdatingGroupCover(true);
+    try {
+      const uploaded = await uploadFeedMediaFiles(user.id, [file]);
+      const coverUrl = uploaded[0]?.url;
+      if (!coverUrl) throw new Error('Upload failed.');
+      await updateStudyGroupCover(selectedGroup.id, coverUrl);
+      setGroups((prev) =>
+        prev.map((g) => (g.id === selectedGroup.id ? { ...g, cover_url: coverUrl } : g)),
+      );
+      showToast({ type: 'success', title: 'Group cover updated successfully' });
+    } catch (error) {
+      showToast({
+        type: 'error',
+        title: error instanceof Error ? error.message : 'Could not update group cover.',
+      });
+    } finally {
+      setIsUpdatingGroupCover(false);
+    }
+  }
 
   // Share material modal/inline form
   const [isShareMaterialOpen, setIsShareMaterialOpen] = useState(false);
@@ -612,9 +643,19 @@ export function GroupsView({
             {/* Group Cover & Header */}
             <div className="glass-surface rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
               <div
-                className={`h-32 sm:h-40 bg-gradient-to-r ${BANNER_STYLES[selectedGroup.banner_tone]} p-5 flex items-end justify-between text-white`}
+                className={`relative h-32 sm:h-40 ${selectedGroup.cover_url ? '' : `bg-gradient-to-r ${BANNER_STYLES[selectedGroup.banner_tone]}`} p-5 flex items-end justify-between text-white overflow-hidden`}
               >
-                <div className="min-w-0">
+                {selectedGroup.cover_url && (
+                  <div className="absolute inset-0 z-0">
+                    <img
+                      src={selectedGroup.cover_url}
+                      alt={selectedGroup.name}
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
+                  </div>
+                )}
+                <div className="relative z-10 min-w-0">
                   <p className="text-xs font-mono uppercase tracking-wider text-white/80">
                     {selectedGroup.topic} ·{' '}
                     {selectedGroup.visibility === 'private' ? 'Private Circle' : 'Public Circle'}
@@ -623,6 +664,34 @@ export function GroupsView({
                     {selectedGroup.name}
                   </h1>
                 </div>
+                {(selectedGroup.creator_id === user.id || isOwner) && (
+                  <div className="relative z-10">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      ref={groupCoverInputRef}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) void handleUploadGroupCover(file);
+                        e.target.value = '';
+                      }}
+                    />
+                    <button
+                      type="button"
+                      disabled={isUpdatingGroupCover}
+                      onClick={() => groupCoverInputRef.current?.click()}
+                      className="px-3 py-1.5 rounded-xl bg-black/40 hover:bg-black/60 backdrop-blur-md text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      {isUpdatingGroupCover ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                      )}
+                      <span>Change Cover</span>
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

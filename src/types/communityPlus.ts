@@ -19,6 +19,7 @@ export interface StudyGroupRecord {
   description: string;
   visibility: GroupVisibility;
   banner_tone: 'maroon' | 'emerald' | 'indigo' | 'amber';
+  cover_url?: string | null;
   created_at: string;
   updated_at: string;
 }

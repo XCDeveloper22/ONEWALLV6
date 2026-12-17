@@ -5616,7 +5616,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                         { id: 'events', label: 'Events & Calendar', dest: 'events' as MobileMenuDestination, icon: CalendarDays, badge: null },
                         { id: 'tutoring', label: 'Peer Tutoring & Notes', dest: 'tutoring' as MobileMenuDestination, icon: BookOpen, badge: null },
                         { id: 'messages', label: 'Direct Messages', dest: 'messages' as MobileMenuDestination, icon: MessageCircle, badge: unreadDmCount > 0 ? unreadDmCount : null },
-                        { id: 'world-chat', label: 'World Chat', dest: 'world-chat' as MobileMenuDestination, icon: Globe, badge: unreadChatCount > 0 ? unreadChatCount : null },
+                        { id: 'world-chat', label: 'World', dest: 'world-chat' as MobileMenuDestination, icon: Globe, badge: unreadChatCount > 0 ? unreadChatCount : null },
                         { id: 'live', label: 'Livestreams', dest: 'live' as MobileMenuDestination, icon: Radio, badge: null },
                         { id: 'saved', label: 'Saved Posts', dest: 'saved' as MobileMenuDestination, icon: Bookmark, badge: savedItems.length > 0 ? savedItems.length : null },
                         { id: 'online', label: 'Online', dest: 'online' as MobileMenuDestination, icon: Users, badge: onlineUsers.length > 0 ? onlineUsers.length : null },

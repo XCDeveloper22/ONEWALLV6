@@ -189,7 +189,7 @@ export function MobileMenuView({
     },
     {
       id: 'world-chat',
-      title: 'World Chat',
+      title: 'World',
       subtitle: 'Public live room',
       icon: Globe,
       iconBg: 'bg-sky-500/12 dark:bg-sky-400/15 border-sky-500/25 dark:border-sky-400/25',
