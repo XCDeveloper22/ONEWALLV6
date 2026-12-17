@@ -355,6 +355,7 @@ begin
 
   if to_regclass('public.study_groups') is not null then
     execute 'alter table public.study_groups add column if not exists cover_url text not null default ''''';
+    execute 'alter table public.study_groups add column if not exists cover_position text not null default ''50% 50%''';
     grant select, insert, update, delete on table public.study_groups to authenticated;
     execute 'drop policy if exists "Creators update groups" on public.study_groups';
     execute $p$create policy "Creators update groups" on public.study_groups for update to authenticated using (auth.uid() = creator_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com') with check (auth.uid() = creator_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com')$p$;

@@ -13,8 +13,10 @@ import {
   Loader2,
   Lock,
   MessageSquare,
+  Move,
   Plus,
   RefreshCw,
+  RotateCcw,
   Send,
   Trash2,
   Upload,
@@ -23,6 +25,7 @@ import {
   X,
   Image as ImageIcon,
 } from 'lucide-react';
+import { formatCoverPosition, parseCoverPosition } from '../lib/imageProcessing';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   COMMUNITY_PLUS_SETUP_SQL,
@@ -162,9 +165,37 @@ export function GroupsView({
   const [isCoverPickerOpen, setIsCoverPickerOpen] = useState(false);
   const [myPhotosForCover, setMyPhotosForCover] = useState<UserPhotoRecord[]>([]);
   const [isLoadingPhotosForCover, setIsLoadingPhotosForCover] = useState(false);
+  const [draftCoverUrl, setDraftCoverUrl] = useState('');
+  const [draftCoverPosX, setDraftCoverPosX] = useState(50);
+  const [draftCoverPosY, setDraftCoverPosY] = useState(50);
+  const [isRepositioningCover, setIsRepositioningCover] = useState(false);
+  const [inlineCoverPosX, setInlineCoverPosX] = useState(50);
+  const [inlineCoverPosY, setInlineCoverPosY] = useState(50);
   const groupCoverInputRef = useRef<HTMLInputElement | null>(null);
+  const inlineDragCoverRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+    width: number;
+    height: number;
+  } | null>(null);
+  const modalDragCoverRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+    width: number;
+    height: number;
+  } | null>(null);
 
   async function handleOpenCoverPicker() {
+    setDraftCoverUrl(selectedGroup?.cover_url || '');
+    const pos = parseCoverPosition(selectedGroup?.cover_position);
+    setDraftCoverPosX(pos.x);
+    setDraftCoverPosY(pos.y);
     setIsCoverPickerOpen(true);
     setIsLoadingPhotosForCover(true);
     try {
@@ -177,15 +208,26 @@ export function GroupsView({
     }
   }
 
-  async function handleApplyGroupCoverUrl(coverUrl: string | null) {
+  async function handleApplyGroupCoverUrl(
+    coverUrl: string | null,
+    coverPosition?: string,
+  ) {
     if (!selectedGroup) return;
     setIsUpdatingGroupCover(true);
     try {
       const nextUrl = coverUrl ?? '';
-      const res = await updateStudyGroupCover(selectedGroup.id, nextUrl);
+      const nextPosition = nextUrl
+        ? coverPosition || formatCoverPosition(draftCoverPosX, draftCoverPosY)
+        : '50% 50%';
+      const res = await updateStudyGroupCover(selectedGroup.id, nextUrl, nextPosition);
       setGroups((prev) =>
-        prev.map((g) => (g.id === selectedGroup.id ? { ...g, cover_url: nextUrl } : g)),
+        prev.map((g) =>
+          g.id === selectedGroup.id
+            ? { ...g, cover_url: nextUrl, cover_position: nextPosition }
+            : g,
+        ),
       );
+      setIsRepositioningCover(false);
       setIsCoverPickerOpen(false);
       if (!res.syncedToDatabase && isOwner) {
         showToast({
@@ -225,7 +267,10 @@ export function GroupsView({
       const uploaded = await uploadFeedMediaFiles(user.id, [file]);
       const coverUrl = uploaded[0]?.url;
       if (!coverUrl) throw new Error('Upload failed.');
-      await handleApplyGroupCoverUrl(coverUrl);
+      setDraftCoverUrl(coverUrl);
+      setDraftCoverPosX(50);
+      setDraftCoverPosY(50);
+      await handleApplyGroupCoverUrl(coverUrl, '50% 50%');
     } catch (error) {
       showToast({
         type: 'error',
@@ -351,6 +396,13 @@ export function GroupsView({
     () => groups.find((g) => g.id === selectedGroupId) ?? null,
     [groups, selectedGroupId],
   );
+
+  useEffect(() => {
+    setIsRepositioningCover(false);
+    const pos = parseCoverPosition(selectedGroup?.cover_position);
+    setInlineCoverPosX(pos.x);
+    setInlineCoverPosY(pos.y);
+  }, [selectedGroup?.id, selectedGroup?.cover_position]);
 
   const selectedGroupMembers = useMemo(
     () => (selectedGroup ? membersByGroup.get(selectedGroup.id) ?? [] : []),
@@ -692,18 +744,69 @@ export function GroupsView({
             {/* Group Cover & Header */}
             <div className="glass-surface rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(28,16,20,0.05)]">
               <div
-                className={`relative h-32 sm:h-40 ${selectedGroup.cover_url ? '' : `bg-gradient-to-r ${BANNER_STYLES[selectedGroup.banner_tone]}`} p-5 flex items-end justify-between text-white overflow-hidden`}
+                onPointerDown={(e) => {
+                  if (!isRepositioningCover || !selectedGroup.cover_url) return;
+                  if ((e.target as HTMLElement).closest('button')) return;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  inlineDragCoverRef.current = {
+                    pointerId: e.pointerId,
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    originX: inlineCoverPosX,
+                    originY: inlineCoverPosY,
+                    width: rect.width,
+                    height: rect.height,
+                  };
+                }}
+                onPointerMove={(e) => {
+                  const drag = inlineDragCoverRef.current;
+                  if (!drag || drag.pointerId !== e.pointerId) return;
+                  const dx = ((e.clientX - drag.startX) / Math.max(120, drag.width)) * -100;
+                  const dy = ((e.clientY - drag.startY) / Math.max(80, drag.height)) * -100;
+                  setInlineCoverPosX(Math.max(0, Math.min(100, drag.originX + dx)));
+                  setInlineCoverPosY(Math.max(0, Math.min(100, drag.originY + dy)));
+                }}
+                onPointerUp={(e) => {
+                  if (inlineDragCoverRef.current?.pointerId === e.pointerId) {
+                    inlineDragCoverRef.current = null;
+                  }
+                }}
+                onPointerCancel={(e) => {
+                  if (inlineDragCoverRef.current?.pointerId === e.pointerId) {
+                    inlineDragCoverRef.current = null;
+                  }
+                }}
+                className={`relative h-36 sm:h-44 ${selectedGroup.cover_url ? '' : `bg-gradient-to-r ${BANNER_STYLES[selectedGroup.banner_tone]}`} p-5 flex items-end justify-between gap-3 text-white overflow-hidden select-none ${
+                  isRepositioningCover && selectedGroup.cover_url
+                    ? 'touch-none cursor-grab active:cursor-grabbing ring-2 ring-inset ring-white/70'
+                    : ''
+                }`}
               >
                 {selectedGroup.cover_url && (
                   <div className="absolute inset-0 z-0">
                     <img
                       src={selectedGroup.cover_url}
                       alt={selectedGroup.name}
+                      draggable={false}
+                      style={{
+                        objectPosition: isRepositioningCover
+                          ? `${Math.round(inlineCoverPosX)}% ${Math.round(inlineCoverPosY)}%`
+                          : selectedGroup.cover_position || '50% 50%',
+                      }}
                       className="w-full h-full object-cover"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent" />
                   </div>
                 )}
+
+                {isRepositioningCover && selectedGroup.cover_url && (
+                  <div className="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/65 text-white text-[11px] font-medium backdrop-blur-md pointer-events-none">
+                    <Move className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Drag cover to reposition ({Math.round(inlineCoverPosX)}% {Math.round(inlineCoverPosY)}%)</span>
+                  </div>
+                )}
+
                 <div className="relative z-10 min-w-0">
                   <p className="text-xs font-mono uppercase tracking-wider text-white/80">
                     {selectedGroup.topic} ·{' '}
@@ -714,7 +817,7 @@ export function GroupsView({
                   </h1>
                 </div>
                 {(selectedGroup.creator_id === user.id || isOwner) && (
-                  <div className="relative z-10">
+                  <div className="relative z-10 flex flex-wrap items-center justify-end gap-1.5 shrink-0">
                     <input
                       type="file"
                       accept="image/*"
@@ -726,19 +829,85 @@ export function GroupsView({
                         e.target.value = '';
                       }}
                     />
-                    <button
-                      type="button"
-                      disabled={isUpdatingGroupCover}
-                      onClick={() => void handleOpenCoverPicker()}
-                      className="px-3 py-1.5 rounded-xl bg-black/45 hover:bg-black/65 backdrop-blur-md text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                    >
-                      {isUpdatingGroupCover ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                      ) : (
-                        <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
-                      )}
-                      <span>Change Cover</span>
-                    </button>
+                    {isRepositioningCover && selectedGroup.cover_url ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={isUpdatingGroupCover}
+                          onClick={() => {
+                            setInlineCoverPosX(50);
+                            setInlineCoverPosY(50);
+                          }}
+                          className="px-2.5 py-1.5 rounded-xl bg-black/55 hover:bg-black/75 backdrop-blur-md text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Center</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isUpdatingGroupCover}
+                          onClick={() => {
+                            const pos = parseCoverPosition(selectedGroup.cover_position);
+                            setInlineCoverPosX(pos.x);
+                            setInlineCoverPosY(pos.y);
+                            setIsRepositioningCover(false);
+                          }}
+                          className="px-2.5 py-1.5 rounded-xl bg-black/55 hover:bg-black/75 backdrop-blur-md text-white text-xs font-semibold cursor-pointer transition-colors"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isUpdatingGroupCover}
+                          onClick={() =>
+                            void handleApplyGroupCoverUrl(
+                              selectedGroup.cover_url || '',
+                              formatCoverPosition(inlineCoverPosX, inlineCoverPosY),
+                            )
+                          }
+                          className="px-3 py-1.5 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-sm"
+                        >
+                          {isUpdatingGroupCover ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                          ) : (
+                            <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                          )}
+                          <span>Save</span>
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        {selectedGroup.cover_url && (
+                          <button
+                            type="button"
+                            disabled={isUpdatingGroupCover}
+                            onClick={() => {
+                              const pos = parseCoverPosition(selectedGroup.cover_position);
+                              setInlineCoverPosX(pos.x);
+                              setInlineCoverPosY(pos.y);
+                              setIsRepositioningCover(true);
+                            }}
+                            className="px-3 py-1.5 rounded-xl bg-black/45 hover:bg-black/65 backdrop-blur-md text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                          >
+                            <Move className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Reposition</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={isUpdatingGroupCover}
+                          onClick={() => void handleOpenCoverPicker()}
+                          className="px-3 py-1.5 rounded-xl bg-black/45 hover:bg-black/65 backdrop-blur-md text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                        >
+                          {isUpdatingGroupCover ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                          ) : (
+                            <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                          )}
+                          <span>Change Cover</span>
+                        </button>
+                      </>
+                    )}
                   </div>
                 )}
               </div>
@@ -1576,6 +1745,7 @@ export function GroupsView({
                               <img
                                 src={group.cover_url}
                                 alt={group.name}
+                                style={{ objectPosition: group.cover_position || '50% 50%' }}
                                 className="w-full h-full object-cover"
                               />
                               <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent" />
@@ -1812,9 +1982,9 @@ export function GroupsView({
           >
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h2 className="font-serif text-lg font-bold">Change Group Cover</h2>
+                <h2 className="font-serif text-lg font-bold">Change &amp; Adjust Group Cover</h2>
                 <p className="text-xs text-[#5C434B] dark:text-zinc-400">
-                  Upload a photo from your device gallery or pick from your uploaded photos.
+                  Pick a photo, upload from your gallery, or drag the preview below to reposition it.
                 </p>
               </div>
               <button
@@ -1827,29 +1997,122 @@ export function GroupsView({
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={isUpdatingGroupCover}
-                onClick={() => groupCoverInputRef.current?.click()}
-                className="min-h-[40px] px-4 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-              >
-                {isUpdatingGroupCover ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-                )}
-                <span>Upload from Gallery</span>
-              </button>
+            {/* Interactive Cover Position Preview */}
+            {draftCoverUrl && (
+              <div className="space-y-1.5">
+                <div
+                  onPointerDown={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    modalDragCoverRef.current = {
+                      pointerId: e.pointerId,
+                      startX: e.clientX,
+                      startY: e.clientY,
+                      originX: draftCoverPosX,
+                      originY: draftCoverPosY,
+                      width: rect.width,
+                      height: rect.height,
+                    };
+                  }}
+                  onPointerMove={(e) => {
+                    const drag = modalDragCoverRef.current;
+                    if (!drag || drag.pointerId !== e.pointerId) return;
+                    const dx = ((e.clientX - drag.startX) / Math.max(120, drag.width)) * -100;
+                    const dy = ((e.clientY - drag.startY) / Math.max(80, drag.height)) * -100;
+                    setDraftCoverPosX(Math.max(0, Math.min(100, drag.originX + dx)));
+                    setDraftCoverPosY(Math.max(0, Math.min(100, drag.originY + dy)));
+                  }}
+                  onPointerUp={(e) => {
+                    if (modalDragCoverRef.current?.pointerId === e.pointerId) {
+                      modalDragCoverRef.current = null;
+                    }
+                  }}
+                  onPointerCancel={(e) => {
+                    if (modalDragCoverRef.current?.pointerId === e.pointerId) {
+                      modalDragCoverRef.current = null;
+                    }
+                  }}
+                  className="relative h-32 sm:h-36 w-full rounded-2xl overflow-hidden border border-black/10 dark:border-white/10 select-none touch-none cursor-grab active:cursor-grabbing"
+                >
+                  <img
+                    src={draftCoverUrl}
+                    alt="Cover preview"
+                    draggable={false}
+                    style={{
+                      objectPosition: `${Math.round(draftCoverPosX)}% ${Math.round(draftCoverPosY)}%`,
+                    }}
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/60 text-white text-[11px] font-medium backdrop-blur-md pointer-events-none">
+                    <Move className="w-3 h-3" aria-hidden="true" />
+                    <span>Drag cover to reposition</span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between text-xs text-[#6B5058] dark:text-zinc-400">
+                  <span className="font-mono tabular-nums">
+                    Position: {Math.round(draftCoverPosX)}% {Math.round(draftCoverPosY)}%
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDraftCoverPosX(50);
+                      setDraftCoverPosY(50);
+                    }}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#881337] dark:text-rose-300 hover:underline cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                    <span>Center</span>
+                  </button>
+                </div>
+              </div>
+            )}
 
-              {selectedGroup.cover_url && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   disabled={isUpdatingGroupCover}
-                  onClick={() => void handleApplyGroupCoverUrl('')}
-                  className="min-h-[40px] px-3.5 rounded-xl glass-subtle text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  onClick={() => groupCoverInputRef.current?.click()}
+                  className="min-h-[40px] px-4 rounded-xl glass-subtle text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
-                  Reset to Color Banner
+                  {isUpdatingGroupCover ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
+                  <span>Upload from Gallery</span>
+                </button>
+
+                {(draftCoverUrl || selectedGroup.cover_url) && (
+                  <button
+                    type="button"
+                    disabled={isUpdatingGroupCover}
+                    onClick={() => void handleApplyGroupCoverUrl('', '50% 50%')}
+                    className="min-h-[40px] px-3.5 rounded-xl glass-subtle text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  >
+                    Reset to Color
+                  </button>
+                )}
+              </div>
+
+              {draftCoverUrl && (
+                <button
+                  type="button"
+                  disabled={isUpdatingGroupCover}
+                  onClick={() =>
+                    void handleApplyGroupCoverUrl(
+                      draftCoverUrl,
+                      formatCoverPosition(draftCoverPosX, draftCoverPosY),
+                    )
+                  }
+                  className="min-h-[40px] px-4 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  {isUpdatingGroupCover ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
+                  <span>Save Cover</span>
                 </button>
               )}
             </div>
@@ -1869,21 +2132,32 @@ export function GroupsView({
                 </div>
               ) : (
                 <div className="grid grid-cols-3 gap-2">
-                  {myPhotosForCover.map((photo) => (
-                    <button
-                      key={photo.id}
-                      type="button"
-                      disabled={isUpdatingGroupCover}
-                      onClick={() => void handleApplyGroupCoverUrl(photo.image_url)}
-                      className="relative aspect-[16/10] rounded-xl overflow-hidden border border-black/[0.08] dark:border-white/[0.1] hover:ring-2 hover:ring-[#881337] cursor-pointer group"
-                    >
-                      <img
-                        src={photo.image_url}
-                        alt={photo.caption || 'Photo'}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                      />
-                    </button>
-                  ))}
+                  {myPhotosForCover.map((photo) => {
+                    const isSelected = draftCoverUrl === photo.image_url;
+                    return (
+                      <button
+                        key={photo.id}
+                        type="button"
+                        disabled={isUpdatingGroupCover}
+                        onClick={() => {
+                          setDraftCoverUrl(photo.image_url);
+                          setDraftCoverPosX(50);
+                          setDraftCoverPosY(50);
+                        }}
+                        className={`relative aspect-[16/10] rounded-xl overflow-hidden border transition-all cursor-pointer group ${
+                          isSelected
+                            ? 'border-[#881337] ring-2 ring-[#881337]'
+                            : 'border-black/[0.08] dark:border-white/[0.1] hover:ring-2 hover:ring-[#881337]'
+                        }`}
+                      >
+                        <img
+                          src={photo.image_url}
+                          alt={photo.caption || 'Photo'}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                        />
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>

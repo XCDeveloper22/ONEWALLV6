@@ -32,11 +32,13 @@ create table if not exists public.study_groups (
   visibility text not null default 'public',
   banner_tone text not null default 'maroon',
   cover_url text not null default '',
+  cover_position text not null default '50% 50%',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
 alter table public.study_groups add column if not exists cover_url text not null default '';
+alter table public.study_groups add column if not exists cover_position text not null default '50% 50%';
 
 create table if not exists public.study_group_members (
   id uuid primary key default gen_random_uuid(),
@@ -411,24 +413,22 @@ export async function fetchStudyGroupsBundle(): Promise<{
   }
 
   const localGroups = readLocal<StudyGroupRecord[]>(LOCAL_KEYS.groups, []);
-  const localCoverByGroupId = new Map(
-    localGroups
-      .filter((g) => typeof g.cover_url === 'string' && g.cover_url.trim() !== '')
-      .map((g) => [g.id, g.cover_url as string]),
-  );
+  const localByGroupId = new Map(localGroups.map((g) => [g.id, g]));
 
   const groups = ((groupData ?? []) as StudyGroupRecord[]).map((row) => {
+    const localMatch = localByGroupId.get(row.id);
     const hasCoverCol = typeof row.cover_url === 'string';
-    if (hasCoverCol && row.cover_url && row.cover_url.trim() !== '') {
-      return row;
-    }
-    if (!hasCoverCol) {
-      const localCover = localCoverByGroupId.get(row.id);
-      if (localCover) {
-        return { ...row, cover_url: localCover };
-      }
-    }
-    return row;
+    const hasCoverPosCol = typeof row.cover_position === 'string';
+    return {
+      ...row,
+      cover_url: hasCoverCol
+        ? row.cover_url
+        : localMatch?.cover_url ?? '',
+      cover_position:
+        hasCoverPosCol && row.cover_position?.trim()
+          ? row.cover_position
+          : localMatch?.cover_position || '50% 50%',
+    };
   });
   const members = (memberData ?? []) as StudyGroupMemberRecord[];
   writeLocal(LOCAL_KEYS.groups, groups);
@@ -588,17 +588,33 @@ export async function deleteStudyGroup(groupId: string): Promise<void> {
 export async function updateStudyGroupCover(
   groupId: string,
   coverUrl: string | null,
+  coverPosition = '50% 50%',
 ): Promise<{ syncedToDatabase: boolean }> {
   const nextCover = coverUrl ? coverUrl.trim() : '';
+  const nextPosition = coverPosition.trim() || '50% 50%';
   const now = new Date().toISOString();
-  const { error } = await supabase
-    .from('study_groups')
-    .update({ cover_url: nextCover, updated_at: now })
-    .eq('id', groupId);
 
   let syncedToDatabase = true;
+  const { error } = await supabase
+    .from('study_groups')
+    .update({ cover_url: nextCover, cover_position: nextPosition, updated_at: now })
+    .eq('id', groupId);
+
   if (error) {
-    if (isMissingOrDeniedTable(error) || isMissingColumnError(error, 'cover_url')) {
+    if (isMissingColumnError(error, 'cover_position')) {
+      const fallbackRes = await supabase
+        .from('study_groups')
+        .update({ cover_url: nextCover, updated_at: now })
+        .eq('id', groupId);
+      syncedToDatabase = false;
+      if (
+        fallbackRes.error &&
+        !isMissingOrDeniedTable(fallbackRes.error) &&
+        !isMissingColumnError(fallbackRes.error, 'cover_url')
+      ) {
+        throw new Error(fallbackRes.error.message);
+      }
+    } else if (isMissingOrDeniedTable(error) || isMissingColumnError(error, 'cover_url')) {
       syncedToDatabase = false;
     } else {
       throw new Error(error.message);
@@ -607,7 +623,9 @@ export async function updateStudyGroupCover(
 
   const groups = readLocal<StudyGroupRecord[]>(LOCAL_KEYS.groups, []);
   const updated = groups.map((g) =>
-    g.id === groupId ? { ...g, cover_url: nextCover, updated_at: now } : g,
+    g.id === groupId
+      ? { ...g, cover_url: nextCover, cover_position: nextPosition, updated_at: now }
+      : g,
   );
   writeLocal(LOCAL_KEYS.groups, updated);
   return { syncedToDatabase };
