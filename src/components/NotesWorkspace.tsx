@@ -5648,19 +5648,11 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                   <div className="space-y-0.5">
                     {(
                       [
-                        { id: 'feed', label: 'Community Feed', dest: 'feed' as MobileMenuDestination, icon: Home, badge: null },
-                        { id: 'groups', label: 'Groups & Study Circles', dest: 'groups' as MobileMenuDestination, icon: Users, badge: null },
-                        { id: 'events', label: 'Events & Calendar', dest: 'events' as MobileMenuDestination, icon: CalendarDays, badge: null },
-                        { id: 'tutoring', label: 'Peer Tutoring & Notes', dest: 'tutoring' as MobileMenuDestination, icon: BookOpen, badge: null },
-                        { id: 'research', label: 'Research & Volunteers', dest: 'research' as MobileMenuDestination, icon: FlaskConical, badge: null },
                         { id: 'messages', label: 'Direct Messages', dest: 'messages' as MobileMenuDestination, icon: MessageCircle, badge: unreadDmCount > 0 ? unreadDmCount : null },
                         { id: 'world-chat', label: 'World', dest: 'world-chat' as MobileMenuDestination, icon: Globe, badge: unreadChatCount > 0 ? unreadChatCount : null },
                         { id: 'live', label: 'Livestreams', dest: 'live' as MobileMenuDestination, icon: Radio, badge: null },
                         { id: 'saved', label: 'Saved Posts', dest: 'saved' as MobileMenuDestination, icon: Bookmark, badge: savedItems.length > 0 ? savedItems.length : null },
                         { id: 'online', label: 'Online', dest: 'online' as MobileMenuDestination, icon: Users, badge: onlineUsers.length > 0 ? onlineUsers.length : null },
-                        { id: 'confessions', label: 'Anonymous Confessions', dest: 'confessions' as MobileMenuDestination, icon: EyeOff, badge: null },
-                        { id: 'polls', label: 'Live Polls', dest: 'polls' as MobileMenuDestination, icon: BarChart3, badge: null },
-                        { id: 'marketplace', label: 'Marketplace', dest: 'marketplace' as MobileMenuDestination, icon: Store, badge: null },
                         { id: 'suggestions', label: 'Ideas & Suggestions', dest: 'suggestions' as MobileMenuDestination, icon: MessageSquarePlus, badge: null },
                         { id: 'lost-found', label: 'Lost & Found', dest: 'lost-found' as MobileMenuDestination, icon: PackageSearch, badge: null },
                       ] as const
