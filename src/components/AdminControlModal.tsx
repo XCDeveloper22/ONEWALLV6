@@ -352,7 +352,18 @@ begin
     execute 'drop policy if exists "Users delete own polls" on public.polls';
     execute $p$create policy "Users delete own polls" on public.polls for delete to authenticated using (auth.uid() = user_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com')$p$;
   end if;
-end $$;`;
+
+  if to_regclass('public.study_groups') is not null then
+    execute 'alter table public.study_groups add column if not exists cover_url text not null default ''''';
+    grant select, insert, update, delete on table public.study_groups to authenticated;
+    execute 'drop policy if exists "Creators update groups" on public.study_groups';
+    execute $p$create policy "Creators update groups" on public.study_groups for update to authenticated using (auth.uid() = creator_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com') with check (auth.uid() = creator_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com')$p$;
+    execute 'drop policy if exists "Creators delete groups" on public.study_groups';
+    execute $p$create policy "Creators delete groups" on public.study_groups for delete to authenticated using (auth.uid() = creator_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com')$p$;
+  end if;
+end $$;
+
+notify pgrst, 'reload schema';`;
 
 const FEATURE_CONTROL_DEFS: ReadonlyArray<{
   key: keyof FeatureFlags;

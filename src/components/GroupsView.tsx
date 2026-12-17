@@ -44,6 +44,8 @@ import {
   uploadFeedMediaFiles,
   validateFeedFile,
 } from '../services/feedService';
+import { fetchUserPhotos } from '../services/photosService';
+import type { UserPhotoRecord } from '../types/photos';
 import {
   GROUP_TOPICS,
   type GroupChatMessageRecord,
@@ -157,12 +159,64 @@ export function GroupsView({
   const [chatInput, setChatInput] = useState('');
   const [isSendingChat, setIsSendingChat] = useState(false);
   const [isUpdatingGroupCover, setIsUpdatingGroupCover] = useState(false);
+  const [isCoverPickerOpen, setIsCoverPickerOpen] = useState(false);
+  const [myPhotosForCover, setMyPhotosForCover] = useState<UserPhotoRecord[]>([]);
+  const [isLoadingPhotosForCover, setIsLoadingPhotosForCover] = useState(false);
   const groupCoverInputRef = useRef<HTMLInputElement | null>(null);
+
+  async function handleOpenCoverPicker() {
+    setIsCoverPickerOpen(true);
+    setIsLoadingPhotosForCover(true);
+    try {
+      const photos = await fetchUserPhotos(user.id, user.id, true);
+      setMyPhotosForCover(photos.filter((p) => Boolean(p.image_url)));
+    } catch {
+      setMyPhotosForCover([]);
+    } finally {
+      setIsLoadingPhotosForCover(false);
+    }
+  }
+
+  async function handleApplyGroupCoverUrl(coverUrl: string | null) {
+    if (!selectedGroup) return;
+    setIsUpdatingGroupCover(true);
+    try {
+      const nextUrl = coverUrl ?? '';
+      const res = await updateStudyGroupCover(selectedGroup.id, nextUrl);
+      setGroups((prev) =>
+        prev.map((g) => (g.id === selectedGroup.id ? { ...g, cover_url: nextUrl } : g)),
+      );
+      setIsCoverPickerOpen(false);
+      if (!res.syncedToDatabase && isOwner) {
+        showToast({
+          type: 'info',
+          title: 'Cover saved locally',
+          message: 'Run the updated SQL Setup once in Supabase so covers sync across all devices.',
+        });
+      } else {
+        showToast({
+          type: 'success',
+          title: nextUrl ? 'Group cover updated successfully' : 'Group cover reset',
+        });
+      }
+    } catch (error) {
+      showToast({
+        type: 'error',
+        title: error instanceof Error ? error.message : 'Could not update group cover.',
+      });
+    } finally {
+      setIsUpdatingGroupCover(false);
+    }
+  }
 
   async function handleUploadGroupCover(file: File) {
     const validation = validateFeedFile(file);
     if ('error' in validation) {
       showToast({ type: 'error', title: validation.error });
+      return;
+    }
+    if (validation.type !== 'image') {
+      showToast({ type: 'error', title: 'Please choose an image file for the group cover.' });
       return;
     }
     if (!selectedGroup) return;
@@ -171,17 +225,12 @@ export function GroupsView({
       const uploaded = await uploadFeedMediaFiles(user.id, [file]);
       const coverUrl = uploaded[0]?.url;
       if (!coverUrl) throw new Error('Upload failed.');
-      await updateStudyGroupCover(selectedGroup.id, coverUrl);
-      setGroups((prev) =>
-        prev.map((g) => (g.id === selectedGroup.id ? { ...g, cover_url: coverUrl } : g)),
-      );
-      showToast({ type: 'success', title: 'Group cover updated successfully' });
+      await handleApplyGroupCoverUrl(coverUrl);
     } catch (error) {
       showToast({
         type: 'error',
         title: error instanceof Error ? error.message : 'Could not update group cover.',
       });
-    } finally {
       setIsUpdatingGroupCover(false);
     }
   }
@@ -680,8 +729,8 @@ export function GroupsView({
                     <button
                       type="button"
                       disabled={isUpdatingGroupCover}
-                      onClick={() => groupCoverInputRef.current?.click()}
-                      className="px-3 py-1.5 rounded-xl bg-black/40 hover:bg-black/60 backdrop-blur-md text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                      onClick={() => void handleOpenCoverPicker()}
+                      className="px-3 py-1.5 rounded-xl bg-black/45 hover:bg-black/65 backdrop-blur-md text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                     >
                       {isUpdatingGroupCover ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -1520,9 +1569,19 @@ export function GroupsView({
                             setSelectedGroupId(group.id);
                             setInnerTab('feed');
                           }}
-                          className={`w-full h-24 bg-gradient-to-r ${BANNER_STYLES[group.banner_tone]} p-4 flex flex-col justify-end text-left text-white cursor-pointer`}
+                          className={`relative w-full h-24 ${group.cover_url ? '' : `bg-gradient-to-r ${BANNER_STYLES[group.banner_tone]}`} p-4 flex flex-col justify-end text-left text-white cursor-pointer overflow-hidden`}
                         >
-                          <span className="text-[11px] font-mono uppercase tracking-wider text-white/85 flex items-center gap-1">
+                          {group.cover_url && (
+                            <div className="absolute inset-0 z-0">
+                              <img
+                                src={group.cover_url}
+                                alt={group.name}
+                                className="w-full h-full object-cover"
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent" />
+                            </div>
+                          )}
+                          <span className="relative z-10 text-[11px] font-mono uppercase tracking-wider text-white/85 flex items-center gap-1">
                             {group.visibility === 'private' ? (
                               <Lock className="w-3 h-3" aria-hidden="true" />
                             ) : (
@@ -1530,7 +1589,9 @@ export function GroupsView({
                             )}
                             {group.topic}
                           </span>
-                          <h2 className="font-serif text-lg font-bold truncate">{group.name}</h2>
+                          <h2 className="relative z-10 font-serif text-lg font-bold truncate">
+                            {group.name}
+                          </h2>
                         </button>
 
                         <div className="p-4 space-y-2">
@@ -1735,6 +1796,96 @@ export function GroupsView({
                 {copiedSql ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedSql ? 'Copied SQL' : 'Copy SQL'}</span>
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Group Cover Picker Modal */}
+      {isCoverPickerOpen && selectedGroup && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setIsCoverPickerOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg glass-modal rounded-3xl p-5 space-y-4 max-h-[85vh] flex flex-col"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="font-serif text-lg font-bold">Change Group Cover</h2>
+                <p className="text-xs text-[#5C434B] dark:text-zinc-400">
+                  Upload a photo from your device gallery or pick from your uploaded photos.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCoverPickerOpen(false)}
+                className="p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={isUpdatingGroupCover}
+                onClick={() => groupCoverInputRef.current?.click()}
+                className="min-h-[40px] px-4 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                {isUpdatingGroupCover ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                <span>Upload from Gallery</span>
+              </button>
+
+              {selectedGroup.cover_url && (
+                <button
+                  type="button"
+                  disabled={isUpdatingGroupCover}
+                  onClick={() => void handleApplyGroupCoverUrl('')}
+                  className="min-h-[40px] px-3.5 rounded-xl glass-subtle text-xs font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  Reset to Color Banner
+                </button>
+              )}
+            </div>
+
+            <div className="border-t border-black/[0.06] dark:border-white/[0.08] pt-3 flex-1 min-h-0 overflow-y-auto space-y-2.5">
+              <p className="text-xs font-semibold text-[#5C434B] dark:text-zinc-300">
+                Your ONEWALL Photos
+              </p>
+              {isLoadingPhotosForCover ? (
+                <div className="py-8 flex items-center justify-center gap-2 text-xs text-[#5C434B] dark:text-zinc-400">
+                  <Loader2 className="w-4 h-4 animate-spin text-[#881337]" aria-hidden="true" />
+                  <span>Loading your photos...</span>
+                </div>
+              ) : myPhotosForCover.length === 0 ? (
+                <div className="py-8 text-center text-xs text-[#5C434B] dark:text-zinc-400 glass-subtle rounded-2xl">
+                  No uploaded photos yet. Use "Upload from Gallery" above to set a cover.
+                </div>
+              ) : (
+                <div className="grid grid-cols-3 gap-2">
+                  {myPhotosForCover.map((photo) => (
+                    <button
+                      key={photo.id}
+                      type="button"
+                      disabled={isUpdatingGroupCover}
+                      onClick={() => void handleApplyGroupCoverUrl(photo.image_url)}
+                      className="relative aspect-[16/10] rounded-xl overflow-hidden border border-black/[0.08] dark:border-white/[0.1] hover:ring-2 hover:ring-[#881337] cursor-pointer group"
+                    >
+                      <img
+                        src={photo.image_url}
+                        alt={photo.caption || 'Photo'}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>

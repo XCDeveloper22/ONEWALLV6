@@ -196,6 +196,10 @@ drop policy if exists "Authenticated view groups" on public.study_groups;
 create policy "Authenticated view groups" on public.study_groups for select to authenticated using (true);
 drop policy if exists "Users create groups" on public.study_groups;
 create policy "Users create groups" on public.study_groups for insert to authenticated with check (auth.uid() = creator_id);
+drop policy if exists "Creators update groups" on public.study_groups;
+create policy "Creators update groups" on public.study_groups for update to authenticated
+  using (auth.uid() = creator_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com')
+  with check (auth.uid() = creator_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com');
 drop policy if exists "Creators delete groups" on public.study_groups;
 create policy "Creators delete groups" on public.study_groups for delete to authenticated
   using (auth.uid() = creator_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com');
@@ -281,7 +285,9 @@ create policy "Target answers or deletes qa questions" on public.profile_qa_ques
   using (auth.uid() = target_user_id) with check (auth.uid() = target_user_id);
 drop policy if exists "Target deletes qa questions" on public.profile_qa_questions;
 create policy "Target deletes qa questions" on public.profile_qa_questions for delete to authenticated
-  using (auth.uid() = target_user_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com');`;
+  using (auth.uid() = target_user_id or lower(coalesce(auth.jwt() ->> 'email', '')) = 'xandercamarin@gmail.com');
+
+notify pgrst, 'reload schema';`;
 
 const LOCAL_KEYS = {
   groups: 'onewall_local_study_groups_v1',
@@ -355,6 +361,22 @@ function isMissingOrDeniedTable(error: { code?: string; message?: string } | nul
   );
 }
 
+function isMissingColumnError(
+  error: { code?: string; message?: string } | null,
+  columnName?: string,
+): boolean {
+  if (!error) return false;
+  const msg = (error.message ?? '').toLowerCase();
+  const hasColumnHint =
+    error.code === 'PGRST204' ||
+    error.code === '42703' ||
+    msg.includes('schema cache') ||
+    msg.includes('could not find the') ||
+    (msg.includes('column') && msg.includes('does not exist'));
+  if (!hasColumnHint) return false;
+  return columnName ? msg.includes(columnName.toLowerCase()) : true;
+}
+
 // ============================================================================
 // 1. Groups & Study Circles
 // ============================================================================
@@ -388,7 +410,26 @@ export async function fetchStudyGroupsBundle(): Promise<{
     throw new Error(memberErr.message);
   }
 
-  const groups = (groupData ?? []) as StudyGroupRecord[];
+  const localGroups = readLocal<StudyGroupRecord[]>(LOCAL_KEYS.groups, []);
+  const localCoverByGroupId = new Map(
+    localGroups
+      .filter((g) => typeof g.cover_url === 'string' && g.cover_url.trim() !== '')
+      .map((g) => [g.id, g.cover_url as string]),
+  );
+
+  const groups = ((groupData ?? []) as StudyGroupRecord[]).map((row) => {
+    const hasCoverCol = typeof row.cover_url === 'string';
+    if (hasCoverCol && row.cover_url && row.cover_url.trim() !== '') {
+      return row;
+    }
+    if (!hasCoverCol) {
+      const localCover = localCoverByGroupId.get(row.id);
+      if (localCover) {
+        return { ...row, cover_url: localCover };
+      }
+    }
+    return row;
+  });
   const members = (memberData ?? []) as StudyGroupMemberRecord[];
   writeLocal(LOCAL_KEYS.groups, groups);
   writeLocal(LOCAL_KEYS.groupMembers, members);
@@ -544,18 +585,32 @@ export async function deleteStudyGroup(groupId: string): Promise<void> {
   );
 }
 
-export async function updateStudyGroupCover(groupId: string, coverUrl: string | null): Promise<void> {
+export async function updateStudyGroupCover(
+  groupId: string,
+  coverUrl: string | null,
+): Promise<{ syncedToDatabase: boolean }> {
+  const nextCover = coverUrl ? coverUrl.trim() : '';
+  const now = new Date().toISOString();
   const { error } = await supabase
     .from('study_groups')
-    .update({ cover_url: coverUrl, updated_at: new Date().toISOString() })
+    .update({ cover_url: nextCover, updated_at: now })
     .eq('id', groupId);
 
-  if (error && !isMissingOrDeniedTable(error) && !error.message.includes('cover_url')) {
-    throw new Error(error.message);
+  let syncedToDatabase = true;
+  if (error) {
+    if (isMissingOrDeniedTable(error) || isMissingColumnError(error, 'cover_url')) {
+      syncedToDatabase = false;
+    } else {
+      throw new Error(error.message);
+    }
   }
+
   const groups = readLocal<StudyGroupRecord[]>(LOCAL_KEYS.groups, []);
-  const updated = groups.map((g) => (g.id === groupId ? { ...g, cover_url: coverUrl, updated_at: new Date().toISOString() } : g));
+  const updated = groups.map((g) =>
+    g.id === groupId ? { ...g, cover_url: nextCover, updated_at: now } : g,
+  );
   writeLocal(LOCAL_KEYS.groups, updated);
+  return { syncedToDatabase };
 }
 
 export async function fetchGroupWorkspaceDetails(groupId: string): Promise<{
