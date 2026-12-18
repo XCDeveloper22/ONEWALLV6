@@ -53,7 +53,11 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DEVELOPER_EMAIL, isOwnerEmail, OWNER_EMAIL } from '../lib/identity';
-import { deleteWorldChatMessage, sendWorldChatMessage } from '../services/chatService';
+import {
+  clearAllWorldChatMessages,
+  deleteWorldChatMessage,
+  sendWorldChatMessage,
+} from '../services/chatService';
 import {
   type AdminLiveStreamSummary,
   adminFetchLiveStreams,
@@ -184,6 +188,7 @@ interface AdminControlModalProps {
   onDeleteLostFound: (id: string) => void;
   onUpdateLostFoundStatus?: (id: string, nextStatus: LostFoundStatus) => void;
   onDeleteChatMessage: (id: string) => void;
+  onClearWorldChat?: () => void;
   onlineUsers?: Array<{
     user_id: string;
     display_name: string;
@@ -475,6 +480,7 @@ export function AdminControlModal({
   onDeleteLostFound,
   onUpdateLostFoundStatus,
   onDeleteChatMessage,
+  onClearWorldChat,
   onlineUsers = [],
   onNavigateWorkspaceSection,
   initialTab,
@@ -2333,19 +2339,84 @@ export function AdminControlModal({
 
                     {/* WORLD CHAT */}
                     {modCategory === 'chat' && (
-                      <div className="space-y-2.5">
-                        {chatMessages
-                          .slice()
-                          .reverse()
-                          .filter(
-                            (m) =>
-                              !q ||
-                              m.body.toLowerCase().includes(q) ||
-                              m.author_name.toLowerCase().includes(q) ||
-                              getRealPosterInfo(m.user_id).label.toLowerCase().includes(q),
-                          )
-                          .slice(0, 80)
-                          .map((msg) => {
+                      <div className="space-y-3">
+                        <div className="p-3.5 rounded-2xl border border-red-500/25 bg-red-500/[0.06] flex flex-wrap items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-[#2D1B22] dark:text-white flex items-center gap-1.5">
+                              <Eraser className="w-3.5 h-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
+                              <span>Wipe All World Chat History</span>
+                            </p>
+                            <p className="text-[11px] text-[#6B5058] dark:text-zinc-400">
+                              Clears every message and attachment in World Chat so members start with a fresh chat.
+                            </p>
+                          </div>
+                          {confirmKey === 'wipe-world-chat' ? (
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                disabled={busyKey === 'wipe-world-chat'}
+                                onClick={() =>
+                                  void runModerationAction(
+                                    'wipe-world-chat',
+                                    async () => {
+                                      const count = await clearAllWorldChatMessages(true);
+                                      onClearWorldChat?.();
+                                      setConfirmKey(null);
+                                      if (count === 0) {
+                                        showNotice('World Chat is already clean and fresh.');
+                                      }
+                                    },
+                                    'World Chat wiped — fresh chat ready.',
+                                    'Wiped all World Chat history',
+                                    `World Chat (${chatMessages.length} loaded messages)`,
+                                  )
+                                }
+                                className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                              >
+                                {busyKey === 'wipe-world-chat' ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                                ) : (
+                                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                )}
+                                <span>Confirm Wipe All</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmKey(null)}
+                                className="px-2.5 py-1.5 rounded-lg glass-subtle text-xs font-semibold cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmKey('wipe-world-chat')}
+                              className="px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-700 dark:text-red-300 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                            >
+                              <Eraser className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Wipe All Chat ({chatMessages.length})</span>
+                            </button>
+                          )}
+                        </div>
+
+                        {chatMessages.length === 0 ? (
+                          <div className="p-6 rounded-2xl glass-surface text-center text-xs text-[#6B5058] dark:text-zinc-400">
+                            World Chat is currently clean with no messages.
+                          </div>
+                        ) : (
+                          chatMessages
+                            .slice()
+                            .reverse()
+                            .filter(
+                              (m) =>
+                                !q ||
+                                m.body.toLowerCase().includes(q) ||
+                                m.author_name.toLowerCase().includes(q) ||
+                                getRealPosterInfo(m.user_id).label.toLowerCase().includes(q),
+                            )
+                            .slice(0, 80)
+                            .map((msg) => {
                             const poster = getRealPosterInfo(msg.user_id);
                             return (
                               <div
@@ -2392,7 +2463,8 @@ export function AdminControlModal({
                                 </button>
                               </div>
                             );
-                          })}
+                          })
+                        )}
                       </div>
                     )}
 
@@ -3820,6 +3892,64 @@ export function AdminControlModal({
                           </button>
                         ))}
                       </div>
+                    </div>
+
+                    {/* Wipe World Chat History */}
+                    <div className="p-4 rounded-2xl border border-red-500/25 bg-red-500/[0.05] flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <h3 className="text-sm font-bold flex items-center gap-2 text-[#2D1B22] dark:text-white">
+                          <Eraser className="w-4 h-4 text-red-600 dark:text-red-400" aria-hidden="true" />
+                          <span>Fresh World Chat Reset</span>
+                        </h3>
+                        <p className="text-xs text-[#6B5058] dark:text-zinc-400">
+                          Permanently wipe all World Chat messages and shared files to start a clean, fresh conversation.
+                        </p>
+                      </div>
+                      {confirmKey === 'wipe-world-chat-controls' ? (
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            disabled={busyKey === 'wipe-world-chat'}
+                            onClick={() =>
+                              void runModerationAction(
+                                'wipe-world-chat',
+                                async () => {
+                                  await clearAllWorldChatMessages(true);
+                                  onClearWorldChat?.();
+                                  setConfirmKey(null);
+                                },
+                                'World Chat wiped — fresh chat ready.',
+                                'Wiped all World Chat history',
+                                `World Chat (${chatMessages.length} loaded messages)`,
+                              )
+                            }
+                            className="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            {busyKey === 'wipe-world-chat' ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                            ) : (
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            )}
+                            <span>Confirm Wipe All</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmKey(null)}
+                            className="px-3 py-2 rounded-xl glass-subtle text-xs font-semibold cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmKey('wipe-world-chat-controls')}
+                          className="px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-700 dark:text-red-300 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                        >
+                          <Eraser className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Wipe All World Chat ({chatMessages.length})</span>
+                        </button>
+                      )}
                     </div>
 
                     {/* All 16 Feature Module Switches */}

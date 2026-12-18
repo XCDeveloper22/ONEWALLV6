@@ -5514,6 +5514,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               setSelectedChatMessageId(null);
             }
           }}
+          onClearWorldChat={() => {
+            setChatMessages([]);
+            setSelectedChatMessageId(null);
+          }}
         />
       )}
 

@@ -312,6 +312,12 @@ export function subscribeToWorldChatMessages(
         void load();
       },
     )
+    .on('broadcast', { event: 'world_chat_wiped' }, () => {
+      if (!active) return;
+      currentList = [];
+      hasInitialLoad = true;
+      onMessages([]);
+    })
     .subscribe();
 
   return () => {
@@ -480,4 +486,66 @@ export async function deleteWorldChatMessage(
   if (paths.length > 0) {
     void supabase.storage.from(FEED_MEDIA_BUCKET).remove(paths);
   }
+}
+
+export async function clearAllWorldChatMessages(isAdmin = false): Promise<number> {
+  if (!isAdmin) {
+    throw new Error('Only the platform administrator can wipe all World Chat history.');
+  }
+
+  const { data: rows, error: fetchError } = await supabase
+    .from('world_chat_messages')
+    .select('id, media')
+    .limit(2000);
+
+  if (fetchError) {
+    throw classifyChatError(fetchError, 'Could not inspect World Chat messages before wiping.');
+  }
+
+  const mediaPaths: string[] = [];
+  for (const row of (rows ?? []) as Array<{ id?: unknown; media?: unknown }>) {
+    for (const item of normalizeMedia(row.media)) {
+      if (item.path) mediaPaths.push(item.path);
+    }
+  }
+
+  const { data: deletedRows, error: deleteError } = await supabase
+    .from('world_chat_messages')
+    .delete()
+    .not('id', 'is', null)
+    .select('id');
+
+  if (deleteError) {
+    throw classifyChatError(deleteError, 'Could not wipe World Chat history. Run the Admin SQL once in System & SQL.');
+  }
+
+  if (mediaPaths.length > 0) {
+    for (let i = 0; i < mediaPaths.length; i += 100) {
+      const chunk = mediaPaths.slice(i, i + 100);
+      void supabase.storage.from(FEED_MEDIA_BUCKET).remove(chunk);
+    }
+  }
+
+  try {
+    const notifyChannel = supabase.channel('onewall-world-chat-db');
+    await new Promise<void>((resolve) => {
+      const timeout = window.setTimeout(resolve, 600);
+      notifyChannel.subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          window.clearTimeout(timeout);
+          void notifyChannel
+            .send({ type: 'broadcast', event: 'world_chat_wiped', payload: { clearedAt: Date.now() } })
+            .finally(resolve);
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          window.clearTimeout(timeout);
+          resolve();
+        }
+      });
+    });
+    void supabase.removeChannel(notifyChannel);
+  } catch {
+    // Non-blocking broadcast notification
+  }
+
+  return (deletedRows ?? []).length;
 }
