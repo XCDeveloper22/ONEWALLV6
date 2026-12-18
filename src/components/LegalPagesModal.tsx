@@ -150,9 +150,9 @@ export function LegalPagesModal({
                 <header className="p-5 rounded-2xl glass-subtle space-y-2.5">
                   <div className="flex items-center gap-3">
                     <img
-                      src="/onewallnewlogo.png?v=6"
+                      src="/onewallnewlogo.png?v=8"
                       alt="OneWall"
-                      className="w-10 h-10 rounded-xl object-contain shrink-0"
+                      className="w-10 h-10 rounded-full object-cover bg-white ring-1 ring-black/10 dark:ring-white/20 shrink-0"
                     />
                     <div>
                       <h3 className="font-serif text-xl sm:text-2xl font-bold text-[#1C1014] dark:text-zinc-100 leading-tight">

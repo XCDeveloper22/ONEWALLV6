@@ -3,7 +3,7 @@ export const BRAND_NAME = 'OneWall';
 export const BRAND_DESCRIPTION =
   'A social platform and digital community for college students.';
 export const OG_IMAGE_URL = `${CANONICAL_ORIGIN}/og-image.jpg?v=7`;
-export const LOGO_URL = `${CANONICAL_ORIGIN}/onewallnewlogo.png?v=7`;
+export const LOGO_URL = `${CANONICAL_ORIGIN}/onewallnewlogo.png?v=8`;
 
 export type PublicInfoRouteKey =
   | 'about'

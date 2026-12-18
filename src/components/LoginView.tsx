@@ -699,9 +699,9 @@ export function LoginView({
             className="w-10 h-10 rounded-xl flex items-center justify-center hover:bg-black/[0.05] dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
           >
             <img
-              src="/onewallnewlogo.png?v=6"
+              src="/onewallnewlogo.png?v=8"
               alt="ONEWALL"
-              className="w-7 h-7 rounded-[7px] object-contain"
+              className="w-7 h-7 rounded-full object-cover bg-white ring-1 ring-black/10 dark:ring-white/20"
             />
           </button>
 
@@ -1266,11 +1266,11 @@ export function LoginView({
                   {/* Mock Messenger Header */}
                   <div className="px-3.5 py-2.5 border-b border-black/[0.07] dark:border-white/[0.09] bg-white dark:bg-[#0D1017] flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-8 h-8 rounded-full bg-gradient-to-br from-[#580B1F] via-[#881337] to-[#9F1239] text-white flex items-center justify-center shrink-0">
+                      <span className="w-8 h-8 rounded-full bg-white ring-1 ring-black/10 dark:ring-white/20 overflow-hidden shrink-0">
                         <img
-                          src="/onewallnewlogo.png?v=6"
+                          src="/onewallnewlogo.png?v=8"
                           alt=""
-                          className="w-4 h-4 object-contain"
+                          className="w-full h-full rounded-full object-cover"
                         />
                       </span>
                       <div className="min-w-0">
@@ -1293,11 +1293,11 @@ export function LoginView({
                   {/* Mock Chat Thread */}
                   <div className="p-3.5 space-y-2.5 min-h-[250px] flex flex-col justify-end">
                     <div className="text-center pb-2">
-                      <span className="w-11 h-11 mx-auto rounded-full bg-[#881337]/10 dark:bg-rose-500/15 flex items-center justify-center mb-1.5">
+                      <span className="w-11 h-11 mx-auto rounded-full bg-white ring-1 ring-black/10 dark:ring-white/20 overflow-hidden flex items-center justify-center mb-1.5">
                         <img
-                          src="/onewallnewlogo.png?v=6"
+                          src="/onewallnewlogo.png?v=8"
                           alt=""
-                          className="w-6 h-6 object-contain"
+                          className="w-full h-full rounded-full object-cover"
                         />
                       </span>
                       <p className="text-xs font-bold text-[#1C1014] dark:text-white">ONEWALL</p>

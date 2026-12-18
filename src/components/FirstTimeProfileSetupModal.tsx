@@ -305,11 +305,11 @@ export function FirstTimeProfileSetupModal({
         {/* Top Modal Header */}
         <div className="px-5 sm:px-6 py-4 border-b border-black/[0.06] dark:border-white/[0.08] glass-bar flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl overflow-hidden shadow-xs flex items-center justify-center shrink-0 border border-black/5 dark:border-white/10 bg-white/90 dark:bg-white/10">
+            <div className="w-9 h-9 rounded-full overflow-hidden shadow-xs flex items-center justify-center shrink-0 ring-1 ring-black/10 dark:ring-white/20 bg-white">
               <img
-                src="/onewallnewlogo.png?v=6"
+                src="/onewallnewlogo.png?v=8"
                 alt="ONEWALL"
-                className="w-full h-full object-contain rounded-xl"
+                className="w-full h-full object-cover rounded-full"
               />
             </div>
             <div className="min-w-0">

@@ -1,34 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
     <linearGradient id="onewallCrimson" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#E11D48" />
-      <stop offset="55%" stop-color="#9F1239" />
+      <stop offset="0%" stop-color="#9F1239" />
+      <stop offset="55%" stop-color="#881337" />
       <stop offset="100%" stop-color="#6D102A" />
-    </linearGradient>
-    <linearGradient id="onewallBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FFFFFF" />
-      <stop offset="100%" stop-color="#FCF4F6" />
     </linearGradient>
   </defs>
 
-  <!-- Crisp badge backing so the tab icon pops on both light and dark browser themes -->
-  <rect x="16" y="16" width="480" height="480" rx="120" fill="url(#onewallBg)" stroke="#E7D5DA" stroke-width="14" />
+  <!-- Full-bleed crisp circular backing -->
+  <circle cx="256" cy="256" r="256" fill="#FFFFFF" />
 
-  <!-- Bold open circle ring -->
+  <!-- Full-bleed open circular ring -->
   <path
-    d="M 358 358 A 144 144 0 1 1 256 112 A 144 144 0 0 1 398 278"
+    d="M 404 404 A 210 210 0 1 1 256 46 A 210 210 0 0 1 462 288"
     fill="none"
     stroke="url(#onewallCrimson)"
-    stroke-width="48"
+    stroke-width="64"
     stroke-linecap="round"
   />
 
-  <!-- Crisp geometric '1' inside -->
+  <!-- Full-bleed geometric '1' inside -->
   <path
-    d="M 218 198 L 280 144 L 280 368 L 232 368 L 232 224 L 194 224 Z"
+    d="M 206 174 L 292 98 L 292 414 L 224 414 L 224 210 L 170 210 Z"
     fill="url(#onewallCrimson)"
     stroke="url(#onewallCrimson)"
-    stroke-width="10"
+    stroke-width="12"
     stroke-linejoin="round"
   />
 </svg>
