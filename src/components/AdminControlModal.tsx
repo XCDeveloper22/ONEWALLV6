@@ -1542,7 +1542,7 @@ export function AdminControlModal({
                             ONEWALL 60-Second Promo Commercial (1080p MP4)
                           </h3>
                           <p className="text-xs text-[#6B5058] dark:text-zinc-400 truncate">
-                            Landscape motion graphics + original 120 BPM soundtrack ready to watch &amp; download
+                            International 16:9 showcase covering every ONEWALL feature with live UI examples &amp; 120 BPM soundtrack
                           </p>
                         </div>
                       </div>
@@ -3919,7 +3919,7 @@ export function AdminControlModal({
                             <span>ONEWALL 60-Second Promotional Commercial</span>
                           </h3>
                           <p className="text-xs text-[#6B5058] dark:text-zinc-400 mt-0.5">
-                            1920×1080 Full HD Landscape · 30fps Motion Graphics &amp; VFX · Original 120 BPM Studio Soundtrack + SFX
+                            1920×1080 Full HD Landscape · 30fps Kinetic UI &amp; Feature Examples · Original 120 BPM Studio Soundtrack + SFX
                           </p>
                         </div>
 
@@ -4003,16 +4003,17 @@ export function AdminControlModal({
                         <p className="text-[11px] font-mono uppercase tracking-wider text-[#6B5058] dark:text-zinc-400">
                           Scene Breakdown — Click any chapter to jump &amp; preview
                         </p>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
                           {[
-                            { time: 0, label: '0:00 · Chaos Hook' },
-                            { time: 4, label: '0:04 · Meet ONEWALL' },
-                            { time: 6, label: '0:06 · Feed & Polls' },
-                            { time: 14, label: '0:14 · Chat & Calls' },
-                            { time: 22, label: '0:22 · Confessions' },
-                            { time: 30, label: '0:30 · Campus Suite' },
-                            { time: 42, label: '0:42 · Live & Arcade' },
-                            { time: 50, label: '0:50 · onewall.online' },
+                            { time: 0, label: '0:00 · Chaos Hook & Reveal' },
+                            { time: 4, label: '0:04 · Feed, Stories & Polls' },
+                            { time: 11, label: '0:11 · Chat, Voice Mail & Calls' },
+                            { time: 19.5, label: '0:19 · Confessions #104' },
+                            { time: 25, label: '0:25 · Groups & Tutoring' },
+                            { time: 32.5, label: '0:32 · Research & Events' },
+                            { time: 40, label: '0:40 · Market, Lost & Ideas' },
+                            { time: 47, label: '0:47 · Live, Arcade & Vault' },
+                            { time: 53.5, label: '0:53 · onewall.online CTA' },
                           ].map((ch) => (
                             <button
                               key={ch.time}
