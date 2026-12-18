@@ -1542,7 +1542,7 @@ export function AdminControlModal({
                             ONEWALL 2-Minute Promo Commercial (1080p MP4)
                           </h3>
                           <p className="text-xs text-[#6B5058] dark:text-zinc-400 truncate">
-                            Worldwide 16:9 showcase covering every active ONEWALL feature with live UI examples &amp; 2-minute studio soundtrack
+                            Worldwide 16:9 showcase with studio voiceover narration, live UI examples &amp; sidechain-ducked soundtrack
                           </p>
                         </div>
                       </div>
@@ -3919,7 +3919,7 @@ export function AdminControlModal({
                             <span>ONEWALL 2-Minute Promotional Commercial</span>
                           </h3>
                           <p className="text-xs text-[#6B5058] dark:text-zinc-400 mt-0.5">
-                            1920×1080 Full HD Landscape · 2:00 Runtime · Kinetic UI Examples, Official World Chat Mark &amp; 120 BPM Studio Soundtrack
+                            1920×1080 Full HD Landscape · 2:00 Runtime · Studio Voiceover Narrator, Official World Chat Mark &amp; Sidechain-Ducked Soundtrack
                           </p>
                         </div>
 
