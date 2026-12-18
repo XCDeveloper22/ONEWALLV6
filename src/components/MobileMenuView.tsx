@@ -343,9 +343,21 @@ export function MobileMenuView({
                   className="min-h-[86px] p-3.5 rounded-2xl glass-surface hover:border-black/15 dark:hover:border-white/20 hover:bg-white/90 dark:hover:bg-zinc-900/85 active:scale-[0.98] transition-all text-left flex flex-col justify-between gap-2.5 cursor-pointer"
                 >
                   <span
-                    className={`w-9 h-9 rounded-xl backdrop-blur-md border ${item.iconBg} ${item.iconColor} flex items-center justify-center shrink-0`}
+                    className={`w-9 h-9 rounded-xl backdrop-blur-md border ${
+                      item.id === 'world-chat'
+                        ? 'bg-white dark:bg-zinc-900 border-black/10 dark:border-white/15 p-1'
+                        : `${item.iconBg} ${item.iconColor}`
+                    } flex items-center justify-center shrink-0`}
                   >
-                    <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
+                    {item.id === 'world-chat' ? (
+                      <img
+                        src="/onewallnewlogo.png?v=6"
+                        alt="World Chat"
+                        className="w-full h-full object-contain rounded-lg"
+                      />
+                    ) : (
+                      <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
+                    )}
                   </span>
                   <div className="min-w-0 w-full">
                     <p className="text-[15px] font-bold text-[#1C1014] dark:text-zinc-100 leading-tight break-words">

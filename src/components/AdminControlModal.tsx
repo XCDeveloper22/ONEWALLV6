@@ -1248,7 +1248,7 @@ export function AdminControlModal({
       badge: liveStreams.length > 0 ? `${liveStreams.length} live` : undefined,
     },
     { id: 'announcements', label: 'Announcements', icon: Megaphone },
-    { id: 'promo', label: 'Promo Video', icon: Film, badge: '60s MP4' },
+    { id: 'promo', label: 'Promo Video', icon: Film, badge: '2m MP4' },
     {
       id: 'controls',
       label: 'Site Controls',
@@ -1539,10 +1539,10 @@ export function AdminControlModal({
                         </div>
                         <div className="min-w-0">
                           <h3 className="text-sm font-bold truncate">
-                            ONEWALL 60-Second Promo Commercial (1080p MP4)
+                            ONEWALL 2-Minute Promo Commercial (1080p MP4)
                           </h3>
                           <p className="text-xs text-[#6B5058] dark:text-zinc-400 truncate">
-                            International 16:9 showcase covering every ONEWALL feature with live UI examples &amp; 120 BPM soundtrack
+                            Worldwide 16:9 showcase covering every active ONEWALL feature with live UI examples &amp; 2-minute studio soundtrack
                           </p>
                         </div>
                       </div>
@@ -3907,7 +3907,7 @@ export function AdminControlModal({
                 )}
 
                 {/* =========================================================
-                    7B. PROMO VIDEO STUDIO TAB (60s 1080p MP4 + DOWNLOAD)
+                    7B. PROMO VIDEO STUDIO TAB (2-MINUTE 1080p MP4 + DOWNLOAD)
                     ========================================================= */}
                 {activeTab === 'promo' && (
                   <div className="space-y-5">
@@ -3916,10 +3916,10 @@ export function AdminControlModal({
                         <div className="min-w-0">
                           <h3 className="text-base font-bold flex items-center gap-2">
                             <Film className="w-4.5 h-4.5 text-[#881337] dark:text-rose-400 shrink-0" aria-hidden="true" />
-                            <span>ONEWALL 60-Second Promotional Commercial</span>
+                            <span>ONEWALL 2-Minute Promotional Commercial</span>
                           </h3>
                           <p className="text-xs text-[#6B5058] dark:text-zinc-400 mt-0.5">
-                            1920×1080 Full HD Landscape · 30fps Kinetic UI &amp; Feature Examples · Original 120 BPM Studio Soundtrack + SFX
+                            1920×1080 Full HD Landscape · 2:00 Runtime · Kinetic UI Examples, Official World Chat Mark &amp; 120 BPM Studio Soundtrack
                           </p>
                         </div>
 
@@ -3927,7 +3927,7 @@ export function AdminControlModal({
                           <button
                             type="button"
                             onClick={() => {
-                              const shareUrl = `${window.location.origin}/promo/onewall-promo-60s.mp4`;
+                              const shareUrl = `${window.location.origin}/promo/onewall-promo-2min.mp4`;
                               void navigator.clipboard.writeText(shareUrl).then(() => {
                                 setCopiedPromoUrl(true);
                                 window.setTimeout(() => setCopiedPromoUrl(false), 2000);
@@ -3951,22 +3951,22 @@ export function AdminControlModal({
                               if (isDownloadingPromo) return;
                               setIsDownloadingPromo(true);
                               try {
-                                const res = await fetch('/promo/onewall-promo-60s.mp4');
+                                const res = await fetch('/promo/onewall-promo-2min.mp4');
                                 if (!res.ok) throw new Error('Unable to fetch promo MP4.');
                                 const blob = await res.blob();
                                 const url = URL.createObjectURL(blob);
                                 const a = document.createElement('a');
                                 a.href = url;
-                                a.download = 'onewall-promo-60s.mp4';
+                                a.download = 'onewall-promo-2min.mp4';
                                 document.body.appendChild(a);
                                 a.click();
                                 a.remove();
                                 URL.revokeObjectURL(url);
-                                showNotice('Downloaded onewall-promo-60s.mp4 (1080p MP4).');
+                                showNotice('Downloaded onewall-promo-2min.mp4 (1080p MP4).');
                               } catch {
                                 const a = document.createElement('a');
-                                a.href = '/promo/onewall-promo-60s.mp4';
-                                a.download = 'onewall-promo-60s.mp4';
+                                a.href = '/promo/onewall-promo-2min.mp4';
+                                a.download = 'onewall-promo-2min.mp4';
                                 a.click();
                               } finally {
                                 setIsDownloadingPromo(false);
@@ -3990,7 +3990,7 @@ export function AdminControlModal({
                       <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-[#090407] border border-black/15 dark:border-white/15 shadow-lg">
                         <video
                           ref={promoVideoRef}
-                          src="/promo/onewall-promo-60s.mp4"
+                          src="/promo/onewall-promo-2min.mp4"
                           controls
                           playsInline
                           preload="metadata"
@@ -4003,17 +4003,20 @@ export function AdminControlModal({
                         <p className="text-[11px] font-mono uppercase tracking-wider text-[#6B5058] dark:text-zinc-400">
                           Scene Breakdown — Click any chapter to jump &amp; preview
                         </p>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
                           {[
-                            { time: 0, label: '0:00 · Chaos Hook & Reveal' },
-                            { time: 4, label: '0:04 · Feed, Stories & Polls' },
-                            { time: 11, label: '0:11 · Chat, Voice Mail & Calls' },
-                            { time: 19.5, label: '0:19 · Confessions #104' },
-                            { time: 25, label: '0:25 · Groups & Tutoring' },
-                            { time: 32.5, label: '0:32 · Research & Events' },
-                            { time: 40, label: '0:40 · Market, Lost & Ideas' },
-                            { time: 47, label: '0:47 · Live, Arcade & Vault' },
-                            { time: 53.5, label: '0:53 · onewall.online CTA' },
+                            { time: 0, label: '0:00 · Cold Open & Logo Reveal' },
+                            { time: 6, label: '0:06 · Feed, Stories & Vault' },
+                            { time: 18, label: '0:18 · Live Campus Polls' },
+                            { time: 28, label: '0:28 · Messenger, Voice & Calls' },
+                            { time: 36, label: '0:36 · World Chat & Online Now' },
+                            { time: 46, label: '0:46 · Confessions #104' },
+                            { time: 58, label: '0:58 · Groups (GP Creator) & Tutoring' },
+                            { time: 72, label: '1:12 · Research Hub & Events' },
+                            { time: 84, label: '1:24 · Campus Livestreams' },
+                            { time: 96, label: '1:36 · Market, Lost & Ideas' },
+                            { time: 108, label: '1:48 · Verified Student Profiles' },
+                            { time: 112, label: '1:52 · onewall.online Finale' },
                           ].map((ch) => (
                             <button
                               key={ch.time}

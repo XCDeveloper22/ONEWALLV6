@@ -3846,8 +3846,12 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                       : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
                   }`}
                 >
-                  <div className="relative w-14 h-14 rounded-full bg-gradient-to-br from-[#580B1F] via-[#881337] to-[#9F1239] text-white flex items-center justify-center shrink-0 shadow-xs">
-                    <MessageCircle className="w-6 h-6" aria-hidden="true" />
+                  <div className="relative w-14 h-14 rounded-full bg-white dark:bg-zinc-900 ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center shrink-0 shadow-xs p-1">
+                    <img
+                      src="/onewallnewlogo.png?v=6"
+                      alt="World Chat"
+                      className="w-full h-full rounded-full object-contain"
+                    />
                     <span className="absolute bottom-0 right-0 w-4 h-4 rounded-full bg-emerald-500 ring-[2.5px] ring-[#FCF9FA] dark:ring-zinc-950" />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -5688,7 +5692,16 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                             }`}
                           >
                             <span className="flex items-center gap-3 min-w-0">
-                              <IconComp className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
+                              {entry.id === 'world-chat' ? (
+                                <img
+                                  src="/onewallnewlogo.png?v=6"
+                                  alt=""
+                                  aria-hidden="true"
+                                  className="w-[18px] h-[18px] rounded-[4px] object-contain shrink-0"
+                                />
+                              ) : (
+                                <IconComp className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
+                              )}
                               <span className="text-[15px] truncate">{entry.label}</span>
                             </span>
                             {entry.badge !== null && (
