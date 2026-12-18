@@ -17,6 +17,7 @@ import {
   Eraser,
   EyeOff,
   FileText,
+  Film,
   Filter,
   Flag,
   Globe,
@@ -30,6 +31,7 @@ import {
   MessageSquarePlus,
   PackageSearch,
   Pin,
+  Play,
   Plus,
   Power,
   Radio,
@@ -49,7 +51,7 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DEVELOPER_EMAIL, isOwnerEmail, OWNER_EMAIL } from '../lib/identity';
 import { deleteWorldChatMessage, sendWorldChatMessage } from '../services/chatService';
 import {
@@ -215,6 +217,7 @@ export type AdminTab =
   | 'members'
   | 'live-arcade'
   | 'announcements'
+  | 'promo'
   | 'controls'
   | 'system';
 
@@ -524,6 +527,11 @@ export function AdminControlModal({
   const [announcePinBanner, setAnnouncePinBanner] = useState(true);
   const [announceSendWorldChat, setAnnounceSendWorldChat] = useState(true);
   const [isPublishingAnnouncement, setIsPublishingAnnouncement] = useState(false);
+
+  // Promotional Video Studio State
+  const promoVideoRef = useRef<HTMLVideoElement | null>(null);
+  const [isDownloadingPromo, setIsDownloadingPromo] = useState(false);
+  const [copiedPromoUrl, setCopiedPromoUrl] = useState(false);
 
   // Maintenance & Governance Controls Draft State
   const [maintenanceDraftMsg, setMaintenanceDraftMsg] = useState(governance.maintenance.message);
@@ -1240,6 +1248,7 @@ export function AdminControlModal({
       badge: liveStreams.length > 0 ? `${liveStreams.length} live` : undefined,
     },
     { id: 'announcements', label: 'Announcements', icon: Megaphone },
+    { id: 'promo', label: 'Promo Video', icon: Film, badge: '60s MP4' },
     {
       id: 'controls',
       label: 'Site Controls',
@@ -1520,6 +1529,31 @@ export function AdminControlModal({
                             : 'No slow-mode'}
                         </p>
                       </div>
+                    </div>
+
+                    {/* Promo Video Quick Access */}
+                    <div className="p-4 rounded-2xl glass-surface flex flex-wrap items-center justify-between gap-3 border border-[#881337]/20 dark:border-rose-400/20">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#580B1F] to-[#9F1239] text-white flex items-center justify-center shrink-0">
+                          <Film className="w-5 h-5" aria-hidden="true" />
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-bold truncate">
+                            ONEWALL 60-Second Promo Commercial (1080p MP4)
+                          </h3>
+                          <p className="text-xs text-[#6B5058] dark:text-zinc-400 truncate">
+                            Landscape motion graphics + original 120 BPM soundtrack ready to watch &amp; download
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('promo')}
+                        className="px-3.5 py-2 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                      >
+                        <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Watch &amp; Download MP4</span>
+                      </button>
                     </div>
 
                     {/* Emergency Controls + Quick Launch */}
@@ -3867,6 +3901,135 @@ export function AdminControlModal({
                             </div>
                           );
                         })}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* =========================================================
+                    7B. PROMO VIDEO STUDIO TAB (60s 1080p MP4 + DOWNLOAD)
+                    ========================================================= */}
+                {activeTab === 'promo' && (
+                  <div className="space-y-5">
+                    <div className="p-4 sm:p-5 rounded-2xl glass-surface space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <h3 className="text-base font-bold flex items-center gap-2">
+                            <Film className="w-4.5 h-4.5 text-[#881337] dark:text-rose-400 shrink-0" aria-hidden="true" />
+                            <span>ONEWALL 60-Second Promotional Commercial</span>
+                          </h3>
+                          <p className="text-xs text-[#6B5058] dark:text-zinc-400 mt-0.5">
+                            1920×1080 Full HD Landscape · 30fps Motion Graphics &amp; VFX · Original 120 BPM Studio Soundtrack + SFX
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const shareUrl = `${window.location.origin}/promo/onewall-promo-60s.mp4`;
+                              void navigator.clipboard.writeText(shareUrl).then(() => {
+                                setCopiedPromoUrl(true);
+                                window.setTimeout(() => setCopiedPromoUrl(false), 2000);
+                                showNotice('Copied direct MP4 link to clipboard.');
+                              });
+                            }}
+                            className="px-3 py-2 rounded-xl glass-subtle text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            {copiedPromoUrl ? (
+                              <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                            )}
+                            <span>{copiedPromoUrl ? 'Copied Link' : 'Copy MP4 Link'}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={isDownloadingPromo}
+                            onClick={async () => {
+                              if (isDownloadingPromo) return;
+                              setIsDownloadingPromo(true);
+                              try {
+                                const res = await fetch('/promo/onewall-promo-60s.mp4');
+                                if (!res.ok) throw new Error('Unable to fetch promo MP4.');
+                                const blob = await res.blob();
+                                const url = URL.createObjectURL(blob);
+                                const a = document.createElement('a');
+                                a.href = url;
+                                a.download = 'onewall-promo-60s.mp4';
+                                document.body.appendChild(a);
+                                a.click();
+                                a.remove();
+                                URL.revokeObjectURL(url);
+                                showNotice('Downloaded onewall-promo-60s.mp4 (1080p MP4).');
+                              } catch {
+                                const a = document.createElement('a');
+                                a.href = '/promo/onewall-promo-60s.mp4';
+                                a.download = 'onewall-promo-60s.mp4';
+                                a.click();
+                              } finally {
+                                setIsDownloadingPromo(false);
+                              }
+                            }}
+                            className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#580B1F] via-[#881337] to-[#9F1239] hover:brightness-110 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-60"
+                          >
+                            {isDownloadingPromo ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                            ) : (
+                              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                            )}
+                            <span>
+                              {isDownloadingPromo ? 'Preparing MP4...' : 'Download MP4 (1080p)'}
+                            </span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* 16:9 Landscape Theater Player */}
+                      <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-[#090407] border border-black/15 dark:border-white/15 shadow-lg">
+                        <video
+                          ref={promoVideoRef}
+                          src="/promo/onewall-promo-60s.mp4"
+                          controls
+                          playsInline
+                          preload="metadata"
+                          className="w-full h-full object-contain bg-black"
+                        />
+                      </div>
+
+                      {/* Interactive Scene Chapter Strip */}
+                      <div className="space-y-2">
+                        <p className="text-[11px] font-mono uppercase tracking-wider text-[#6B5058] dark:text-zinc-400">
+                          Scene Breakdown — Click any chapter to jump &amp; preview
+                        </p>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                          {[
+                            { time: 0, label: '0:00 · Chaos Hook' },
+                            { time: 4, label: '0:04 · Meet ONEWALL' },
+                            { time: 6, label: '0:06 · Feed & Polls' },
+                            { time: 14, label: '0:14 · Chat & Calls' },
+                            { time: 22, label: '0:22 · Confessions' },
+                            { time: 30, label: '0:30 · Campus Suite' },
+                            { time: 42, label: '0:42 · Live & Arcade' },
+                            { time: 50, label: '0:50 · onewall.online' },
+                          ].map((ch) => (
+                            <button
+                              key={ch.time}
+                              type="button"
+                              onClick={() => {
+                                const vid = promoVideoRef.current;
+                                if (!vid) return;
+                                vid.currentTime = ch.time;
+                                void vid.play().catch(() => {});
+                              }}
+                              className="px-3 py-2 rounded-xl glass-subtle hover:border-[#881337]/50 dark:hover:border-rose-400/50 text-left text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                            >
+                              <Play className="w-3 h-3 text-[#881337] dark:text-rose-400 shrink-0" aria-hidden="true" />
+                              <span className="truncate">{ch.label}</span>
+                            </button>
+                          ))}
+                        </div>
                       </div>
                     </div>
                   </div>
