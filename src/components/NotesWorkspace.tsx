@@ -3846,11 +3846,11 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                       : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
                   }`}
                 >
-                  <div className="relative w-14 h-14 rounded-full bg-white dark:bg-zinc-900 ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center shrink-0 shadow-xs p-1">
+                  <div className="relative w-14 h-14 rounded-full bg-white ring-1 ring-black/10 dark:ring-white/20 shrink-0 shadow-xs">
                     <img
-                      src="/onewallnewlogo.png?v=6"
+                      src="/world-chat-logo.png?v=1"
                       alt="World Chat"
-                      className="w-full h-full rounded-full object-contain"
+                      className="w-full h-full rounded-full object-cover"
                     />
                     <span className="absolute bottom-0 right-0 w-4 h-4 rounded-full bg-emerald-500 ring-[2.5px] ring-[#FCF9FA] dark:ring-zinc-950" />
                   </div>
@@ -5694,10 +5694,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                             <span className="flex items-center gap-3 min-w-0">
                               {entry.id === 'world-chat' ? (
                                 <img
-                                  src="/onewallnewlogo.png?v=6"
+                                  src="/world-chat-logo.png?v=1"
                                   alt=""
                                   aria-hidden="true"
-                                  className="w-[18px] h-[18px] rounded-[4px] object-contain shrink-0"
+                                  className="w-[18px] h-[18px] rounded-full object-cover shrink-0"
                                 />
                               ) : (
                                 <IconComp className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />

@@ -885,11 +885,11 @@ export function PrivateMessagesView({
               className="w-full flex items-center justify-between gap-3 p-3.5 glass-surface hover:border-[#881337]/30 rounded-2xl text-left transition-all cursor-pointer"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="relative w-11 h-11 rounded-full bg-white dark:bg-zinc-900 ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center shrink-0 p-1 shadow-xs">
+                <div className="relative w-11 h-11 rounded-full bg-white ring-1 ring-black/10 dark:ring-white/20 shrink-0 shadow-xs">
                   <img
-                    src="/onewallnewlogo.png?v=6"
+                    src="/world-chat-logo.png?v=1"
                     alt="World Chat"
-                    className="w-full h-full rounded-full object-contain"
+                    className="w-full h-full rounded-full object-cover"
                   />
                   <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-[#FCF9FA] dark:ring-zinc-950" />
                 </div>

@@ -345,15 +345,15 @@ export function MobileMenuView({
                   <span
                     className={`w-9 h-9 rounded-xl backdrop-blur-md border ${
                       item.id === 'world-chat'
-                        ? 'bg-white dark:bg-zinc-900 border-black/10 dark:border-white/15 p-1'
+                        ? 'bg-white border-black/10 dark:border-white/20 overflow-hidden'
                         : `${item.iconBg} ${item.iconColor}`
                     } flex items-center justify-center shrink-0`}
                   >
                     {item.id === 'world-chat' ? (
                       <img
-                        src="/onewallnewlogo.png?v=6"
+                        src="/world-chat-logo.png?v=1"
                         alt="World Chat"
-                        className="w-full h-full object-contain rounded-lg"
+                        className="w-full h-full object-cover rounded-xl"
                       />
                     ) : (
                       <Icon className="w-[18px] h-[18px]" aria-hidden="true" />

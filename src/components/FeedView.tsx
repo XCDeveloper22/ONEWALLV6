@@ -5972,11 +5972,11 @@ export function FeedView({
                   {onSendPostToWorldChat && (
                     <div className="flex items-center justify-between gap-3 p-2.5 rounded-xl glass-subtle">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-9 h-9 rounded-full bg-white dark:bg-zinc-900 ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center shrink-0 p-0.5 shadow-xs">
+                        <div className="w-9 h-9 rounded-full bg-white ring-1 ring-black/10 dark:ring-white/20 shrink-0 overflow-hidden shadow-xs">
                           <img
-                            src="/onewallnewlogo.png?v=6"
+                            src="/world-chat-logo.png?v=1"
                             alt="World Chat"
-                            className="w-full h-full rounded-full object-contain"
+                            className="w-full h-full rounded-full object-cover"
                           />
                         </div>
                         <div className="min-w-0">

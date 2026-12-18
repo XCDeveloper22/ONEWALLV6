@@ -1802,11 +1802,11 @@ export function WorldChatView({
       return (
         <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-8 flex items-center justify-center bg-transparent">
           <div className="max-w-md w-full glass-modal rounded-2xl p-6 sm:p-8 space-y-4 text-center">
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-white dark:bg-zinc-900 border border-black/10 dark:border-white/15 flex items-center justify-center shadow-xs overflow-hidden p-1.5">
+            <div className="w-12 h-12 mx-auto rounded-full bg-white ring-1 ring-black/10 dark:ring-white/20 overflow-hidden shadow-xs">
               <img
-                src="/onewallnewlogo.png?v=6"
+                src="/world-chat-logo.png?v=1"
                 alt="ONEWALL World Chat"
-                className="w-full h-full object-contain"
+                className="w-full h-full object-cover rounded-full"
               />
             </div>
             <div className="space-y-1.5">
@@ -1836,10 +1836,10 @@ export function WorldChatView({
           <div>
             <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#881337] dark:text-rose-300 uppercase tracking-wider mb-2">
               <img
-                src="/onewallnewlogo.png?v=6"
+                src="/world-chat-logo.png?v=1"
                 alt=""
                 aria-hidden="true"
-                className="w-4 h-4 rounded-[4px] object-contain"
+                className="w-4 h-4 rounded-full object-cover"
               />
               <span>ONEWALL World Chat Setup</span>
             </div>
@@ -1931,11 +1931,11 @@ export function WorldChatView({
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
           )}
-          <div className="relative w-9 h-9 rounded-full bg-white dark:bg-zinc-900 ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center shrink-0 shadow-xs p-0.5">
+          <div className="relative w-9 h-9 rounded-full bg-white ring-1 ring-black/10 dark:ring-white/20 shrink-0 shadow-xs">
             <img
-              src="/onewallnewlogo.png?v=6"
+              src="/world-chat-logo.png?v=1"
               alt="World Chat"
-              className="w-full h-full rounded-full object-contain"
+              className="w-full h-full rounded-full object-cover"
             />
             <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-[#FCF9FA] dark:ring-zinc-950" />
           </div>
@@ -2084,11 +2084,11 @@ export function WorldChatView({
         ) : filteredMessages.length === 0 ? (
           <div className="h-full flex items-center justify-center py-8">
             <div className="max-w-sm text-center space-y-2 glass-surface rounded-2xl p-6">
-              <div className="w-12 h-12 mx-auto rounded-2xl bg-white dark:bg-zinc-900 border border-black/10 dark:border-white/15 flex items-center justify-center p-1.5 shadow-xs">
+              <div className="w-12 h-12 mx-auto rounded-full bg-white ring-1 ring-black/10 dark:ring-white/20 overflow-hidden shadow-xs">
                 <img
-                  src="/onewallnewlogo.png?v=6"
+                  src="/world-chat-logo.png?v=1"
                   alt="ONEWALL World Chat"
-                  className="w-full h-full object-contain"
+                  className="w-full h-full object-cover rounded-full"
                 />
               </div>
               <h2 className="font-serif text-base font-bold text-[#1C1014] dark:text-zinc-100">
