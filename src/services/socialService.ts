@@ -31,7 +31,7 @@ import {
   type UserFollowRecord,
   type UserProfileRecord,
 } from '../types/social';
-import { FEED_MEDIA_BUCKET } from './feedService';
+import { FEED_MEDIA_BUCKET, summarizeMediaAttachments } from './feedService';
 import { syncPublicProfileAcrossPastContent } from './identitySyncService';
 import { ensurePermanentPublicProfileMediaUrl } from './photosService';
 
@@ -495,11 +495,19 @@ function normalizeMedia(raw: unknown): FeedMediaItem[] {
     items.push({
       url,
       path: typeof obj.path === 'string' ? obj.path : '',
-      type: obj.type === 'video' ? 'video' : obj.type === 'document' ? 'document' : 'image',
+      type:
+        obj.type === 'video'
+          ? 'video'
+          : obj.type === 'document'
+            ? 'document'
+            : obj.type === 'audio'
+              ? 'audio'
+              : 'image',
       name: typeof obj.name === 'string' ? obj.name : 'attachment',
       sizeBytes: typeof obj.sizeBytes === 'number' ? obj.sizeBytes : undefined,
       ext: typeof obj.ext === 'string' ? obj.ext : undefined,
       mimeType: typeof obj.mimeType === 'string' ? obj.mimeType : undefined,
+      durationSec: typeof obj.durationSec === 'number' ? obj.durationSec : undefined,
     });
   }
   return items;
@@ -1724,7 +1732,7 @@ export async function sendDirectMessage(input: {
   }
   const cleanBody = input.body.trim();
   if (!cleanBody && input.media.length === 0) {
-    throw new Error('Type a message or attach a photo first.');
+    throw new Error('Type a message, record a voice message, or attach a file first.');
   }
 
   const now = new Date().toISOString();
@@ -1757,7 +1765,7 @@ export async function sendDirectMessage(input: {
     type: 'dm',
     entityId: input.senderId,
     title: 'New private message',
-    body: cleanBody || 'Sent a photo attachment',
+    body: cleanBody || summarizeMediaAttachments(input.media, 'sent') || 'Sent an attachment',
   });
 
   return normalizeDirectMessage(data as Record<string, unknown>);

@@ -1,6 +1,7 @@
 import { sanitizeWebsiteAvatarUrl } from '../lib/identity';
 import { SUPABASE_PUBLIC_KEY, SUPABASE_URL, supabase } from '../supabaseClient';
 import {
+  MAX_AUDIO_BYTES,
   MAX_DOCUMENT_BYTES,
   MAX_FEED_MEDIA_COUNT,
   MAX_IMAGE_BYTES,
@@ -16,7 +17,12 @@ const TUS_CHUNK_BYTES = 6 * 1024 * 1024; // 6 MB chunks required by Supabase Sto
 export const FEED_MEDIA_BUCKET = 'feed-media';
 
 export const DOCUMENT_ACCEPT_ATTR =
-  '.pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/csv,text/plain';
+  '.pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.rtf,.md,.zip,.rar,.7z,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/csv,text/plain,application/zip,application/x-zip-compressed';
+
+export const AUDIO_ACCEPT_ATTR =
+  'audio/*,.mp3,.wav,.m4a,.ogg,.oga,.aac,.opus,.flac,.webm';
+
+export const CHAT_ATTACHMENT_ACCEPT_ATTR = `image/*,video/*,${DOCUMENT_ACCEPT_ATTR},${AUDIO_ACCEPT_ATTR}`;
 
 const DOCUMENT_EXTENSIONS = new Set([
   'pdf',
@@ -28,6 +34,15 @@ const DOCUMENT_EXTENSIONS = new Set([
   'ppt',
   'pptx',
   'txt',
+  'rtf',
+  'md',
+  'json',
+  'zip',
+  'rar',
+  '7z',
+  'odt',
+  'ods',
+  'odp',
 ]);
 
 const DOCUMENT_MIME_TYPES = new Set([
@@ -40,6 +55,41 @@ const DOCUMENT_MIME_TYPES = new Set([
   'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   'text/csv',
   'text/plain',
+  'text/markdown',
+  'application/rtf',
+  'application/json',
+  'application/zip',
+  'application/x-zip-compressed',
+  'application/x-rar-compressed',
+  'application/vnd.rar',
+  'application/x-7z-compressed',
+]);
+
+const UNAMBIGUOUS_AUDIO_EXTENSIONS = new Set([
+  'mp3',
+  'wav',
+  'm4a',
+  'aac',
+  'oga',
+  'opus',
+  'flac',
+  'weba',
+]);
+
+const AUDIO_MIME_TYPES = new Set([
+  'audio/webm',
+  'audio/mp4',
+  'audio/x-m4a',
+  'audio/m4a',
+  'audio/aac',
+  'audio/ogg',
+  'audio/mpeg',
+  'audio/mp3',
+  'audio/wav',
+  'audio/wave',
+  'audio/x-wav',
+  'audio/opus',
+  'audio/flac',
 ]);
 
 export const FEED_SETUP_SQL = `-- ONEWALL Feed + 5 GB Media Bucket + Admin Controls (xandercamarin@gmail.com)
@@ -211,7 +261,13 @@ function normalizeMediaItem(raw: unknown): FeedMediaItem | null {
   if (!url) return null;
 
   const type: FeedMediaType =
-    obj.type === 'video' ? 'video' : obj.type === 'document' ? 'document' : 'image';
+    obj.type === 'video'
+      ? 'video'
+      : obj.type === 'document'
+        ? 'document'
+        : obj.type === 'audio'
+          ? 'audio'
+          : 'image';
 
   return {
     url,
@@ -221,6 +277,7 @@ function normalizeMediaItem(raw: unknown): FeedMediaItem | null {
     sizeBytes: typeof obj.sizeBytes === 'number' ? obj.sizeBytes : undefined,
     ext: typeof obj.ext === 'string' ? obj.ext : undefined,
     mimeType: typeof obj.mimeType === 'string' ? obj.mimeType : undefined,
+    durationSec: typeof obj.durationSec === 'number' ? obj.durationSec : undefined,
   };
 }
 
@@ -286,7 +343,7 @@ export function getDocumentMeta(name: string, extOverride?: string): {
       badgeText: 'text-amber-800',
     };
   }
-  if (ext === 'doc' || ext === 'docx') {
+  if (ext === 'doc' || ext === 'docx' || ext === 'odt' || ext === 'rtf') {
     return {
       label: ext.toUpperCase(),
       kind: 'word',
@@ -303,22 +360,59 @@ export function getDocumentMeta(name: string, extOverride?: string): {
 }
 
 export function detectMediaType(file: File): FeedMediaType | null {
-  if (file.type.startsWith('image/')) return 'image';
-  if (file.type.startsWith('video/')) return 'video';
-  if (DOCUMENT_MIME_TYPES.has(file.type)) return 'document';
+  const normalizedMime = file.type.split(';')[0]?.trim().toLowerCase() ?? '';
+  if (normalizedMime.startsWith('image/')) return 'image';
+  if (normalizedMime.startsWith('audio/') || AUDIO_MIME_TYPES.has(normalizedMime)) return 'audio';
+  if (normalizedMime.startsWith('video/')) return 'video';
+  if (DOCUMENT_MIME_TYPES.has(normalizedMime)) return 'document';
 
   const ext = getFileExtension(file.name);
   if (['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'heic'].includes(ext)) return 'image';
+  if (UNAMBIGUOUS_AUDIO_EXTENSIONS.has(ext)) return 'audio';
+  if ((ext === 'webm' || ext === 'ogg') && /^voice[-_]?/i.test(file.name)) return 'audio';
   if (['mp4', 'webm', 'mov', 'm4v', 'ogv', 'ogg'].includes(ext)) return 'video';
   if (DOCUMENT_EXTENSIONS.has(ext)) return 'document';
   return null;
+}
+
+export function isAudioMediaItem(
+  item?: Partial<Pick<FeedMediaItem, 'type' | 'mimeType' | 'url' | 'path' | 'name' | 'ext'>> | null,
+): boolean {
+  if (!item) return false;
+  if (item.type === 'audio') return true;
+  const mime = (item.mimeType ?? '').toLowerCase();
+  if (mime.startsWith('audio/')) return true;
+  const ext = (item.ext || getFileExtension(item.name || item.url || item.path || '')).toLowerCase();
+  if (UNAMBIGUOUS_AUDIO_EXTENSIONS.has(ext)) return true;
+  return false;
+}
+
+export function summarizeMediaAttachments(
+  media: ReadonlyArray<FeedMediaItem>,
+  verb: 'sent' | 'noun' = 'noun',
+): string {
+  if (!media || media.length === 0) return '';
+  const first = media[0];
+  if (isAudioMediaItem(first)) {
+    return verb === 'sent' ? 'Sent a voice message' : 'Voice message';
+  }
+  if (first.type === 'document') {
+    if (verb === 'sent') {
+      return first.name ? `Sent a file: ${first.name}` : 'Sent a file';
+    }
+    return first.name || 'File attachment';
+  }
+  if (first.type === 'video') {
+    return verb === 'sent' ? 'Sent a video' : 'Video attachment';
+  }
+  return verb === 'sent' ? 'Sent a photo' : 'Photo attachment';
 }
 
 export function validateFeedFile(file: File): { type: FeedMediaType } | { error: string } {
   const mediaType = detectMediaType(file);
   if (!mediaType) {
     return {
-      error: `"${file.name}" is not supported. Upload pictures, videos, PDF, Word, Excel, or PowerPoint files.`,
+      error: `"${file.name}" is not supported. Upload pictures, videos, audio, PDF, Word, Excel, PowerPoint, text, or ZIP files.`,
     };
   }
 
@@ -326,12 +420,16 @@ export function validateFeedFile(file: File): { type: FeedMediaType } | { error:
     return { error: `"${file.name}" exceeds the 15 MB picture limit.` };
   }
 
+  if (mediaType === 'audio' && file.size > MAX_AUDIO_BYTES) {
+    return { error: `"${file.name}" exceeds the 25 MB audio limit.` };
+  }
+
   if (mediaType === 'video' && file.size > MAX_VIDEO_BYTES) {
     return { error: `"${file.name}" exceeds the 5 GB video limit.` };
   }
 
   if (mediaType === 'document' && file.size > MAX_DOCUMENT_BYTES) {
-    return { error: `"${file.name}" exceeds the 25 MB document limit.` };
+    return { error: `"${file.name}" exceeds the 25 MB file limit.` };
   }
 
   return { type: mediaType };

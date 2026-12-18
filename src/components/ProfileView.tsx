@@ -467,6 +467,10 @@ export function ProfileView({
         setTimelinePostError(check.error);
         continue;
       }
+      if (check.type === 'audio') {
+        setTimelinePostError('Audio attachments are supported in Messages. Upload photos, videos, or documents here.');
+        continue;
+      }
       const previewUrl =
         check.type === 'image' || check.type === 'video' ? URL.createObjectURL(file) : '';
       accepted.push({

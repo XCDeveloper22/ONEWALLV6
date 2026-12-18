@@ -14,10 +14,11 @@ import {
   Flag,
   Globe2,
   Image as ImageIcon,
-  ImagePlus,
   Loader2,
   Maximize2,
   MessageCircle,
+  Mic,
+  Paperclip,
   RefreshCw,
   Search,
   Send,
@@ -43,6 +44,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { type RecordedVoiceNote, useVoiceRecorder } from '../hooks/useVoiceRecorder';
 import { useViewport } from '../hooks/useViewport';
 import { UserAvatar } from './UserAvatar';
 import {
@@ -65,7 +67,20 @@ import {
   WORLD_CHAT_SETUP_SQL,
   type WorldChatTypingController,
 } from '../services/chatService';
-import { uploadFeedMediaFiles, validateFeedFile } from '../services/feedService';
+import {
+  CHAT_ATTACHMENT_ACCEPT_ATTR,
+  isAudioMediaItem,
+  summarizeMediaAttachments,
+  uploadFeedMediaFiles,
+  validateFeedFile,
+} from '../services/feedService';
+import {
+  ChatFileAttachmentCard,
+  type StagedComposerAttachment,
+  StagedMediaPreviewChip,
+  VoiceMessagePlayer,
+  VoiceRecordingComposerBar,
+} from './ChatMediaAttachments';
 import { extractUniqueUrls } from '../services/linkPreviewService';
 import {
   checkDuplicateSpam,
@@ -85,6 +100,7 @@ import {
 import type { VerificationMap } from '../services/verificationService';
 import { type ChatFilterMode, type WorldChatMessage } from '../types/chat';
 import type { OnlineUserPresence } from '../types/presence';
+import { isVideoMediaUrl } from '../types/stories';
 import { ExpandableText } from './ExpandableText';
 import { LinkPreviewCard } from './LinkPreviewCard';
 import { MessageReactionPicker, MessageReactionPills } from './MessageReactions';
@@ -193,13 +209,6 @@ function formatDateDivider(iso: string): string {
     day: 'numeric',
     year: 'numeric',
   }).format(d);
-}
-
-function formatFileSize(bytes?: number): string {
-  if (!bytes || bytes <= 0) return '';
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 interface GalleryPhoto {
@@ -424,8 +433,14 @@ const WorldChatMessageRow = memo(function WorldChatMessageRow({
       author: isOwn ? 'yourself' : shownName,
       preview: sharedPost
         ? `Shared post from ${sharedPost.author}`
-        : msg.body.trim() || 'Photo attachment',
-      thumbnailUrl: msg.media.find((m) => m.type === 'image')?.url ?? null,
+        : msg.body.trim() || summarizeMediaAttachments(msg.media, 'noun') || 'Attachment',
+      thumbnailUrl:
+        msg.media.find(
+          (m) =>
+            m.type === 'image' &&
+            !isVideoMediaUrl(m.url, m.path) &&
+            !isAudioMediaItem(m),
+        )?.url ?? null,
     });
   };
 
@@ -750,17 +765,52 @@ const WorldChatMessageRow = memo(function WorldChatMessageRow({
 
             {msg.media.length > 0 && (
               <div className="space-y-1.5">
-                {msg.media.map((m, idx) => (
-                  <ChatImageAttachment
-                    key={`${m.url}-${idx}`}
-                    url={m.url}
-                    name={m.name || 'Chat photo'}
-                    isOwn={isOwn}
-                    onOpenFullScreen={() =>
-                      onOpenLightboxPhoto(msg, m.url, m.name || 'Chat photo', shownName)
-                    }
-                  />
-                ))}
+                {msg.media.map((m, idx) => {
+                  if (isAudioMediaItem(m)) {
+                    return (
+                      <VoiceMessagePlayer
+                        key={`${m.url}-${idx}`}
+                        url={m.url}
+                        name={m.name}
+                        durationSec={m.durationSec}
+                        isOwn={isOwn}
+                      />
+                    );
+                  }
+                  if (m.type === 'document') {
+                    return (
+                      <ChatFileAttachmentCard
+                        key={`${m.url}-${idx}`}
+                        item={m}
+                        isOwn={isOwn}
+                      />
+                    );
+                  }
+                  if (m.type === 'video' || isVideoMediaUrl(m.url, m.path)) {
+                    return (
+                      <video
+                        key={`${m.url}-${idx}`}
+                        src={m.url}
+                        controls
+                        playsInline
+                        preload="metadata"
+                        onClick={(e) => e.stopPropagation()}
+                        className="max-h-64 max-w-full rounded-xl border border-black/10 dark:border-white/10 bg-black"
+                      />
+                    );
+                  }
+                  return (
+                    <ChatImageAttachment
+                      key={`${m.url}-${idx}`}
+                      url={m.url}
+                      name={m.name || 'Chat photo'}
+                      isOwn={isOwn}
+                      onOpenFullScreen={() =>
+                        onOpenLightboxPhoto(msg, m.url, m.name || 'Chat photo', shownName)
+                      }
+                    />
+                  );
+                })}
               </div>
             )}
 
@@ -974,7 +1024,8 @@ export function WorldChatView({
   const [suppressedMsgPreviews, setSuppressedMsgPreviews] = useState<Record<string, string[]>>({});
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [reportTarget, setReportTarget] = useState<ReportTargetRequest | null>(null);
-  const [stagedImage, setStagedImage] = useState<{ file: File; previewUrl: string } | null>(null);
+  const [stagedAttachment, setStagedAttachment] = useState<StagedComposerAttachment | null>(null);
+  const voiceRecorder = useVoiceRecorder();
   const [replyTo, setReplyTo] = useState<{
     id: string;
     author: string;
@@ -1067,11 +1118,11 @@ export function WorldChatView({
 
   useEffect(() => {
     return () => {
-      if (stagedImage?.previewUrl) {
-        URL.revokeObjectURL(stagedImage.previewUrl);
+      if (stagedAttachment?.previewUrl) {
+        URL.revokeObjectURL(stagedAttachment.previewUrl);
       }
     };
-  }, [stagedImage]);
+  }, [stagedAttachment]);
 
   const onlineUserIds = useMemo(
     () => new Set(onlineUsers.map((person) => person.user_id)),
@@ -1365,6 +1416,18 @@ export function WorldChatView({
     textareaRef.current?.focus();
   };
 
+  const activeComposerAttachment: StagedComposerAttachment | null = useMemo(() => {
+    if (voiceRecorder.recordedVoice) {
+      return {
+        file: voiceRecorder.recordedVoice.file,
+        previewUrl: voiceRecorder.recordedVoice.previewUrl,
+        mediaType: 'audio',
+        durationSec: voiceRecorder.recordedVoice.durationSec,
+      };
+    }
+    return stagedAttachment;
+  }, [voiceRecorder.recordedVoice, stagedAttachment]);
+
   const stageSelectedFile = (file: File) => {
     if (!canUploadMedia) {
       setComposerError('Media uploads are currently disabled by Admin.');
@@ -1375,23 +1438,21 @@ export function WorldChatView({
       setComposerError(checked.error);
       return;
     }
-    if (checked.type !== 'image') {
-      setComposerError('Please choose an image file for World Chat.');
-      return;
-    }
     setComposerError(null);
-    setStagedImage((prev) => {
+    voiceRecorder.clearRecorded();
+    setStagedAttachment((prev) => {
       if (prev?.previewUrl) {
         URL.revokeObjectURL(prev.previewUrl);
       }
       return {
         file,
         previewUrl: URL.createObjectURL(file),
+        mediaType: checked.type,
       };
     });
   };
 
-  const handlePickImage = (files: FileList | null) => {
+  const handlePickAttachment = (files: FileList | null) => {
     if (!canUploadMedia) {
       setComposerError('Media uploads are currently disabled by Admin.');
       return;
@@ -1444,7 +1505,10 @@ export function WorldChatView({
     }
   };
 
-  const handleSend = async (overrideText?: string) => {
+  const handleSend = async (
+    overrideText?: string,
+    voiceOverride?: RecordedVoiceNote | null,
+  ) => {
     if (isSending) return;
     if (isChatLockedForUser) {
       const msg = readOnlyMode?.enabled
@@ -1460,8 +1524,19 @@ export function WorldChatView({
     const isOverride = typeof overrideText === 'string';
     const rawBody = isOverride ? overrideText : draftBody;
     const clean = rawBody.trim();
-    if (!clean && (!stagedImage || isOverride)) {
-      setComposerError('Type a message or attach an image.');
+    const attachmentToSend: StagedComposerAttachment | null = isOverride
+      ? null
+      : voiceOverride
+        ? {
+            file: voiceOverride.file,
+            previewUrl: voiceOverride.previewUrl,
+            mediaType: 'audio',
+            durationSec: voiceOverride.durationSec,
+          }
+        : activeComposerAttachment;
+
+    if (!clean && !attachmentToSend) {
+      setComposerError('Type a message, record a voice message, or attach a file.');
       return;
     }
 
@@ -1517,14 +1592,20 @@ export function WorldChatView({
 
     setIsSending(true);
     setComposerError(null);
+    voiceRecorder.setError(null);
     typingControllerRef.current?.sendTyping(false);
 
     try {
-      const useStagedMedia = Boolean(stagedImage) && !isOverride;
+      const rawUploaded = attachmentToSend
+        ? await uploadFeedMediaFiles(user.id, [attachmentToSend.file])
+        : [];
       const uploadedMedia =
-        useStagedMedia && stagedImage
-          ? await uploadFeedMediaFiles(user.id, [stagedImage.file])
-          : [];
+        attachmentToSend?.durationSec && rawUploaded[0]
+          ? [
+              { ...rawUploaded[0], durationSec: attachmentToSend.durationSec },
+              ...rawUploaded.slice(1),
+            ]
+          : rawUploaded;
 
       const created = await sendWorldChatMessage({
         userId: user.id,
@@ -1556,10 +1637,11 @@ export function WorldChatView({
         if (textareaRef.current) {
           textareaRef.current.style.height = 'auto';
         }
-        if (stagedImage?.previewUrl) {
-          URL.revokeObjectURL(stagedImage.previewUrl);
+        if (stagedAttachment?.previewUrl) {
+          URL.revokeObjectURL(stagedAttachment.previewUrl);
         }
-        setStagedImage(null);
+        setStagedAttachment(null);
+        voiceRecorder.clearRecorded();
         setReplyTo(null);
       }
       justSentRef.current = true;
@@ -1575,6 +1657,13 @@ export function WorldChatView({
       }
     } finally {
       setIsSending(false);
+    }
+  };
+
+  const handleStopAndSendVoice = async () => {
+    const note = await voiceRecorder.stopRecording();
+    if (note) {
+      await handleSend(undefined, note);
     }
   };
 
@@ -1815,8 +1904,8 @@ export function WorldChatView({
       {isDragOver && (
         <div className="absolute inset-3 z-30 rounded-2xl border-2 border-dashed border-[#881337] bg-[#881337]/10 backdrop-blur-[2px] flex items-center justify-center pointer-events-none">
           <div className="px-5 py-3 rounded-xl glass-modal text-sm font-semibold text-[#881337] dark:text-rose-300 flex items-center gap-2">
-            <ImagePlus className="w-4 h-4" aria-hidden="true" />
-            <span>Drop photo to attach to World Chat</span>
+            <Paperclip className="w-4 h-4" aria-hidden="true" />
+            <span>Drop file, photo, or audio to attach to World Chat</span>
           </div>
         </div>
       )}
@@ -2117,7 +2206,11 @@ export function WorldChatView({
                   suppressedPreviews={suppressedMsgPreviews[msg.id]}
                   reactionBuckets={getReactionBuckets(msg.id)}
                   replyHeaderLabel={replyHeaderLabel}
-                  replyPreviewText={msg.reply_to_preview || 'Photo attachment'}
+                  replyPreviewText={
+                    msg.reply_to_preview ||
+                    summarizeMediaAttachments(repliedMsg?.media ?? [], 'noun') ||
+                    'Attachment'
+                  }
                   replyThumbnailUrl={replyThumbnailUrl}
                   membersMap={membersMap}
                   onRegisterRef={handleRegisterRef}
@@ -2254,33 +2347,18 @@ export function WorldChatView({
             </div>
           )}
 
-          {stagedImage && (
-            <div className="inline-flex items-center gap-2.5 p-1.5 pr-2.5 glass-subtle rounded-xl max-w-full">
-              <img
-                src={stagedImage.previewUrl}
-                alt="Attachment preview"
-                className="w-12 h-12 rounded-lg object-cover"
-              />
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-[#1C1014] dark:text-zinc-100">
-                  Photo attached
-                </p>
-                <p className="text-[11px] font-mono text-[#5C434B] dark:text-zinc-400">
-                  {formatFileSize(stagedImage.file.size)}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  URL.revokeObjectURL(stagedImage.previewUrl);
-                  setStagedImage(null);
-                }}
-                aria-label="Remove attachment"
-                className="w-7 h-7 flex items-center justify-center rounded-full text-[#5C434B] dark:text-zinc-400 hover:text-red-600 hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
+          {activeComposerAttachment && (
+            <StagedMediaPreviewChip
+              attachment={activeComposerAttachment}
+              onRemove={() => {
+                if (voiceRecorder.recordedVoice) {
+                  voiceRecorder.clearRecorded();
+                } else if (stagedAttachment) {
+                  URL.revokeObjectURL(stagedAttachment.previewUrl);
+                  setStagedAttachment(null);
+                }
+              }}
+            />
           )}
 
           {(isChatLockedForUser || (!isOwner && chatSlowModeSeconds > 0)) && (
@@ -2297,112 +2375,139 @@ export function WorldChatView({
             </div>
           )}
 
-          {composerError && (
+          {(composerError || voiceRecorder.error) && (
             <p className="text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1">
-              {composerError}
+              {composerError || voiceRecorder.error}
             </p>
           )}
 
-          <div className="flex items-end gap-1.5">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => {
-                handlePickImage(e.target.files);
-                e.target.value = '';
-              }}
-            />
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={CHAT_ATTACHMENT_ACCEPT_ATTR}
+            className="hidden"
+            onChange={(e) => {
+              handlePickAttachment(e.target.files);
+              e.target.value = '';
+            }}
+          />
 
-            {canUploadMedia && (
+          {voiceRecorder.status === 'recording' ? (
+            <VoiceRecordingComposerBar
+              elapsedSec={voiceRecorder.elapsedSec}
+              waveformLevels={voiceRecorder.waveformLevels}
+              isSending={isSending}
+              onCancel={voiceRecorder.cancelRecording}
+              onStopPreview={() => void voiceRecorder.stopRecording()}
+              onStopAndSend={() => void handleStopAndSendVoice()}
+            />
+          ) : (
+            <div className="flex items-end gap-1 sm:gap-1.5">
+              {canUploadMedia && (
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isSending || isChatLockedForUser}
+                  title="Attach photo, video, audio, or file"
+                  aria-label="Attach photo, video, audio, or file"
+                  className="h-11 w-10 md:h-10 md:w-10 flex items-center justify-center rounded-full transition-colors shrink-0 cursor-pointer disabled:opacity-60 hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300"
+                >
+                  <Paperclip className="w-5 h-5" aria-hidden="true" />
+                </button>
+              )}
+
               <button
                 type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isSending || isChatLockedForUser}
-                title="Attach image"
-                aria-label="Attach image"
-                className="h-11 w-11 md:h-10 md:w-10 flex items-center justify-center rounded-full transition-colors shrink-0 cursor-pointer disabled:opacity-60 hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300"
+                onClick={() => setShowEmojiPicker((prev) => !prev)}
+                disabled={isChatLockedForUser}
+                aria-label="Toggle emoji picker"
+                aria-expanded={showEmojiPicker}
+                className={`h-11 w-10 md:h-10 md:w-10 flex items-center justify-center rounded-full shrink-0 cursor-pointer disabled:opacity-60 ${
+                  showEmojiPicker
+                    ? 'bg-[#881337]/12 text-[#881337] dark:bg-rose-950/50 dark:text-rose-300'
+                    : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300'
+                }`}
               >
-                <ImagePlus className="w-5 h-5" aria-hidden="true" />
+                <Smile className="w-5 h-5" aria-hidden="true" />
               </button>
-            )}
 
-            <button
-              type="button"
-              onClick={() => setShowEmojiPicker((prev) => !prev)}
-              disabled={isChatLockedForUser}
-              aria-label="Toggle emoji picker"
-              aria-expanded={showEmojiPicker}
-              className={`h-11 w-11 md:h-10 md:w-10 flex items-center justify-center rounded-full shrink-0 cursor-pointer disabled:opacity-60 ${
-                showEmojiPicker
-                  ? 'bg-[#881337]/12 text-[#881337] dark:bg-rose-950/50 dark:text-rose-300'
-                  : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300'
-              }`}
-            >
-              <Smile className="w-5 h-5" aria-hidden="true" />
-            </button>
+              <textarea
+                ref={textareaRef}
+                rows={1}
+                value={draftBody}
+                disabled={isChatLockedForUser}
+                onFocus={() => {
+                  if ((viewport.isMobile || viewport.isTouchDevice) && typeof window !== 'undefined') {
+                    window.setTimeout(() => {
+                      window.scrollTo(0, 0);
+                      if (isAtBottomRef.current) scrollToBottom('auto');
+                    }, 60);
+                    window.setTimeout(() => {
+                      window.scrollTo(0, 0);
+                      if (isAtBottomRef.current) scrollToBottom('auto');
+                    }, 240);
+                  }
+                }}
+                onChange={(e) => handleDraftChange(e.target.value, e.target.selectionStart)}
+                onClick={(e) => setComposerCursor(e.currentTarget.selectionStart)}
+                onKeyUp={(e) => setComposerCursor(e.currentTarget.selectionStart)}
+                onKeyDown={handleKeyDown}
+                onPaste={handlePaste}
+                placeholder={isChatLockedForUser ? 'Chat locked by Admin' : 'Aa'}
+                aria-label="Message World Chat"
+                className="flex-1 min-w-0 min-h-[44px] md:min-h-[40px] max-h-[112px] leading-[1.38] resize-none px-4 py-2.5 text-[16px] md:text-[15px] rounded-[22px] focus:outline-none disabled:opacity-60 glass-input border border-transparent focus:border-[#881337]/45 text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400"
+              />
 
-            <textarea
-              ref={textareaRef}
-              rows={1}
-              value={draftBody}
-              disabled={isChatLockedForUser}
-              onFocus={() => {
-                if ((viewport.isMobile || viewport.isTouchDevice) && typeof window !== 'undefined') {
-                  window.setTimeout(() => {
-                    window.scrollTo(0, 0);
-                    if (isAtBottomRef.current) scrollToBottom('auto');
-                  }, 60);
-                  window.setTimeout(() => {
-                    window.scrollTo(0, 0);
-                    if (isAtBottomRef.current) scrollToBottom('auto');
-                  }, 240);
-                }
-              }}
-              onChange={(e) => handleDraftChange(e.target.value, e.target.selectionStart)}
-              onClick={(e) => setComposerCursor(e.currentTarget.selectionStart)}
-              onKeyUp={(e) => setComposerCursor(e.currentTarget.selectionStart)}
-              onKeyDown={handleKeyDown}
-              onPaste={handlePaste}
-              placeholder={isChatLockedForUser ? 'Chat locked by Admin' : 'Aa'}
-              aria-label="Message World Chat"
-              className="flex-1 min-w-0 min-h-[44px] md:min-h-[40px] max-h-[112px] leading-[1.38] resize-none px-4 py-2.5 text-[16px] md:text-[15px] rounded-[22px] focus:outline-none disabled:opacity-60 glass-input border border-transparent focus:border-[#881337]/45 text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400"
-            />
-
-            {draftBody.trim() || stagedImage ? (
-              <motion.button
-                type="button"
-                onClick={() => void handleSend()}
-                disabled={isSending || isChatLockedForUser}
-                whileTap={{ scale: 0.94 }}
-                aria-label="Send message"
-                className="h-11 w-11 md:h-10 md:w-10 inline-flex items-center justify-center rounded-full transition-colors shrink-0 cursor-pointer disabled:opacity-40 bg-[#881337] hover:bg-[#6B0F2B] text-white"
-              >
-                {isSending ? (
-                  <Loader2 className="w-4.5 h-4.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Send className="w-4.5 h-4.5" aria-hidden="true" />
+              {canUploadMedia &&
+                voiceRecorder.isSupported &&
+                !draftBody.trim() &&
+                !activeComposerAttachment && (
+                  <button
+                    type="button"
+                    onClick={() => void voiceRecorder.startRecording()}
+                    disabled={isSending || isChatLockedForUser}
+                    title="Send voice message"
+                    aria-label="Record voice message"
+                    className="h-11 w-10 md:h-10 md:w-10 inline-flex items-center justify-center rounded-full transition-colors shrink-0 cursor-pointer disabled:opacity-40 hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300"
+                  >
+                    <Mic className="w-5 h-5" aria-hidden="true" />
+                  </button>
                 )}
-              </motion.button>
-            ) : (
-              <motion.button
-                type="button"
-                onClick={() => void handleSend('👍')}
-                disabled={isSending || isChatLockedForUser}
-                whileTap={{ scale: 0.94 }}
-                aria-label="Send thumbs up"
-                title="Send like"
-                className="h-11 w-11 md:h-10 md:w-10 inline-flex items-center justify-center rounded-full transition-colors shrink-0 cursor-pointer disabled:opacity-40 hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300"
-              >
-                {isSending ? (
-                  <Loader2 className="w-4.5 h-4.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <ThumbsUp className="w-5 h-5" aria-hidden="true" />
-                )}
-              </motion.button>
-            )}
-          </div>
+
+              {draftBody.trim() || activeComposerAttachment ? (
+                <motion.button
+                  type="button"
+                  onClick={() => void handleSend()}
+                  disabled={isSending || isChatLockedForUser}
+                  whileTap={{ scale: 0.94 }}
+                  aria-label="Send message"
+                  className="h-11 w-11 md:h-10 md:w-10 inline-flex items-center justify-center rounded-full transition-colors shrink-0 cursor-pointer disabled:opacity-40 bg-[#881337] hover:bg-[#6B0F2B] text-white"
+                >
+                  {isSending ? (
+                    <Loader2 className="w-4.5 h-4.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Send className="w-4.5 h-4.5" aria-hidden="true" />
+                  )}
+                </motion.button>
+              ) : (
+                <motion.button
+                  type="button"
+                  onClick={() => void handleSend('👍')}
+                  disabled={isSending || isChatLockedForUser}
+                  whileTap={{ scale: 0.94 }}
+                  aria-label="Send thumbs up"
+                  title="Send like"
+                  className="h-11 w-10 md:h-10 md:w-10 inline-flex items-center justify-center rounded-full transition-colors shrink-0 cursor-pointer disabled:opacity-40 hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300"
+                >
+                  {isSending ? (
+                    <Loader2 className="w-4.5 h-4.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <ThumbsUp className="w-5 h-5" aria-hidden="true" />
+                  )}
+                </motion.button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

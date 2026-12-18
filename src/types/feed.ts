@@ -3,8 +3,9 @@ export const MAX_FEED_MEDIA_COUNT = 100;
 export const MAX_IMAGE_BYTES = 15 * 1024 * 1024; // 15 MB
 export const MAX_VIDEO_BYTES = 5 * 1024 * 1024 * 1024; // 5 GB
 export const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024; // 25 MB
+export const MAX_AUDIO_BYTES = 25 * 1024 * 1024; // 25 MB
 
-export type FeedMediaType = 'image' | 'video' | 'document';
+export type FeedMediaType = 'image' | 'video' | 'document' | 'audio';
 
 export interface FeedMediaItem {
   url: string;
@@ -14,6 +15,7 @@ export interface FeedMediaItem {
   sizeBytes?: number;
   ext?: string;
   mimeType?: string;
+  durationSec?: number;
 }
 
 export interface FeedPostRecord {

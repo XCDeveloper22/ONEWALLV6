@@ -238,6 +238,14 @@ export function ResearchView({
         });
         continue;
       }
+      if (check.type === 'audio') {
+        showToast({
+          type: 'warning',
+          title: `Skipped ${file.name}`,
+          message: 'Upload images or research documents (PDF, Word, Excel, PowerPoint, CSV, TXT).',
+        });
+        continue;
+      }
       validFiles.push(file);
     }
 
@@ -249,7 +257,11 @@ export function ResearchView({
     setIsUploadingMedia(true);
     try {
       const uploaded = await uploadFeedMediaFiles(user.id, validFiles.slice(0, 12));
-      setAttachments((prev) => [...prev, ...uploaded]);
+      const researchItems: ResearchMediaItem[] = uploaded.map((item) => ({
+        ...item,
+        type: item.type === 'audio' ? 'document' : item.type,
+      }));
+      setAttachments((prev) => [...prev, ...researchItems]);
       showToast({
         type: 'success',
         title: `${uploaded.length} ${uploaded.length === 1 ? 'file' : 'files'} attached`,

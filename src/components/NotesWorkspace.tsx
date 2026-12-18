@@ -112,6 +112,7 @@ import {
   type FeedSetupReason,
   fetchFeedPosts,
   subscribeToFeedPosts,
+  summarizeMediaAttachments,
 } from '../services/feedService';
 import {
   fetchConfessionComments,
@@ -2064,7 +2065,9 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
           : `${latestChatMessage.author_name.trim() || 'Member'}: `;
     const cleanBody = summarizeSharedPostPreview(latestChatMessage.body.trim());
     const content =
-      cleanBody || (latestChatMessage.media.length > 0 ? 'Sent a photo' : 'Message');
+      cleanBody ||
+      summarizeMediaAttachments(latestChatMessage.media, 'sent') ||
+      'Message';
     return `${prefix}${content}`;
   }, [latestChatMessage, user.id, anonNickname]);
 
@@ -4043,7 +4046,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                                 >
                                   {conv.lastMessage.sender_id === user.id ? 'You: ' : ''}
                                   {summarizeSharedPostPreview(conv.lastMessage.body.trim()) ||
-                                    'Sent a photo'}
+                                    summarizeMediaAttachments(conv.lastMessage.media, 'sent') ||
+                                    'Message'}
                                 </p>
                                 {conv.unreadCount > 0 && (
                                   <span className="min-w-[20px] h-[20px] px-1.5 inline-flex items-center justify-center text-[11px] font-bold text-white bg-[#881337] rounded-full shrink-0 tabular-nums">

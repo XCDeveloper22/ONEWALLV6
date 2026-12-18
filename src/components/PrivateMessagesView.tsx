@@ -12,11 +12,12 @@ import {
   Eraser,
   ExternalLink,
   Flag,
-  ImagePlus,
   Loader2,
   MessageCircle,
   MessageSquare,
+  Mic,
   MoreVertical,
+  Paperclip,
   Phone,
   Search,
   Send,
@@ -38,6 +39,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { type RecordedVoiceNote, useVoiceRecorder } from '../hooks/useVoiceRecorder';
 import { useViewport } from '../hooks/useViewport';
 import { CallLogCard, parseCallLogMessage } from '../lib/callLog';
 import { isOwnerEmail } from '../lib/identity';
@@ -53,7 +55,20 @@ import {
   getMessengerBubbleRadiusClass,
 } from '../lib/messageGrouping';
 import { parseSharedPostMessage, SharedPostCard } from '../lib/sharedPost';
-import { uploadFeedMediaFiles, validateFeedFile } from '../services/feedService';
+import {
+  CHAT_ATTACHMENT_ACCEPT_ATTR,
+  isAudioMediaItem,
+  summarizeMediaAttachments,
+  uploadFeedMediaFiles,
+  validateFeedFile,
+} from '../services/feedService';
+import {
+  ChatFileAttachmentCard,
+  type StagedComposerAttachment,
+  StagedMediaPreviewChip,
+  VoiceMessagePlayer,
+  VoiceRecordingComposerBar,
+} from './ChatMediaAttachments';
 import { extractUniqueUrls } from '../services/linkPreviewService';
 import {
   checkDuplicateSpam,
@@ -214,7 +229,8 @@ export function PrivateMessagesView({
   const [showInChatSearch, setShowInChatSearch] = useState(false);
   const [inChatQuery, setInChatQuery] = useState('');
   const [reportTarget, setReportTarget] = useState<ReportTargetRequest | null>(null);
-  const [stagedImage, setStagedImage] = useState<{ file: File; previewUrl: string } | null>(null);
+  const [stagedAttachment, setStagedAttachment] = useState<StagedComposerAttachment | null>(null);
+  const voiceRecorder = useVoiceRecorder();
   const [isDragOver, setIsDragOver] = useState(false);
   const [copiedLightbox, setCopiedLightbox] = useState(false);
   const [replyTo, setReplyTo] = useState<{
@@ -345,6 +361,8 @@ export function PrivateMessagesView({
     setDismissedPreviewUrls([]);
     setReactingMsgId(null);
     setInspectingReactionsMsgId(null);
+    voiceRecorder.cancelRecording();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPartnerId]);
 
   useEffect(() => {
@@ -380,7 +398,7 @@ export function PrivateMessagesView({
 
   useEffect(() => {
     return () => {
-      if (stagedImage) URL.revokeObjectURL(stagedImage.previewUrl);
+      if (stagedAttachment?.previewUrl) URL.revokeObjectURL(stagedAttachment.previewUrl);
       if (longPressTimerRef.current) {
         window.clearTimeout(longPressTimerRef.current);
       }
@@ -388,7 +406,7 @@ export function PrivateMessagesView({
         window.clearTimeout(highlightTimerRef.current);
       }
     };
-  }, [stagedImage]);
+  }, [stagedAttachment]);
 
   const activePartner = selectedPartnerId ? membersMap[selectedPartnerId] ?? null : null;
   const isPartnerBlocked = Boolean(
@@ -580,24 +598,37 @@ export function PrivateMessagesView({
     return iFollow && followsMe;
   }, [follows, user.id, selectedPartnerId]);
 
+  const activeComposerAttachment: StagedComposerAttachment | null = useMemo(() => {
+    if (voiceRecorder.recordedVoice) {
+      return {
+        file: voiceRecorder.recordedVoice.file,
+        previewUrl: voiceRecorder.recordedVoice.previewUrl,
+        mediaType: 'audio',
+        durationSec: voiceRecorder.recordedVoice.durationSec,
+      };
+    }
+    return stagedAttachment;
+  }, [voiceRecorder.recordedVoice, stagedAttachment]);
+
   function stageSelectedFile(file: File) {
     const checked = validateFeedFile(file);
     if ('error' in checked) {
       setComposerError(checked.error);
       return;
     }
-    if (checked.type !== 'image') {
-      setComposerError('Only photo attachments are supported in Messenger.');
-      return;
-    }
     setComposerError(null);
-    setStagedImage((prev) => {
+    voiceRecorder.clearRecorded();
+    setStagedAttachment((prev) => {
       if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
-      return { file, previewUrl: URL.createObjectURL(file) };
+      return {
+        file,
+        previewUrl: URL.createObjectURL(file),
+        mediaType: checked.type,
+      };
     });
   }
 
-  function handlePickImage(files: FileList | null) {
+  function handlePickAttachment(files: FileList | null) {
     if (!files || files.length === 0) return;
     stageSelectedFile(files[0]);
   }
@@ -665,7 +696,10 @@ export function PrivateMessagesView({
     textareaRef.current?.focus();
   }
 
-  async function handleSend(overrideText?: string) {
+  async function handleSend(
+    overrideText?: string,
+    voiceOverride?: RecordedVoiceNote | null,
+  ) {
     if (!selectedPartnerId || isSending || isPartnerBlocked) return;
     if (isReadOnlyLocked) {
       const msg = readOnlyMode?.message || 'Community is currently in read-only mode.';
@@ -673,9 +707,21 @@ export function PrivateMessagesView({
       showToast({ type: 'warning', title: 'Read-only mode', message: msg });
       return;
     }
-    const rawBody = typeof overrideText === 'string' ? overrideText : draftBody;
+    const isOverride = typeof overrideText === 'string';
+    const rawBody = isOverride ? overrideText : draftBody;
     const clean = rawBody.trim();
-    if (!clean && (!stagedImage || typeof overrideText === 'string')) return;
+    const attachmentToSend: StagedComposerAttachment | null = isOverride
+      ? null
+      : voiceOverride
+        ? {
+            file: voiceOverride.file,
+            previewUrl: voiceOverride.previewUrl,
+            mediaType: 'audio',
+            durationSec: voiceOverride.durationSec,
+          }
+        : activeComposerAttachment;
+
+    if (!clean && !attachmentToSend) return;
 
     const rl = checkRateLimit(`dm:${user.id}`, 12, 15_000);
     if (!rl.allowed) {
@@ -693,13 +739,20 @@ export function PrivateMessagesView({
 
     setIsSending(true);
     setComposerError(null);
+    voiceRecorder.setError(null);
     typingControllerRef.current?.sendTyping(selectedPartnerId, false);
 
     try {
-      const useStagedMedia = Boolean(stagedImage) && typeof overrideText !== 'string';
-      const uploadedMedia = useStagedMedia && stagedImage
-        ? await uploadFeedMediaFiles(user.id, [stagedImage.file])
+      const rawUploaded = attachmentToSend
+        ? await uploadFeedMediaFiles(user.id, [attachmentToSend.file])
         : [];
+      const uploadedMedia =
+        attachmentToSend?.durationSec && rawUploaded[0]
+          ? [
+              { ...rawUploaded[0], durationSec: attachmentToSend.durationSec },
+              ...rawUploaded.slice(1),
+            ]
+          : rawUploaded;
 
       const created = await sendDirectMessage({
         senderId: user.id,
@@ -709,12 +762,12 @@ export function PrivateMessagesView({
         body: clean,
         media: uploadedMedia,
         replyTo:
-          typeof overrideText !== 'string' && replyTo
+          !isOverride && replyTo
             ? { id: replyTo.id, preview: replyTo.preview }
             : null,
       });
 
-      if (typeof overrideText !== 'string') {
+      if (!isOverride) {
         if (dismissedPreviewUrls.length > 0) {
           setSuppressedMsgPreviews((prev) => ({
             ...prev,
@@ -722,8 +775,11 @@ export function PrivateMessagesView({
           }));
         }
 
-        if (stagedImage) URL.revokeObjectURL(stagedImage.previewUrl);
-        setStagedImage(null);
+        if (stagedAttachment?.previewUrl) {
+          URL.revokeObjectURL(stagedAttachment.previewUrl);
+        }
+        setStagedAttachment(null);
+        voiceRecorder.clearRecorded();
         setDraftBody('');
         setDismissedPreviewUrls([]);
         setShowEmojiPicker(false);
@@ -745,6 +801,13 @@ export function PrivateMessagesView({
       }
     } finally {
       setIsSending(false);
+    }
+  }
+
+  async function handleStopAndSendVoice() {
+    const note = await voiceRecorder.stopRecording();
+    if (note) {
+      await handleSend(undefined, note);
     }
   }
 
@@ -949,8 +1012,8 @@ export function PrivateMessagesView({
       {isDragOver && (
         <div className="absolute inset-3 z-30 rounded-2xl border-2 border-dashed border-[#881337] bg-[#881337]/10 backdrop-blur-[2px] flex items-center justify-center pointer-events-none">
           <div className="px-5 py-3 rounded-xl glass-modal text-sm font-semibold text-[#881337] dark:text-rose-300 flex items-center gap-2">
-            <ImagePlus className="w-4 h-4" aria-hidden="true" />
-            <span>Drop photo to send in Messenger</span>
+            <Paperclip className="w-4 h-4" aria-hidden="true" />
+            <span>Drop file, photo, or audio to send in Messenger</span>
           </div>
         </div>
       )}
@@ -1333,11 +1396,15 @@ export function PrivateMessagesView({
                 : repliedSharedPost
                   ? `Shared post from ${repliedSharedPost.author}`
                   : msg.reply_to_preview ||
-                    (repliedMsg?.media.some((m) => m.type === 'video' || isVideoMediaUrl(m.url, m.path))
-                      ? 'Video attachment'
-                      : 'Photo attachment');
+                    summarizeMediaAttachments(repliedMsg?.media ?? [], 'noun') ||
+                    'Attachment';
               const replyThumbnailUrl =
-                repliedMsg?.media.find((m) => m.type !== 'video' && !isVideoMediaUrl(m.url, m.path))?.url ?? null;
+                repliedMsg?.media.find(
+                  (m) =>
+                    m.type === 'image' &&
+                    !isVideoMediaUrl(m.url, m.path) &&
+                    !isAudioMediaItem(m),
+                )?.url ?? null;
               const isHighlighted = highlightedId === msg.id;
               const swipeOffset = swipeReplyOffset?.id === msg.id ? swipeReplyOffset.offset : 0;
 
@@ -1352,11 +1419,15 @@ export function PrivateMessagesView({
                     : sharedPost
                       ? `Shared post from ${sharedPost.author}`
                       : msg.body.trim() ||
-                        (msg.media.some((m) => m.type === 'video' || isVideoMediaUrl(m.url, m.path))
-                          ? 'Video attachment'
-                          : 'Photo attachment'),
+                        summarizeMediaAttachments(msg.media, 'noun') ||
+                        'Attachment',
                   thumbnailUrl:
-                    msg.media.find((m) => m.type !== 'video' && !isVideoMediaUrl(m.url, m.path))?.url ?? null,
+                    msg.media.find(
+                      (m) =>
+                        m.type === 'image' &&
+                        !isVideoMediaUrl(m.url, m.path) &&
+                        !isAudioMediaItem(m),
+                    )?.url ?? null,
                 });
                 window.requestAnimationFrame(() => textareaRef.current?.focus());
               };
@@ -1682,6 +1753,26 @@ export function PrivateMessagesView({
                       {msg.media.length > 0 && (
                         <div className="space-y-1.5">
                           {msg.media.map((m, idx) => {
+                            if (isAudioMediaItem(m)) {
+                              return (
+                                <VoiceMessagePlayer
+                                  key={`${m.url}-${idx}`}
+                                  url={m.url}
+                                  name={m.name}
+                                  durationSec={m.durationSec}
+                                  isOwn={isOwn}
+                                />
+                              );
+                            }
+                            if (m.type === 'document') {
+                              return (
+                                <ChatFileAttachmentCard
+                                  key={`${m.url}-${idx}`}
+                                  item={m}
+                                  isOwn={isOwn}
+                                />
+                              );
+                            }
                             const isVideoAttachment =
                               m.type === 'video' || isVideoMediaUrl(m.url, m.path);
                             if (isVideoAttachment) {
@@ -1999,133 +2090,149 @@ export function PrivateMessagesView({
             </div>
           )}
 
-          {stagedImage && (
-            <div className="inline-flex items-center gap-2.5 p-1.5 pr-2.5 glass-subtle rounded-xl">
-              <img
-                src={stagedImage.previewUrl}
-                alt="Photo attachment preview"
-                className="w-12 h-12 rounded-lg object-cover"
-              />
-              <span className="text-xs font-medium text-[#1C1014] dark:text-zinc-100">
-                Photo ready
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  URL.revokeObjectURL(stagedImage.previewUrl);
-                  setStagedImage(null);
-                }}
-                aria-label="Remove photo"
-                className="p-1 text-[#5C434B] dark:text-zinc-400 hover:text-red-600 cursor-pointer"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
+          {activeComposerAttachment && (
+            <StagedMediaPreviewChip
+              attachment={activeComposerAttachment}
+              onRemove={() => {
+                if (voiceRecorder.recordedVoice) {
+                  voiceRecorder.clearRecorded();
+                } else if (stagedAttachment) {
+                  URL.revokeObjectURL(stagedAttachment.previewUrl);
+                  setStagedAttachment(null);
+                }
+              }}
+            />
           )}
 
-          {composerError && (
+          {(composerError || voiceRecorder.error) && (
             <p className="text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1">
-              {composerError}
+              {composerError || voiceRecorder.error}
             </p>
           )}
 
-          <div className="flex items-end gap-1.5">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => {
-                handlePickImage(e.target.files);
-                e.target.value = '';
-              }}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={CHAT_ATTACHMENT_ACCEPT_ATTR}
+            className="hidden"
+            onChange={(e) => {
+              handlePickAttachment(e.target.files);
+              e.target.value = '';
+            }}
+          />
+
+          {voiceRecorder.status === 'recording' ? (
+            <VoiceRecordingComposerBar
+              elapsedSec={voiceRecorder.elapsedSec}
+              waveformLevels={voiceRecorder.waveformLevels}
+              isSending={isSending}
+              onCancel={voiceRecorder.cancelRecording}
+              onStopPreview={() => void voiceRecorder.stopRecording()}
+              onStopAndSend={() => void handleStopAndSendVoice()}
             />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isSending}
-              aria-label="Attach image"
-              className="h-11 w-11 md:h-10 md:w-10 flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300 rounded-full shrink-0 cursor-pointer"
-            >
-              <ImagePlus className="w-5 h-5" aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowEmojiPicker((prev) => !prev)}
-              aria-label="Toggle emoji picker"
-              aria-expanded={showEmojiPicker}
-              className={`h-11 w-11 md:h-10 md:w-10 flex items-center justify-center rounded-full shrink-0 cursor-pointer ${
-                showEmojiPicker
-                  ? 'bg-[#881337]/12 text-[#881337] dark:bg-rose-950/50 dark:text-rose-300'
-                  : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300'
-              }`}
-            >
-              <Smile className="w-5 h-5" aria-hidden="true" />
-            </button>
-
-            <textarea
-              ref={textareaRef}
-              rows={1}
-              value={draftBody}
-              onFocus={() => {
-                if ((viewport.isMobile || viewport.isTouchDevice) && typeof window !== 'undefined') {
-                  window.setTimeout(() => {
-                    window.scrollTo(0, 0);
-                    if (isAtBottomRef.current) scrollToBottom('auto');
-                  }, 60);
-                  window.setTimeout(() => {
-                    window.scrollTo(0, 0);
-                    if (isAtBottomRef.current) scrollToBottom('auto');
-                  }, 240);
-                }
-              }}
-              onChange={(e) => handleDraftChange(e.target.value, e.target.selectionStart)}
-              onClick={(e) => setComposerCursor(e.currentTarget.selectionStart)}
-              onKeyUp={(e) => setComposerCursor(e.currentTarget.selectionStart)}
-              onPaste={handlePaste}
-              onKeyDown={(e) => {
-                if (!viewport.isMobile && e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  void handleSend();
-                }
-              }}
-              placeholder="Aa"
-              aria-label="Message"
-              className="flex-1 min-w-0 min-h-[44px] md:min-h-[40px] max-h-[112px] leading-[1.38] resize-none px-4 py-2.5 text-[16px] md:text-[15px] glass-input border border-transparent focus:border-[#881337]/45 focus:outline-none rounded-[22px] text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400"
-            />
-
-            {draftBody.trim() || stagedImage ? (
+          ) : (
+            <div className="flex items-end gap-1 sm:gap-1.5">
               <button
                 type="button"
-                onClick={() => void handleSend()}
+                onClick={() => fileInputRef.current?.click()}
                 disabled={isSending}
-                aria-label="Send message"
-                className="h-11 w-11 md:h-10 md:w-10 inline-flex items-center justify-center bg-[#881337] hover:bg-[#6B0F2B] text-white rounded-full shrink-0 cursor-pointer disabled:opacity-40 transition-colors"
+                title="Attach photo, video, audio, or file"
+                aria-label="Attach photo, video, audio, or file"
+                className="h-11 w-10 md:h-10 md:w-10 flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300 rounded-full shrink-0 cursor-pointer"
               >
-                {isSending ? (
-                  <Loader2 className="w-4.5 h-4.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Send className="w-4.5 h-4.5" aria-hidden="true" />
-                )}
+                <Paperclip className="w-5 h-5" aria-hidden="true" />
               </button>
-            ) : (
+
               <button
                 type="button"
-                onClick={() => void handleSend('👍')}
-                disabled={isSending}
-                aria-label="Send thumbs up"
-                title="Send like"
-                className="h-11 w-11 md:h-10 md:w-10 inline-flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300 rounded-full shrink-0 cursor-pointer disabled:opacity-40 transition-colors"
+                onClick={() => setShowEmojiPicker((prev) => !prev)}
+                aria-label="Toggle emoji picker"
+                aria-expanded={showEmojiPicker}
+                className={`h-11 w-10 md:h-10 md:w-10 flex items-center justify-center rounded-full shrink-0 cursor-pointer ${
+                  showEmojiPicker
+                    ? 'bg-[#881337]/12 text-[#881337] dark:bg-rose-950/50 dark:text-rose-300'
+                    : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300'
+                }`}
               >
-                {isSending ? (
-                  <Loader2 className="w-4.5 h-4.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <ThumbsUp className="w-5 h-5" aria-hidden="true" />
-                )}
+                <Smile className="w-5 h-5" aria-hidden="true" />
               </button>
-            )}
-          </div>
+
+              <textarea
+                ref={textareaRef}
+                rows={1}
+                value={draftBody}
+                onFocus={() => {
+                  if ((viewport.isMobile || viewport.isTouchDevice) && typeof window !== 'undefined') {
+                    window.setTimeout(() => {
+                      window.scrollTo(0, 0);
+                      if (isAtBottomRef.current) scrollToBottom('auto');
+                    }, 60);
+                    window.setTimeout(() => {
+                      window.scrollTo(0, 0);
+                      if (isAtBottomRef.current) scrollToBottom('auto');
+                    }, 240);
+                  }
+                }}
+                onChange={(e) => handleDraftChange(e.target.value, e.target.selectionStart)}
+                onClick={(e) => setComposerCursor(e.currentTarget.selectionStart)}
+                onKeyUp={(e) => setComposerCursor(e.currentTarget.selectionStart)}
+                onPaste={handlePaste}
+                onKeyDown={(e) => {
+                  if (!viewport.isMobile && e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    void handleSend();
+                  }
+                }}
+                placeholder="Aa"
+                aria-label="Message"
+                className="flex-1 min-w-0 min-h-[44px] md:min-h-[40px] max-h-[112px] leading-[1.38] resize-none px-4 py-2.5 text-[16px] md:text-[15px] glass-input border border-transparent focus:border-[#881337]/45 focus:outline-none rounded-[22px] text-[#1C1014] dark:text-zinc-100 placeholder:text-[#5C434B] dark:placeholder:text-zinc-400"
+              />
+
+              {voiceRecorder.isSupported && !draftBody.trim() && !activeComposerAttachment && (
+                <button
+                  type="button"
+                  onClick={() => void voiceRecorder.startRecording()}
+                  disabled={isSending}
+                  title="Send voice message"
+                  aria-label="Record voice message"
+                  className="h-11 w-10 md:h-10 md:w-10 inline-flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300 rounded-full shrink-0 cursor-pointer disabled:opacity-40 transition-colors"
+                >
+                  <Mic className="w-5 h-5" aria-hidden="true" />
+                </button>
+              )}
+
+              {draftBody.trim() || activeComposerAttachment ? (
+                <button
+                  type="button"
+                  onClick={() => void handleSend()}
+                  disabled={isSending}
+                  aria-label="Send message"
+                  className="h-11 w-11 md:h-10 md:w-10 inline-flex items-center justify-center bg-[#881337] hover:bg-[#6B0F2B] text-white rounded-full shrink-0 cursor-pointer disabled:opacity-40 transition-colors"
+                >
+                  {isSending ? (
+                    <Loader2 className="w-4.5 h-4.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Send className="w-4.5 h-4.5" aria-hidden="true" />
+                  )}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void handleSend('👍')}
+                  disabled={isSending}
+                  aria-label="Send thumbs up"
+                  title="Send like"
+                  className="h-11 w-10 md:h-10 md:w-10 inline-flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 text-[#881337] dark:text-rose-300 rounded-full shrink-0 cursor-pointer disabled:opacity-40 transition-colors"
+                >
+                  {isSending ? (
+                    <Loader2 className="w-4.5 h-4.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <ThumbsUp className="w-5 h-5" aria-hidden="true" />
+                  )}
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
 
