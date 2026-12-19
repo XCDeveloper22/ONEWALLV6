@@ -1359,6 +1359,10 @@ async function startServer() {
   const extractAiInteractionText = (payload: unknown): string => {
     if (!payload || typeof payload !== 'object') return '';
     const data = payload as {
+      steps?: Array<{
+        type?: string;
+        content?: Array<{ type?: string; text?: string }>;
+      }>;
       outputs?: Array<{
         type?: string;
         text?: string;
@@ -1370,6 +1374,20 @@ async function startServer() {
       return data.output_text.trim();
     }
     const parts: string[] = [];
+    if (Array.isArray(data.steps)) {
+      for (const step of data.steps) {
+        if (step?.type === 'model_output' && Array.isArray(step.content)) {
+          for (const item of step.content) {
+            if (item?.type === 'text' && typeof item.text === 'string' && item.text.trim()) {
+              parts.push(item.text);
+            }
+          }
+        }
+      }
+      if (parts.length > 0) {
+        return parts.join('\n').trim();
+      }
+    }
     if (Array.isArray(data.outputs)) {
       for (const out of data.outputs) {
         if (out?.type === 'text' && typeof out.text === 'string' && out.text.trim()) {
@@ -1413,7 +1431,7 @@ async function startServer() {
       return res.status(503).json({
         code: 'edge_function_not_deployed',
         error:
-          'The onewall-ai Supabase Edge Function is not reachable yet. Deploy supabase/functions/onewall-ai to connect your API_KEY secret in Supabase.',
+          'The onewall-ai Supabase Edge Function is not reachable yet. Deploy supabase/functions/onewall-ai to connect your GEMINI_API_KEY secret.',
       });
     }
 
@@ -1454,7 +1472,7 @@ async function startServer() {
       : AI_MODE_INSTRUCTIONS[mode];
 
     try {
-      const model = 'gemini-4-hydrogen';
+      const model = 'gemini-helium';
       const upstream = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
         method: 'POST',
         headers: {
@@ -1465,9 +1483,10 @@ async function startServer() {
         body: JSON.stringify({
           model,
           store: false,
+          generation_config: { thinking_level: 'minimal' },
           system_instruction: systemInstruction,
           input: sanitizedTurns.map((turn) => ({
-            role: turn.role === 'assistant' ? 'model' : 'user',
+            type: turn.role === 'assistant' ? 'model_output' : 'user_input',
             content: [{ type: 'text', text: turn.content }],
           })),
         }),

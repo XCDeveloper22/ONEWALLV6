@@ -174,7 +174,7 @@ export async function sendAssistantMessage(params: {
       if (typeof json.reply === 'string' && json.reply.trim()) {
         return {
           reply: json.reply.trim(),
-          model: typeof json.model === 'string' ? json.model : 'gemini-4-hydrogen',
+          model: typeof json.model === 'string' ? json.model : 'gemini-helium',
           source: 'supabase-edge',
         };
       }
@@ -246,7 +246,7 @@ export async function sendAssistantMessage(params: {
       if (typeof json.reply === 'string' && json.reply.trim()) {
         return {
           reply: json.reply.trim(),
-          model: typeof json.model === 'string' ? json.model : 'gemini-4-hydrogen',
+          model: typeof json.model === 'string' ? json.model : 'gemini-helium',
           source: 'server-proxy',
         };
       }

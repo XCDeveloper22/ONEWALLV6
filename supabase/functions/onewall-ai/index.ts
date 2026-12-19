@@ -94,6 +94,10 @@ function checkRateLimit(userId: string): boolean {
 function extractInteractionText(payload: unknown): string {
   if (!payload || typeof payload !== 'object') return '';
   const data = payload as {
+    steps?: Array<{
+      type?: string;
+      content?: Array<{ type?: string; text?: string }>;
+    }>;
     outputs?: Array<{
       type?: string;
       text?: string;
@@ -105,6 +109,20 @@ function extractInteractionText(payload: unknown): string {
     return data.output_text.trim();
   }
   const parts: string[] = [];
+  if (Array.isArray(data.steps)) {
+    for (const step of data.steps) {
+      if (step?.type === 'model_output' && Array.isArray(step.content)) {
+        for (const item of step.content) {
+          if (item?.type === 'text' && typeof item.text === 'string' && item.text.trim()) {
+            parts.push(item.text);
+          }
+        }
+      }
+    }
+    if (parts.length > 0) {
+      return parts.join('\n').trim();
+    }
+  }
   if (Array.isArray(data.outputs)) {
     for (const out of data.outputs) {
       if (out?.type === 'text' && typeof out.text === 'string' && out.text.trim()) {
@@ -203,10 +221,10 @@ Deno.serve(async (req: Request) => {
     );
   }
 
-  const apiKey = (Deno.env.get('API_KEY') ?? Deno.env.get('GEMINI_API_KEY') ?? '').trim();
+  const apiKey = (Deno.env.get('GEMINI_API_KEY') ?? Deno.env.get('API_KEY') ?? '').trim();
   if (!apiKey) {
     return new Response(
-      JSON.stringify({ error: 'API_KEY secret is not set in Supabase Edge Functions.' }),
+      JSON.stringify({ error: 'GEMINI_API_KEY secret is not set in Supabase Edge Functions.' }),
       {
         status: 503,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -244,9 +262,9 @@ Deno.serve(async (req: Request) => {
     : MODE_INSTRUCTIONS[mode];
 
   try {
-    const model = 'gemini-4-hydrogen';
+    const model = 'gemini-helium';
     const input = messages.map((turn) => ({
-      role: turn.role === 'assistant' ? 'model' : 'user',
+      type: turn.role === 'assistant' ? 'model_output' : 'user_input',
       content: [{ type: 'text', text: turn.content }],
     }));
 
@@ -260,6 +278,7 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         model,
         store: false,
+        generation_config: { thinking_level: 'minimal' },
         system_instruction: systemInstruction,
         input,
       }),

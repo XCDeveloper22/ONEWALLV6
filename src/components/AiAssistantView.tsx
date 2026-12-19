@@ -942,7 +942,7 @@ export function AiAssistantView({ user, displayName, avatarUrl }: AiAssistantVie
                           </code>{' '}
                           and reads your Supabase{' '}
                           <code className="font-mono text-[12px] px-1 py-0.5 rounded bg-black/[0.06] dark:bg-white/[0.10]">
-                            API_KEY
+                            GEMINI_API_KEY
                           </code>{' '}
                           Edge Function secret. Deploy it once from your terminal:
                         </p>
