@@ -9,7 +9,7 @@ import { useGovernanceState } from '../services/moderationService';
 import { AndroidIcon } from './AndroidIcon';
 
 interface AndroidApkDownloadButtonProps {
-  variant?: 'login' | 'header' | 'drawer' | 'settings';
+  variant?: 'login' | 'header' | 'drawer' | 'settings' | 'card';
   className?: string;
 }
 
@@ -48,6 +48,49 @@ export function AndroidApkDownloadButton({
 
   const progressText =
     progress !== null ? `Downloading ${progress}%` : 'Downloading APK...';
+
+  if (variant === 'card') {
+    return (
+      <div
+        className={`flex flex-col justify-between gap-3 p-3.5 rounded-xl glass-subtle border border-black/[0.08] dark:border-white/[0.10] ${className}`}
+      >
+        <div className="flex items-start gap-3">
+          <span className="w-10 h-10 rounded-xl bg-emerald-500/12 dark:bg-emerald-500/20 border border-emerald-500/20 dark:border-emerald-400/25 text-[#166534] dark:text-emerald-300 flex items-center justify-center shrink-0">
+            {completed ? (
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+            ) : (
+              <AndroidIcon className="w-5 h-5" />
+            )}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-[#1C1014] dark:text-zinc-100 leading-snug">
+              Android App
+            </p>
+            <p className="text-xs text-[#5C434B] dark:text-zinc-400 leading-snug mt-0.5">
+              {completed
+                ? `Saved ${ANDROID_APK_FILENAME}`
+                : `Native APK package · ${ANDROID_APK_SIZE_LABEL}`}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => void handleDownload()}
+          disabled={isDownloading}
+          className="w-full h-9 px-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-65"
+        >
+          {isDownloading ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden="true" />
+          ) : completed ? (
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          ) : (
+            <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          )}
+          <span>{isDownloading ? progressText : completed ? 'Downloaded' : 'Download APK'}</span>
+        </button>
+      </div>
+    );
+  }
 
   if (variant === 'settings') {
     return (

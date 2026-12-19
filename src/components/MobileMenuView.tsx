@@ -26,8 +26,6 @@ import {
 } from 'lucide-react';
 import { DISCORD_SERVER_URL } from '../lib/identity';
 import { type FeatureFlags, useThemeMode } from '../services/moderationService';
-import { AndroidApkDownloadButton } from './AndroidApkDownloadButton';
-import { DesktopAppDownloadButton } from './DesktopAppDownloadButton';
 import { DiscordIcon } from './DiscordIcon';
 import { PWAInstallButton } from './PWAInstallButton';
 import { UserBadges } from './RoleBadge';
@@ -493,8 +491,6 @@ export function MobileMenuView({
         </section>
 
         <PWAInstallButton variant="drawer" />
-        <AndroidApkDownloadButton variant="drawer" />
-        <DesktopAppDownloadButton variant="drawer" />
 
         {/* Full-Width Log Out Button */}
         <button

@@ -7,7 +7,7 @@ import {
 } from '../lib/desktopDownload';
 
 interface DesktopAppDownloadButtonProps {
-  variant?: 'login' | 'header' | 'drawer' | 'settings';
+  variant?: 'login' | 'header' | 'drawer' | 'settings' | 'card';
   className?: string;
 }
 
@@ -25,6 +25,46 @@ export function DesktopAppDownloadButton({
 
   function handleClick() {
     setStarted(true);
+  }
+
+  if (variant === 'card') {
+    return (
+      <div
+        className={`flex flex-col justify-between gap-3 p-3.5 rounded-xl glass-subtle border border-black/[0.08] dark:border-white/[0.10] ${className}`}
+      >
+        <div className="flex items-start gap-3">
+          <span className="w-10 h-10 rounded-xl bg-[#881337]/10 dark:bg-rose-500/20 border border-[#881337]/15 dark:border-rose-400/25 text-[#881337] dark:text-rose-300 flex items-center justify-center shrink-0">
+            {started ? (
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+            ) : (
+              <Monitor className="w-5 h-5" aria-hidden="true" />
+            )}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-[#1C1014] dark:text-zinc-100 leading-snug">
+              Desktop App
+            </p>
+            <p className="text-xs text-[#5C434B] dark:text-zinc-400 leading-snug mt-0.5">
+              Windows installer (.exe) · {DESKTOP_DOWNLOAD_SIZE_LABEL}
+            </p>
+          </div>
+        </div>
+        <a
+          href={DESKTOP_DOWNLOAD_PROXY_PATH}
+          download={DESKTOP_DOWNLOAD_FILENAME}
+          rel="noopener noreferrer"
+          onClick={handleClick}
+          className="w-full h-9 px-3.5 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+        >
+          {started ? (
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          ) : (
+            <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          )}
+          <span>{started ? 'Downloading...' : 'Download Desktop'}</span>
+        </a>
+      </div>
+    );
   }
 
   if (variant === 'settings') {

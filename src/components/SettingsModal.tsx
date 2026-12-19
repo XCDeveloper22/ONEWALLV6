@@ -2,6 +2,7 @@ import type { User } from '@supabase/supabase-js';
 import {
   BadgeCheck,
   Ban,
+  Download,
   ExternalLink,
   Eye,
   FileText,
@@ -390,10 +391,26 @@ export function SettingsModal({
                       {safety.privacy.autoplayMedia ? 'Enabled' : 'Paused'}
                     </button>
                   </div>
+                </section>
 
+                {/* Dedicated Download App Dashboard */}
+                <section className="p-4 glass-surface rounded-2xl space-y-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Download className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400" aria-hidden="true" />
+                      <span className="text-xs font-mono font-semibold uppercase tracking-wider text-[#6B5058] dark:text-zinc-400">
+                        Download App
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-xs sm:text-[13px] text-[#4A353C] dark:text-zinc-300 leading-relaxed -mt-1">
+                    Get ONEWALL directly on your computer or phone.
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <DesktopAppDownloadButton variant="card" />
+                    <AndroidApkDownloadButton variant="card" />
+                  </div>
                   <PWAInstallButton variant="settings" />
-                  <AndroidApkDownloadButton variant="settings" />
-                  <DesktopAppDownloadButton variant="settings" />
                 </section>
 
                 {/* Privacy & Student Safety Settings */}
