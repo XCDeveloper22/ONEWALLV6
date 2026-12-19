@@ -8,7 +8,6 @@ import {
   Bell,
   BookOpen,
   Bookmark,
-  Bot,
   CalendarDays,
   Check,
   CheckCheck,
@@ -266,6 +265,9 @@ const ResearchView = lazy(() =>
 );
 const AiAssistantView = lazy(() =>
   import('./AiAssistantView').then((m) => ({ default: m.AiAssistantView })),
+);
+const OnewallMascot3D = lazy(() =>
+  import('./OnewallMascot3D').then((m) => ({ default: m.OnewallMascot3D })),
 );
 
 interface NotesWorkspaceProps {
@@ -3925,8 +3927,22 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                       : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
                   }`}
                 >
-                  <div className="relative w-14 h-14 rounded-full bg-rose-500/12 dark:bg-rose-500/20 ring-1 ring-[#881337]/20 dark:ring-rose-400/30 flex items-center justify-center shrink-0 shadow-xs">
-                    <Bot className="w-7 h-7 text-[#881337] dark:text-rose-300" aria-hidden="true" />
+                  <div className="relative w-14 h-14 rounded-full bg-rose-500/8 dark:bg-rose-500/12 ring-1 ring-[#881337]/15 dark:ring-rose-400/25 flex items-center justify-center shrink-0 shadow-xs">
+                    <Suspense
+                      fallback={
+                        <img
+                          src="/onewallnewlogo.png"
+                          alt="ONEWALL AI"
+                          className="w-9 h-9 object-contain"
+                        />
+                      }
+                    >
+                      <OnewallMascot3D
+                        mood="idle"
+                        size="sm"
+                        ariaLabel="ONEWALL AI 3D mascot"
+                      />
+                    </Suspense>
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
