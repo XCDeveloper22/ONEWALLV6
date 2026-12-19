@@ -34,6 +34,7 @@ import {
 } from '../services/moderationService';
 import { supabase } from '../supabaseClient';
 import { AndroidApkDownloadButton } from './AndroidApkDownloadButton';
+import { DesktopAppDownloadButton } from './DesktopAppDownloadButton';
 import { DiscordIcon } from './DiscordIcon';
 import { type LegalAndAboutTab, LegalPagesModal } from './LegalPagesModal';
 import type { ResolvedMemberProfile } from './ProfileView';
@@ -392,6 +393,7 @@ export function SettingsModal({
 
                   <PWAInstallButton variant="settings" />
                   <AndroidApkDownloadButton variant="settings" />
+                  <DesktopAppDownloadButton variant="settings" />
                 </section>
 
                 {/* Privacy & Student Safety Settings */}

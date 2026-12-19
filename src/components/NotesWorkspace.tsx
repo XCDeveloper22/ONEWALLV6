@@ -229,6 +229,7 @@ import { AdminControlModal } from './AdminControlModal';
 import { AndroidApkDownloadButton } from './AndroidApkDownloadButton';
 import { ConfessionsView } from './ConfessionsView';
 import { DeleteChatModal, type DeleteChatMode } from './DeleteChatModal';
+import { DesktopAppDownloadButton } from './DesktopAppDownloadButton';
 import { FeedView } from './FeedView';
 import { FirstTimeProfileSetupModal } from './FirstTimeProfileSetupModal';
 import { LegalPagesModal } from './LegalPagesModal';
@@ -3496,8 +3497,9 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
             )}
           </nav>
 
-          {/* Right Zone: Android APK, Admin/Verify, Messages, Notifications, Main Menu */}
+          {/* Right Zone: Desktop, Android APK, Admin/Verify, Messages, Notifications, Main Menu */}
           <div className="flex items-center gap-1.5 shrink-0">
+            <DesktopAppDownloadButton variant="header" />
             <AndroidApkDownloadButton variant="header" />
 
             {isOwner && (
@@ -5858,6 +5860,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                     <ChevronRight className="w-4 h-4 text-[#8B6F78] dark:text-zinc-500" aria-hidden="true" />
                   </button>
 
+                  <DesktopAppDownloadButton variant="drawer" />
                   <AndroidApkDownloadButton variant="drawer" />
 
                   <a

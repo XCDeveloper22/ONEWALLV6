@@ -1689,6 +1689,14 @@ async function startServer() {
     }
   });
 
+  const DESKTOP_DOWNLOAD_UPSTREAM_URL =
+    'https://drive.usercontent.google.com/download?id=1ILirB_pX3OmSgOoJqqund9zlw-LWzGoY&export=download&confirm=t';
+
+  app.get('/api/download/desktop', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.redirect(302, DESKTOP_DOWNLOAD_UPSTREAM_URL);
+  });
+
   app.get('/api/admin/runtime', async (req, res) => {
     const admin = await verifySupabaseAdminRequest(req);
     if (!admin) {
