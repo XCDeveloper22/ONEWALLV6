@@ -32,6 +32,8 @@ import {
 import { PUBLIC_PRIMARY_NAV_LINKS } from '../lib/seoConfig';
 import { useGovernanceState, useThemeMode } from '../services/moderationService';
 import { INITIAL_OAUTH_URL_FLAGS, supabase } from '../supabaseClient';
+import { AndroidApkDownloadButton } from './AndroidApkDownloadButton';
+import { DesktopAppDownloadButton } from './DesktopAppDownloadButton';
 import { DiscordIcon } from './DiscordIcon';
 import { OnewallLogo } from './OnewallLogo';
 import { PublicSiteFooter } from './PublicSiteFooter';
@@ -914,8 +916,10 @@ export function LoginView({
                 )}
               </AnimatePresence>
 
-              {/* Home Screen Install Link */}
+              {/* Native App / Home Screen Install Links */}
               <div className="pt-1 flex flex-wrap items-center gap-2.5">
+                <DesktopAppDownloadButton variant="login" className="w-auto" />
+                <AndroidApkDownloadButton variant="login" className="w-auto" />
                 <PWAInstallButton variant="login" className="w-auto" />
               </div>
             </div>

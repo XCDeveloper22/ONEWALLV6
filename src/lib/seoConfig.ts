@@ -518,11 +518,13 @@ export function applySeoToHtmlTemplate(
     `<script type="application/ld+json">${jsonLd}</script>`,
   );
 
+  // Keep #root empty so the unstyled SEO fallback never flashes on refresh or Ctrl+R.
+  out = out.replace(/<div\s+id="root"\s*>[\s\S]*?<\/div>/i, '<div id="root"></div>');
+  out = out.replace(/<noscript\s+data-onewall-noscript="true"\s*>[\s\S]*?<\/noscript>/i, '');
+
   if (!isNotFound && !isPrivateNoIndex && options.routeKey) {
-    out = out.replace(
-      /<div\s+id="root"\s*>[\s\S]*?<\/div>/i,
-      `<div id="root">${buildCrawlerFallbackHtml(options.routeKey)}</div>`,
-    );
+    const noscriptFallback = `<noscript data-onewall-noscript="true">${buildCrawlerFallbackHtml(options.routeKey)}</noscript>`;
+    out = out.replace(/<div id="root"><\/div>/i, `<div id="root"></div>\n    ${noscriptFallback}`);
   }
 
   return out;
