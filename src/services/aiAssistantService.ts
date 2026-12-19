@@ -9,6 +9,7 @@ export interface AssistantMessage {
   createdAt: string;
   mode?: AssistantMode;
   attachmentName?: string;
+  feedback?: 'up' | 'down';
 }
 
 export interface AssistantConversation {

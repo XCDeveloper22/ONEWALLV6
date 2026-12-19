@@ -1,24 +1,31 @@
 import type { User } from '@supabase/supabase-js';
 import {
   AlertCircle,
+  ArrowDown,
   ArrowLeft,
+  ArrowUp,
   BookOpen,
   Check,
+  ChevronDown,
   Code2,
   Copy,
   FileText,
-  History,
-  Loader2,
-  Menu,
   MessageSquare,
+  Mic,
+  MicOff,
+  PanelLeft,
   Paperclip,
+  Pencil,
   PenLine,
-  Plus,
-  RefreshCw,
+  RotateCcw,
   Search,
-  Send,
   Square,
+  SquarePen,
+  ThumbsDown,
+  ThumbsUp,
   Trash2,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import {
@@ -43,7 +50,6 @@ import {
   sendAssistantMessage,
 } from '../services/aiAssistantService';
 import { AiMarkdownContent } from './AiMarkdownContent';
-import { UserAvatar } from './UserAvatar';
 
 interface AiAssistantViewProps {
   user: User;
@@ -58,6 +64,42 @@ interface AttachedFileContext {
   content: string;
 }
 
+interface SpeechRecognitionAlternativeLike {
+  transcript: string;
+}
+
+interface SpeechRecognitionResultLike {
+  isFinal: boolean;
+  0: SpeechRecognitionAlternativeLike;
+}
+
+interface SpeechRecognitionEventLike {
+  resultIndex: number;
+  results: ArrayLike<SpeechRecognitionResultLike>;
+}
+
+interface SpeechRecognitionLike {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+
+function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
+  if (typeof window === 'undefined') return null;
+  const win = window as unknown as {
+    SpeechRecognition?: SpeechRecognitionCtor;
+    webkitSpeechRecognition?: SpeechRecognitionCtor;
+  };
+  return win.SpeechRecognition ?? win.webkitSpeechRecognition ?? null;
+}
+
 const MODE_OPTIONS: Array<{
   id: AssistantMode;
   label: string;
@@ -69,103 +111,119 @@ const MODE_OPTIONS: Array<{
     id: 'general',
     label: 'General',
     shortLabel: 'General',
-    description: 'Clear answers for campus life, planning, and quick questions.',
+    description: 'Ask anything about classes, schedules, ideas, or campus life.',
     icon: MessageSquare,
   },
   {
     id: 'study',
     label: 'Study Tutor',
     shortLabel: 'Study',
-    description: 'Step-by-step explanations, worked examples, and practice quizzes.',
+    description: 'Step-by-step explanations, comparison tables, and practice quizzes.',
     icon: BookOpen,
   },
   {
     id: 'writing',
     label: 'Writing Help',
     shortLabel: 'Writing',
-    description: 'Outlines, edits, grammar cleanup, and clearer essays or posts.',
+    description: 'Outlines, edits, essays, emails, and polished drafts.',
     icon: PenLine,
   },
   {
     id: 'code',
     label: 'Code Helper',
     shortLabel: 'Code',
-    description: 'Debugging help, clean snippets, and technical walkthroughs.',
+    description: 'Debugging, clean snippets, SQL design, and walkthroughs.',
     icon: Code2,
   },
 ];
 
-const STARTER_PROMPTS: Record<AssistantMode, Array<{ title: string; prompt: string }>> = {
+const STARTER_PROMPTS: Record<AssistantMode, Array<{ title: string; prompt: string; icon: typeof MessageSquare }>> = {
   general: [
     {
-      title: 'Build a weekly schedule',
+      title: 'Plan a study week',
       prompt: 'Help me plan a realistic weekly schedule balancing 5 classes, review sessions, and rest.',
+      icon: MessageSquare,
     },
     {
-      title: 'Prepare for a group project',
+      title: 'Kick off a group project',
       prompt: 'Give me a simple checklist to kick off a 4-person college group project and divide tasks fairly.',
+      icon: FileText,
     },
     {
-      title: 'Draft an event announcement',
+      title: 'Draft an event post',
       prompt: 'Write a short, friendly ONEWALL feed announcement for our campus study night this Friday at 6 PM.',
+      icon: PenLine,
     },
     {
-      title: 'Compare note-taking methods',
-      prompt: 'Compare Cornell notes, outlining, and active recall so I can pick the best one for finals.',
+      title: 'Compare note methods',
+      prompt: 'Compare Cornell notes, outlining, and active recall in a concise table so I can pick one for finals.',
+      icon: BookOpen,
     },
   ],
   study: [
     {
-      title: 'Explain a tough concept',
+      title: 'Compare mitosis vs meiosis',
       prompt: 'Explain the difference between mitosis and meiosis using a simple comparison table and memory tips.',
+      icon: BookOpen,
     },
     {
       title: 'Quiz me for an exam',
-      prompt: 'Create a 5-question multiple-choice quiz on basic economics (supply and demand), then put the answer key at the bottom.',
+      prompt: 'Create a 5-question multiple-choice quiz on supply and demand, then put the answer key at the bottom.',
+      icon: MessageSquare,
     },
     {
-      title: 'Summarize my notes',
+      title: 'Summarize lecture notes',
       prompt: 'I am going to paste my lecture notes. Turn them into key takeaways, definitions, and 3 likely exam questions.',
+      icon: FileText,
     },
     {
-      title: 'Walk through a formula',
+      title: 'Explain compound interest',
       prompt: 'Walk me through compound interest step by step with one realistic student savings example.',
+      icon: PenLine,
     },
   ],
   writing: [
     {
       title: 'Outline a research paper',
       prompt: 'Create a clean outline for a 1,500-word paper about how sleep schedules affect student focus.',
+      icon: FileText,
+    },
+    {
+      title: 'Email a professor',
+      prompt: 'Draft a concise, respectful email asking my professor to clarify the deadline and rubric for our lab report.',
+      icon: MessageSquare,
     },
     {
       title: 'Polish my paragraph',
       prompt: 'Help me tighten and clarify a paragraph I will paste next while keeping my own natural voice.',
+      icon: PenLine,
     },
     {
-      title: 'Write a polite email to a professor',
-      prompt: 'Draft a concise, respectful email asking my professor to clarify the deadline and rubric for our upcoming lab report.',
-    },
-    {
-      title: 'Tighten a presentation script',
+      title: 'Strong presentation hooks',
       prompt: 'Give me 3 strong opening hooks for a 5-minute class presentation on renewable energy.',
+      icon: BookOpen,
     },
   ],
   code: [
     {
-      title: 'Debug an error message',
+      title: 'Debug a React error',
       prompt: 'Explain the most common causes of "TypeError: Cannot read properties of undefined" in React and how to fix each one cleanly.',
+      icon: Code2,
     },
     {
-      title: 'Review a function',
+      title: 'Review my function',
       prompt: 'I will paste a TypeScript function next. Point out any edge cases, bugs, or cleaner ways to write it.',
+      icon: FileText,
     },
     {
       title: 'Explain async / await',
       prompt: 'Explain async/await and Promise.all in JavaScript using a short practical example.',
+      icon: BookOpen,
     },
     {
       title: 'Design a SQL table',
       prompt: 'Design a clean PostgreSQL schema for a student task tracker with courses, assignments, and due dates.',
+      icon: MessageSquare,
     },
   ],
 };
@@ -173,28 +231,52 @@ const STARTER_PROMPTS: Record<AssistantMode, Array<{ title: string; prompt: stri
 const MAX_ATTACHMENT_BYTES = 120 * 1024;
 const ALLOWED_ATTACHMENT_EXT = /\.(txt|md|markdown|csv|json|js|jsx|ts|tsx|py|sql|html|css|xml|yaml|yml)$/i;
 
-function formatRelativeTime(iso: string): string {
+type DateGroupLabel = 'Today' | 'Yesterday' | 'Previous 7 days' | 'Older';
+
+function getDateGroupLabel(iso: string): DateGroupLabel {
   const ts = Date.parse(iso);
-  if (!Number.isFinite(ts)) return '';
-  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-  if (diffSec < 60) return 'Now';
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin}m`;
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr}h`;
-  const diffDay = Math.floor(diffHr / 24);
-  if (diffDay < 7) return `${diffDay}d`;
-  try {
-    return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(new Date(ts));
-  } catch {
-    return '';
+  if (!Number.isFinite(ts)) return 'Older';
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfYesterday = startOfToday - 86_400_000;
+  const startOf7Days = startOfToday - 6 * 86_400_000;
+  if (ts >= startOfToday) return 'Today';
+  if (ts >= startOfYesterday) return 'Yesterday';
+  if (ts >= startOf7Days) return 'Previous 7 days';
+  return 'Older';
+}
+
+function groupConversationsByDate(
+  items: AssistantConversation[],
+): Array<{ label: DateGroupLabel; items: AssistantConversation[] }> {
+  const order: DateGroupLabel[] = ['Today', 'Yesterday', 'Previous 7 days', 'Older'];
+  const buckets = new Map<DateGroupLabel, AssistantConversation[]>();
+  for (const label of order) buckets.set(label, []);
+  for (const conv of items) {
+    const label = getDateGroupLabel(conv.updatedAt);
+    buckets.get(label)?.push(conv);
   }
+  return order
+    .map((label) => ({ label, items: buckets.get(label) ?? [] }))
+    .filter((group) => group.items.length > 0);
+}
+
+function stripMarkdownForSpeech(text: string): string {
+  return text
+    .replace(/```[\s\S]*?```/g, ' Code block omitted. ')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/~~([^~]+)~~/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/[|]/g, ', ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 export function AiAssistantView({
   user,
-  displayName,
-  avatarUrl,
   onBackToThreads,
   embeddedInMessages = false,
 }: AiAssistantViewProps) {
@@ -209,21 +291,46 @@ export function AiAssistantView({
   const [mode, setMode] = useState<AssistantMode>('general');
   const [searchTerm, setSearchTerm] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isModeMenuOpen, setIsModeMenuOpen] = useState(false);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
+  const [renamingConvId, setRenamingConvId] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState('');
+  const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState('');
   const [attachment, setAttachment] = useState<AttachedFileContext | null>(null);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
-  const [isSending, setIsSending] = useState(false);
+  const [isWaitingResponse, setIsWaitingResponse] = useState(false);
+  const [streamingState, setStreamingState] = useState<{
+    convId: string;
+    msgId: string;
+    fullText: string;
+    visibleLen: number;
+    mode: AssistantMode;
+    createdAt: string;
+  } | null>(null);
   const [errorState, setErrorState] = useState<{
     message: string;
     needsEdgeDeploy: boolean;
   } | null>(null);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [copiedDeployCmd, setCopiedDeployCmd] = useState(false);
+  const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
+  const [isListening, setIsListening] = useState(false);
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
+  const streamTimerRef = useRef<number | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const modeMenuRef = useRef<HTMLDivElement | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const stickToBottomRef = useRef(true);
+  const speechSupported = useMemo(() => getSpeechRecognitionCtor() !== null, []);
+  const ttsSupported = typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+  const isBusy = isWaitingResponse || streamingState !== null;
 
   // Sync storage when user changes
   useEffect(() => {
@@ -250,25 +357,141 @@ export function AiAssistantView({
     }
   }, [activeConversation?.id]);
 
-  // Auto-scroll to latest message
+  // Close mode menu on outside click or Escape
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [activeConversation?.messages.length, isSending]);
+    if (!isModeMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (modeMenuRef.current && !modeMenuRef.current.contains(e.target as Node)) {
+        setIsModeMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') setIsModeMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isModeMenuOpen]);
 
   // Auto-grow composer textarea
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, 180)}px`;
-  }, [draft]);
+    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+  }, [draft, activeConversation?.messages.length]);
 
-  // Abort pending request on unmount
+  // Smooth progressive text reveal when an assistant reply arrives
+  useEffect(() => {
+    if (!streamingState) return;
+    const { convId, msgId, fullText, visibleLen, mode: replyMode, createdAt } = streamingState;
+    if (visibleLen >= fullText.length) {
+      const assistantMsg: AssistantMessage = {
+        id: msgId,
+        role: 'assistant',
+        content: fullText,
+        createdAt,
+        mode: replyMode,
+      };
+      setConversations((prev) =>
+        prev
+          .map((c) =>
+            c.id === convId
+              ? { ...c, messages: [...c.messages, assistantMsg], updatedAt: createdAt }
+              : c,
+          )
+          .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)),
+      );
+      setStreamingState(null);
+      return;
+    }
+
+    const step = Math.max(6, Math.ceil(fullText.length / 55));
+    const timer = window.setTimeout(() => {
+      setStreamingState((prev) => {
+        if (!prev || prev.msgId !== msgId) return prev;
+        let nextLen = Math.min(prev.fullText.length, prev.visibleLen + step);
+        // Snap forward to next whitespace so words don't flicker mid-word
+        const spaceIdx = prev.fullText.indexOf(' ', nextLen);
+        if (spaceIdx !== -1 && spaceIdx - nextLen <= 10) {
+          nextLen = spaceIdx + 1;
+        }
+        return { ...prev, visibleLen: nextLen };
+      });
+    }, 18);
+    streamTimerRef.current = timer;
+    return () => {
+      window.clearTimeout(timer);
+      streamTimerRef.current = null;
+    };
+  }, [streamingState]);
+
+  // Auto-scroll smoothly when near bottom
+  useEffect(() => {
+    if (stickToBottomRef.current) {
+      messagesEndRef.current?.scrollIntoView({ behavior: streamingState ? 'auto' : 'smooth', block: 'end' });
+    }
+  }, [activeConversation?.messages.length, isWaitingResponse, streamingState?.visibleLen]);
+
+  // Cleanup on unmount
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
+      if (streamTimerRef.current !== null) window.clearTimeout(streamTimerRef.current);
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // ignore
+      }
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
     };
   }, []);
+
+  function handleThreadScroll() {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    stickToBottomRef.current = distanceFromBottom < 110;
+    setShowScrollBottom(distanceFromBottom > 160);
+  }
+
+  function scrollToBottom() {
+    stickToBottomRef.current = true;
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    setShowScrollBottom(false);
+  }
+
+  function commitPartialStream() {
+    if (!streamingState) return;
+    if (streamTimerRef.current !== null) {
+      window.clearTimeout(streamTimerRef.current);
+      streamTimerRef.current = null;
+    }
+    const partialText = streamingState.fullText.slice(0, Math.max(1, streamingState.visibleLen)).trim();
+    const { convId, msgId, mode: replyMode, createdAt } = streamingState;
+    setStreamingState(null);
+    if (partialText) {
+      const assistantMsg: AssistantMessage = {
+        id: msgId,
+        role: 'assistant',
+        content: partialText,
+        createdAt,
+        mode: replyMode,
+      };
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === convId
+            ? { ...c, messages: [...c.messages, assistantMsg], updatedAt: createdAt }
+            : c,
+        ),
+      );
+    }
+  }
 
   const filteredConversations = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -280,18 +503,35 @@ export function AiAssistantView({
     );
   }, [conversations, searchTerm]);
 
+  const groupedConversations = useMemo(
+    () => groupConversationsByDate(filteredConversations),
+    [filteredConversations],
+  );
+
   const activeModeMeta = MODE_OPTIONS.find((m) => m.id === mode) ?? MODE_OPTIONS[0];
   const starters = STARTER_PROMPTS[mode];
 
+  function stopSpeech() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeakingMessageId(null);
+  }
+
   function handleStartNewChat() {
+    commitPartialStream();
     abortRef.current?.abort();
-    setIsSending(false);
+    stopSpeech();
+    setIsWaitingResponse(false);
     setActiveId(null);
     setDraft('');
     setAttachment(null);
     setAttachmentError(null);
     setErrorState(null);
+    setEditingMsgId(null);
     setIsSidebarOpen(false);
+    setIsModeMenuOpen(false);
+    stickToBottomRef.current = true;
     window.setTimeout(() => textareaRef.current?.focus(), 40);
   }
 
@@ -300,14 +540,23 @@ export function AiAssistantView({
       setIsSidebarOpen(false);
       return;
     }
+    commitPartialStream();
     abortRef.current?.abort();
-    setIsSending(false);
+    stopSpeech();
+    setIsWaitingResponse(false);
     setActiveId(convId);
     setErrorState(null);
+    setEditingMsgId(null);
+    setRenamingConvId(null);
     setIsSidebarOpen(false);
+    stickToBottomRef.current = true;
+    window.setTimeout(() => {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' });
+    }, 30);
   }
 
   function handleDeleteConversation(convId: string) {
+    if (streamingState?.convId === convId) setStreamingState(null);
     setConversations((prev) => {
       const next = prev.filter((c) => c.id !== convId);
       if (activeId === convId) {
@@ -317,9 +566,28 @@ export function AiAssistantView({
     });
   }
 
+  function handleBeginRename(conv: AssistantConversation) {
+    setRenamingConvId(conv.id);
+    setRenameDraft(conv.title);
+  }
+
+  function handleCommitRename() {
+    if (!renamingConvId) return;
+    const trimmed = renameDraft.trim();
+    if (trimmed) {
+      setConversations((prev) =>
+        prev.map((c) => (c.id === renamingConvId ? { ...c, title: trimmed.slice(0, 64) } : c)),
+      );
+    }
+    setRenamingConvId(null);
+    setRenameDraft('');
+  }
+
   function handleConfirmClearAll() {
     abortRef.current?.abort();
-    setIsSending(false);
+    setStreamingState(null);
+    stopSpeech();
+    setIsWaitingResponse(false);
     setConversations([]);
     setActiveId(null);
     setConfirmClearAll(false);
@@ -329,6 +597,7 @@ export function AiAssistantView({
 
   function handleModeChange(nextMode: AssistantMode) {
     setMode(nextMode);
+    setIsModeMenuOpen(false);
     if (activeConversation) {
       setConversations((prev) =>
         prev.map((c) => (c.id === activeConversation.id ? { ...c, mode: nextMode } : c)),
@@ -366,15 +635,67 @@ export function AiAssistantView({
     reader.readAsText(file);
   }
 
+  function handleToggleDictation() {
+    if (isListening) {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // ignore
+      }
+      setIsListening(false);
+      return;
+    }
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) return;
+    const recognition = new Ctor();
+    recognition.lang = 'en-US';
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.onresult = (event) => {
+      let appended = '';
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        if (event.results[i].isFinal) {
+          appended += `${event.results[i][0]?.transcript ?? ''} `;
+        }
+      }
+      if (appended.trim()) {
+        setDraft((prev) => (prev.trim() ? `${prev.trimEnd()} ${appended.trim()}` : appended.trim()));
+      }
+    };
+    recognition.onerror = () => {
+      setIsListening(false);
+    };
+    recognition.onend = () => {
+      setIsListening(false);
+    };
+    recognitionRef.current = recognition;
+    try {
+      recognition.start();
+      setIsListening(true);
+    } catch {
+      setIsListening(false);
+    }
+  }
+
   async function submitPrompt(
     rawText: string,
     options?: { retryExistingConvId?: string; baseMessages?: AssistantMessage[] },
   ) {
     const trimmed = rawText.trim();
-    if (!trimmed || isSending) return;
+    if (!trimmed || isBusy) return;
 
+    if (isListening) {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // ignore
+      }
+      setIsListening(false);
+    }
+    stopSpeech();
     setErrorState(null);
     setAttachmentError(null);
+    stickToBottomRef.current = true;
     const nowIso = new Date().toISOString();
     const attachedContext = attachment;
 
@@ -430,7 +751,7 @@ export function AiAssistantView({
 
     const controller = new AbortController();
     abortRef.current = controller;
-    setIsSending(true);
+    setIsWaitingResponse(true);
 
     try {
       const result = await sendAssistantMessage({
@@ -440,28 +761,21 @@ export function AiAssistantView({
         signal: controller.signal,
       });
 
-      const assistantMsg: AssistantMessage = {
-        id: createMessageId(),
-        role: 'assistant',
-        content: result.reply,
-        createdAt: new Date().toISOString(),
-        mode,
-      };
+      if (controller.signal.aborted) return;
 
-      setConversations((prev) =>
-        prev
-          .map((c) =>
-            c.id === targetConvId
-              ? {
-                  ...c,
-                  messages: [...updatedHistory, assistantMsg],
-                  updatedAt: assistantMsg.createdAt,
-                }
-              : c,
-          )
-          .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)),
-      );
+      const replyCreatedAt = new Date().toISOString();
+      const msgId = createMessageId();
+      setIsWaitingResponse(false);
+      setStreamingState({
+        convId: targetConvId,
+        msgId,
+        fullText: result.reply,
+        visibleLen: Math.min(result.reply.length, 10),
+        mode,
+        createdAt: replyCreatedAt,
+      });
     } catch (err) {
+      setIsWaitingResponse(false);
       if (err instanceof DOMException && err.name === 'AbortError') {
         return;
       }
@@ -480,21 +794,23 @@ export function AiAssistantView({
       if (abortRef.current === controller) {
         abortRef.current = null;
       }
-      setIsSending(false);
     }
   }
 
   function handleStopGeneration() {
+    if (streamingState) {
+      commitPartialStream();
+      return;
+    }
     abortRef.current?.abort();
     abortRef.current = null;
-    setIsSending(false);
+    setIsWaitingResponse(false);
   }
 
   function handleRegenerateLast() {
-    if (!activeConversation || isSending) return;
+    if (!activeConversation || isBusy) return;
     const msgs = [...activeConversation.messages];
     if (msgs.length === 0) return;
-    // Drop trailing assistant message if present so we re-answer the last user prompt
     if (msgs[msgs.length - 1].role === 'assistant') {
       msgs.pop();
     }
@@ -510,8 +826,80 @@ export function AiAssistantView({
     });
   }
 
+  function handleBeginEditUserMsg(msg: AssistantMessage) {
+    if (isBusy) return;
+    setEditingMsgId(msg.id);
+    setEditDraft(msg.content);
+  }
+
+  function handleSaveEditUserMsg(msgIndex: number) {
+    if (!activeConversation || isBusy) return;
+    const trimmed = editDraft.trim();
+    if (!trimmed) return;
+    const targetMsg = activeConversation.messages[msgIndex];
+    if (!targetMsg) return;
+
+    const updatedMsg: AssistantMessage = {
+      ...targetMsg,
+      content: trimmed,
+      createdAt: new Date().toISOString(),
+    };
+    const truncatedHistory = [...activeConversation.messages.slice(0, msgIndex), updatedMsg];
+    setEditingMsgId(null);
+    setEditDraft('');
+    setConversations((prev) =>
+      prev.map((c) =>
+        c.id === activeConversation.id
+          ? {
+              ...c,
+              title: msgIndex === 0 ? deriveConversationTitle(trimmed) : c.title,
+              messages: truncatedHistory,
+              updatedAt: updatedMsg.createdAt,
+            }
+          : c,
+      ),
+    );
+    void submitPrompt(trimmed, {
+      retryExistingConvId: activeConversation.id,
+      baseMessages: truncatedHistory,
+    });
+  }
+
+  function handleToggleFeedback(msgId: string, nextValue: 'up' | 'down') {
+    if (!activeConversation) return;
+    setConversations((prev) =>
+      prev.map((c) =>
+        c.id === activeConversation.id
+          ? {
+              ...c,
+              messages: c.messages.map((m) =>
+                m.id === msgId
+                  ? { ...m, feedback: m.feedback === nextValue ? undefined : nextValue }
+                  : m,
+              ),
+            }
+          : c,
+      ),
+    );
+  }
+
+  function handleToggleSpeak(msg: AssistantMessage) {
+    if (!ttsSupported) return;
+    if (speakingMessageId === msg.id) {
+      stopSpeech();
+      return;
+    }
+    stopSpeech();
+    const utterance = new SpeechSynthesisUtterance(stripMarkdownForSpeech(msg.content));
+    utterance.rate = 1.02;
+    utterance.onend = () => setSpeakingMessageId(null);
+    utterance.onerror = () => setSpeakingMessageId(null);
+    setSpeakingMessageId(msg.id);
+    window.speechSynthesis.speak(utterance);
+  }
+
   function handleRetryAfterError() {
-    if (!activeConversation || isSending) return;
+    if (!activeConversation || isBusy) return;
     const lastUser = [...activeConversation.messages].reverse().find((m) => m.role === 'user');
     if (!lastUser) return;
     void submitPrompt(lastUser.content, {
@@ -547,36 +935,141 @@ export function AiAssistantView({
     }
   }
 
+  const visibleMessages = activeConversation?.messages ?? [];
+  const activeStreamText =
+    streamingState && streamingState.convId === activeId
+      ? streamingState.fullText.slice(0, streamingState.visibleLen)
+      : null;
+
+  const composerElement = (
+    <div className="w-full max-w-[740px] mx-auto space-y-2">
+      {(attachment || attachmentError) && (
+        <div className="flex flex-wrap items-center gap-2 px-1">
+          {attachment && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-black/[0.09] dark:border-white/[0.12] bg-[#F6F4F5] dark:bg-[#1E2028] text-[12px] font-mono text-[#22171B] dark:text-zinc-200">
+              <FileText className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400 shrink-0" aria-hidden="true" />
+              <span className="truncate max-w-[240px]">{attachment.name}</span>
+              <button
+                type="button"
+                onClick={() => setAttachment(null)}
+                aria-label="Remove attached file"
+                className="text-[#6B5058] dark:text-zinc-400 hover:text-rose-700 dark:hover:text-rose-300 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </span>
+          )}
+          {attachmentError && (
+            <span className="text-[12px] font-medium text-rose-700 dark:text-rose-300">
+              {attachmentError}
+            </span>
+          )}
+        </div>
+      )}
+
+      <div className="rounded-[26px] border border-black/[0.11] dark:border-white/[0.13] bg-[#F7F5F6] dark:bg-[#1B1D24] px-3 py-2.5 shadow-[0_2px_12px_rgba(0,0,0,0.04)] dark:shadow-[0_2px_16px_rgba(0,0,0,0.28)] focus-within:border-black/[0.22] dark:focus-within:border-white/[0.26] transition-colors">
+        <div className="flex items-end gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".txt,.md,.markdown,.csv,.json,.js,.jsx,.ts,.tsx,.py,.sql,.html,.css,.xml,.yaml,.yml"
+            onChange={handleAttachmentChange}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            title="Attach text or code file"
+            aria-label="Attach text or code file"
+            className="w-9 h-9 rounded-full inline-flex items-center justify-center text-[#5C434B] dark:text-zinc-300 hover:bg-black/[0.06] dark:hover:bg-white/[0.10] shrink-0 transition-colors cursor-pointer"
+          >
+            <Paperclip className="w-[18px] h-[18px]" aria-hidden="true" />
+          </button>
+
+          <textarea
+            ref={textareaRef}
+            rows={1}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={handleComposerKeyDown}
+            placeholder="Message ONEWALL Assistant"
+            aria-label="Message ONEWALL Assistant"
+            className="flex-1 min-w-0 resize-none bg-transparent py-1.5 text-[15px] leading-[1.55] text-[#181014] dark:text-zinc-100 placeholder:text-[#6B5058] dark:placeholder:text-zinc-400 focus:outline-none max-h-[200px]"
+          />
+
+          {speechSupported && (
+            <button
+              type="button"
+              onClick={handleToggleDictation}
+              title={isListening ? 'Stop voice input' : 'Voice input'}
+              aria-label={isListening ? 'Stop voice input' : 'Voice input'}
+              className={`w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                isListening
+                  ? 'bg-[#881337] text-white'
+                  : 'text-[#5C434B] dark:text-zinc-300 hover:bg-black/[0.06] dark:hover:bg-white/[0.10]'
+              }`}
+            >
+              {isListening ? (
+                <MicOff className="w-[18px] h-[18px]" aria-hidden="true" />
+              ) : (
+                <Mic className="w-[18px] h-[18px]" aria-hidden="true" />
+              )}
+            </button>
+          )}
+
+          {isBusy ? (
+            <button
+              type="button"
+              onClick={handleStopGeneration}
+              aria-label="Stop generating"
+              title="Stop generating"
+              className="w-9 h-9 rounded-full bg-[#181014] dark:bg-zinc-100 text-white dark:text-zinc-900 inline-flex items-center justify-center shrink-0 hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void submitPrompt(draft)}
+              disabled={!draft.trim()}
+              aria-label="Send message"
+              title="Send message"
+              className="w-9 h-9 rounded-full bg-[#181014] dark:bg-white text-white dark:text-[#181014] disabled:bg-black/[0.10] dark:disabled:bg-white/[0.12] disabled:text-[#6B5058] dark:disabled:text-zinc-500 inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:cursor-not-allowed"
+            >
+              <ArrowUp className="w-[18px] h-[18px] stroke-[2.2]" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
   const sidebarContent = (
     <div className="flex flex-col h-full min-h-0">
-      <div className="p-3 border-b border-black/[0.08] dark:border-white/[0.10] space-y-2.5 shrink-0">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-serif text-[15px] font-bold tracking-tight text-[#1C1014] dark:text-zinc-100">
-            Conversations
-          </h2>
+      <div className="p-3 space-y-2.5 shrink-0">
+        <div className="flex items-center justify-between gap-2 px-1">
+          <button
+            type="button"
+            onClick={handleStartNewChat}
+            className="flex-1 h-9 px-3 rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-[#181014] dark:text-zinc-100 text-[13.5px] font-medium inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <SquarePen className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>New chat</span>
+          </button>
           <button
             type="button"
             onClick={() => setIsSidebarOpen(false)}
-            className="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-[#5C434B] dark:text-zinc-400 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] cursor-pointer"
-            aria-label="Close conversation list"
+            className="w-9 h-9 rounded-xl flex items-center justify-center text-[#5C434B] dark:text-zinc-400 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] cursor-pointer shrink-0"
+            aria-label="Close chat history"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={handleStartNewChat}
-          className="w-full h-9 px-3 rounded-xl bg-[#881337] hover:bg-[#6D102A] text-white text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-        >
-          <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>New chat</span>
-        </button>
-
         {conversations.length > 0 && (
-          <div className="relative">
+          <div className="relative px-1">
             <Search
-              className="w-3.5 h-3.5 text-[#6B5058] dark:text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-3.5 h-3.5 text-[#6B5058] dark:text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -584,60 +1077,96 @@ export function AiAssistantView({
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search chats..."
-              aria-label="Search assistant conversations"
-              className="w-full h-8 pl-8 pr-3 rounded-lg glass-input text-[13px] text-[#1C1014] dark:text-zinc-100 placeholder:text-[#6B5058] dark:placeholder:text-zinc-400 focus:outline-none focus:border-[#881337]/50 dark:focus:border-rose-400/50"
+              aria-label="Search chats"
+              className="w-full h-9 pl-8 pr-3 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] text-[13px] text-[#181014] dark:text-zinc-100 placeholder:text-[#6B5058] dark:placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-black/[0.18] dark:focus:ring-white/[0.22]"
             />
           </div>
         )}
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto p-2 space-y-1">
-        {filteredConversations.length === 0 ? (
-          <p className="px-2.5 py-6 text-center text-[13px] text-[#6B5058] dark:text-zinc-400">
+      <div className="flex-1 min-h-0 overflow-y-auto px-2.5 pb-3 space-y-4">
+        {groupedConversations.length === 0 ? (
+          <p className="px-3 py-8 text-center text-[13px] text-[#6B5058] dark:text-zinc-400">
             {conversations.length === 0
-              ? 'Your saved chats will appear here.'
+              ? 'Your chats will show up here.'
               : 'No chats match your search.'}
           </p>
         ) : (
-          filteredConversations.map((conv) => {
-            const isSelected = conv.id === activeId;
-            return (
-              <div
-                key={conv.id}
-                className={`group flex items-center gap-1.5 rounded-xl px-2.5 py-2 transition-colors ${
-                  isSelected
-                    ? 'bg-[#881337]/10 dark:bg-rose-500/15 text-[#881337] dark:text-rose-200'
-                    : 'text-[#2A1C21] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => handleSelectConversation(conv.id)}
-                  className="flex-1 min-w-0 text-left cursor-pointer"
-                >
-                  <p className="text-[13px] font-medium truncate leading-snug">{conv.title}</p>
-                  <p className="text-[11px] text-[#6B5058] dark:text-zinc-400 tabular-nums mt-0.5 truncate">
-                    {MODE_OPTIONS.find((m) => m.id === conv.mode)?.shortLabel ?? 'General'} ·{' '}
-                    {formatRelativeTime(conv.updatedAt)}
-                  </p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteConversation(conv.id)}
-                  aria-label={`Delete conversation ${conv.title}`}
-                  title="Delete chat"
-                  className="opacity-0 group-hover:opacity-100 focus:opacity-100 w-7 h-7 rounded-lg flex items-center justify-center text-[#6B5058] dark:text-zinc-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-500/10 transition-all shrink-0 cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
-              </div>
-            );
-          })
+          groupedConversations.map((group) => (
+            <div key={group.label} className="space-y-0.5">
+              <p className="px-2.5 pb-1 text-[11.5px] font-medium text-[#6B5058] dark:text-zinc-400">
+                {group.label}
+              </p>
+              {group.items.map((conv) => {
+                const isSelected = conv.id === activeId;
+                const isRenaming = renamingConvId === conv.id;
+                return (
+                  <div
+                    key={conv.id}
+                    className={`group flex items-center gap-1 rounded-xl px-2.5 py-2 transition-colors ${
+                      isSelected
+                        ? 'bg-black/[0.07] dark:bg-white/[0.10] text-[#181014] dark:text-zinc-50'
+                        : 'text-[#2A1C21] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                    }`}
+                  >
+                    {isRenaming ? (
+                      <input
+                        type="text"
+                        autoFocus
+                        value={renameDraft}
+                        onChange={(e) => setRenameDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') handleCommitRename();
+                          if (e.key === 'Escape') {
+                            setRenamingConvId(null);
+                            setRenameDraft('');
+                          }
+                        }}
+                        onBlur={handleCommitRename}
+                        aria-label="Rename conversation"
+                        className="flex-1 min-w-0 h-7 px-2 rounded-lg bg-white dark:bg-zinc-900 border border-black/[0.18] dark:border-white/[0.22] text-[13px] text-[#181014] dark:text-zinc-100 focus:outline-none"
+                      />
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleSelectConversation(conv.id)}
+                          className="flex-1 min-w-0 text-left cursor-pointer"
+                        >
+                          <p className="text-[13.5px] truncate leading-snug">{conv.title}</p>
+                        </button>
+                        <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleBeginRename(conv)}
+                            aria-label={`Rename ${conv.title}`}
+                            title="Rename"
+                            className="w-7 h-7 rounded-lg flex items-center justify-center text-[#6B5058] dark:text-zinc-400 hover:text-[#181014] dark:hover:text-zinc-100 hover:bg-black/[0.06] dark:hover:bg-white/[0.08] cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteConversation(conv.id)}
+                            aria-label={`Delete ${conv.title}`}
+                            title="Delete"
+                            className="w-7 h-7 rounded-lg flex items-center justify-center text-[#6B5058] dark:text-zinc-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-500/10 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ))
         )}
       </div>
 
       {conversations.length > 0 && (
-        <div className="p-2.5 border-t border-black/[0.08] dark:border-white/[0.10] shrink-0">
+        <div className="p-2.5 border-t border-black/[0.07] dark:border-white/[0.09] shrink-0">
           {confirmClearAll ? (
             <div className="flex items-center gap-1.5">
               <button
@@ -645,7 +1174,7 @@ export function AiAssistantView({
                 onClick={handleConfirmClearAll}
                 className="flex-1 h-8 px-2.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-[12px] font-semibold cursor-pointer whitespace-nowrap"
               >
-                Confirm clear
+                Clear all
               </button>
               <button
                 type="button"
@@ -659,10 +1188,10 @@ export function AiAssistantView({
             <button
               type="button"
               onClick={() => setConfirmClearAll(true)}
-              className="w-full h-8 px-2.5 rounded-lg text-[12px] font-medium text-[#6B5058] dark:text-zinc-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-500/10 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+              className="w-full h-8 px-2.5 rounded-lg text-[12.5px] font-medium text-[#6B5058] dark:text-zinc-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-500/10 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Clear history</span>
+              <span>Clear chat history</span>
             </button>
           )}
         </div>
@@ -670,21 +1199,21 @@ export function AiAssistantView({
     </div>
   );
 
-  const visibleMessages = activeConversation?.messages ?? [];
+  const hasMessages = visibleMessages.length > 0 || activeStreamText !== null || isWaitingResponse;
 
   return (
-    <div className="relative flex flex-1 min-h-0 w-full overflow-hidden bg-white dark:bg-[#0B0D14]">
-      {/* Desktop Conversation Sidebar (standalone mode only) */}
+    <div className="relative flex flex-1 min-h-0 w-full overflow-hidden bg-white dark:bg-[#0F1014]">
+      {/* Standalone Desktop History Sidebar */}
       {!embeddedInMessages && (
         <aside
-          aria-label="Assistant chat history"
-          className="hidden lg:flex w-[264px] shrink-0 flex-col border-r border-black/[0.08] dark:border-white/[0.10] bg-zinc-50/70 dark:bg-[#0D1018]"
+          aria-label="Chat history"
+          className="hidden lg:flex w-[260px] shrink-0 flex-col border-r border-black/[0.07] dark:border-white/[0.09] bg-[#F8F7F8] dark:bg-[#13141A]"
         >
           {sidebarContent}
         </aside>
       )}
 
-      {/* Conversation History Drawer */}
+      {/* Slide-out Chat History Drawer */}
       {isSidebarOpen && (
         <div className={`${embeddedInMessages ? '' : 'lg:hidden'} fixed inset-0 z-50 flex`}>
           <button
@@ -694,208 +1223,401 @@ export function AiAssistantView({
             className="fixed inset-0 bg-black/45 backdrop-blur-[2px] cursor-pointer"
           />
           <aside
-            aria-label="Assistant chat history"
-            className="relative z-10 w-[280px] max-w-[85vw] h-full bg-white dark:bg-[#0D1018] border-r border-black/[0.10] dark:border-white/[0.12] shadow-2xl flex flex-col"
+            aria-label="Chat history"
+            className="relative z-10 w-[280px] max-w-[85vw] h-full bg-[#F8F7F8] dark:bg-[#13141A] border-r border-black/[0.09] dark:border-white/[0.10] shadow-2xl flex flex-col"
           >
             {sidebarContent}
           </aside>
         </div>
       )}
 
-      {/* Main Assistant Pane */}
-      <section className="flex-1 min-w-0 min-h-0 flex flex-col">
-        {/* Top Bar */}
-        <header className="shrink-0 min-h-[56px] px-3 sm:px-5 py-2 border-b border-black/[0.08] dark:border-white/[0.10] flex items-center justify-between gap-2.5 bg-white/90 dark:bg-[#0B0D14]/90 backdrop-blur-md">
-          <div className="flex items-center gap-2 min-w-0">
+      {/* Main Chat Pane */}
+      <section className="relative flex-1 min-w-0 min-h-0 flex flex-col">
+        {/* Clean Minimal ChatGPT Header */}
+        <header className="shrink-0 h-[56px] px-3 sm:px-4 flex items-center justify-between gap-2 bg-white/95 dark:bg-[#0F1014]/95 backdrop-blur-md">
+          <div className="flex items-center gap-1 min-w-0">
             {onBackToThreads && (
               <button
                 type="button"
                 onClick={onBackToThreads}
                 aria-label="Back to messages"
-                className="md:hidden w-9 h-9 rounded-xl border border-black/[0.08] dark:border-white/[0.10] inline-flex items-center justify-center text-[#2A1C21] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] shrink-0 cursor-pointer"
+                className="md:hidden w-9 h-9 rounded-xl inline-flex items-center justify-center text-[#2A1C21] dark:text-zinc-200 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] shrink-0 cursor-pointer"
               >
-                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                <ArrowLeft className="w-[18px] h-[18px]" aria-hidden="true" />
               </button>
             )}
             <button
               type="button"
               onClick={() => setIsSidebarOpen(true)}
               aria-label="Open chat history"
-              title="Saved chats"
-              className={`${embeddedInMessages ? '' : 'lg:hidden'} w-9 h-9 rounded-xl border border-black/[0.08] dark:border-white/[0.10] inline-flex items-center justify-center text-[#2A1C21] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] shrink-0 cursor-pointer`}
+              title="Chat history"
+              className={`${embeddedInMessages ? '' : 'lg:hidden'} w-9 h-9 rounded-xl inline-flex items-center justify-center text-[#2A1C21] dark:text-zinc-200 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] shrink-0 cursor-pointer`}
             >
-              {embeddedInMessages ? (
-                <History className="w-4 h-4" aria-hidden="true" />
-              ) : (
-                <Menu className="w-4 h-4" aria-hidden="true" />
+              <PanelLeft className="w-[18px] h-[18px]" aria-hidden="true" />
+            </button>
+
+            {/* Mode Dropdown (ChatGPT-style selector) */}
+            <div ref={modeMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setIsModeMenuOpen((v) => !v)}
+                aria-haspopup="menu"
+                aria-expanded={isModeMenuOpen}
+                className="h-9 px-2.5 rounded-xl inline-flex items-center gap-1.5 text-[15px] font-semibold tracking-tight text-[#181014] dark:text-zinc-50 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <span>ONEWALL AI</span>
+                <span className="text-[13.5px] font-normal text-[#6B5058] dark:text-zinc-400">
+                  {activeModeMeta.shortLabel}
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 text-[#6B5058] dark:text-zinc-400 transition-transform ${
+                    isModeMenuOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {isModeMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label="Choose assistant mode"
+                  className="absolute left-0 top-full mt-1.5 z-40 w-[280px] rounded-2xl border border-black/[0.10] dark:border-white/[0.12] bg-white dark:bg-[#1B1D24] p-1.5 shadow-xl"
+                >
+                  {MODE_OPTIONS.map((opt) => {
+                    const Icon = opt.icon;
+                    const active = mode === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={active}
+                        onClick={() => handleModeChange(opt.id)}
+                        className={`w-full px-3 py-2.5 rounded-xl flex items-start gap-2.5 text-left transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-black/[0.05] dark:bg-white/[0.09]'
+                            : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                        }`}
+                      >
+                        <Icon
+                          className="w-4 h-4 mt-0.5 shrink-0 text-[#5C434B] dark:text-zinc-300"
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[13.5px] font-semibold text-[#181014] dark:text-zinc-100 leading-tight">
+                            {opt.label}
+                          </p>
+                          <p className="text-[12px] text-[#6B5058] dark:text-zinc-400 leading-snug mt-0.5">
+                            {opt.description}
+                          </p>
+                        </div>
+                        {active && (
+                          <Check
+                            className="w-4 h-4 mt-0.5 shrink-0 text-[#881337] dark:text-rose-300"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               )}
-            </button>
-            <img
-              src="/onewallnewlogo.png"
-              alt="ONEWALL Assistant"
-              className="w-7 h-7 rounded-full object-cover border border-black/[0.10] dark:border-white/[0.15] shrink-0"
-            />
-            <div className="min-w-0">
-              <h1 className="font-serif text-[15px] sm:text-[16px] font-bold tracking-tight text-[#1C1014] dark:text-zinc-50 truncate leading-tight">
-                {activeConversation ? activeConversation.title : 'AI Assistant'}
-              </h1>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {/* Mode Segmented Control */}
-            <div
-              role="radiogroup"
-              aria-label="Assistant mode"
-              className="hidden sm:inline-flex items-center p-0.5 rounded-xl bg-black/[0.05] dark:bg-white/[0.07] border border-black/[0.06] dark:border-white/[0.08] shrink-0"
-            >
-              {MODE_OPTIONS.map((opt) => {
-                const Icon = opt.icon;
-                const active = mode === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => handleModeChange(opt.id)}
-                    className={`h-8 px-2.5 rounded-lg inline-flex items-center gap-1.5 text-[12.5px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                      active
-                        ? 'bg-white dark:bg-zinc-900 text-[#881337] dark:text-rose-300 shadow-xs'
-                        : 'text-[#5C434B] dark:text-zinc-400 hover:text-[#1C1014] dark:hover:text-zinc-100'
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    <span>{opt.shortLabel}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={handleStartNewChat}
-              title="New chat"
-              className="h-9 px-2.5 rounded-xl border border-black/[0.08] dark:border-white/[0.10] inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#881337] dark:text-rose-300 hover:bg-[#881337]/8 dark:hover:bg-rose-500/12 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span>New</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleStartNewChat}
+            aria-label="New chat"
+            title="New chat"
+            className="w-9 h-9 rounded-xl inline-flex items-center justify-center text-[#2A1C21] dark:text-zinc-200 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] shrink-0 transition-colors cursor-pointer"
+          >
+            <SquarePen className="w-[18px] h-[18px]" aria-hidden="true" />
+          </button>
         </header>
 
-        {/* Mobile Mode Switcher */}
-        <div
-          role="radiogroup"
-          aria-label="Assistant mode"
-          className="sm:hidden shrink-0 px-3 py-2 border-b border-black/[0.08] dark:border-white/[0.10] flex items-center gap-1.5 overflow-x-auto no-scrollbar"
-        >
-          {MODE_OPTIONS.map((opt) => {
-            const Icon = opt.icon;
-            const active = mode === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => handleModeChange(opt.id)}
-                className={`h-8 px-3 rounded-lg inline-flex items-center gap-1.5 text-[12.5px] font-semibold border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  active
-                    ? 'bg-[#881337]/10 dark:bg-rose-500/18 border-[#881337]/30 dark:border-rose-400/30 text-[#881337] dark:text-rose-200'
-                    : 'border-black/[0.08] dark:border-white/[0.10] text-[#5C434B] dark:text-zinc-400'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>{opt.shortLabel}</span>
-              </button>
-            );
-          })}
-        </div>
+        {/* Scrollable Content */}
+        {!hasMessages ? (
+          <div className="flex-1 min-h-0 overflow-y-auto flex flex-col justify-center px-4 sm:px-6 pb-10">
+            <div className="w-full max-w-[740px] mx-auto space-y-6">
+              <div className="text-center space-y-2">
+                <h1 className="text-[26px] sm:text-[32px] font-semibold tracking-tight text-[#181014] dark:text-zinc-50 leading-tight [text-wrap:balance]">
+                  What can I help with?
+                </h1>
+                <p className="text-[14px] text-[#6B5058] dark:text-zinc-400">
+                  {activeModeMeta.description}
+                </p>
+              </div>
 
-        {/* Conversation Thread / Empty State */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-6">
-          <div className="max-w-3xl mx-auto">
-            {visibleMessages.length === 0 ? (
-              <div className="pt-4 sm:pt-10 space-y-8">
-                <div className="space-y-2.5 text-center max-w-xl mx-auto">
-                  <img
-                    src="/onewallnewlogo.png"
-                    alt="ONEWALL"
-                    className="w-12 h-12 rounded-full object-cover mx-auto border border-black/[0.10] dark:border-white/[0.15]"
-                  />
-                  <h2 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#1C1014] dark:text-zinc-50">
-                    What are you working on today?
-                  </h2>
-                  <p className="text-[14.5px] text-[#5C434B] dark:text-zinc-400 leading-relaxed">
-                    {activeModeMeta.description}
-                  </p>
-                </div>
+              {composerElement}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {starters.map((item) => (
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                {starters.map((item) => {
+                  const Icon = item.icon;
+                  return (
                     <button
                       key={item.title}
                       type="button"
                       onClick={() => void submitPrompt(item.prompt)}
-                      className="p-4 rounded-2xl border border-black/[0.08] dark:border-white/[0.10] bg-zinc-50/70 dark:bg-white/[0.03] hover:bg-white dark:hover:bg-white/[0.06] hover:border-[#881337]/30 dark:hover:border-rose-400/35 text-left transition-colors cursor-pointer"
+                      className="h-9 px-3.5 rounded-full border border-black/[0.09] dark:border-white/[0.12] bg-white dark:bg-[#171920] hover:bg-[#F7F5F6] dark:hover:bg-[#20232C] text-[13px] font-medium text-[#2A1C21] dark:text-zinc-200 inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
                     >
-                      <p className="text-[14px] font-semibold text-[#1C1014] dark:text-zinc-100 leading-snug">
-                        {item.title}
-                      </p>
-                      <p className="text-[12.5px] text-[#5C434B] dark:text-zinc-400 leading-relaxed mt-1 line-clamp-2">
-                        {item.prompt}
-                      </p>
+                      <Icon className="w-3.5 h-3.5 text-[#881337] dark:text-rose-300 shrink-0" aria-hidden="true" />
+                      <span>{item.title}</span>
                     </button>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
-            ) : (
-              <div className="space-y-6">
+
+              {errorState && (
+                <div
+                  role="alert"
+                  className="rounded-2xl border border-rose-500/30 bg-rose-500/[0.06] dark:bg-rose-500/[0.10] p-4 space-y-2.5"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle className="w-4 h-4 text-rose-700 dark:text-rose-300 shrink-0 mt-0.5" aria-hidden="true" />
+                    <p className="text-[13.5px] font-medium text-rose-900 dark:text-rose-200">
+                      {errorState.message}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="relative flex-1 min-h-0 flex flex-col">
+              <div
+                ref={scrollContainerRef}
+                onScroll={handleThreadScroll}
+                className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 pt-3 pb-8"
+              >
+              <div className="max-w-[740px] mx-auto space-y-7">
                 {visibleMessages.map((msg, idx) => {
                   const isUser = msg.role === 'user';
-                  const isLastAssistant = !isUser && idx === visibleMessages.length - 1;
-                  return (
-                    <article
-                      key={msg.id}
-                      className={`flex gap-3 ${isUser ? 'justify-end' : 'justify-start'}`}
-                    >
-                      {!isUser && (
-                        <img
-                          src="/onewallnewlogo.png"
-                          alt="ONEWALL Assistant"
-                          className="w-8 h-8 rounded-full object-cover border border-black/[0.10] dark:border-white/[0.15] shrink-0 mt-0.5"
-                        />
-                      )}
+                  const isLastAssistant =
+                    !isUser && idx === visibleMessages.length - 1 && !streamingState;
 
-                      <div
-                        className={`min-w-0 ${
-                          isUser ? 'max-w-[85%] sm:max-w-[75%]' : 'flex-1 max-w-full'
-                        }`}
-                      >
-                        {isUser ? (
-                          <div className="rounded-2xl rounded-tr-sm bg-[#881337] text-white px-4 py-2.5 text-[14.5px] leading-relaxed whitespace-pre-wrap break-words">
-                            {msg.attachmentName && (
-                              <div className="mb-1.5 inline-flex items-center gap-1.5 text-[12px] text-rose-100 font-mono">
-                                <FileText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                <span className="truncate max-w-[220px]">{msg.attachmentName}</span>
-                              </div>
-                            )}
-                            <div>{msg.content}</div>
+                  if (isUser) {
+                    const isEditing = editingMsgId === msg.id;
+                    return (
+                      <article key={msg.id} className="group flex flex-col items-end gap-1">
+                        {isEditing ? (
+                          <div className="w-full max-w-[88%] rounded-2xl border border-black/[0.14] dark:border-white/[0.18] bg-[#F7F5F6] dark:bg-[#1E2028] p-3 space-y-2.5">
+                            <textarea
+                              autoFocus
+                              rows={Math.min(6, Math.max(2, editDraft.split('\n').length))}
+                              value={editDraft}
+                              onChange={(e) => setEditDraft(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                                  handleSaveEditUserMsg(idx);
+                                }
+                                if (e.key === 'Escape') {
+                                  setEditingMsgId(null);
+                                  setEditDraft('');
+                                }
+                              }}
+                              aria-label="Edit your message"
+                              className="w-full resize-none bg-transparent text-[15px] leading-relaxed text-[#181014] dark:text-zinc-100 focus:outline-none"
+                            />
+                            <div className="flex items-center justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingMsgId(null);
+                                  setEditDraft('');
+                                }}
+                                className="h-8 px-3 rounded-full text-[12.5px] font-medium text-[#4A353C] dark:text-zinc-300 hover:bg-black/[0.06] dark:hover:bg-white/[0.08] cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleSaveEditUserMsg(idx)}
+                                disabled={!editDraft.trim()}
+                                className="h-8 px-3.5 rounded-full bg-[#181014] dark:bg-white text-white dark:text-[#181014] text-[12.5px] font-semibold disabled:opacity-40 cursor-pointer"
+                              >
+                                Send
+                              </button>
+                            </div>
                           </div>
                         ) : (
-                          <div className="space-y-1.5">
-                            <AiMarkdownContent content={msg.content} />
-                            <div className="flex items-center gap-3 pt-1 text-[12px] text-[#6B5058] dark:text-zinc-400">
+                          <>
+                            <div className="max-w-[85%] sm:max-w-[75%] rounded-3xl bg-[#F2EFF0] dark:bg-[#23252F] text-[#181014] dark:text-zinc-100 px-4 py-2.5 text-[15px] leading-[1.6] whitespace-pre-wrap break-words">
+                              {msg.attachmentName && (
+                                <div className="mb-1.5 inline-flex items-center gap-1.5 text-[12px] text-[#6B5058] dark:text-zinc-300 font-mono">
+                                  <FileText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                  <span className="truncate max-w-[220px]">{msg.attachmentName}</span>
+                                </div>
+                              )}
+                              <div>{msg.content}</div>
+                            </div>
+                            <div className="flex items-center gap-1 pr-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                               <button
                                 type="button"
                                 onClick={() => void handleCopyMessage(msg)}
-                                className="inline-flex items-center gap-1 hover:text-[#1C1014] dark:hover:text-zinc-100 transition-colors cursor-pointer"
+                                aria-label="Copy message"
+                                title="Copy"
+                                className="w-7 h-7 rounded-lg inline-flex items-center justify-center text-[#6B5058] dark:text-zinc-400 hover:text-[#181014] dark:hover:text-zinc-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] cursor-pointer"
                               >
                                 {copiedMessageId === msg.id ? (
+                                  <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                                ) : (
+                                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                                )}
+                              </button>
+                              {!isBusy && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleBeginEditUserMsg(msg)}
+                                  aria-label="Edit message"
+                                  title="Edit"
+                                  className="w-7 h-7 rounded-lg inline-flex items-center justify-center text-[#6B5058] dark:text-zinc-400 hover:text-[#181014] dark:hover:text-zinc-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] cursor-pointer"
+                                >
+                                  <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                                </button>
+                              )}
+                            </div>
+                          </>
+                        )}
+                      </article>
+                    );
+                  }
+
+                  return (
+                    <article key={msg.id} className="group flex flex-col gap-1">
+                      <div className="min-w-0">
+                        <AiMarkdownContent content={msg.content} />
+                      </div>
+                      <div className="flex items-center gap-0.5 pt-1 text-[#6B5058] dark:text-zinc-400">
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyMessage(msg)}
+                          aria-label="Copy response"
+                          title="Copy"
+                          className="w-8 h-8 rounded-lg inline-flex items-center justify-center hover:text-[#181014] dark:hover:text-zinc-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
+                        >
+                          {copiedMessageId === msg.id ? (
+                            <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                          ) : (
+                            <Copy className="w-4 h-4" aria-hidden="true" />
+                          )}
+                        </button>
+                        {ttsSupported && (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleSpeak(msg)}
+                            aria-label={speakingMessageId === msg.id ? 'Stop reading aloud' : 'Read aloud'}
+                            title={speakingMessageId === msg.id ? 'Stop reading' : 'Read aloud'}
+                            className={`w-8 h-8 rounded-lg inline-flex items-center justify-center hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer ${
+                              speakingMessageId === msg.id
+                                ? 'text-[#881337] dark:text-rose-300'
+                                : 'hover:text-[#181014] dark:hover:text-zinc-100'
+                            }`}
+                          >
+                            {speakingMessageId === msg.id ? (
+                              <VolumeX className="w-4 h-4" aria-hidden="true" />
+                            ) : (
+                              <Volume2 className="w-4 h-4" aria-hidden="true" />
+                            )}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleToggleFeedback(msg.id, 'up')}
+                          aria-label="Good response"
+                          title="Good response"
+                          className={`w-8 h-8 rounded-lg inline-flex items-center justify-center hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer ${
+                            msg.feedback === 'up'
+                              ? 'text-[#181014] dark:text-zinc-100'
+                              : 'hover:text-[#181014] dark:hover:text-zinc-100'
+                          }`}
+                        >
+                          <ThumbsUp
+                            className={`w-4 h-4 ${msg.feedback === 'up' ? 'fill-current' : ''}`}
+                            aria-hidden="true"
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleFeedback(msg.id, 'down')}
+                          aria-label="Bad response"
+                          title="Bad response"
+                          className={`w-8 h-8 rounded-lg inline-flex items-center justify-center hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer ${
+                            msg.feedback === 'down'
+                              ? 'text-[#181014] dark:text-zinc-100'
+                              : 'hover:text-[#181014] dark:hover:text-zinc-100'
+                          }`}
+                        >
+                          <ThumbsDown
+                            className={`w-4 h-4 ${msg.feedback === 'down' ? 'fill-current' : ''}`}
+                            aria-hidden="true"
+                          />
+                        </button>
+                        {isLastAssistant && !isBusy && (
+                          <button
+                            type="button"
+                            onClick={handleRegenerateLast}
+                            aria-label="Regenerate response"
+                            title="Regenerate"
+                            className="w-8 h-8 rounded-lg inline-flex items-center justify-center hover:text-[#181014] dark:hover:text-zinc-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
+                          >
+                            <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+
+                {activeStreamText !== null && (
+                  <article className="flex flex-col gap-1">
+                    <AiMarkdownContent content={activeStreamText} isStreaming />
+                  </article>
+                )}
+
+                {isWaitingResponse && (
+                  <div className="flex items-center gap-2 py-2" role="status" aria-live="polite">
+                    <span
+                      aria-hidden="true"
+                      className="w-3 h-3 rounded-full bg-[#181014] dark:bg-zinc-200 animate-pulse"
+                    />
+                    <span className="sr-only">Generating response...</span>
+                  </div>
+                )}
+
+                {errorState && (
+                  <div
+                    role="alert"
+                    className="rounded-2xl border border-rose-500/30 bg-rose-500/[0.06] dark:bg-rose-500/[0.10] p-4 space-y-2.5"
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <AlertCircle
+                        className="w-4 h-4 text-rose-700 dark:text-rose-300 shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <p className="text-[13.5px] font-semibold text-rose-900 dark:text-rose-200">
+                          {errorState.message}
+                        </p>
+                        {errorState.needsEdgeDeploy && (
+                          <div className="pt-1 space-y-2 text-[12.5px] text-[#4A353C] dark:text-zinc-300">
+                            <p>
+                              Deploy the Supabase Edge Function once from your terminal:
+                            </p>
+                            <div className="flex items-center gap-2 rounded-xl bg-zinc-950 text-zinc-100 px-3 py-2 border border-white/10">
+                              <code className="font-mono text-[12px] flex-1 truncate">
+                                supabase functions deploy onewall-ai
+                              </code>
+                              <button
+                                type="button"
+                                onClick={() => void handleCopyDeployCmd()}
+                                className="inline-flex items-center gap-1 text-[12px] font-medium text-zinc-300 hover:text-white shrink-0 cursor-pointer whitespace-nowrap"
+                              >
+                                {copiedDeployCmd ? (
                                   <>
-                                    <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                                    <span className="text-emerald-700 dark:text-emerald-400">Copied</span>
+                                    <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+                                    <span className="text-emerald-400">Copied</span>
                                   </>
                                 ) : (
                                   <>
@@ -904,208 +1626,52 @@ export function AiAssistantView({
                                   </>
                                 )}
                               </button>
-                              {isLastAssistant && !isSending && (
-                                <button
-                                  type="button"
-                                  onClick={handleRegenerateLast}
-                                  className="inline-flex items-center gap-1 hover:text-[#1C1014] dark:hover:text-zinc-100 transition-colors cursor-pointer"
-                                >
-                                  <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-                                  <span>Regenerate</span>
-                                </button>
-                              )}
                             </div>
                           </div>
                         )}
                       </div>
-
-                      {isUser && (
-                        <UserAvatar
-                          src={avatarUrl}
-                          name={displayName}
-                          user={user}
-                          className="w-8 h-8 border border-black/10 dark:border-white/15 shrink-0 mt-0.5"
-                          initialsClassName="text-[11px]"
-                        />
-                      )}
-                    </article>
-                  );
-                })}
-
-                {isSending && (
-                  <div className="flex gap-3 items-start" role="status" aria-live="polite">
-                    <img
-                      src="/onewallnewlogo.png"
-                      alt="ONEWALL Assistant"
-                      className="w-8 h-8 rounded-full object-cover border border-black/[0.10] dark:border-white/[0.15] shrink-0"
-                    />
-                    <div className="pt-1.5 inline-flex items-center gap-2 text-[13.5px] text-[#5C434B] dark:text-zinc-400">
-                      <Loader2 className="w-4 h-4 animate-spin text-[#881337] dark:text-rose-400" aria-hidden="true" />
-                      <span>Thinking...</span>
                     </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Error Banner */}
-            {errorState && (
-              <div
-                role="alert"
-                className="mt-5 rounded-2xl border border-rose-500/30 bg-rose-500/[0.06] dark:bg-rose-500/[0.10] p-4 space-y-2.5"
-              >
-                <div className="flex items-start gap-2.5">
-                  <AlertCircle
-                    className="w-4 h-4 text-rose-700 dark:text-rose-300 shrink-0 mt-0.5"
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <p className="text-[13.5px] font-semibold text-rose-900 dark:text-rose-200">
-                      {errorState.message}
-                    </p>
-                    {errorState.needsEdgeDeploy && (
-                      <div className="pt-1 space-y-2 text-[12.5px] text-[#4A353C] dark:text-zinc-300">
-                        <p>
-                          Your assistant backend is ready at{' '}
-                          <code className="font-mono text-[12px] px-1 py-0.5 rounded bg-black/[0.06] dark:bg-white/[0.10]">
-                            supabase/functions/onewall-ai/index.ts
-                          </code>{' '}
-                          and reads your Supabase{' '}
-                          <code className="font-mono text-[12px] px-1 py-0.5 rounded bg-black/[0.06] dark:bg-white/[0.10]">
-                            GEMINI_API_KEY
-                          </code>{' '}
-                          Edge Function secret. Deploy it once from your terminal:
-                        </p>
-                        <div className="flex items-center gap-2 rounded-xl bg-zinc-950 text-zinc-100 px-3 py-2 border border-white/10">
-                          <code className="font-mono text-[12px] flex-1 truncate">
-                            supabase functions deploy onewall-ai
-                          </code>
-                          <button
-                            type="button"
-                            onClick={() => void handleCopyDeployCmd()}
-                            className="inline-flex items-center gap-1 text-[12px] font-medium text-zinc-300 hover:text-white shrink-0 cursor-pointer whitespace-nowrap"
-                          >
-                            {copiedDeployCmd ? (
-                              <>
-                                <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-                                <span className="text-emerald-400">Copied</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                                <span>Copy</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
+                    {visibleMessages.length > 0 && (
+                      <div className="pl-6">
+                        <button
+                          type="button"
+                          onClick={handleRetryAfterError}
+                          className="h-8 px-3 rounded-full border border-rose-600/30 dark:border-rose-400/35 text-[12.5px] font-semibold text-rose-800 dark:text-rose-200 hover:bg-rose-500/10 inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Retry</span>
+                        </button>
                       </div>
                     )}
                   </div>
-                </div>
-                {activeConversation && activeConversation.messages.length > 0 && (
-                  <div className="pl-6">
-                    <button
-                      type="button"
-                      onClick={handleRetryAfterError}
-                      className="h-8 px-3 rounded-lg border border-rose-600/30 dark:border-rose-400/35 text-[12.5px] font-semibold text-rose-800 dark:text-rose-200 hover:bg-rose-500/10 inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Retry</span>
-                    </button>
-                  </div>
                 )}
+
+                <div ref={messagesEndRef} className="h-3" />
               </div>
-            )}
+            </div>
 
-            <div ref={messagesEndRef} className="h-2" />
-          </div>
-        </div>
-
-        {/* Composer */}
-        <footer className="shrink-0 px-3 sm:px-6 pb-3 sm:pb-4 pt-2 border-t border-black/[0.08] dark:border-white/[0.10] bg-white/95 dark:bg-[#0B0D14]/95">
-          <div className="max-w-3xl mx-auto space-y-2">
-            {(attachment || attachmentError) && (
-              <div className="flex flex-wrap items-center gap-2">
-                {attachment && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-black/[0.10] dark:border-white/[0.12] bg-zinc-50 dark:bg-white/[0.05] text-[12px] font-mono text-[#2A1C21] dark:text-zinc-200">
-                    <FileText className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400 shrink-0" aria-hidden="true" />
-                    <span className="truncate max-w-[240px]">{attachment.name}</span>
-                    <button
-                      type="button"
-                      onClick={() => setAttachment(null)}
-                      aria-label="Remove attached file"
-                      className="text-[#6B5058] dark:text-zinc-400 hover:text-rose-700 dark:hover:text-rose-300 cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-                  </span>
-                )}
-                {attachmentError && (
-                  <span className="text-[12px] font-medium text-rose-700 dark:text-rose-300">
-                    {attachmentError}
-                  </span>
-                )}
-              </div>
-            )}
-
-            <div className="flex items-end gap-2 rounded-2xl border border-black/[0.12] dark:border-white/[0.14] bg-zinc-50/70 dark:bg-[#11141E] px-2.5 py-2 focus-within:border-[#881337]/60 dark:focus-within:border-rose-400/60 transition-colors">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".txt,.md,.markdown,.csv,.json,.js,.jsx,.ts,.tsx,.py,.sql,.html,.css,.xml,.yaml,.yml"
-                onChange={handleAttachmentChange}
-                className="hidden"
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                title="Attach text or code file for context"
-                aria-label="Attach text or code file"
-                className="w-9 h-9 rounded-xl inline-flex items-center justify-center text-[#5C434B] dark:text-zinc-400 hover:text-[#1C1014] dark:hover:text-zinc-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] shrink-0 transition-colors cursor-pointer"
-              >
-                <Paperclip className="w-4 h-4" aria-hidden="true" />
-              </button>
-
-              <textarea
-                ref={textareaRef}
-                rows={1}
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={handleComposerKeyDown}
-                placeholder={`Ask ONEWALL Assistant (${activeModeMeta.shortLabel})...`}
-                aria-label="Message AI Assistant"
-                className="flex-1 min-w-0 resize-none bg-transparent py-1.5 text-[14.5px] leading-relaxed text-[#1C1014] dark:text-zinc-100 placeholder:text-[#6B5058] dark:placeholder:text-zinc-400 focus:outline-none max-h-[180px]"
-              />
-
-              {isSending ? (
+              {/* Scroll-to-bottom floating button */}
+              {showScrollBottom && (
                 <button
                   type="button"
-                  onClick={handleStopGeneration}
-                  aria-label="Stop generating"
-                  title="Stop generating"
-                  className="w-9 h-9 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 inline-flex items-center justify-center shrink-0 hover:opacity-90 transition-opacity cursor-pointer"
+                  onClick={scrollToBottom}
+                  aria-label="Scroll to latest message"
+                  className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 w-8 h-8 rounded-full border border-black/[0.12] dark:border-white/[0.15] bg-white dark:bg-[#23252F] text-[#2A1C21] dark:text-zinc-100 shadow-md inline-flex items-center justify-center hover:bg-zinc-50 dark:hover:bg-[#2B2E3A] transition-colors cursor-pointer"
                 >
-                  <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => void submitPrompt(draft)}
-                  disabled={!draft.trim()}
-                  aria-label="Send message"
-                  title="Send message"
-                  className="w-9 h-9 rounded-xl bg-[#881337] hover:bg-[#6D102A] disabled:bg-black/[0.10] dark:disabled:bg-white/[0.10] text-white disabled:text-[#6B5058] dark:disabled:text-zinc-500 inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:cursor-not-allowed"
-                >
-                  <Send className="w-4 h-4" aria-hidden="true" />
+                  <ArrowDown className="w-4 h-4" aria-hidden="true" />
                 </button>
               )}
             </div>
 
-            <p className="text-center text-[11.5px] text-[#6B5058] dark:text-zinc-400">
-              AI responses can be inaccurate. Double-check important coursework details.
-            </p>
-          </div>
-        </footer>
+            {/* Floating Bottom Composer */}
+            <footer className="shrink-0 px-3 sm:px-6 pt-2 pb-3 bg-gradient-to-t from-white via-white to-white/90 dark:from-[#0F1014] dark:via-[#0F1014] dark:to-[#0F1014]/90 space-y-1.5">
+              {composerElement}
+              <p className="text-center text-[11.5px] text-[#6B5058] dark:text-zinc-400">
+                ONEWALL Assistant can make mistakes. Verify important details.
+              </p>
+            </footer>
+          </>
+        )}
       </section>
     </div>
   );
