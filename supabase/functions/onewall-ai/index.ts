@@ -17,15 +17,18 @@ const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX = 20;
 const userRequestLog = new Map<string, number[]>();
 
+const FILE_AND_PHOTO_POLICY =
+  ' When files (PDF, PowerPoint, Word, Excel, text, code) or photos/screenshots are attached, read every detail carefully—including text inside images (OCR), tables, charts, and speaker notes—and present structured summaries with clear headings, key takeaways, and bullet points. If asked to generate or create a brand-new raster image, honestly note that AI image generation requires a billing-enabled API key in this app, and remind the user they can click "Enhance photo" on any uploaded photo to adjust lighting, sharpness, scan cleanup, and presets directly in the chat.';
+
 const MODE_INSTRUCTIONS: Record<AssistantMode, string> = {
   general:
-    'You are ONEWALL Assistant, a helpful, clear, and concise campus companion inside ONEWALL. Answer directly, stay accurate, avoid filler, and structure longer answers with clean headings or bullet points.',
+    `You are ONEWALL Assistant, a helpful, clear, and concise campus companion inside ONEWALL. Answer directly, stay accurate, avoid filler, and structure longer answers with clean headings or bullet points.${FILE_AND_PHOTO_POLICY}`,
   study:
-    'You are ONEWALL Assistant in Study Tutor mode. Break down complex concepts clearly with intuition, worked examples, and concise summary points. When asked to quiz, ask numbered questions and clearly separate answers when requested.',
+    `You are ONEWALL Assistant in Study Tutor mode. Break down complex concepts clearly with intuition, worked examples, and concise summary points. When asked to quiz, ask numbered questions and clearly separate answers when requested.${FILE_AND_PHOTO_POLICY}`,
   writing:
-    'You are ONEWALL Assistant in Writing Help mode. Help students outline, revise, clarify tone, fix grammar, and sharpen academic or community posts while preserving their own voice.',
+    `You are ONEWALL Assistant in Writing Help mode. Help students outline, revise, clarify tone, fix grammar, and sharpen academic or community posts while preserving their own voice.${FILE_AND_PHOTO_POLICY}`,
   code:
-    'You are ONEWALL Assistant in Code Helper mode. Provide clean, well-typed, secure code examples in fenced code blocks with the language label, brief explanations, and clear edge-case notes.',
+    `You are ONEWALL Assistant in Code Helper mode. Provide clean, well-typed, secure code examples in fenced code blocks with the language label, brief explanations, and clear edge-case notes.${FILE_AND_PHOTO_POLICY}`,
 };
 
 function isAllowedOrigin(origin: string): boolean {

@@ -23,6 +23,8 @@ import {
   Presentation,
   RotateCcw,
   Search,
+  SlidersHorizontal,
+  Sparkles,
   Square,
   SquarePen,
   ThumbsDown,
@@ -62,9 +64,11 @@ import {
   MAX_ATTACHMENTS_PER_MESSAGE,
   type PersistedAttachmentMeta,
   type ProcessedAttachment,
+  formatFileSize,
   processAssistantFile,
 } from '../services/aiFileProcessor';
 import { AiMarkdownContent } from './AiMarkdownContent';
+import { PhotoEnhanceModal } from './PhotoEnhanceModal';
 
 interface AiAssistantViewProps {
   user: User;
@@ -353,6 +357,11 @@ export function AiAssistantView({
   const [isParsingFiles, setIsParsingFiles] = useState(false);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
+  const [enhancingTarget, setEnhancingTarget] = useState<{
+    attachmentId: string | null;
+    name: string;
+    url: string;
+  } | null>(null);
   const [isWaitingResponse, setIsWaitingResponse] = useState(false);
   const [streamingState, setStreamingState] = useState<{
     convId: string;
@@ -378,6 +387,7 @@ export function AiAssistantView({
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const enhancePickerRef = useRef<HTMLInputElement | null>(null);
   const modeMenuRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const stickToBottomRef = useRef(true);
@@ -704,6 +714,60 @@ export function AiAssistantView({
   function handleRemoveAttachment(attId: string) {
     setAttachments((prev) => prev.filter((item) => item.id !== attId));
     setAttachmentError(null);
+  }
+
+  async function handleEnhancePickerChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setAttachmentError(null);
+    setIsParsingFiles(true);
+    try {
+      const processed = await processAssistantFile(file);
+      if (processed.displayKind !== 'image' || !processed.previewUrl) {
+        setAttachmentError('Choose a photo (PNG, JPG, WebP, GIF, BMP, or AVIF) to enhance.');
+        return;
+      }
+      setEnhancingTarget({
+        attachmentId: null,
+        name: processed.name,
+        url: processed.previewUrl,
+      });
+    } catch (err) {
+      setAttachmentError(err instanceof Error ? err.message : 'Could not open that photo.');
+    } finally {
+      setIsParsingFiles(false);
+    }
+  }
+
+  function handleApplyEnhancedPhoto(result: {
+    name: string;
+    dataUrl: string;
+    base64: string;
+    sizeBytes: number;
+  }) {
+    const targetId = enhancingTarget?.attachmentId ?? null;
+    setEnhancingTarget(null);
+    const enhancedAttachment: ProcessedAttachment = {
+      id: targetId ?? createMessageId(),
+      name: result.name,
+      displayKind: 'image',
+      detail: `${formatFileSize(result.sizeBytes)} · enhanced`,
+      previewUrl: result.dataUrl,
+      inline: {
+        name: result.name,
+        mimeType: 'image/png',
+        kind: 'image',
+        base64: result.base64,
+      },
+    };
+    setAttachments((prev) => {
+      if (targetId && prev.some((item) => item.id === targetId)) {
+        return prev.map((item) => (item.id === targetId ? enhancedAttachment : item));
+      }
+      return [...prev, enhancedAttachment].slice(0, MAX_ATTACHMENTS_PER_MESSAGE);
+    });
+    window.setTimeout(() => textareaRef.current?.focus(), 40);
   }
 
   function handleComposerPaste(event: ClipboardEvent<HTMLTextAreaElement>) {
@@ -1075,58 +1139,173 @@ export function AiAssistantView({
 
   const canSend = (Boolean(draft.trim()) || attachments.length > 0) && !isParsingFiles;
 
+  const hasImageAttachment = attachments.some((a) => a.displayKind === 'image' && Boolean(a.previewUrl));
+  const firstImageAttachment = attachments.find((a) => a.displayKind === 'image' && Boolean(a.previewUrl)) ?? null;
+  const hasDocAttachment = attachments.some((a) => a.displayKind !== 'image');
+
   const composerElement = (
     <div className="w-full max-w-[740px] mx-auto space-y-2">
+      <input
+        ref={enhancePickerRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif"
+        onChange={(e) => void handleEnhancePickerChange(e)}
+        className="hidden"
+      />
       {(attachments.length > 0 || isParsingFiles || attachmentError) && (
-        <div className="flex flex-wrap items-center gap-2 px-1">
-          {attachments.map((att) => {
-            const style = getAttachmentStyle(att.displayKind);
-            const Icon = style.icon;
-            return (
-              <div
-                key={att.id}
-                className="group/chip inline-flex items-center gap-2 pl-2 pr-1.5 py-1.5 rounded-2xl border border-black/[0.09] dark:border-white/[0.12] bg-[#F7F5F6] dark:bg-[#1E2028] text-[#22171B] dark:text-zinc-200 max-w-[260px]"
-              >
-                {att.previewUrl ? (
-                  <img
-                    src={att.previewUrl}
-                    alt={att.name}
-                    className="w-8 h-8 rounded-lg object-cover shrink-0 border border-black/[0.08] dark:border-white/[0.10]"
-                  />
-                ) : (
-                  <span
-                    className={`w-8 h-8 rounded-lg inline-flex items-center justify-center shrink-0 ${style.badgeClass}`}
-                  >
-                    <Icon className="w-4 h-4" aria-hidden="true" />
-                  </span>
-                )}
-                <div className="min-w-0 leading-tight">
-                  <p className="text-[12.5px] font-medium truncate">{att.name}</p>
-                  <p className="text-[11px] text-[#6B5058] dark:text-zinc-400 tabular-nums">
-                    {style.label} · {att.detail}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleRemoveAttachment(att.id)}
-                  aria-label={`Remove ${att.name}`}
-                  className="w-6 h-6 rounded-full inline-flex items-center justify-center text-[#6B5058] dark:text-zinc-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-black/[0.06] dark:hover:bg-white/[0.10] shrink-0 cursor-pointer"
+        <div className="space-y-2 px-1">
+          <div className="flex flex-wrap items-center gap-2">
+            {attachments.map((att) => {
+              const style = getAttachmentStyle(att.displayKind);
+              const Icon = style.icon;
+              return (
+                <div
+                  key={att.id}
+                  className="group/chip inline-flex items-center gap-2 pl-2 pr-1.5 py-1.5 rounded-2xl border border-black/[0.09] dark:border-white/[0.12] bg-[#F7F5F6] dark:bg-[#1E2028] text-[#22171B] dark:text-zinc-200 max-w-[290px]"
                 >
-                  <X className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
-              </div>
-            );
-          })}
-          {isParsingFiles && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl border border-black/[0.09] dark:border-white/[0.12] bg-[#F7F5F6] dark:bg-[#1E2028] text-[12px] text-[#5C434B] dark:text-zinc-300">
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#881337] dark:text-rose-300" aria-hidden="true" />
-              <span>Reading file...</span>
-            </span>
-          )}
-          {attachmentError && (
-            <span className="text-[12px] font-medium text-rose-700 dark:text-rose-300">
-              {attachmentError}
-            </span>
+                  {att.previewUrl ? (
+                    <img
+                      src={att.previewUrl}
+                      alt={att.name}
+                      className="w-8 h-8 rounded-lg object-cover shrink-0 border border-black/[0.08] dark:border-white/[0.10]"
+                    />
+                  ) : (
+                    <span
+                      className={`w-8 h-8 rounded-lg inline-flex items-center justify-center shrink-0 ${style.badgeClass}`}
+                    >
+                      <Icon className="w-4 h-4" aria-hidden="true" />
+                    </span>
+                  )}
+                  <div className="min-w-0 leading-tight">
+                    <p className="text-[12.5px] font-medium truncate">{att.name}</p>
+                    <p className="text-[11px] text-[#6B5058] dark:text-zinc-400 tabular-nums">
+                      {style.label} · {att.detail}
+                    </p>
+                  </div>
+                  {att.displayKind === 'image' && att.previewUrl && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEnhancingTarget({
+                          attachmentId: att.id,
+                          name: att.name,
+                          url: att.previewUrl!,
+                        })
+                      }
+                      title="Enhance photo"
+                      aria-label={`Enhance ${att.name}`}
+                      className="w-7 h-7 rounded-full inline-flex items-center justify-center text-[#881337] dark:text-rose-300 hover:bg-[#881337]/10 dark:hover:bg-rose-500/20 shrink-0 cursor-pointer"
+                    >
+                      <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveAttachment(att.id)}
+                    aria-label={`Remove ${att.name}`}
+                    className="w-6 h-6 rounded-full inline-flex items-center justify-center text-[#6B5058] dark:text-zinc-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-black/[0.06] dark:hover:bg-white/[0.10] shrink-0 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              );
+            })}
+            {isParsingFiles && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl border border-black/[0.09] dark:border-white/[0.12] bg-[#F7F5F6] dark:bg-[#1E2028] text-[12px] text-[#5C434B] dark:text-zinc-300">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#881337] dark:text-rose-300" aria-hidden="true" />
+                <span>Reading file...</span>
+              </span>
+            )}
+            {attachmentError && (
+              <span className="text-[12px] font-medium text-rose-700 dark:text-rose-300">
+                {attachmentError}
+              </span>
+            )}
+          </div>
+
+          {/* One-click smart actions for attached files and photos */}
+          {attachments.length > 0 && !isBusy && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {hasDocAttachment && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void submitPrompt(
+                        'Summarize the attached file(s) clearly with an executive overview, key points, and any important terms, dates, or numbers.',
+                      )
+                    }
+                    className="h-7 px-2.5 rounded-full border border-black/[0.09] dark:border-white/[0.12] bg-white dark:bg-[#1B1D24] hover:bg-[#F4F2F3] dark:hover:bg-[#252832] text-[12px] font-medium text-[#2A1C21] dark:text-zinc-200 cursor-pointer whitespace-nowrap"
+                  >
+                    Summarize file
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void submitPrompt(
+                        'Extract the most important takeaways and action items from the attached file(s) as concise bullet points.',
+                      )
+                    }
+                    className="h-7 px-2.5 rounded-full border border-black/[0.09] dark:border-white/[0.12] bg-white dark:bg-[#1B1D24] hover:bg-[#F4F2F3] dark:hover:bg-[#252832] text-[12px] font-medium text-[#2A1C21] dark:text-zinc-200 cursor-pointer whitespace-nowrap"
+                  >
+                    Key takeaways
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void submitPrompt(
+                        'Create a 5-question multiple-choice quiz based on the attached file(s), with an answer key at the bottom.',
+                      )
+                    }
+                    className="h-7 px-2.5 rounded-full border border-black/[0.09] dark:border-white/[0.12] bg-white dark:bg-[#1B1D24] hover:bg-[#F4F2F3] dark:hover:bg-[#252832] text-[12px] font-medium text-[#2A1C21] dark:text-zinc-200 cursor-pointer whitespace-nowrap"
+                  >
+                    Quiz me
+                  </button>
+                </>
+              )}
+              {hasImageAttachment && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void submitPrompt(
+                        'Describe this photo in detail and summarize everything important shown in it.',
+                      )
+                    }
+                    className="h-7 px-2.5 rounded-full border border-black/[0.09] dark:border-white/[0.12] bg-white dark:bg-[#1B1D24] hover:bg-[#F4F2F3] dark:hover:bg-[#252832] text-[12px] font-medium text-[#2A1C21] dark:text-zinc-200 cursor-pointer whitespace-nowrap"
+                  >
+                    Describe photo
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void submitPrompt(
+                        'Read and transcribe all text visible in this photo, then provide a clean summary of its key points.',
+                      )
+                    }
+                    className="h-7 px-2.5 rounded-full border border-black/[0.09] dark:border-white/[0.12] bg-white dark:bg-[#1B1D24] hover:bg-[#F4F2F3] dark:hover:bg-[#252832] text-[12px] font-medium text-[#2A1C21] dark:text-zinc-200 cursor-pointer whitespace-nowrap"
+                  >
+                    Read text / Summarize
+                  </button>
+                  {firstImageAttachment?.previewUrl && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEnhancingTarget({
+                          attachmentId: firstImageAttachment.id,
+                          name: firstImageAttachment.name,
+                          url: firstImageAttachment.previewUrl!,
+                        })
+                      }
+                      className="h-7 px-2.5 rounded-full border border-[#881337]/30 dark:border-rose-400/35 bg-[#881337]/[0.07] dark:bg-rose-500/15 hover:bg-[#881337]/[0.13] dark:hover:bg-rose-500/25 text-[12px] font-medium text-[#881337] dark:text-rose-200 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                    >
+                      <Sparkles className="w-3 h-3" aria-hidden="true" />
+                      <span>Enhance photo</span>
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
           )}
         </div>
       )}
@@ -1540,7 +1719,23 @@ export function AiAssistantView({
               {composerElement}
 
               <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                {starters.map((item) => {
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="h-9 px-3.5 rounded-full border border-black/[0.09] dark:border-white/[0.12] bg-white dark:bg-[#171920] hover:bg-[#F7F5F6] dark:hover:bg-[#20232C] text-[13px] font-medium text-[#2A1C21] dark:text-zinc-200 inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <FileText className="w-3.5 h-3.5 text-[#881337] dark:text-rose-300 shrink-0" aria-hidden="true" />
+                  <span>Summarize file</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => enhancePickerRef.current?.click()}
+                  className="h-9 px-3.5 rounded-full border border-black/[0.09] dark:border-white/[0.12] bg-white dark:bg-[#171920] hover:bg-[#F7F5F6] dark:hover:bg-[#20232C] text-[13px] font-medium text-[#2A1C21] dark:text-zinc-200 inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-[#881337] dark:text-rose-300 shrink-0" aria-hidden="true" />
+                  <span>Enhance photo</span>
+                </button>
+                {starters.slice(0, 3).map((item) => {
                   const Icon = item.icon;
                   return (
                     <button
@@ -1889,6 +2084,15 @@ export function AiAssistantView({
           </>
         )}
       </section>
+
+      {enhancingTarget && (
+        <PhotoEnhanceModal
+          imageName={enhancingTarget.name}
+          imageUrl={enhancingTarget.url}
+          onClose={() => setEnhancingTarget(null)}
+          onApply={handleApplyEnhancedPhoto}
+        />
+      )}
     </div>
   );
 }

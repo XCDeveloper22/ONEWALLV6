@@ -46,6 +46,9 @@ export const FILE_INPUT_ACCEPT = [
   '.jpeg',
   '.webp',
   '.gif',
+  '.bmp',
+  '.avif',
+  '.svg',
   '.txt',
   '.md',
   '.markdown',
@@ -64,13 +67,15 @@ export const FILE_INPUT_ACCEPT = [
   '.yml',
 ].join(',');
 
-const TEXT_EXT_RE = /\.(txt|md|markdown|csv|json|js|jsx|ts|tsx|py|sql|html|css|xml|yaml|yml)$/i;
+const TEXT_EXT_RE = /\.(txt|md|markdown|csv|json|js|jsx|ts|tsx|py|sql|html|css|xml|yaml|yml|svg)$/i;
 const IMAGE_MIME_BY_EXT: Record<string, string> = {
   png: 'image/png',
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',
   webp: 'image/webp',
   gif: 'image/gif',
+  bmp: 'image/bmp',
+  avif: 'image/avif',
 };
 
 function makeAttachmentId(): string {
@@ -466,12 +471,43 @@ export async function processAssistantFile(file: File): Promise<ProcessedAttachm
     return extractXlsx(file);
   }
 
-  const imageMime = IMAGE_MIME_BY_EXT[ext] ?? (file.type.startsWith('image/') ? file.type : '');
-  if (imageMime && ['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(imageMime)) {
+  const imageMime = IMAGE_MIME_BY_EXT[ext] ?? (file.type.startsWith('image/') && ext !== 'svg' ? file.type : '');
+  if (
+    imageMime &&
+    ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/bmp', 'image/avif'].includes(
+      imageMime,
+    )
+  ) {
     if (file.size > MAX_IMAGE_BYTES) {
       throw new Error(`${file.name} exceeds the 6 MB image limit.`);
     }
-    const dataUrl = await readAsDataUrl(file);
+    let dataUrl = await readAsDataUrl(file);
+    let finalMime = imageMime;
+    // Normalize BMP/AVIF to PNG via canvas so Gemini Vision always accepts it cleanly
+    if (imageMime === 'image/bmp' || imageMime === 'image/avif') {
+      try {
+        dataUrl = await new Promise<string>((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.naturalWidth || img.width;
+            canvas.height = img.naturalHeight || img.height;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              reject(new Error('Canvas unavailable'));
+              return;
+            }
+            ctx.drawImage(img, 0, 0);
+            resolve(canvas.toDataURL('image/png'));
+          };
+          img.onerror = () => reject(new Error('Could not decode image'));
+          img.src = dataUrl;
+        });
+        finalMime = 'image/png';
+      } catch {
+        throw new Error(`Could not convert ${file.name}. Save it as PNG or JPEG and try again.`);
+      }
+    }
     const commaIdx = dataUrl.indexOf(',');
     const base64 = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : '';
     if (!base64) {
@@ -485,7 +521,7 @@ export async function processAssistantFile(file: File): Promise<ProcessedAttachm
       previewUrl: dataUrl,
       inline: {
         name: file.name,
-        mimeType: imageMime,
+        mimeType: finalMime,
         kind: 'image',
         base64,
       },
