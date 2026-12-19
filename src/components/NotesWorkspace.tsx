@@ -8,6 +8,7 @@ import {
   Bell,
   BookOpen,
   Bookmark,
+  Bot,
   CalendarDays,
   Check,
   CheckCheck,
@@ -263,6 +264,9 @@ const TutoringView = lazy(() =>
 const ResearchView = lazy(() =>
   import('./ResearchView').then((m) => ({ default: m.ResearchView })),
 );
+const AiAssistantView = lazy(() =>
+  import('./AiAssistantView').then((m) => ({ default: m.AiAssistantView })),
+);
 
 interface NotesWorkspaceProps {
   user: User;
@@ -277,6 +281,7 @@ type SpaceMode =
   | 'events'
   | 'tutoring'
   | 'research'
+  | 'assistant'
   | 'confessions'
   | 'polls'
   | 'saved'
@@ -1913,7 +1918,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                 ? selectedConfessionId
                 : resolvedSection === 'polls'
                   ? selectedPollId
-                  : resolvedSection === 'saved'
+                  : resolvedSection === 'saved' || resolvedSection === 'assistant'
                     ? null
                     : resolvedSection === 'live'
                       ? selectedLiveStreamCode
@@ -2922,6 +2927,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
 
   const facebookNavTabs = [
     { id: 'feed', label: 'Feed', mobileLabel: 'Feed', tier: 'primary' },
+    { id: 'assistant', label: 'Assistant', mobileLabel: 'AI', tier: 'primary' },
     { id: 'groups', label: 'Groups', mobileLabel: 'Groups', tier: 'primary' },
     { id: 'confessions', label: 'Confessions', mobileLabel: 'Confess', tier: 'primary' },
     { id: 'polls', label: 'Polls', mobileLabel: 'Polls', tier: 'primary' },
@@ -2970,6 +2976,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     spaceMode === 'events' ||
     spaceMode === 'tutoring' ||
     spaceMode === 'research' ||
+    spaceMode === 'assistant' ||
     spaceMode === 'saved' ||
     spaceMode === 'confessions' ||
     spaceMode === 'polls' ||
@@ -3015,6 +3022,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       | 'events'
       | 'tutoring'
       | 'research'
+      | 'assistant'
       | 'confessions'
       | 'polls'
       | 'online'
@@ -3040,6 +3048,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
         return <BookOpen className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
       case 'research':
         return <FlaskConical className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
+      case 'assistant':
+        return <Bot className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
       case 'confessions':
         return <EyeOff className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
       case 'polls':
@@ -4898,6 +4908,21 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               searchQuery={searchQuery}
               onOpenProfile={handleOpenProfile}
               onStartPrivateMessage={handleStartPrivateMessage}
+            />
+          </Suspense>
+        ) : spaceMode === 'assistant' ? (
+          <Suspense
+            fallback={
+              <div className="flex-1 flex items-center justify-center p-8 text-sm text-[#6B5058] dark:text-zinc-400">
+                <Loader2 className="w-5 h-5 animate-spin mr-2 text-[#881337]" aria-hidden="true" />
+                Loading AI Assistant...
+              </div>
+            }
+          >
+            <AiAssistantView
+              user={user}
+              displayName={displayName}
+              avatarUrl={avatarUrl}
             />
           </Suspense>
         ) : spaceMode === 'menu' ? (

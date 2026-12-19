@@ -47,6 +47,11 @@ const SECTION_SEO_LABELS: Record<WorkspaceSection, { title: string; description:
     description:
       'Share academic research papers, ask for peer research help, attach files and links, and recruit study volunteers on OneWall.',
   },
+  assistant: {
+    title: 'OneWall – AI Assistant',
+    description:
+      'Ask questions, study smarter, draft clearer writing, and debug code with the OneWall AI Assistant.',
+  },
   confessions: {
     title: 'OneWall – Anonymous Confessions Wall',
     description:

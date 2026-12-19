@@ -9,6 +9,7 @@ export type WorkspaceSection =
   | 'events'
   | 'tutoring'
   | 'research'
+  | 'assistant'
   | 'confessions'
   | 'polls'
   | 'saved'

@@ -73,6 +73,7 @@ const SECTION_LABELS: Record<WorkspaceSection, string> = {
   events: 'In Events & Calendar',
   tutoring: 'In Peer Tutoring',
   research: 'In Research Hub',
+  assistant: 'With AI Assistant',
   confessions: 'In Confessions',
   polls: 'In Polls & Votes',
   saved: 'In Saved Posts',

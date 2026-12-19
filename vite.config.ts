@@ -165,6 +165,7 @@ export default defineConfig(() => {
               'events',
               'tutoring',
               'research',
+              'assistant',
               'profile',
             ];
             const privateHtml = applySeoToHtmlTemplate(baseHtml, {isPrivateNoIndex: true});
