@@ -1,6 +1,15 @@
 import { supabase, SUPABASE_PUBLIC_KEY, SUPABASE_URL } from '../supabaseClient';
 
+import type { PersistedAttachmentMeta } from './aiFileProcessor';
+
 export type AssistantMode = 'general' | 'study' | 'writing' | 'code';
+
+export interface AssistantInlineAttachment {
+  name: string;
+  mimeType: string;
+  kind: 'document' | 'image';
+  base64: string;
+}
 
 export interface AssistantMessage {
   id: string;
@@ -9,6 +18,7 @@ export interface AssistantMessage {
   createdAt: string;
   mode?: AssistantMode;
   attachmentName?: string;
+  attachments?: PersistedAttachmentMeta[];
   feedback?: 'up' | 'down';
 }
 
@@ -141,6 +151,7 @@ export async function sendAssistantMessage(params: {
   messages: Array<{ role: 'user' | 'assistant'; content: string }>;
   mode: AssistantMode;
   contextText?: string;
+  attachments?: AssistantInlineAttachment[];
   signal?: AbortSignal;
 }): Promise<AssistantRequestResult> {
   const accessToken = await getAccessToken();
@@ -150,7 +161,11 @@ export async function sendAssistantMessage(params: {
       content: m.content.trim().slice(0, 16000),
     })),
     mode: params.mode,
-    contextText: params.contextText ? params.contextText.trim().slice(0, 12000) : undefined,
+    contextText: params.contextText ? params.contextText.trim().slice(0, 48000) : undefined,
+    attachments:
+      params.attachments && params.attachments.length > 0
+        ? params.attachments.slice(0, 4)
+        : undefined,
   };
 
   // 1. Primary path: invoke the Supabase Edge Function (uses API_KEY stored in Supabase Secrets)

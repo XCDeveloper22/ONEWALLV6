@@ -9,7 +9,10 @@ import {
   ChevronDown,
   Code2,
   Copy,
+  FileSpreadsheet,
   FileText,
+  Image as ImageIcon,
+  Loader2,
   MessageSquare,
   Mic,
   MicOff,
@@ -17,6 +20,7 @@ import {
   Paperclip,
   Pencil,
   PenLine,
+  Presentation,
   RotateCcw,
   Search,
   Square,
@@ -24,12 +28,15 @@ import {
   ThumbsDown,
   ThumbsUp,
   Trash2,
+  Upload,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
 import {
   type ChangeEvent,
+  type ClipboardEvent,
+  type DragEvent,
   type KeyboardEvent,
   useEffect,
   useMemo,
@@ -49,6 +56,14 @@ import {
   saveAssistantConversations,
   sendAssistantMessage,
 } from '../services/aiAssistantService';
+import {
+  type AttachmentDisplayKind,
+  FILE_INPUT_ACCEPT,
+  MAX_ATTACHMENTS_PER_MESSAGE,
+  type PersistedAttachmentMeta,
+  type ProcessedAttachment,
+  processAssistantFile,
+} from '../services/aiFileProcessor';
 import { AiMarkdownContent } from './AiMarkdownContent';
 
 interface AiAssistantViewProps {
@@ -57,11 +72,6 @@ interface AiAssistantViewProps {
   avatarUrl: string | null;
   onBackToThreads?: () => void;
   embeddedInMessages?: boolean;
-}
-
-interface AttachedFileContext {
-  name: string;
-  content: string;
 }
 
 interface SpeechRecognitionAlternativeLike {
@@ -228,8 +238,50 @@ const STARTER_PROMPTS: Record<AssistantMode, Array<{ title: string; prompt: stri
   ],
 };
 
-const MAX_ATTACHMENT_BYTES = 120 * 1024;
-const ALLOWED_ATTACHMENT_EXT = /\.(txt|md|markdown|csv|json|js|jsx|ts|tsx|py|sql|html|css|xml|yaml|yml)$/i;
+function getAttachmentStyle(kind: AttachmentDisplayKind): {
+  label: string;
+  icon: typeof FileText;
+  badgeClass: string;
+} {
+  switch (kind) {
+    case 'pdf':
+      return {
+        label: 'PDF',
+        icon: FileText,
+        badgeClass: 'bg-rose-600/12 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
+      };
+    case 'pptx':
+      return {
+        label: 'PPTX',
+        icon: Presentation,
+        badgeClass: 'bg-amber-600/12 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300',
+      };
+    case 'docx':
+      return {
+        label: 'DOCX',
+        icon: FileText,
+        badgeClass: 'bg-blue-600/12 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300',
+      };
+    case 'xlsx':
+      return {
+        label: 'XLSX',
+        icon: FileSpreadsheet,
+        badgeClass: 'bg-emerald-600/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
+      };
+    case 'image':
+      return {
+        label: 'IMG',
+        icon: ImageIcon,
+        badgeClass: 'bg-violet-600/12 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300',
+      };
+    default:
+      return {
+        label: 'FILE',
+        icon: FileText,
+        badgeClass: 'bg-black/[0.06] text-[#4A353C] dark:bg-white/[0.10] dark:text-zinc-300',
+      };
+  }
+}
 
 type DateGroupLabel = 'Today' | 'Yesterday' | 'Previous 7 days' | 'Older';
 
@@ -297,7 +349,9 @@ export function AiAssistantView({
   const [renameDraft, setRenameDraft] = useState('');
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState('');
-  const [attachment, setAttachment] = useState<AttachedFileContext | null>(null);
+  const [attachments, setAttachments] = useState<ProcessedAttachment[]>([]);
+  const [isParsingFiles, setIsParsingFiles] = useState(false);
+  const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const [isWaitingResponse, setIsWaitingResponse] = useState(false);
   const [streamingState, setStreamingState] = useState<{
@@ -525,7 +579,7 @@ export function AiAssistantView({
     setIsWaitingResponse(false);
     setActiveId(null);
     setDraft('');
-    setAttachment(null);
+    setAttachments([]);
     setAttachmentError(null);
     setErrorState(null);
     setEditingMsgId(null);
@@ -605,34 +659,90 @@ export function AiAssistantView({
     }
   }
 
-  function handleAttachmentChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = '';
+  async function addIncomingFiles(fileList: File[]) {
+    if (fileList.length === 0) return;
     setAttachmentError(null);
-    if (!file) return;
 
-    if (!ALLOWED_ATTACHMENT_EXT.test(file.name)) {
-      setAttachmentError('Attach a plain text, markdown, CSV, JSON, or code file.');
-      return;
-    }
-    if (file.size > MAX_ATTACHMENT_BYTES) {
-      setAttachmentError('File is too large. Keep attached context under 120 KB.');
+    const remainingSlots = MAX_ATTACHMENTS_PER_MESSAGE - attachments.length;
+    if (remainingSlots <= 0) {
+      setAttachmentError(`You can attach up to ${MAX_ATTACHMENTS_PER_MESSAGE} files per message.`);
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const text = typeof reader.result === 'string' ? reader.result : '';
-      if (!text.trim()) {
-        setAttachmentError('That file appears to be empty.');
-        return;
+    const toProcess = fileList.slice(0, remainingSlots);
+    const errors: string[] = [];
+    if (fileList.length > remainingSlots) {
+      errors.push(`Only ${MAX_ATTACHMENTS_PER_MESSAGE} files can be attached per message.`);
+    }
+
+    setIsParsingFiles(true);
+    const parsed: ProcessedAttachment[] = [];
+    for (const file of toProcess) {
+      try {
+        const result = await processAssistantFile(file);
+        parsed.push(result);
+      } catch (err) {
+        errors.push(err instanceof Error ? err.message : `Could not read ${file.name}.`);
       }
-      setAttachment({ name: file.name, content: text.slice(0, 12000) });
-    };
-    reader.onerror = () => {
-      setAttachmentError('Could not read that file. Try pasting its text instead.');
-    };
-    reader.readAsText(file);
+    }
+    setIsParsingFiles(false);
+
+    if (parsed.length > 0) {
+      setAttachments((prev) => [...prev, ...parsed].slice(0, MAX_ATTACHMENTS_PER_MESSAGE));
+    }
+    if (errors.length > 0) {
+      setAttachmentError(errors[0]);
+    }
+  }
+
+  function handleAttachmentChange(event: ChangeEvent<HTMLInputElement>) {
+    const files = event.target.files ? Array.from(event.target.files) : [];
+    event.target.value = '';
+    void addIncomingFiles(files);
+  }
+
+  function handleRemoveAttachment(attId: string) {
+    setAttachments((prev) => prev.filter((item) => item.id !== attId));
+    setAttachmentError(null);
+  }
+
+  function handleComposerPaste(event: ClipboardEvent<HTMLTextAreaElement>) {
+    const items = event.clipboardData?.items;
+    if (!items) return;
+    const files: File[] = [];
+    for (let i = 0; i < items.length; i += 1) {
+      if (items[i].kind === 'file') {
+        const f = items[i].getAsFile();
+        if (f) files.push(f);
+      }
+    }
+    if (files.length > 0) {
+      event.preventDefault();
+      void addIncomingFiles(files);
+    }
+  }
+
+  function handleDragOverPane(event: DragEvent<HTMLElement>) {
+    if (!event.dataTransfer?.types?.includes('Files')) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    if (!isDraggingFiles) setIsDraggingFiles(true);
+  }
+
+  function handleDragLeavePane(event: DragEvent<HTMLElement>) {
+    const related = event.relatedTarget as Node | null;
+    if (!related || !event.currentTarget.contains(related)) {
+      setIsDraggingFiles(false);
+    }
+  }
+
+  function handleDropPane(event: DragEvent<HTMLElement>) {
+    event.preventDefault();
+    setIsDraggingFiles(false);
+    const files = event.dataTransfer?.files ? Array.from(event.dataTransfer.files) : [];
+    if (files.length > 0) {
+      void addIncomingFiles(files);
+    }
   }
 
   function handleToggleDictation() {
@@ -681,8 +791,15 @@ export function AiAssistantView({
     rawText: string,
     options?: { retryExistingConvId?: string; baseMessages?: AssistantMessage[] },
   ) {
-    const trimmed = rawText.trim();
-    if (!trimmed || isBusy) return;
+    const currentAttachments = options?.baseMessages ? [] : attachments;
+    const trimmed =
+      rawText.trim() ||
+      (currentAttachments.length > 0
+        ? currentAttachments.length === 1
+          ? `Please summarize and explain the key points in "${currentAttachments[0].name}".`
+          : 'Please summarize and explain the key points from the attached files.'
+        : '');
+    if (!trimmed || isBusy || isParsingFiles) return;
 
     if (isListening) {
       try {
@@ -697,7 +814,18 @@ export function AiAssistantView({
     setAttachmentError(null);
     stickToBottomRef.current = true;
     const nowIso = new Date().toISOString();
-    const attachedContext = attachment;
+    const inlinePayloads = currentAttachments
+      .map((a) => a.inline)
+      .filter((x): x is NonNullable<ProcessedAttachment['inline']> => Boolean(x));
+    const combinedTextContext = currentAttachments
+      .map((a) => a.textContext)
+      .filter((x): x is string => Boolean(x))
+      .join('\n\n---\n\n');
+    const persistedMeta: PersistedAttachmentMeta[] = currentAttachments.map((a) => ({
+      name: a.name,
+      kind: a.displayKind,
+      detail: a.detail,
+    }));
 
     let targetConvId = options?.retryExistingConvId ?? activeConversation?.id ?? null;
     let updatedHistory: AssistantMessage[] = [];
@@ -711,14 +839,17 @@ export function AiAssistantView({
         content: trimmed,
         createdAt: nowIso,
         mode,
-        ...(attachedContext ? { attachmentName: attachedContext.name } : {}),
+        ...(persistedMeta.length > 0 ? { attachments: persistedMeta } : {}),
       };
+
+      const titleSeed =
+        rawText.trim() || (currentAttachments[0] ? currentAttachments[0].name : trimmed);
 
       if (!targetConvId) {
         targetConvId = createConversationId();
         const newConv: AssistantConversation = {
           id: targetConvId,
-          title: deriveConversationTitle(trimmed),
+          title: deriveConversationTitle(titleSeed),
           mode,
           messages: [userMsg],
           updatedAt: nowIso,
@@ -735,7 +866,7 @@ export function AiAssistantView({
               ? {
                   ...c,
                   mode,
-                  title: c.messages.length === 0 ? deriveConversationTitle(trimmed) : c.title,
+                  title: c.messages.length === 0 ? deriveConversationTitle(titleSeed) : c.title,
                   messages: updatedHistory,
                   updatedAt: nowIso,
                 }
@@ -746,7 +877,7 @@ export function AiAssistantView({
       }
 
       setDraft('');
-      setAttachment(null);
+      setAttachments([]);
     }
 
     const controller = new AbortController();
@@ -757,7 +888,8 @@ export function AiAssistantView({
       const result = await sendAssistantMessage({
         messages: updatedHistory.map((m) => ({ role: m.role, content: m.content })),
         mode,
-        contextText: attachedContext?.content,
+        contextText: combinedTextContext || undefined,
+        attachments: inlinePayloads.length > 0 ? inlinePayloads : undefined,
         signal: controller.signal,
       });
 
@@ -941,22 +1073,54 @@ export function AiAssistantView({
       ? streamingState.fullText.slice(0, streamingState.visibleLen)
       : null;
 
+  const canSend = (Boolean(draft.trim()) || attachments.length > 0) && !isParsingFiles;
+
   const composerElement = (
     <div className="w-full max-w-[740px] mx-auto space-y-2">
-      {(attachment || attachmentError) && (
+      {(attachments.length > 0 || isParsingFiles || attachmentError) && (
         <div className="flex flex-wrap items-center gap-2 px-1">
-          {attachment && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-black/[0.09] dark:border-white/[0.12] bg-[#F6F4F5] dark:bg-[#1E2028] text-[12px] font-mono text-[#22171B] dark:text-zinc-200">
-              <FileText className="w-3.5 h-3.5 text-[#881337] dark:text-rose-400 shrink-0" aria-hidden="true" />
-              <span className="truncate max-w-[240px]">{attachment.name}</span>
-              <button
-                type="button"
-                onClick={() => setAttachment(null)}
-                aria-label="Remove attached file"
-                className="text-[#6B5058] dark:text-zinc-400 hover:text-rose-700 dark:hover:text-rose-300 cursor-pointer"
+          {attachments.map((att) => {
+            const style = getAttachmentStyle(att.displayKind);
+            const Icon = style.icon;
+            return (
+              <div
+                key={att.id}
+                className="group/chip inline-flex items-center gap-2 pl-2 pr-1.5 py-1.5 rounded-2xl border border-black/[0.09] dark:border-white/[0.12] bg-[#F7F5F6] dark:bg-[#1E2028] text-[#22171B] dark:text-zinc-200 max-w-[260px]"
               >
-                <X className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
+                {att.previewUrl ? (
+                  <img
+                    src={att.previewUrl}
+                    alt={att.name}
+                    className="w-8 h-8 rounded-lg object-cover shrink-0 border border-black/[0.08] dark:border-white/[0.10]"
+                  />
+                ) : (
+                  <span
+                    className={`w-8 h-8 rounded-lg inline-flex items-center justify-center shrink-0 ${style.badgeClass}`}
+                  >
+                    <Icon className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                )}
+                <div className="min-w-0 leading-tight">
+                  <p className="text-[12.5px] font-medium truncate">{att.name}</p>
+                  <p className="text-[11px] text-[#6B5058] dark:text-zinc-400 tabular-nums">
+                    {style.label} · {att.detail}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveAttachment(att.id)}
+                  aria-label={`Remove ${att.name}`}
+                  className="w-6 h-6 rounded-full inline-flex items-center justify-center text-[#6B5058] dark:text-zinc-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-black/[0.06] dark:hover:bg-white/[0.10] shrink-0 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            );
+          })}
+          {isParsingFiles && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl border border-black/[0.09] dark:border-white/[0.12] bg-[#F7F5F6] dark:bg-[#1E2028] text-[12px] text-[#5C434B] dark:text-zinc-300">
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#881337] dark:text-rose-300" aria-hidden="true" />
+              <span>Reading file...</span>
             </span>
           )}
           {attachmentError && (
@@ -972,15 +1136,16 @@ export function AiAssistantView({
           <input
             ref={fileInputRef}
             type="file"
-            accept=".txt,.md,.markdown,.csv,.json,.js,.jsx,.ts,.tsx,.py,.sql,.html,.css,.xml,.yaml,.yml"
+            multiple
+            accept={FILE_INPUT_ACCEPT}
             onChange={handleAttachmentChange}
             className="hidden"
           />
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            title="Attach text or code file"
-            aria-label="Attach text or code file"
+            title="Attach PDF, PowerPoint (.pptx), Word, Excel, image, or text file"
+            aria-label="Attach PDF, PPTX, DOCX, XLSX, image, or text file"
             className="w-9 h-9 rounded-full inline-flex items-center justify-center text-[#5C434B] dark:text-zinc-300 hover:bg-black/[0.06] dark:hover:bg-white/[0.10] shrink-0 transition-colors cursor-pointer"
           >
             <Paperclip className="w-[18px] h-[18px]" aria-hidden="true" />
@@ -992,7 +1157,12 @@ export function AiAssistantView({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={handleComposerKeyDown}
-            placeholder="Message ONEWALL Assistant"
+            onPaste={handleComposerPaste}
+            placeholder={
+              attachments.length > 0
+                ? 'Ask something about these files...'
+                : 'Message ONEWALL Assistant'
+            }
             aria-label="Message ONEWALL Assistant"
             className="flex-1 min-w-0 resize-none bg-transparent py-1.5 text-[15px] leading-[1.55] text-[#181014] dark:text-zinc-100 placeholder:text-[#6B5058] dark:placeholder:text-zinc-400 focus:outline-none max-h-[200px]"
           />
@@ -1031,7 +1201,7 @@ export function AiAssistantView({
             <button
               type="button"
               onClick={() => void submitPrompt(draft)}
-              disabled={!draft.trim()}
+              disabled={!canSend}
               aria-label="Send message"
               title="Send message"
               className="w-9 h-9 rounded-full bg-[#181014] dark:bg-white text-white dark:text-[#181014] disabled:bg-black/[0.10] dark:disabled:bg-white/[0.12] disabled:text-[#6B5058] dark:disabled:text-zinc-500 inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:cursor-not-allowed"
@@ -1232,7 +1402,25 @@ export function AiAssistantView({
       )}
 
       {/* Main Chat Pane */}
-      <section className="relative flex-1 min-w-0 min-h-0 flex flex-col">
+      <section
+        onDragOver={handleDragOverPane}
+        onDragLeave={handleDragLeavePane}
+        onDrop={handleDropPane}
+        className="relative flex-1 min-w-0 min-h-0 flex flex-col"
+      >
+        {isDraggingFiles && (
+          <div className="pointer-events-none absolute inset-3 z-40 rounded-3xl border-2 border-dashed border-[#881337]/60 dark:border-rose-400/60 bg-white/90 dark:bg-[#0F1014]/90 backdrop-blur-sm flex flex-col items-center justify-center gap-2 text-center p-6">
+            <div className="w-12 h-12 rounded-2xl bg-[#881337]/10 dark:bg-rose-500/20 text-[#881337] dark:text-rose-300 inline-flex items-center justify-center">
+              <Upload className="w-6 h-6" aria-hidden="true" />
+            </div>
+            <p className="text-[16px] font-semibold text-[#181014] dark:text-zinc-50">
+              Drop files to attach
+            </p>
+            <p className="text-[13px] text-[#6B5058] dark:text-zinc-400">
+              PDF, PowerPoint (.pptx), Word (.docx), Excel (.xlsx), images, or text
+            </p>
+          </div>
+        )}
         {/* Clean Minimal ChatGPT Header */}
         <header className="shrink-0 h-[56px] px-3 sm:px-4 flex items-center justify-between gap-2 bg-white/95 dark:bg-[#0F1014]/95 backdrop-blur-md">
           <div className="flex items-center gap-1 min-w-0">
@@ -1443,11 +1631,39 @@ export function AiAssistantView({
                           </div>
                         ) : (
                           <>
-                            <div className="max-w-[85%] sm:max-w-[75%] rounded-3xl bg-[#F2EFF0] dark:bg-[#23252F] text-[#181014] dark:text-zinc-100 px-4 py-2.5 text-[15px] leading-[1.6] whitespace-pre-wrap break-words">
-                              {msg.attachmentName && (
-                                <div className="mb-1.5 inline-flex items-center gap-1.5 text-[12px] text-[#6B5058] dark:text-zinc-300 font-mono">
-                                  <FileText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                  <span className="truncate max-w-[220px]">{msg.attachmentName}</span>
+                            <div className="max-w-[85%] sm:max-w-[75%] rounded-3xl bg-[#F2EFF0] dark:bg-[#23252F] text-[#181014] dark:text-zinc-100 px-4 py-2.5 text-[15px] leading-[1.6] whitespace-pre-wrap break-words space-y-2">
+                              {((msg.attachments && msg.attachments.length > 0) ||
+                                msg.attachmentName) && (
+                                <div className="flex flex-wrap gap-1.5">
+                                  {(
+                                    msg.attachments ??
+                                    (msg.attachmentName
+                                      ? [{ name: msg.attachmentName, kind: 'text' as const }]
+                                      : [])
+                                  ).map((att, ai) => {
+                                    const style = getAttachmentStyle(att.kind);
+                                    const Icon = style.icon;
+                                    return (
+                                      <div
+                                        key={`${att.name}-${ai}`}
+                                        className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white/80 dark:bg-black/25 border border-black/[0.07] dark:border-white/[0.09] text-[12px] max-w-[240px]"
+                                      >
+                                        <span
+                                          className={`w-6 h-6 rounded-md inline-flex items-center justify-center shrink-0 ${style.badgeClass}`}
+                                        >
+                                          <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                                        </span>
+                                        <div className="min-w-0 leading-tight">
+                                          <p className="font-medium truncate">{att.name}</p>
+                                          {att.detail && (
+                                            <p className="text-[10.5px] text-[#6B5058] dark:text-zinc-400 tabular-nums">
+                                              {style.label} · {att.detail}
+                                            </p>
+                                          )}
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
                                 </div>
                               )}
                               <div>{msg.content}</div>
