@@ -237,6 +237,7 @@ import { LostFoundView } from './LostFoundView';
 import { MarketplaceView } from './MarketplaceView';
 import { type MobileMenuDestination, MobileMenuView } from './MobileMenuView';
 import { NotificationsPopover } from './NotificationsPopover';
+import { OnewallAiLogo } from './OnewallAiLogo';
 import { OnewallLogo } from './OnewallLogo';
 import { OnlineUsersView } from './OnlineUsersView';
 import { PollsView } from './PollsView';
@@ -265,9 +266,6 @@ const ResearchView = lazy(() =>
 );
 const AiAssistantView = lazy(() =>
   import('./AiAssistantView').then((m) => ({ default: m.AiAssistantView })),
-);
-const OnewallMascot3D = lazy(() =>
-  import('./OnewallMascot3D').then((m) => ({ default: m.OnewallMascot3D })),
 );
 
 interface NotesWorkspaceProps {
@@ -3927,23 +3925,11 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                       : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
                   }`}
                 >
-                  <div className="relative w-14 h-14 rounded-full bg-rose-500/8 dark:bg-rose-500/12 ring-1 ring-[#881337]/15 dark:ring-rose-400/25 flex items-center justify-center shrink-0 shadow-xs">
-                    <Suspense
-                      fallback={
-                        <img
-                          src="/onewallnewlogo.png"
-                          alt="ONEWALL AI"
-                          className="w-9 h-9 object-contain"
-                        />
-                      }
-                    >
-                      <OnewallMascot3D
-                        mood="idle"
-                        size="sm"
-                        ariaLabel="ONEWALL AI 3D mascot"
-                      />
-                    </Suspense>
-                  </div>
+                  <OnewallAiLogo
+                    mood="idle"
+                    size="md"
+                    ariaLabel="ONEWALL AI logo"
+                  />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[15.5px] font-semibold text-[#1C1014] dark:text-zinc-100 truncate">

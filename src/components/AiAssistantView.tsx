@@ -68,7 +68,7 @@ import {
   processAssistantFile,
 } from '../services/aiFileProcessor';
 import { AiMarkdownContent } from './AiMarkdownContent';
-import { OnewallMascot3D } from './OnewallMascot3D';
+import { OnewallAiLogo } from './OnewallAiLogo';
 import { PhotoEnhanceModal } from './PhotoEnhanceModal';
 
 interface AiAssistantViewProps {
@@ -1638,10 +1638,10 @@ export function AiAssistantView({
                 aria-expanded={isModeMenuOpen}
                 className="h-10 pl-1.5 pr-2.5 rounded-xl inline-flex items-center gap-1.5 text-[15px] font-semibold tracking-tight text-[#181014] dark:text-zinc-50 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors whitespace-nowrap cursor-pointer"
               >
-                <OnewallMascot3D
+                <OnewallAiLogo
                   mood={mascotMood}
                   size="xs"
-                  ariaLabel="ONEWALL AI mascot"
+                  ariaLabel="ONEWALL AI logo"
                 />
                 <span>ONEWALL AI</span>
                 <span className="text-[13.5px] font-normal text-[#6B5058] dark:text-zinc-400">
@@ -1718,19 +1718,21 @@ export function AiAssistantView({
         {!hasMessages ? (
           <div className="flex-1 min-h-0 overflow-y-auto flex flex-col justify-center px-4 sm:px-6 pb-10">
             <div className="w-full max-w-[740px] mx-auto space-y-6">
-              <div className="flex flex-col items-center text-center space-y-2">
-                <OnewallMascot3D
+              <div className="flex flex-col items-center text-center space-y-3">
+                <OnewallAiLogo
                   mood="idle"
                   size="lg"
                   interactive
-                  ariaLabel="ONEWALL AI happy 3D mascot"
+                  ariaLabel="ONEWALL AI emblem"
                 />
-                <h1 className="text-[26px] sm:text-[32px] font-semibold tracking-tight text-[#181014] dark:text-zinc-50 leading-tight [text-wrap:balance]">
-                  What can I help with?
-                </h1>
-                <p className="text-[14px] text-[#6B5058] dark:text-zinc-400">
-                  {activeModeMeta.description}
-                </p>
+                <div className="space-y-1.5">
+                  <h1 className="text-[26px] sm:text-[32px] font-semibold tracking-tight text-[#181014] dark:text-zinc-50 leading-tight [text-wrap:balance]">
+                    What can I help with?
+                  </h1>
+                  <p className="text-[14px] text-[#6B5058] dark:text-zinc-400">
+                    {activeModeMeta.description}
+                  </p>
+                </div>
               </div>
 
               {composerElement}
@@ -2000,8 +2002,8 @@ export function AiAssistantView({
 
                 {activeStreamText !== null && (
                   <article className="flex flex-col gap-1.5">
-                    <div className="flex items-center gap-1.5">
-                      <OnewallMascot3D
+                    <div className="flex items-center gap-2">
+                      <OnewallAiLogo
                         mood="talking"
                         size="xs"
                         ariaLabel="ONEWALL AI speaking"
@@ -2015,8 +2017,8 @@ export function AiAssistantView({
                 )}
 
                 {isWaitingResponse && (
-                  <div className="flex items-center gap-2.5 py-1" role="status" aria-live="polite">
-                    <OnewallMascot3D
+                  <div className="flex items-center gap-2.5 py-1.5" role="status" aria-live="polite">
+                    <OnewallAiLogo
                       mood="thinking"
                       size="sm"
                       ariaLabel="ONEWALL AI thinking"
