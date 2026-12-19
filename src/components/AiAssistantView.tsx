@@ -68,6 +68,7 @@ import {
   processAssistantFile,
 } from '../services/aiFileProcessor';
 import { AiMarkdownContent } from './AiMarkdownContent';
+import { OnewallMascot3D } from './OnewallMascot3D';
 import { PhotoEnhanceModal } from './PhotoEnhanceModal';
 
 interface AiAssistantViewProps {
@@ -1549,6 +1550,11 @@ export function AiAssistantView({
   );
 
   const hasMessages = visibleMessages.length > 0 || activeStreamText !== null || isWaitingResponse;
+  const mascotMood: 'idle' | 'thinking' | 'talking' = isWaitingResponse
+    ? 'thinking'
+    : activeStreamText !== null
+      ? 'talking'
+      : 'idle';
 
   return (
     <div className="relative flex flex-1 min-h-0 w-full overflow-hidden bg-white dark:bg-[#0F1014]">
@@ -1630,8 +1636,13 @@ export function AiAssistantView({
                 onClick={() => setIsModeMenuOpen((v) => !v)}
                 aria-haspopup="menu"
                 aria-expanded={isModeMenuOpen}
-                className="h-9 px-2.5 rounded-xl inline-flex items-center gap-1.5 text-[15px] font-semibold tracking-tight text-[#181014] dark:text-zinc-50 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors whitespace-nowrap cursor-pointer"
+                className="h-10 pl-1.5 pr-2.5 rounded-xl inline-flex items-center gap-1.5 text-[15px] font-semibold tracking-tight text-[#181014] dark:text-zinc-50 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors whitespace-nowrap cursor-pointer"
               >
+                <OnewallMascot3D
+                  mood={mascotMood}
+                  size="xs"
+                  ariaLabel="ONEWALL AI mascot"
+                />
                 <span>ONEWALL AI</span>
                 <span className="text-[13.5px] font-normal text-[#6B5058] dark:text-zinc-400">
                   {activeModeMeta.shortLabel}
@@ -1707,7 +1718,13 @@ export function AiAssistantView({
         {!hasMessages ? (
           <div className="flex-1 min-h-0 overflow-y-auto flex flex-col justify-center px-4 sm:px-6 pb-10">
             <div className="w-full max-w-[740px] mx-auto space-y-6">
-              <div className="text-center space-y-2">
+              <div className="flex flex-col items-center text-center space-y-2">
+                <OnewallMascot3D
+                  mood="idle"
+                  size="lg"
+                  interactive
+                  ariaLabel="ONEWALL AI happy 3D mascot"
+                />
                 <h1 className="text-[26px] sm:text-[32px] font-semibold tracking-tight text-[#181014] dark:text-zinc-50 leading-tight [text-wrap:balance]">
                   What can I help with?
                 </h1>
@@ -1982,18 +1999,31 @@ export function AiAssistantView({
                 })}
 
                 {activeStreamText !== null && (
-                  <article className="flex flex-col gap-1">
+                  <article className="flex flex-col gap-1.5">
+                    <div className="flex items-center gap-1.5">
+                      <OnewallMascot3D
+                        mood="talking"
+                        size="xs"
+                        ariaLabel="ONEWALL AI speaking"
+                      />
+                      <span className="text-[12px] font-medium text-[#6B5058] dark:text-zinc-400">
+                        ONEWALL AI
+                      </span>
+                    </div>
                     <AiMarkdownContent content={activeStreamText} isStreaming />
                   </article>
                 )}
 
                 {isWaitingResponse && (
-                  <div className="flex items-center gap-2 py-2" role="status" aria-live="polite">
-                    <span
-                      aria-hidden="true"
-                      className="w-3 h-3 rounded-full bg-[#181014] dark:bg-zinc-200 animate-pulse"
+                  <div className="flex items-center gap-2.5 py-1" role="status" aria-live="polite">
+                    <OnewallMascot3D
+                      mood="thinking"
+                      size="sm"
+                      ariaLabel="ONEWALL AI thinking"
                     />
-                    <span className="sr-only">Generating response...</span>
+                    <span className="text-[13.5px] font-medium text-[#6B5058] dark:text-zinc-400">
+                      Thinking...
+                    </span>
                   </div>
                 )}
 
