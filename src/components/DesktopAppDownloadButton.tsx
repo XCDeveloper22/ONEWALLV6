@@ -1,8 +1,8 @@
 import { CheckCircle2, Download, Monitor } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
-  DESKTOP_DOWNLOAD_DIRECT_URL,
   DESKTOP_DOWNLOAD_FILENAME,
+  DESKTOP_DOWNLOAD_PROXY_PATH,
   DESKTOP_DOWNLOAD_SIZE_LABEL,
 } from '../lib/desktopDownload';
 
@@ -50,7 +50,7 @@ export function DesktopAppDownloadButton({
           </div>
         </div>
         <a
-          href={DESKTOP_DOWNLOAD_DIRECT_URL}
+          href={DESKTOP_DOWNLOAD_PROXY_PATH}
           download={DESKTOP_DOWNLOAD_FILENAME}
           rel="noopener noreferrer"
           onClick={handleClick}
@@ -70,7 +70,7 @@ export function DesktopAppDownloadButton({
   if (variant === 'drawer') {
     return (
       <a
-        href={DESKTOP_DOWNLOAD_DIRECT_URL}
+        href={DESKTOP_DOWNLOAD_PROXY_PATH}
         download={DESKTOP_DOWNLOAD_FILENAME}
         rel="noopener noreferrer"
         onClick={handleClick}
@@ -97,7 +97,7 @@ export function DesktopAppDownloadButton({
   if (variant === 'login') {
     return (
       <a
-        href={DESKTOP_DOWNLOAD_DIRECT_URL}
+        href={DESKTOP_DOWNLOAD_PROXY_PATH}
         download={DESKTOP_DOWNLOAD_FILENAME}
         rel="noopener noreferrer"
         onClick={handleClick}
@@ -121,7 +121,7 @@ export function DesktopAppDownloadButton({
   // Header (Dashboard top bar) variant
   return (
     <a
-      href={DESKTOP_DOWNLOAD_DIRECT_URL}
+      href={DESKTOP_DOWNLOAD_PROXY_PATH}
       download={DESKTOP_DOWNLOAD_FILENAME}
       rel="noopener noreferrer"
       onClick={handleClick}

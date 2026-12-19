@@ -1691,11 +1691,98 @@ async function startServer() {
 
   const DESKTOP_DOWNLOAD_UPSTREAM_URL =
     'https://drive.usercontent.google.com/download?id=1ILirB_pX3OmSgOoJqqund9zlw-LWzGoY&export=download&confirm=t';
+  const DESKTOP_DOWNLOAD_FILENAME = 'ONEWALL-Setup-1.0.0.exe';
 
-  app.get('/api/download/desktop', (_req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-    return res.redirect(302, DESKTOP_DOWNLOAD_UPSTREAM_URL);
-  });
+  const handleDesktopDownload = async (req: express.Request, res: express.Response) => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5 * 60 * 1000);
+    res.on('close', () => {
+      if (!res.writableEnded) {
+        controller.abort();
+      }
+    });
+
+    try {
+      const upstreamHeaders: Record<string, string> = {
+        'User-Agent': 'ONEWALL-Downloader/1.0',
+      };
+      if (typeof req.headers.range === 'string' && req.headers.range.trim()) {
+        upstreamHeaders.Range = req.headers.range;
+      }
+
+      const upstream = await fetch(DESKTOP_DOWNLOAD_UPSTREAM_URL, {
+        method: req.method === 'HEAD' ? 'HEAD' : 'GET',
+        signal: controller.signal,
+        redirect: 'follow',
+        headers: upstreamHeaders,
+      });
+
+      if (!upstream.ok && upstream.status !== 206) {
+        clearTimeout(timeoutId);
+        return res.status(502).json({ error: 'Unable to fetch desktop installer.' });
+      }
+
+      const upstreamType = (upstream.headers.get('content-type') || '').toLowerCase();
+      if (upstreamType.includes('text/html')) {
+        clearTimeout(timeoutId);
+        return res.status(502).json({ error: 'Upstream did not return an installer binary.' });
+      }
+
+      res.status(upstream.status === 206 ? 206 : 200);
+      res.setHeader('Content-Type', 'application/octet-stream');
+      res.setHeader('Content-Disposition', `attachment; filename="${DESKTOP_DOWNLOAD_FILENAME}"`);
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Accept-Ranges', 'bytes');
+
+      const contentLength = upstream.headers.get('content-length');
+      if (contentLength) {
+        res.setHeader('Content-Length', contentLength);
+      }
+      const contentRange = upstream.headers.get('content-range');
+      if (contentRange) {
+        res.setHeader('Content-Range', contentRange);
+      }
+
+      if (req.method === 'HEAD') {
+        clearTimeout(timeoutId);
+        return res.end();
+      }
+
+      if (upstream.body) {
+        const nodeStream = Readable.fromWeb(
+          upstream.body as unknown as import('stream/web').ReadableStream,
+        );
+        nodeStream.on('end', () => clearTimeout(timeoutId));
+        nodeStream.on('error', () => {
+          clearTimeout(timeoutId);
+          if (!res.headersSent) {
+            res.status(502).end();
+          } else {
+            res.end();
+          }
+        });
+        nodeStream.pipe(res);
+        return;
+      }
+
+      clearTimeout(timeoutId);
+      const buffer = Buffer.from(await upstream.arrayBuffer());
+      return res.send(buffer);
+    } catch (err) {
+      clearTimeout(timeoutId);
+      if (res.headersSent) {
+        res.end();
+        return;
+      }
+      return res.status(502).json({
+        error: err instanceof Error ? err.message : 'Failed to download desktop installer.',
+      });
+    }
+  };
+
+  app.get('/api/download/desktop', handleDesktopDownload);
+  app.head('/api/download/desktop', handleDesktopDownload);
 
   app.get('/api/admin/runtime', async (req, res) => {
     const admin = await verifySupabaseAdminRequest(req);
