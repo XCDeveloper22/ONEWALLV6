@@ -281,7 +281,6 @@ type SpaceMode =
   | 'events'
   | 'tutoring'
   | 'research'
-  | 'assistant'
   | 'confessions'
   | 'polls'
   | 'saved'
@@ -291,7 +290,7 @@ type SpaceMode =
   | 'live'
   | 'profile'
   | 'menu';
-type DmChannel = 'world' | 'private';
+type DmChannel = 'world' | 'private' | 'assistant';
 
 const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
@@ -341,10 +340,16 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
 
   const [accountSlot] = useState<string>(initialRoute.slot);
   const [spaceMode, setSpaceMode] = useState<SpaceMode>(() =>
-    initialRoute.section === 'chat' ? 'messages' : initialRoute.section,
+    initialRoute.section === 'chat' || initialRoute.section === 'assistant'
+      ? 'messages'
+      : initialRoute.section,
   );
   const [dmChannel, setDmChannel] = useState<DmChannel>(() =>
-    initialRoute.section === 'chat' ? 'world' : 'private',
+    initialRoute.section === 'chat'
+      ? 'world'
+      : initialRoute.section === 'assistant'
+        ? 'assistant'
+        : 'private',
   );
   const [chatMessages, setChatMessages] = useState<WorldChatMessage[]>([]);
   const [onlineUsers, setOnlineUsers] = useState<OnlineUserPresence[]>([]);
@@ -521,7 +526,11 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   const [lostFoundFilterMode, setLostFoundFilterMode] = useState<LostFoundFilterMode>('all');
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [mobileMessagesPane, setMobileMessagesPane] = useState<'threads' | 'conversation'>(() =>
-    initialRoute.section === 'chat' || Boolean(initialRoute.noteId) ? 'conversation' : 'threads',
+    initialRoute.section === 'chat' ||
+    initialRoute.section === 'assistant' ||
+    Boolean(initialRoute.noteId)
+      ? 'conversation'
+      : 'threads',
   );
   const [avatarFailed, setAvatarFailed] = useState(false);
   useEffect(() => {
@@ -1717,6 +1726,10 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
         setDmChannel('world');
         setMobileMessagesPane('conversation');
         setSelectedChatMessageId(next.noteId);
+      } else if (next.section === 'assistant') {
+        setSpaceMode('messages');
+        setDmChannel('assistant');
+        setMobileMessagesPane('conversation');
       } else if (next.section === 'messages') {
         setSpaceMode('messages');
         setDmChannel('private');
@@ -1900,9 +1913,11 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     const resolvedSection: WorkspaceSection =
       spaceMode === 'messages' && dmChannel === 'world'
         ? 'chat'
-        : spaceMode === 'menu'
-          ? 'feed'
-          : spaceMode;
+        : spaceMode === 'messages' && dmChannel === 'assistant'
+          ? 'assistant'
+          : spaceMode === 'menu'
+            ? 'feed'
+            : spaceMode;
     const targetProfileMember =
       resolvedSection === 'profile' ? membersMap[selectedProfileUserId] : undefined;
     const activeId =
@@ -2895,6 +2910,12 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     }, 180);
   }
 
+  function handleFocusAssistant() {
+    setSpaceMode('messages');
+    setDmChannel('assistant');
+    setMobileMessagesPane('conversation');
+  }
+
   async function handleSignOut() {
     if (isSigningOut) return;
     setIsSigningOut(true);
@@ -2927,7 +2948,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
 
   const facebookNavTabs = [
     { id: 'feed', label: 'Feed', mobileLabel: 'Feed', tier: 'primary' },
-    { id: 'assistant', label: 'Assistant', mobileLabel: 'AI', tier: 'primary' },
     { id: 'groups', label: 'Groups', mobileLabel: 'Groups', tier: 'primary' },
     { id: 'confessions', label: 'Confessions', mobileLabel: 'Confess', tier: 'primary' },
     { id: 'polls', label: 'Polls', mobileLabel: 'Polls', tier: 'primary' },
@@ -2976,7 +2996,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     spaceMode === 'events' ||
     spaceMode === 'tutoring' ||
     spaceMode === 'research' ||
-    spaceMode === 'assistant' ||
     spaceMode === 'saved' ||
     spaceMode === 'confessions' ||
     spaceMode === 'polls' ||
@@ -3022,7 +3041,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       | 'events'
       | 'tutoring'
       | 'research'
-      | 'assistant'
       | 'confessions'
       | 'polls'
       | 'online'
@@ -3048,8 +3066,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
         return <BookOpen className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
       case 'research':
         return <FlaskConical className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
-      case 'assistant':
-        return <Bot className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
       case 'confessions':
         return <EyeOff className={sizeClass} strokeWidth={stroke} aria-hidden="true" />;
       case 'polls':
@@ -3899,6 +3915,31 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                   </div>
                 </button>
 
+                {/* Pinned AI Assistant Row */}
+                <button
+                  type="button"
+                  onClick={handleFocusAssistant}
+                  className={`w-full text-left px-2.5 py-2.5 min-h-[68px] rounded-2xl transition-colors cursor-pointer flex items-center gap-3 ${
+                    dmChannel === 'assistant'
+                      ? 'bg-[#881337]/10 dark:bg-rose-500/15 ring-1 ring-[#881337]/20 dark:ring-rose-500/30'
+                      : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                  }`}
+                >
+                  <div className="relative w-14 h-14 rounded-full bg-rose-500/12 dark:bg-rose-500/20 ring-1 ring-[#881337]/20 dark:ring-rose-400/30 flex items-center justify-center shrink-0 shadow-xs">
+                    <Bot className="w-7 h-7 text-[#881337] dark:text-rose-300" aria-hidden="true" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[15.5px] font-semibold text-[#1C1014] dark:text-zinc-100 truncate">
+                        AI Assistant
+                      </span>
+                    </div>
+                    <p className="text-[13.5px] text-[#5C434B] dark:text-zinc-400 truncate mt-0.5">
+                      Study tutor, writing &amp; code help
+                    </p>
+                  </div>
+                </button>
+
                 {/* Active DM Threads */}
                 {isLoadingMessages ? (
                   <div className="space-y-1.5 pt-1" aria-label="Loading conversations">
@@ -4311,6 +4352,23 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
                   onOpenProfile={handleOpenProfile}
                   onOpenFeedPost={handleOpenFeedPost}
                 />
+              ) : dmChannel === 'assistant' ? (
+                <Suspense
+                  fallback={
+                    <div className="flex-1 flex items-center justify-center p-8 text-sm text-[#6B5058] dark:text-zinc-400">
+                      <Loader2 className="w-5 h-5 animate-spin mr-2 text-[#881337]" aria-hidden="true" />
+                      Loading AI Assistant...
+                    </div>
+                  }
+                >
+                  <AiAssistantView
+                    user={user}
+                    displayName={displayName}
+                    avatarUrl={avatarUrl}
+                    embeddedInMessages
+                    onBackToThreads={() => setMobileMessagesPane('threads')}
+                  />
+                </Suspense>
               ) : !isOwner && !governance.featureFlags.directMessages ? (
                 <div className="flex-1 flex items-center justify-center p-6 text-center">
                   <div className="max-w-sm glass-surface rounded-2xl p-6 space-y-2">
@@ -4908,21 +4966,6 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
               searchQuery={searchQuery}
               onOpenProfile={handleOpenProfile}
               onStartPrivateMessage={handleStartPrivateMessage}
-            />
-          </Suspense>
-        ) : spaceMode === 'assistant' ? (
-          <Suspense
-            fallback={
-              <div className="flex-1 flex items-center justify-center p-8 text-sm text-[#6B5058] dark:text-zinc-400">
-                <Loader2 className="w-5 h-5 animate-spin mr-2 text-[#881337]" aria-hidden="true" />
-                Loading AI Assistant...
-              </div>
-            }
-          >
-            <AiAssistantView
-              user={user}
-              displayName={displayName}
-              avatarUrl={avatarUrl}
             />
           </Suspense>
         ) : spaceMode === 'menu' ? (

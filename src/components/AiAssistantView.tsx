@@ -1,11 +1,13 @@
 import type { User } from '@supabase/supabase-js';
 import {
   AlertCircle,
+  ArrowLeft,
   BookOpen,
   Check,
   Code2,
   Copy,
   FileText,
+  History,
   Loader2,
   Menu,
   MessageSquare,
@@ -47,6 +49,8 @@ interface AiAssistantViewProps {
   user: User;
   displayName: string;
   avatarUrl: string | null;
+  onBackToThreads?: () => void;
+  embeddedInMessages?: boolean;
 }
 
 interface AttachedFileContext {
@@ -187,7 +191,13 @@ function formatRelativeTime(iso: string): string {
   }
 }
 
-export function AiAssistantView({ user, displayName, avatarUrl }: AiAssistantViewProps) {
+export function AiAssistantView({
+  user,
+  displayName,
+  avatarUrl,
+  onBackToThreads,
+  embeddedInMessages = false,
+}: AiAssistantViewProps) {
   const [conversations, setConversations] = useState<AssistantConversation[]>(() =>
     loadAssistantConversations(user.id),
   );
@@ -664,17 +674,19 @@ export function AiAssistantView({ user, displayName, avatarUrl }: AiAssistantVie
 
   return (
     <div className="relative flex flex-1 min-h-0 w-full overflow-hidden bg-white dark:bg-[#0B0D14]">
-      {/* Desktop Conversation Sidebar */}
-      <aside
-        aria-label="Assistant chat history"
-        className="hidden lg:flex w-[264px] shrink-0 flex-col border-r border-black/[0.08] dark:border-white/[0.10] bg-zinc-50/70 dark:bg-[#0D1018]"
-      >
-        {sidebarContent}
-      </aside>
+      {/* Desktop Conversation Sidebar (standalone mode only) */}
+      {!embeddedInMessages && (
+        <aside
+          aria-label="Assistant chat history"
+          className="hidden lg:flex w-[264px] shrink-0 flex-col border-r border-black/[0.08] dark:border-white/[0.10] bg-zinc-50/70 dark:bg-[#0D1018]"
+        >
+          {sidebarContent}
+        </aside>
+      )}
 
-      {/* Mobile Drawer Sidebar */}
+      {/* Conversation History Drawer */}
       {isSidebarOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex">
+        <div className={`${embeddedInMessages ? '' : 'lg:hidden'} fixed inset-0 z-50 flex`}>
           <button
             type="button"
             aria-label="Close overlay"
@@ -694,14 +706,29 @@ export function AiAssistantView({ user, displayName, avatarUrl }: AiAssistantVie
       <section className="flex-1 min-w-0 min-h-0 flex flex-col">
         {/* Top Bar */}
         <header className="shrink-0 min-h-[56px] px-3 sm:px-5 py-2 border-b border-black/[0.08] dark:border-white/[0.10] flex items-center justify-between gap-2.5 bg-white/90 dark:bg-[#0B0D14]/90 backdrop-blur-md">
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
+            {onBackToThreads && (
+              <button
+                type="button"
+                onClick={onBackToThreads}
+                aria-label="Back to messages"
+                className="md:hidden w-9 h-9 rounded-xl border border-black/[0.08] dark:border-white/[0.10] inline-flex items-center justify-center text-[#2A1C21] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] shrink-0 cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setIsSidebarOpen(true)}
               aria-label="Open chat history"
-              className="lg:hidden w-9 h-9 rounded-xl border border-black/[0.08] dark:border-white/[0.10] inline-flex items-center justify-center text-[#2A1C21] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] shrink-0 cursor-pointer"
+              title="Saved chats"
+              className={`${embeddedInMessages ? '' : 'lg:hidden'} w-9 h-9 rounded-xl border border-black/[0.08] dark:border-white/[0.10] inline-flex items-center justify-center text-[#2A1C21] dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] shrink-0 cursor-pointer`}
             >
-              <Menu className="w-4 h-4" aria-hidden="true" />
+              {embeddedInMessages ? (
+                <History className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <Menu className="w-4 h-4" aria-hidden="true" />
+              )}
             </button>
             <img
               src="/onewallnewlogo.png"
@@ -715,43 +742,46 @@ export function AiAssistantView({ user, displayName, avatarUrl }: AiAssistantVie
             </div>
           </div>
 
-          {/* Mode Segmented Control */}
-          <div
-            role="radiogroup"
-            aria-label="Assistant mode"
-            className="hidden sm:inline-flex items-center p-0.5 rounded-xl bg-black/[0.05] dark:bg-white/[0.07] border border-black/[0.06] dark:border-white/[0.08] shrink-0"
-          >
-            {MODE_OPTIONS.map((opt) => {
-              const Icon = opt.icon;
-              const active = mode === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => handleModeChange(opt.id)}
-                  className={`h-8 px-2.5 rounded-lg inline-flex items-center gap-1.5 text-[12.5px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    active
-                      ? 'bg-white dark:bg-zinc-900 text-[#881337] dark:text-rose-300 shadow-xs'
-                      : 'text-[#5C434B] dark:text-zinc-400 hover:text-[#1C1014] dark:hover:text-zinc-100'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>{opt.shortLabel}</span>
-                </button>
-              );
-            })}
-          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Mode Segmented Control */}
+            <div
+              role="radiogroup"
+              aria-label="Assistant mode"
+              className="hidden sm:inline-flex items-center p-0.5 rounded-xl bg-black/[0.05] dark:bg-white/[0.07] border border-black/[0.06] dark:border-white/[0.08] shrink-0"
+            >
+              {MODE_OPTIONS.map((opt) => {
+                const Icon = opt.icon;
+                const active = mode === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => handleModeChange(opt.id)}
+                    className={`h-8 px-2.5 rounded-lg inline-flex items-center gap-1.5 text-[12.5px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      active
+                        ? 'bg-white dark:bg-zinc-900 text-[#881337] dark:text-rose-300 shadow-xs'
+                        : 'text-[#5C434B] dark:text-zinc-400 hover:text-[#1C1014] dark:hover:text-zinc-100'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>{opt.shortLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
 
-          <button
-            type="button"
-            onClick={handleStartNewChat}
-            className="sm:hidden h-9 px-2.5 rounded-xl border border-black/[0.08] dark:border-white/[0.10] inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#881337] dark:text-rose-300 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            <span>New</span>
-          </button>
+            <button
+              type="button"
+              onClick={handleStartNewChat}
+              title="New chat"
+              className="h-9 px-2.5 rounded-xl border border-black/[0.08] dark:border-white/[0.10] inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#881337] dark:text-rose-300 hover:bg-[#881337]/8 dark:hover:bg-rose-500/12 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span>New</span>
+            </button>
+          </div>
         </header>
 
         {/* Mobile Mode Switcher */}
