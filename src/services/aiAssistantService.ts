@@ -295,3 +295,48 @@ export async function sendAssistantMessage(params: {
     );
   }
 }
+
+export async function sendPublicAssistantMessage(params: {
+  messages: Array<{ role: 'user' | 'assistant'; content: string }>;
+  signal?: AbortSignal;
+}): Promise<{ reply: string; model: string }> {
+  const payload = {
+    messages: params.messages.slice(-8).map((m) => ({
+      role: m.role,
+      content: m.content.trim().slice(0, 1200),
+    })),
+  };
+
+  const res = await fetch('/api/ai/public', {
+    method: 'POST',
+    signal: params.signal,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
+  const data = (await res.json().catch(() => ({}))) as {
+    reply?: unknown;
+    model?: unknown;
+    error?: unknown;
+  };
+
+  if (!res.ok) {
+    throw new AssistantServiceError(
+      typeof data.error === 'string' && data.error.trim()
+        ? data.error.trim()
+        : 'ONEWALL AI could not respond right now. Please try again.',
+      { status: res.status },
+    );
+  }
+
+  if (typeof data.reply !== 'string' || !data.reply.trim()) {
+    throw new AssistantServiceError('Received an empty response. Please try again.', {
+      status: 502,
+    });
+  }
+
+  return {
+    reply: data.reply.trim(),
+    model: typeof data.model === 'string' ? data.model : 'gemini-helium',
+  };
+}

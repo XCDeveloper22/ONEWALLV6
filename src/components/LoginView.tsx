@@ -35,6 +35,7 @@ import { INITIAL_OAUTH_URL_FLAGS, supabase } from '../supabaseClient';
 import { AndroidApkDownloadButton } from './AndroidApkDownloadButton';
 import { DesktopAppDownloadButton } from './DesktopAppDownloadButton';
 import { DiscordIcon } from './DiscordIcon';
+import { FloatingLandingAiChat } from './FloatingLandingAiChat';
 import { OnewallLogo } from './OnewallLogo';
 import { PublicSiteFooter } from './PublicSiteFooter';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -1484,6 +1485,8 @@ export function LoginView({
           />
         </div>
       </div>
+
+      <FloatingLandingAiChat onSignIn={() => openAuthView('login')} />
     </motion.div>
   );
 }
