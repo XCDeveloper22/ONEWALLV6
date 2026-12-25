@@ -50,7 +50,7 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DISCORD_SERVER_URL } from '../lib/identity';
 import { copyPictureToClipboard } from '../lib/imageClipboard';
 import { AnonymousPixelAvatar } from '../lib/pixelAvatar';
@@ -66,6 +66,7 @@ import {
   FEED_SETUP_SQL,
   type FeedSetupReason,
   getDocumentMeta,
+  preloadFeedImages,
   uploadFeedMediaFiles,
   validateFeedFile,
 } from '../services/feedService';
@@ -453,6 +454,72 @@ function AvatarBadge({
       fallbackClassName="bg-gradient-to-br from-[#4C0519] to-[#881337] text-white font-semibold shrink-0"
       initialsClassName={initialsSize}
     />
+  );
+}
+
+function FeedPhotoImg({
+  src,
+  alt,
+  className,
+  eager = false,
+  highPriority = false,
+  reserveHeight = false,
+  onReady,
+  onError,
+}: {
+  src: string;
+  alt: string;
+  className: string;
+  eager?: boolean;
+  highPriority?: boolean;
+  reserveHeight?: boolean;
+  onReady?: (el: HTMLImageElement) => void;
+  onError?: () => void;
+}) {
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useLayoutEffect(() => {
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth > 0) {
+      setLoaded(true);
+      onReady?.(el);
+    } else {
+      setLoaded(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [src]);
+
+  return (
+    <div
+      className={`relative w-full h-full flex items-center justify-center ${
+        !loaded && reserveHeight ? 'min-h-[240px]' : ''
+      }`}
+    >
+      {!loaded && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-zinc-200/75 dark:bg-zinc-800/75 animate-pulse pointer-events-none"
+        />
+      )}
+      <img
+        ref={imgRef}
+        src={src}
+        alt={alt}
+        referrerPolicy="no-referrer"
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        fetchPriority={highPriority ? 'high' : 'auto'}
+        onLoad={(e) => {
+          setLoaded(true);
+          onReady?.(e.currentTarget);
+        }}
+        onError={onError}
+        className={`${className} transition-opacity duration-200 ${
+          loaded ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
+    </div>
   );
 }
 
@@ -1240,6 +1307,12 @@ export function FeedView({
   useEffect(() => {
     setVisibleCount(10);
   }, [filterMode, searchQuery]);
+
+  useEffect(() => {
+    if (filteredPosts.length > 0) {
+      preloadFeedImages(filteredPosts, Math.min(visibleCount + 4, filteredPosts.length));
+    }
+  }, [filteredPosts, visibleCount]);
 
   useEffect(() => {
     const sentinel = loadMoreSentinelRef.current;
@@ -3672,11 +3745,12 @@ export function FeedView({
                                               : 'aspect-[4/3]'
                                           }`}
                                         >
-                                          <img
+                                          <FeedPhotoImg
                                             src={img.url}
                                             alt={repost.caption || `Shared picture ${idx + 1}`}
-                                            referrerPolicy="no-referrer"
-                                            loading="lazy"
+                                            eager={postIndex < 3}
+                                            highPriority={postIndex === 0 && idx === 0}
+                                            reserveHeight={repostImages.length === 1}
                                             className={
                                               repostImages.length === 1
                                                 ? 'w-full max-h-[460px] object-contain mx-auto'
@@ -3817,13 +3891,13 @@ export function FeedView({
                                     </div>
                                   ) : (
                                     <>
-                                      <img
+                                      <FeedPhotoImg
                                         src={img.url}
                                         alt={post.caption || 'Uploaded picture'}
-                                        referrerPolicy="no-referrer"
-                                        loading="lazy"
-                                        onLoad={(e) => {
-                                          const target = e.currentTarget;
+                                        eager={postIndex < 3}
+                                        highPriority={postIndex === 0}
+                                        reserveHeight
+                                        onReady={(target) => {
                                           const nextOrientation: 'portrait' | 'landscape' =
                                             target.naturalHeight > target.naturalWidth
                                               ? 'portrait'
@@ -3916,11 +3990,11 @@ export function FeedView({
                                     </div>
                                   ) : (
                                     <>
-                                      <img
+                                      <FeedPhotoImg
                                         src={img.url}
                                         alt={post.caption || `Uploaded picture ${idx + 1}`}
-                                        referrerPolicy="no-referrer"
-                                        loading="lazy"
+                                        eager={postIndex < 3}
+                                        highPriority={postIndex === 0 && idx === 0}
                                         onError={() =>
                                           setBrokenImages((prev) => ({
                                             ...prev,

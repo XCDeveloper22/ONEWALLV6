@@ -100,6 +100,76 @@ export async function generateThumbnailFile(
   }
 }
 
+export async function optimizeFeedImageForUpload(
+  file: File,
+  options?: { maxDimension?: number; quality?: number; skipIfUnderBytes?: number },
+): Promise<File> {
+  if (typeof document === 'undefined' || typeof URL === 'undefined') return file;
+  const mime = (file.type || '').toLowerCase();
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+  if (mime === 'image/gif' || ext === 'gif' || mime === 'image/svg+xml' || ext === 'svg') {
+    return file;
+  }
+
+  const maxDimension = options?.maxDimension ?? 1920;
+  const quality = options?.quality ?? 0.85;
+  const skipIfUnderBytes = options?.skipIfUnderBytes ?? 450 * 1024;
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await loadImageElement(objectUrl);
+    const width = img.naturalWidth || img.width;
+    const height = img.naturalHeight || img.height;
+    if (!width || !height) return file;
+
+    const longestSide = Math.max(width, height);
+    if (longestSide <= maxDimension && file.size <= skipIfUnderBytes) {
+      return file;
+    }
+
+    const scale = Math.min(1, maxDimension / longestSide);
+    const targetW = Math.max(1, Math.round(width * scale));
+    const targetH = Math.max(1, Math.round(height * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+
+    const blob = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob(
+        (b) => {
+          if (b) {
+            resolve(b);
+            return;
+          }
+          canvas.toBlob((jpgBlob) => resolve(jpgBlob), 'image/jpeg', quality);
+        },
+        'image/webp',
+        quality,
+      );
+    });
+
+    if (!blob || blob.size >= file.size) {
+      return file;
+    }
+
+    const baseName = file.name.replace(/\.[^.]+$/, '') || 'photo';
+    const nextExt = blob.type === 'image/webp' ? 'webp' : 'jpg';
+    return new File([blob], `${baseName}.${nextExt}`, {
+      type: blob.type,
+      lastModified: file.lastModified,
+    });
+  } catch {
+    return file;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 export async function renderCroppedAvatarFile(input: {
   sourceUrl: string;
   zoom: number;

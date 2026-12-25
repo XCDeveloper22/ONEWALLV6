@@ -97,6 +97,21 @@ export default defineConfig(() => {
                 },
               },
             },
+            {
+              urlPattern:
+                /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/feed-media\/.*\.(?:png|jpe?g|webp|gif|avif)(?:\?.*)?$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'onewall-feed-images-cache',
+                expiration: {
+                  maxEntries: 250,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
           ],
         },
         devOptions: {

@@ -111,8 +111,11 @@ import {
   FeedSetupError,
   type FeedSetupReason,
   fetchFeedPosts,
+  preloadFeedImages,
+  readCachedFeedPosts,
   subscribeToFeedPosts,
   summarizeMediaAttachments,
+  writeCachedFeedPosts,
 } from '../services/feedService';
 import {
   fetchConfessionComments,
@@ -353,7 +356,7 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   const [chatMessages, setChatMessages] = useState<WorldChatMessage[]>([]);
   const [onlineUsers, setOnlineUsers] = useState<OnlineUserPresence[]>([]);
   const [isPresenceConnected, setIsPresenceConnected] = useState(false);
-  const [feedPosts, setFeedPosts] = useState<FeedPostRecord[]>([]);
+  const [feedPosts, setFeedPosts] = useState<FeedPostRecord[]>(() => readCachedFeedPosts(user.id));
   const [stories, setStories] = useState<UserStoryRecord[]>([]);
   const [confessions, setConfessions] = useState<ConfessionRecord[]>([]);
   const [confessionReactions, setConfessionReactions] = useState<ConfessionReactionRecord[]>([]);
@@ -419,7 +422,9 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
 
   const [isLoadingChat, setIsLoadingChat] = useState(true);
   const [isLoadingMessages, setIsLoadingMessages] = useState(true);
-  const [isLoadingFeed, setIsLoadingFeed] = useState(true);
+  const [isLoadingFeed, setIsLoadingFeed] = useState(
+    () => readCachedFeedPosts(user.id).length === 0,
+  );
   const [isLoadingConfessions, setIsLoadingConfessions] = useState(true);
   const [isLoadingPolls, setIsLoadingPolls] = useState(true);
   const [isLoadingSaved, setIsLoadingSaved] = useState(true);
@@ -815,6 +820,12 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     setToastNotification(null);
     setFollowsHydrated(false);
     autoFollowedOwnerRef.current = null;
+    const cachedPosts = readCachedFeedPosts(user.id);
+    setFeedPosts(cachedPosts);
+    setIsLoadingFeed(cachedPosts.length === 0);
+    if (cachedPosts.length > 0) {
+      preloadFeedImages(cachedPosts, 6);
+    }
     if (toastTimerRef.current) {
       window.clearTimeout(toastTimerRef.current);
       toastTimerRef.current = null;
@@ -829,13 +840,18 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     setIsRefreshingChat(false);
   }, []);
 
-  const applyIncomingFeedPosts = useCallback((incomingPosts: FeedPostRecord[]) => {
-    setFeedPosts(incomingPosts);
-    setFeedSetupReason(null);
-    setFeedErrorBanner(null);
-    setIsLoadingFeed(false);
-    setIsRefreshingFeed(false);
-  }, []);
+  const applyIncomingFeedPosts = useCallback(
+    (incomingPosts: FeedPostRecord[]) => {
+      setFeedPosts(incomingPosts);
+      setFeedSetupReason(null);
+      setFeedErrorBanner(null);
+      setIsLoadingFeed(false);
+      setIsRefreshingFeed(false);
+      writeCachedFeedPosts(user.id, incomingPosts);
+      preloadFeedImages(incomingPosts, 6);
+    },
+    [user.id],
+  );
 
   const applyIncomingMarketplaceItems = useCallback((incoming: MarketplaceItemRecord[]) => {
     setMarketplaceItems(incoming);
@@ -1071,16 +1087,19 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   );
 
   useEffect(() => {
+    const cachedPosts = readCachedFeedPosts(user.id);
+    if (cachedPosts.length === 0) {
+      setIsLoadingFeed(true);
+    }
+    const unsubFeed = subscribeToFeedPosts(
+      applyIncomingFeedPosts,
+      handleFeedServiceError,
+    );
+
     setIsLoadingChat(true);
     const unsubChat = subscribeToWorldChatMessages(
       applyIncomingChatMessages,
       handleChatServiceError,
-    );
-
-    setIsLoadingFeed(true);
-    const unsubFeed = subscribeToFeedPosts(
-      applyIncomingFeedPosts,
-      handleFeedServiceError,
     );
 
     setIsLoadingMarketplace(true);

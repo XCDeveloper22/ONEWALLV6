@@ -1,4 +1,5 @@
 import { sanitizeWebsiteAvatarUrl } from '../lib/identity';
+import { optimizeFeedImageForUpload } from '../lib/imageProcessing';
 import { SUPABASE_PUBLIC_KEY, SUPABASE_URL, supabase } from '../supabaseClient';
 import {
   MAX_AUDIO_BYTES,
@@ -458,6 +459,58 @@ export async function fetchFeedPosts(): Promise<FeedPostRecord[]> {
   return ((data ?? []) as Record<string, unknown>[]).map(normalizePost);
 }
 
+const FEED_CACHE_KEY_PREFIX = 'onewall_feed_posts_cache_v1_';
+const FEED_CACHE_MAX_POSTS = 25;
+const preloadedFeedImageUrls = new Set<string>();
+
+export function readCachedFeedPosts(userId: string): FeedPostRecord[] {
+  if (typeof window === 'undefined' || !userId) return [];
+  try {
+    const raw = window.localStorage.getItem(`${FEED_CACHE_KEY_PREFIX}${userId}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object')
+      .map(normalizePost)
+      .filter((post) => Boolean(post.id));
+  } catch {
+    return [];
+  }
+}
+
+export function writeCachedFeedPosts(userId: string, posts: FeedPostRecord[]): void {
+  if (typeof window === 'undefined' || !userId) return;
+  try {
+    const snapshot = posts.slice(0, FEED_CACHE_MAX_POSTS);
+    window.localStorage.setItem(`${FEED_CACHE_KEY_PREFIX}${userId}`, JSON.stringify(snapshot));
+  } catch {
+    // Ignore storage quota or private browsing errors
+  }
+}
+
+export function preloadFeedImages(posts: FeedPostRecord[], maxPosts = 6): void {
+  if (typeof window === 'undefined' || typeof Image === 'undefined') return;
+  const slice = posts.slice(0, maxPosts);
+  slice.forEach((post, postIdx) => {
+    const imageItems = post.media.filter((item) => item.type === 'image' && item.url);
+    imageItems.slice(0, 4).forEach((item, imgIdx) => {
+      if (preloadedFeedImageUrls.has(item.url)) return;
+      if (preloadedFeedImageUrls.size > 200) {
+        preloadedFeedImageUrls.clear();
+      }
+      preloadedFeedImageUrls.add(item.url);
+      const img = new Image();
+      img.decoding = 'async';
+      img.referrerPolicy = 'no-referrer';
+      if (postIdx < 2 && imgIdx === 0 && 'fetchPriority' in img) {
+        (img as HTMLImageElement & { fetchPriority?: string }).fetchPriority = 'high';
+      }
+      img.src = item.url;
+    });
+  });
+}
+
 export function subscribeToFeedPosts(
   onPosts: (posts: FeedPostRecord[]) => void,
   onError: (error: Error) => void,
@@ -531,7 +584,7 @@ async function uploadViaTusResumable(
     `bucketName ${encodeTusMetadataValue(FEED_MEDIA_BUCKET)}`,
     `objectName ${encodeTusMetadataValue(storagePath)}`,
     `contentType ${encodeTusMetadataValue(contentType)}`,
-    `cacheControl ${encodeTusMetadataValue('3600')}`,
+    `cacheControl ${encodeTusMetadataValue('31536000')}`,
   ].join(',');
 
   const createResp = await fetch(tusEndpoint, {
@@ -626,7 +679,8 @@ export async function uploadFeedMediaFiles(
       nextIndex += 1;
       if (idx >= validated.length) return;
 
-      const { file, type } = validated[idx];
+      const { file: rawFile, type } = validated[idx];
+      const file = type === 'image' ? await optimizeFeedImageForUpload(rawFile) : rawFile;
       const uniqueId =
         typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
           ? crypto.randomUUID()
@@ -641,7 +695,7 @@ export async function uploadFeedMediaFiles(
         const { error: uploadError } = await supabase.storage
           .from(FEED_MEDIA_BUCKET)
           .upload(storagePath, file, {
-            cacheControl: '3600',
+            cacheControl: '31536000',
             contentType: file.type || 'application/octet-stream',
             upsert: false,
           });
