@@ -1,4 +1,8 @@
-import { generateThumbnailFile, validatePhotoUploadFile } from '../lib/imageProcessing';
+import {
+  generateThumbnailFile,
+  optimizeFeedImageForUpload,
+  validatePhotoUploadFile,
+} from '../lib/imageProcessing';
 import { sanitizeWebsiteAvatarUrl, sanitizeWebsiteCoverUrl } from '../lib/identity';
 import { SUPABASE_PUBLIC_KEY, SUPABASE_URL, supabase } from '../supabaseClient';
 import {
@@ -531,7 +535,7 @@ async function uploadFileViaXhr(input: {
     xhr.setRequestHeader('Authorization', `Bearer ${accessToken}`);
     xhr.setRequestHeader('apikey', SUPABASE_PUBLIC_KEY);
     xhr.setRequestHeader('x-upsert', 'false');
-    xhr.setRequestHeader('cache-control', '3600');
+    xhr.setRequestHeader('cache-control', '31536000');
     xhr.setRequestHeader('Content-Type', input.file.type || 'application/octet-stream');
     xhr.send(input.file);
   });
@@ -769,17 +773,26 @@ export async function uploadAndCreateUserPhoto(input: {
     throw new Error(check.error);
   }
 
-  const thumbnailFile = await generateThumbnailFile(input.file, 640);
+  const isPublicProfileAsset = input.source === 'avatar' || input.source === 'cover';
+  const preparedFile = isPublicProfileAsset
+    ? await optimizeFeedImageForUpload(input.file, {
+        maxDimension: input.source === 'avatar' ? 1024 : 1920,
+        quality: input.source === 'avatar' ? 0.88 : 0.85,
+        skipIfUnderBytes: input.source === 'avatar' ? 150 * 1024 : 350 * 1024,
+      })
+    : input.file;
+
+  const thumbnailFile = await generateThumbnailFile(preparedFile, 640);
   if (input.signal?.aborted) {
     throw new DOMException('Upload cancelled.', 'AbortError');
   }
 
   // Avatars/covers are public profile assets stored in public bucket so URLs never expire across chats/posts.
-  const preferPrivateBucket = input.source !== 'avatar' && input.source !== 'cover';
+  const preferPrivateBucket = !isPublicProfileAsset;
 
   const uploaded = await uploadPhotoPairToStorage({
     userId: input.userId,
-    file: input.file,
+    file: preparedFile,
     thumbnailFile,
     preferPrivateBucket,
     onProgress: input.onProgress,

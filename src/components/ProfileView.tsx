@@ -37,7 +37,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { getWebsiteCoverUrl, sanitizeWebsiteAvatarUrl, sanitizeWebsiteCoverUrl } from '../lib/identity';
 import {
   answerQaQuestion,
@@ -343,10 +343,24 @@ export function ProfileView({
     isOwnProfile ? user : null,
   );
   const resolvedCoverUrl = sanitizeWebsiteCoverUrl(activeProfile.cover_url);
+  const coverImgRef = useRef<HTMLImageElement | null>(null);
   const [coverFailed, setCoverFailed] = useState(false);
+  const [coverLoaded, setCoverLoaded] = useState(false);
   const [profileAvatarLoadedOk, setProfileAvatarLoadedOk] = useState(Boolean(resolvedAvatarUrl));
   useEffect(() => {
     setCoverFailed(false);
+  }, [resolvedCoverUrl]);
+  useLayoutEffect(() => {
+    if (!resolvedCoverUrl) {
+      setCoverLoaded(false);
+      return;
+    }
+    const el = coverImgRef.current;
+    if (el && el.complete && el.naturalWidth > 0) {
+      setCoverLoaded(true);
+    } else {
+      setCoverLoaded(false);
+    }
   }, [resolvedCoverUrl]);
   const resolvedNameChangedAt =
     activeProfile.name_changed_at || (isOwnProfile ? metaNameChangedAt : null) || null;
@@ -1568,14 +1582,29 @@ export function ProfileView({
             }`}
           >
             {resolvedCoverUrl && !coverFailed && (
-              <img
-                src={resolvedCoverUrl}
-                alt={`${activeProfile.display_name} cover`}
-                referrerPolicy="no-referrer"
-                onError={() => setCoverFailed(true)}
-                style={{ objectPosition: coverPosition }}
-                className="absolute inset-0 w-full h-full object-cover"
-              />
+              <>
+                {!coverLoaded && (
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-black/15 animate-pulse pointer-events-none"
+                  />
+                )}
+                <img
+                  ref={coverImgRef}
+                  src={resolvedCoverUrl}
+                  alt={`${activeProfile.display_name} cover`}
+                  referrerPolicy="no-referrer"
+                  loading="eager"
+                  decoding="async"
+                  fetchPriority="high"
+                  onLoad={() => setCoverLoaded(true)}
+                  onError={() => setCoverFailed(true)}
+                  style={{ objectPosition: coverPosition }}
+                  className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-200 ${
+                    coverLoaded ? 'opacity-100' : 'opacity-0'
+                  }`}
+                />
+              </>
             )}
             {resolvedCoverUrl && !coverFailed && (
               <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/40 pointer-events-none" />
@@ -1663,6 +1692,8 @@ export function ProfileView({
                         src={resolvedAvatarUrl}
                         name={activeProfile.display_name}
                         user={user}
+                        loading="eager"
+                        fetchPriority="high"
                         className="w-full h-full"
                         initialsClassName="text-3xl font-serif font-semibold"
                       />
@@ -1687,6 +1718,8 @@ export function ProfileView({
                       <UserAvatar
                         src={resolvedAvatarUrl}
                         name={activeProfile.display_name}
+                        loading="eager"
+                        fetchPriority="high"
                         className="w-full h-full"
                         initialsClassName="text-3xl font-serif font-semibold"
                         onImageStatusChange={setProfileAvatarLoadedOk}

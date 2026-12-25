@@ -1176,6 +1176,84 @@ export async function fetchUserProfiles(): Promise<UserProfileRecord[]> {
   return ((data ?? []) as Record<string, unknown>[]).map(normalizeProfile);
 }
 
+const PROFILES_CACHE_KEY_PREFIX = 'onewall_user_profiles_cache_v1_';
+const PROFILES_CACHE_MAX_ITEMS = 200;
+const preloadedProfileImageUrls = new Set<string>();
+
+export function readCachedUserProfiles(userId: string): UserProfileRecord[] {
+  if (typeof window === 'undefined' || !userId) return [];
+  try {
+    const raw = window.localStorage.getItem(`${PROFILES_CACHE_KEY_PREFIX}${userId}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object')
+      .map((item) => normalizeProfile(item))
+      .filter((p) => Boolean(p.user_id));
+  } catch {
+    return [];
+  }
+}
+
+export function writeCachedUserProfiles(userId: string, profiles: UserProfileRecord[]): void {
+  if (typeof window === 'undefined' || !userId) return;
+  try {
+    const snapshot = profiles.slice(0, PROFILES_CACHE_MAX_ITEMS);
+    window.localStorage.setItem(`${PROFILES_CACHE_KEY_PREFIX}${userId}`, JSON.stringify(snapshot));
+  } catch {
+    // Ignore storage quota or private browsing errors
+  }
+}
+
+function warmSingleProfileImage(url: string, highPriority: boolean): void {
+  const clean = url.trim();
+  if (!clean || preloadedProfileImageUrls.has(clean)) return;
+  if (preloadedProfileImageUrls.size > 300) {
+    preloadedProfileImageUrls.clear();
+  }
+  preloadedProfileImageUrls.add(clean);
+  const img = new Image();
+  img.decoding = 'async';
+  img.referrerPolicy = 'no-referrer';
+  if (highPriority && 'fetchPriority' in img) {
+    (img as HTMLImageElement & { fetchPriority?: string }).fetchPriority = 'high';
+  }
+  img.src = clean;
+}
+
+export function preloadProfileMedia(
+  profiles: UserProfileRecord[],
+  priorityUserId?: string,
+  options?: { maxAvatars?: number; maxCovers?: number },
+): void {
+  if (typeof window === 'undefined' || typeof Image === 'undefined') return;
+  const maxAvatars = options?.maxAvatars ?? 24;
+  const maxCovers = options?.maxCovers ?? 8;
+
+  if (priorityUserId) {
+    const self = profiles.find((p) => p.user_id === priorityUserId);
+    if (self) {
+      if (self.avatar_url) warmSingleProfileImage(self.avatar_url, true);
+      if (self.cover_url) warmSingleProfileImage(self.cover_url, true);
+    }
+  }
+
+  let avatarsWarmed = 0;
+  let coversWarmed = 0;
+  for (const profile of profiles) {
+    if (avatarsWarmed < maxAvatars && profile.avatar_url) {
+      warmSingleProfileImage(profile.avatar_url, false);
+      avatarsWarmed += 1;
+    }
+    if (coversWarmed < maxCovers && profile.cover_url) {
+      warmSingleProfileImage(profile.cover_url, false);
+      coversWarmed += 1;
+    }
+    if (avatarsWarmed >= maxAvatars && coversWarmed >= maxCovers) break;
+  }
+}
+
 export function subscribeToUserProfiles(
   onProfiles: (profiles: UserProfileRecord[]) => void,
   onError: (err: Error) => void,

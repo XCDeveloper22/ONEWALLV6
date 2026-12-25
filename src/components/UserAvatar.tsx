@@ -1,5 +1,12 @@
 import type { User } from '@supabase/supabase-js';
-import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { sanitizeWebsiteAvatarUrl } from '../lib/identity';
 
 function extractInitials(name: string): string {
@@ -23,6 +30,7 @@ export interface UserAvatarProps {
   customFallback?: ReactNode;
   draggable?: boolean;
   loading?: 'lazy' | 'eager';
+  fetchPriority?: 'high' | 'low' | 'auto';
   style?: CSSProperties;
   ariaHidden?: boolean;
   onImageStatusChange?: (loadedOk: boolean) => void;
@@ -40,42 +48,82 @@ export function UserAvatar({
   customFallback,
   draggable,
   loading,
+  fetchPriority,
   style,
   ariaHidden,
   onImageStatusChange,
 }: UserAvatarProps) {
   const cleanSrc = sanitizeWebsiteAvatarUrl(src, user);
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     setFailed(false);
     onImageStatusChange?.(Boolean(cleanSrc));
   }, [cleanSrc, onImageStatusChange]);
 
+  useLayoutEffect(() => {
+    if (!cleanSrc) {
+      setLoaded(false);
+      return;
+    }
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth > 0) {
+      setLoaded(true);
+    } else {
+      setLoaded(false);
+    }
+  }, [cleanSrc]);
+
   if (cleanSrc && !failed) {
     return (
-      <img
-        src={cleanSrc}
-        alt={ariaHidden ? '' : (alt ?? name)}
-        aria-hidden={ariaHidden}
-        referrerPolicy="no-referrer"
-        draggable={draggable}
-        loading={loading}
+      <span
+        className={`relative inline-flex shrink-0 overflow-hidden ${roundedClassName} ${className}`}
         style={style}
-        onLoad={(e) => {
-          if (e.currentTarget.naturalWidth === 0) {
+      >
+        {!loaded && (
+          customFallback !== undefined ? (
+            <span className="absolute inset-0 flex items-center justify-center">
+              {customFallback}
+            </span>
+          ) : (
+            <span
+              className={`absolute inset-0 ${fallbackClassName} ${initialsClassName} flex items-center justify-center select-none`}
+              aria-hidden={true}
+            >
+              {extractInitials(name)}
+            </span>
+          )
+        )}
+        <img
+          ref={imgRef}
+          src={cleanSrc}
+          alt={ariaHidden ? '' : (alt ?? name)}
+          aria-hidden={ariaHidden}
+          referrerPolicy="no-referrer"
+          draggable={draggable}
+          loading={loading}
+          decoding="async"
+          fetchPriority={fetchPriority}
+          onLoad={(e) => {
+            if (e.currentTarget.naturalWidth === 0) {
+              setFailed(true);
+              onImageStatusChange?.(false);
+            } else {
+              setLoaded(true);
+              onImageStatusChange?.(true);
+            }
+          }}
+          onError={() => {
             setFailed(true);
             onImageStatusChange?.(false);
-          } else {
-            onImageStatusChange?.(true);
-          }
-        }}
-        onError={() => {
-          setFailed(true);
-          onImageStatusChange?.(false);
-        }}
-        className={`${roundedClassName} object-cover ${className}`}
-      />
+          }}
+          className={`w-full h-full object-cover transition-opacity duration-150 ${
+            loaded ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      </span>
     );
   }
 

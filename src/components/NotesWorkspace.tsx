@@ -161,6 +161,8 @@ import {
   markDmNotificationsFromActorRead,
   markNotificationRead,
   mergeDeletedChatsMaps,
+  preloadProfileMedia,
+  readCachedUserProfiles,
   readDeletedChats,
   restoreLocalDeletedChat,
   sendDirectMessage,
@@ -175,6 +177,7 @@ import {
   subscribeToUserProfiles,
   syncCurrentUserProfile,
   unfollowUser,
+  writeCachedUserProfiles,
 } from '../services/socialService';
 import { subscribeToStories } from '../services/storiesService';
 import {
@@ -368,7 +371,9 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
   const [marketplaceItems, setMarketplaceItems] = useState<MarketplaceItemRecord[]>([]);
   const [suggestions, setSuggestions] = useState<SuggestionRecord[]>([]);
   const [lostFoundItems, setLostFoundItems] = useState<LostFoundRecord[]>([]);
-  const [profiles, setProfiles] = useState<UserProfileRecord[]>([]);
+  const [profiles, setProfiles] = useState<UserProfileRecord[]>(() =>
+    readCachedUserProfiles(user.id),
+  );
   const [follows, setFollows] = useState<UserFollowRecord[]>([]);
   const [directMessages, setDirectMessages] = useState<DirectMessageRecord[]>([]);
   const [deletedChats, setDeletedChats] = useState<DeletedChatsMap>(() => readDeletedChats(user));
@@ -826,6 +831,11 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     if (cachedPosts.length > 0) {
       preloadFeedImages(cachedPosts, 6);
     }
+    const cachedProfiles = readCachedUserProfiles(user.id);
+    setProfiles(cachedProfiles);
+    if (cachedProfiles.length > 0) {
+      preloadProfileMedia(cachedProfiles, user.id);
+    }
     if (toastTimerRef.current) {
       window.clearTimeout(toastTimerRef.current);
       toastTimerRef.current = null;
@@ -882,7 +892,12 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
     const nextName = saved.display_name?.trim() || 'ONEWALL Member';
     const nextAvatar = sanitizeWebsiteAvatarUrl(saved.avatar_url);
 
-    setProfiles((prev) => [saved, ...prev.filter((p) => p.user_id !== uid)]);
+    setProfiles((prev) => {
+      const next = [saved, ...prev.filter((p) => p.user_id !== uid)];
+      writeCachedUserProfiles(user.id, next);
+      preloadProfileMedia([saved], user.id, { maxAvatars: 1, maxCovers: 1 });
+      return next;
+    });
     setFeedPosts((prev) =>
       prev.map((p) => {
         let nextPost = p;
@@ -1131,6 +1146,8 @@ export function NotesWorkspace({ user, onUserRefreshed }: NotesWorkspaceProps) {
       (items) => {
         setProfiles(items);
         setProfilesHydrated(true);
+        writeCachedUserProfiles(user.id, items);
+        preloadProfileMedia(items, user.id);
         setSocialSetupReason(null);
         setSocialErrorBanner(null);
         setIsRefreshingProfile(false);
